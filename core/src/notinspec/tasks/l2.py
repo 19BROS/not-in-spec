@@ -61,22 +61,22 @@ def select_claims(
         if k5a_status is not None and k5a_status.get(ref) != "kept":
             skip("k5a-not-kept")
             continue
-        chunk = by_id.get(grounded.claim.chunk_id)
-        if chunk is None:
+        home = by_id.get(grounded.claim.chunk_id)
+        if home is None:
             skip("chunk-missing")
             continue
-        subject = resolver.subject(grounded.claim.text, chunk.section_id)
+        subject = resolver.subject(grounded.claim.text, home.section_id)
         if isinstance(subject, str):
             skip(subject)
             continue
-        section = tuple(sorted(sections[chunk.section_id], key=lambda c: (c.part, c.id)))
+        section = tuple(sorted(sections[home.section_id], key=lambda c: (c.part, c.id)))
         reference = ClaimReference(subject, grounded.claim.text, ref)
         key = identity_key(project, section[0].id, "L2", L2_OPERATOR_VERSION, reference)
         candidates.append(
             L2Candidate(
                 grounded,
                 reference,
-                (Source("claim", chunk.section_id),),
+                (Source("claim", home.section_id),),
                 section,
                 content_hash(key),
             )
