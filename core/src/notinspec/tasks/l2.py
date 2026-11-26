@@ -5,20 +5,65 @@ given) and names one inventory symbol or parameter that can be resolved without 
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
-from notinspec.adapters.canonical import content_hash
+from notinspec.adapters.canonical import canonical_json, content_hash
 from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim
 from notinspec.crosscheck.k5a import K5aResult, claim_ref
-from notinspec.grounding import identifiers_in, inventory_names
+from notinspec.grounding import identifiers_in, inventory_names, normalize
 from notinspec.inventory import Inventory, Source, Symbol
+from notinspec.nli import NliModel
+from notinspec.tasks.generation import GenerationContext
 from notinspec.tasks.identity import identity_key
-from notinspec.tasks.models import ClaimReference, SkippedTask, Subject
+from notinspec.tasks.models import (
+    ClaimReference,
+    GenerationResult,
+    SkippedTask,
+    Subject,
+    TaskText,
+    TestItem,
+)
 
 # bump when a reference or its subject can change for the same claims (selection, resolution)
 L2_OPERATOR_VERSION = 1
+# a section gets its first candidate and at most this many replacements (design §2)
+REPLACEMENTS = 2
+
+
+@dataclass(frozen=True)
+class ClaimPrompt:
+    """Writer input: only docs text, never the resolved subject."""
+
+    chunk_id: str  # for the call log only, not sent to the model
+    claim: str
+    citation: str
+    breadcrumb: str
+
+
+@dataclass(frozen=True)
+class ClaimQuestion:
+    question: str
+    answer: str  # the phrase of the claim the question asks for
+    paraphrases: tuple[str, ...]  # exactly 2
+
+
+@dataclass(frozen=True)
+class WriterSkip:
+    reason: str
+
+
+class ClaimQuestionWriter(Protocol):
+    name: str  # stored as TaskText.writer
+
+    def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip: ...
+
+
+def premise(question: str, answer: str) -> str:
+    """NLI premise for an answer: with the question, a short answer can entail the claim."""
+    return f"Q: {question} A: {answer}"
 
 
 @dataclass(frozen=True)
@@ -124,3 +169,124 @@ class _Resolver:
             if len(everywhere) == 1:
                 return everywhere[0]
         return "ambiguous-subject"
+
+
+def _norm(text: str) -> str:
+    return normalize(text).casefold()
+
+
+def check_question(q: ClaimQuestion, claim: str, citation: str) -> str | None:
+    """None when the question passes; otherwise why it is dropped (design §4)."""
+    answer = _norm(q.answer)
+    texts = [_norm(t) for t in (q.question, *q.paraphrases)]
+    if not answer or answer not in _norm(claim):
+        return "writer-answer-not-in-claim"
+    if any(answer in t for t in texts):
+        return "writer-leak-answer"
+    cited = _norm(citation)
+    if cited and any(cited in t for t in texts):
+        return "writer-leak-citation"
+    return None
+
+
+def sample(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:
+    """Per section, its first candidate and the replacements, in a fixed order (design §2).
+
+    Sections are ordered by the hash of their ID, a section's candidates by item ID.
+    """
+    by_section: dict[str, list[L2Candidate]] = defaultdict(list)
+    for c in candidates:
+        by_section[c.chunks[0].section_id].append(c)
+    return [
+        sorted(by_section[s], key=lambda c: c.item_id)[: 1 + REPLACEMENTS]
+        for s in sorted(by_section, key=content_hash)
+    ]
+
+
+def generate_l2(
+    claims: Sequence[GroundedClaim],
+    inventory: Inventory,
+    chunks: Sequence[Chunk],
+    *,
+    context: GenerationContext,
+    writer: ClaimQuestionWriter,
+    nli: NliModel,
+    cap: int,
+    existing: Iterable[TestItem] = (),
+    k5a: K5aResult | None = None,
+) -> GenerationResult:
+    """At most `cap` L2 items, one per section; frozen items are reused before any writer call."""
+    candidates, selection_skips = select_claims(
+        claims, inventory, chunks, project=context.project, k5a=k5a
+    )
+    frozen = {item.id: item for item in existing}
+    skipped = list(selection_skips)
+    items: list[TestItem] = []
+    queues = sample(candidates)
+    while queues and len(items) < cap:
+        # one round: the next candidate of every section that has no item yet
+        round_ = [q.pop(0) for q in queues[: cap - len(items)]]
+        written: list[tuple[L2Candidate, ClaimQuestion]] = []
+        done: set[str] = set()
+        for c in round_:
+            if c.item_id in frozen:
+                items.append(frozen[c.item_id])
+                done.add(c.chunks[0].section_id)
+                continue
+            q, reason = _write(writer, c)
+            if q is None:
+                skipped.append(SkippedTask(c.reference.claim_ref, "claim", reason))
+            else:
+                written.append((c, q))
+        scores = (
+            nli.score([(premise(q.question, q.answer), c.reference.claim) for c, q in written])
+            if written
+            else []
+        )
+        for (c, q), s in zip(written, scores, strict=True):
+            if s.label != "entailment":
+                skipped.append(
+                    SkippedTask(c.reference.claim_ref, "claim", f"writer-self-check-{s.label}")
+                )
+                continue
+            items.append(_item(context, c, q, writer.name))
+            done.add(c.chunks[0].section_id)
+        queues = [q for q in queues if q and q[0].chunks[0].section_id not in done]
+    return GenerationResult(
+        tuple(sorted(items, key=lambda i: i.id)),
+        tuple(sorted(set(skipped), key=canonical_json)),
+    )
+
+
+def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> tuple[ClaimQuestion | None, str]:
+    home = next(ch for ch in c.chunks if ch.id == c.claim.claim.chunk_id)
+    answer = writer.write(
+        ClaimPrompt(home.id, c.reference.claim, c.claim.claim.citation, home.breadcrumb)
+    )
+    if isinstance(answer, WriterSkip):
+        return None, f"writer-skip: {answer.reason}"
+    reason = check_question(answer, c.reference.claim, c.claim.claim.citation)
+    if reason is not None:
+        return None, reason
+    try:
+        TaskText(answer.question, answer.paraphrases, "check", answer=answer.answer)
+    except ValueError:
+        return None, "writer-invalid"
+    return answer, ""
+
+
+def _item(context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: str) -> TestItem:
+    return TestItem(
+        project=context.project,
+        chunk_id=c.chunks[0].id,
+        chunk_ids=tuple(ch.id for ch in c.chunks),
+        level="L2",
+        question_kind="claim",
+        reference=c.reference,
+        sources=c.sources,
+        wording=TaskText(q.question, q.paraphrases, writer, answer=q.answer),
+        input_snapshot_hash=context.input_snapshot_hash,
+        docs_version=context.docs_version,
+        generator_version=context.generator_version,
+        operator_version=L2_OPERATOR_VERSION,
+    )
