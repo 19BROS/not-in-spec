@@ -1,0 +1,97 @@
+"""The L2 question writer on an OpenAI-compatible provider, through ModelClient.
+
+The good path replays a real FIIT recording (`fixtures/fiit-l2-writer.json`, see its README);
+these tests cover the request and the failure paths with hand-made provider bodies.
+"""
+
+from typing import Any
+
+from notinspec.claims import MemoryCallLog
+from notinspec.runner import ModelClient
+from notinspec.runner.fake import FakeProvider
+from notinspec.runner.provider import ChatRequest, Completion, ProviderError
+from notinspec.tasks.l2 import ClaimPrompt, WriterSkip
+from notinspec.tasks.l2_writer import L2_WRITER_MODEL, LlmClaimQuestionWriter
+
+PROMPT = ClaimPrompt(
+    "chunk-1",
+    "The timeout value is given in seconds.",
+    "The timeout is given in seconds.",
+    "urllib3 > Utilities > Timeout",
+)
+
+
+def body(content: str | None, refusal: str | None = None) -> dict[str, Any]:
+    message: dict[str, Any] = {"role": "assistant", "content": content}
+    if refusal is not None:
+        message["refusal"] = refusal
+    return {
+        "model": L2_WRITER_MODEL,
+        "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+    }
+
+
+def writer_with(response: dict[str, Any]) -> tuple[LlmClaimQuestionWriter, MemoryCallLog]:
+    request = LlmClaimQuestionWriter.request(PROMPT)
+    provider = FakeProvider({(request.model, request.prompt_hash()): response})
+    calls = MemoryCallLog()
+    return LlmClaimQuestionWriter(ModelClient(provider), run_id="r", calls=calls), calls
+
+
+def test_request_shape() -> None:
+    request = LlmClaimQuestionWriter.request(PROMPT)
+    assert request.model == "qwen3.8-flash-next"
+    assert request.thinking is False
+    assert request.temperature == 0.0
+    assert request.response_schema is not None
+    text = "\n".join(m.content for m in request.messages)
+    assert PROMPT.claim in text and PROMPT.citation in text and PROMPT.breadcrumb in text
+    assert PROMPT.chunk_id not in text
+
+
+def test_parses_question() -> None:
+    content = (
+        '{"question": "In what unit is the timeout value given?", "answer": "seconds",'
+        ' "paraphrases": ["Which unit does the timeout use?", "Timeout is measured in what?"]}'
+    )
+    writer, calls = writer_with(body(content))
+    q = writer.write(PROMPT)
+    assert not isinstance(q, WriterSkip)
+    assert (q.answer, len(q.paraphrases)) == ("seconds", 2)
+    (call,) = calls.calls
+    assert (call.role, call.chunk_id, call.extractor) == ("task-writer", "chunk-1", writer.name)
+    assert call.response is not None and call.error is None
+
+
+def test_writer_says_skip() -> None:
+    writer, _ = writer_with(body('{"skip": "no single fact"}'))
+    assert writer.write(PROMPT) == WriterSkip("no single fact")
+
+
+def test_writer_malformed() -> None:
+    writer, calls = writer_with(body("Sure! Here is a question: what unit?"))
+    assert writer.write(PROMPT) == WriterSkip("malformed-output")
+    assert len(calls.calls) == 1
+
+
+def test_writer_wrong_shape() -> None:
+    writer, _ = writer_with(body('{"question": "Q?", "answer": "seconds", "paraphrases": ["a"]}'))
+    assert writer.write(PROMPT) == WriterSkip("malformed-output")
+
+
+def test_writer_refusal() -> None:
+    writer, _ = writer_with(body(None, refusal="I can't help with that."))
+    assert writer.write(PROMPT) == WriterSkip("refusal")
+
+
+class Broken:
+    def complete(self, request: ChatRequest) -> Completion:
+        raise ProviderError("boom")
+
+
+def test_writer_provider_error() -> None:
+    calls = MemoryCallLog()
+    writer = LlmClaimQuestionWriter(ModelClient(Broken(), max_attempts=1), run_id="r", calls=calls)
+    assert writer.write(PROMPT) == WriterSkip("provider-error")
+    (call,) = calls.calls
+    assert call.response is None and call.error is not None and "boom" in call.error

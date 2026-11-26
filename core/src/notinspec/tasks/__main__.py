@@ -1,11 +1,21 @@
-"""Local entry point: built Sphinx XML → inventory → unapproved task candidates."""
+"""Local entry point: built Sphinx XML → inventory → unapproved task candidates.
+
+L2 also needs the grounded claims of the same docs (`claims.json` of `notinspec claims run`),
+the FIIT proxy for the question writer (FIIT_API_KEY) and the NLI model (notinspec[nli]).
+"""
 
 import argparse
+from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import chunk_blocks
+from notinspec.claims import CallLog, JsonlCallLog, load_grounded_claims
 from notinspec.inventory import build_inventory
+from notinspec.nli import NliModel, TransformersNli
+from notinspec.runner import ModelClient
+from notinspec.runner.openai_compat import FIIT, PROVIDERS, OpenAICompatProvider
 from notinspec.sphinx import read_sphinx_xml
 from notinspec.tasks import (
     GenerationContext,
@@ -15,6 +25,24 @@ from notinspec.tasks import (
     load,
     save,
 )
+from notinspec.tasks.l2 import ClaimQuestionWriter, generate_l2
+from notinspec.tasks.l2_writer import LlmClaimQuestionWriter
+
+DEFAULT_L2_CAP = 50  # demo profile (design §2)
+
+
+def _l2_writer(provider: str, run_id: str, calls: CallLog) -> ClaimQuestionWriter:
+    """Seam for tests: the CLI never calls a real provider in CI."""
+    config = PROVIDERS[provider]
+    client = ModelClient(OpenAICompatProvider.from_env(config), limits=config.limiters())
+    return LlmClaimQuestionWriter(client, run_id=run_id, calls=calls)
+
+
+def _nli_model() -> NliModel:
+    """Seam for tests: CI never loads the real model."""
+    model = TransformersNli()
+    model.load()
+    return model
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,7 +55,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--out", type=Path, required=True, help="new candidate JSON file")
     parser.add_argument("--reuse", type=Path, help="reuse frozen candidates from an earlier export")
+    parser.add_argument(
+        "--level",
+        action="append",
+        choices=("L0", "L1", "L2"),
+        help="levels to generate, repeatable (default: L0 and L1)",
+    )
+    parser.add_argument("--claims", type=Path, help="claims.json of these docs (needed for L2)")
+    parser.add_argument("--cap", type=int, default=DEFAULT_L2_CAP, help="most L2 items")
+    parser.add_argument("--calls", type=Path, help="L2 writer calls (default: next to --out)")
+    parser.add_argument("--provider", default=FIIT.name, choices=sorted(PROVIDERS))
     args = parser.parse_args(argv)
+    levels = tuple(dict.fromkeys(args.level or ("L0", "L1")))
+    if "L2" in levels and args.claims is None:
+        parser.error("--level L2 needs --claims")
     xml = read_sphinx_xml(args.sphinx_xml)
     chunks = tuple(c for d in xml.documents for c in chunk_blocks(d, project=args.project))
     built = build_inventory(chunks)
@@ -35,16 +76,35 @@ def main(argv: list[str] | None = None) -> int:
         args.project, args.docs_version, content_hash(dict(xml.files)), api_version=args.api_version
     )
     existing = load(args.reuse).items if args.reuse else ()
+    generators = {"L0": generate_l0, "L1": generate_l1}
     results = [
-        generate(
+        generators[level](
             built.inventory,
             context=context,
             chunks=chunks,
             conflicts=built.conflicts,
             existing=existing,
         )
-        for generate in (generate_l0, generate_l1)
+        for level in levels
+        if level in generators
     ]
+    if "L2" in levels:
+        run_id = "l2-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        calls = JsonlCallLog(args.calls or args.out.with_name("llm-calls.jsonl"))
+        l2 = generate_l2(
+            load_grounded_claims(args.claims),
+            built.inventory,
+            chunks,
+            context=context,
+            writer=_l2_writer(args.provider, run_id, calls),
+            nli=_nli_model(),
+            cap=args.cap,
+            existing=existing,
+        )
+        results.append(l2)
+        reasons = Counter(s.reason for s in l2.skipped)
+        detail = ", ".join(f"{r} {n}" for r, n in sorted(reasons.items()))
+        print(f"{len(l2.items)} L2 items, {len(l2.skipped)} skipped ({detail or 'none'})")
     result = GenerationResult(
         tuple(i for r in results for i in r.items), tuple(s for r in results for s in r.skipped)
     )
