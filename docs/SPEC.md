@@ -235,17 +235,18 @@ The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/260
   | `section` + `title` | `heading` (level = depth) |
   | `desc` | `heading` one level below its parent; title = `desc_name`, `()` added for functions, methods and decorators; any domain and object type |
   | `desc_signature` | `signature`, one per signature; the C and C++ `desc_signature_line`s inside it (a C++ template has one for `template<...>`) are transparent and joined into one line |
-  | `paragraph`, `footnote`, `citation` | `text` |
+  | `paragraph`, `footnote`, `citation`, `centered` | `text` |
+  | `line_block` (`.. line-block::`, `|` lines) | `text`, one line per `line` |
   | `versionmodified` (`deprecated`, `versionadded`, `versionchanged`, `versionremoved` directives) | `text`, which also keeps the directive's `type` and `version` as input for `Change` ([§6.3](#63-inventory)). Inside a parameter entry the `field` block keeps them. |
   | `bullet_list`, `enumerated_list`, `definition_list`, `glossary` | `list` (never cut) |
-  | `literal_block`, `doctest_block`, `math_block`, `container.literal-block-wrapper` (caption above the code) | `code` (never cut) |
+  | `literal_block`, `doctest_block`, `math_block`, `container.literal-block-wrapper` (caption above the code), `productionlist` (a grammar, one `name ::= rule` line per production) | `code` (never cut) |
   | `table`, `autosummary_table` | `table` (never cut) |
   | `block_quote` | `quote` |
-  | `note`, `warning`, `seealso`, generic `admonition`, … | `admonition` |
+  | `note`, `warning`, `seealso`, generic `admonition`, `topic`, `sidebar`, … | `admonition` (a `topic` or `sidebar` has its title as the label) |
   | `rubric` (`Examples`, `Notes`, tab labels) | `text` in bold, **never a heading**: it does not start a section |
   | `field_list` in a `desc` | one `field` or `signature` block per entry (below) |
-  | `index`, `target`, `comment`, `meta`, `substitution_definition`, toctree `compound`, `autosummary_toc`, `image`, `raw` | ignored |
-  | other `container`s, `desc_content` | transparent |
+  | `index`, `target`, `comment`, `meta`, `substitution_definition`, toctree `compound`, `.. contents::` `topic`, `autosummary_toc`, `image`, `raw`, `graphviz`, `inheritance_diagram`, `todo_node` (notes for the authors, not claims about the library) | ignored |
+  | other `container`s, `desc_content`, `hlist`, `hlistcol`; inline `PassthroughTextElement` (sphinx-design) | transparent |
   | anything else | its children or text are kept, with a warning `unknown node <tag> (Nx)` |
 
 - Inline: `literal` and inline `math` → backticks; links and cross-references → their text, never their target; `footnote_reference` → `[label]`. Whitespace in prose collapses.

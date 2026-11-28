@@ -26,20 +26,24 @@ Body nodes:
 
 | Node | Block |
 |---|---|
-| `paragraph`, `compact_paragraph` | `text` |
+| `paragraph`, `compact_paragraph`, `centered` | `text` |
+| `line_block` (`.. line-block::`, `|` lines) | `text`, one line per `line`, nested ones indented |
 | `versionmodified` (`deprecated`, `versionadded`, ...) | `text` + `directives` (below) |
 | `bullet_list`, `enumerated_list`, `definition_list`, `glossary` | `list` (never cut), `- ` items |
 | `literal_block`, `doctest_block` (`pycon`), `math_block` (`math`) | `code`, fenced, text as is |
+| `productionlist` | `code`, one `name ::= rule` line per `production` (a grammar, not prose) |
 | `container.literal-block-wrapper` | one `code` block, the `caption` above the fence |
-| other `container`s (`sd-tab-*`, ...) | transparent |
+| other `container`s (`sd-tab-*`, ...), `hlist`, `hlistcol` | transparent |
 | `rubric` | `text` in bold: never a heading, never starts a section |
 | `note`, `warning`, `seealso`, ..., generic `admonition` | `admonition` (`Note: ...`) |
+| `topic`, `sidebar` | `admonition`, the title as its label (like generic `admonition`) |
 | `block_quote` | `quote` (`> `) |
 | `table`, `autosummary_table` | `table` (pipe table, never cut) |
 | `footnote`, `citation` | `text` (`[label] text`) |
 | `field_list` in a `desc` | one block per entry (`fields.py`); elsewhere a `list` |
 | `index`, `target`, `comment`, `meta`, `image`, `raw`, ... (`_IGNORED`) | ignored |
-| toctree `compound` and `compact_paragraph` | ignored (navigation, not content) |
+| `todo_node` (a todo is no claim about the library), `graphviz`, `inheritance_diagram` | ignored |
+| toctree `compound` and `compact_paragraph`, `topic.contents` | ignored (navigation, not content) |
 | anything else | its children (or its text) with a warning `unknown node <tag>` |
 
 Version directives (`versionmodified`) are prose, and their first block also keeps the
@@ -98,8 +102,14 @@ _IGNORED = frozenset(
         "raw",
         "label",
         "colspec",
+        "todo_node",  # sphinx.ext.todo: notes for the authors, not claims about the library
+        "todolist",
+        "graphviz",  # diagrams, like `image`
+        "inheritance_diagram",
     }
 )
+_TRANSPARENT = frozenset({"hlist", "hlistcol"})
+_TOPICS = frozenset({"topic", "sidebar"})
 _ADMONITIONS = {
     "note": "Note",
     "warning": "Warning",
@@ -204,7 +214,9 @@ class _Renderer:
             return []
         if tag == "versionmodified":
             return self.version_modified(el, level)
-        if tag in ("paragraph", "compact_paragraph", "glossary"):
+        if tag in _TRANSPARENT:
+            return self.children(el, level)
+        if tag in ("paragraph", "compact_paragraph", "glossary", "centered"):
             if el.get("toctree") == "1":
                 return []
             return self.children(el, level)
@@ -226,6 +238,15 @@ class _Renderer:
             return [code_piece("".join(el.itertext()), "pycon")]
         if tag == "math_block":
             return [code_piece("".join(el.itertext()), "math")]
+        if tag == "productionlist":
+            return [code_piece(_productions(el), None)]
+        if tag == "line_block":
+            lines = self.lines(el)
+            return [Piece("text", lines)] if lines else []
+        if tag in _TOPICS:
+            if el.tag == "topic" and "contents" in el.get("classes", "").split():
+                return []  # `.. contents::`: navigation, like a toctree
+            return self.admonition(el, level)
         if tag == "container":
             return self.container(el, level)
         if tag == "rubric":
@@ -250,7 +271,7 @@ class _Renderer:
                 if "toctree-wrapper" in el.get("classes", "").split()
                 else self.children(el, level)
             )
-        if tag in ("title", "caption", "attribution"):
+        if tag in ("title", "subtitle", "caption", "attribution"):
             line = inline(el, self.ctx)
             return [text_piece(line)] if line else []
         self.ctx.unknown(tag)
@@ -310,12 +331,25 @@ class _Renderer:
             items.append(compose(_labelled(head, pieces), "- ", "  "))
         return [_join("list", items)] if items else []
 
+    def lines(self, el: Element, indent: str = "") -> list[str]:
+        """`line_block`: one line per `line`, a nested `line_block` indented; empty lines go."""
+        out: list[str] = []
+        for child in el:
+            if child.tag == "line":
+                line = inline(child, self.ctx)
+                if line:
+                    out.append(indent + line)
+            elif child.tag == "line_block":
+                out += self.lines(child, indent + "  ")
+        return out
+
     def admonition(self, el: Element, level: int) -> list[Piece]:
-        label = _ADMONITIONS[el.tag]
+        label = _ADMONITIONS.get(el.tag, "")
         title = el.find("title")
         if not label:
             label = inline(title, self.ctx) if title is not None else "Note"
-        pieces = self.children(el, level, skip=("title",) if el.tag == "admonition" else ())
+        own_title = el.tag == "admonition" or el.tag in _TOPICS
+        pieces = self.children(el, level, skip=("title",) if own_title else ())
         return [_merge("admonition", prefixed(f"{label}:", pieces))]
 
     def quote(self, el: Element, level: int) -> list[Piece]:
@@ -465,6 +499,19 @@ def _signature(sig: Element) -> str:
     return collapse("".join(parts))
 
 
+def _productions(el: Element) -> str:
+    """`productionlist` → `name ::= rule` lines; a continuation line has no token name."""
+    lines = []
+    for production in el.findall("production"):
+        rule = "".join(production.itertext()).strip()
+        name = production.get("tokenname", "")
+        if name and not rule.startswith("::="):
+            lines.append(f"{name} ::= {rule}")
+        else:
+            lines.append(f"{name} {rule}".strip() if name else f"    {rule}")
+    return "\n".join(lines)
+
+
 def _is_inline(el: Element) -> bool:
     if el.tag in _INLINE or el.tag.startswith("desc_sig"):
         return True
@@ -487,6 +534,9 @@ _BLOCK_TAGS = frozenset(
         "literal_block",
         "doctest_block",
         "math_block",
+        "productionlist",
+        "line_block",
+        "centered",
         "container",
         "rubric",
         "block_quote",
@@ -497,8 +547,11 @@ _BLOCK_TAGS = frozenset(
         "compound",
         "title",
         "caption",
+        "subtitle",
         "attribution",
         *_ADMONITIONS,
+        *_TRANSPARENT,
+        *_TOPICS,
     }
 )
 

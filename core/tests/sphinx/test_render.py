@@ -334,6 +334,63 @@ def test_code_tables_footnotes_and_ignored_nodes() -> None:
     assert doc.blocks[0].block.code == "print(1)\n"
 
 
+def test_standard_nodes_from_issue_76() -> None:
+    """Standard docutils / Sphinx nodes that used to give `unknown node` warnings."""
+    body = (
+        # .. line-block:: with a nested block and an empty line
+        "<line_block><line>one</line><line/><line_block><line>two <emphasis>deep</emphasis>"
+        "</line></line_block></line_block>"
+        # .. hlist:: → its bullet lists
+        "<hlist><hlistcol><bullet_list><list_item><paragraph>a</paragraph></list_item>"
+        "</bullet_list></hlistcol><hlistcol><bullet_list><list_item><paragraph>b</paragraph>"
+        "</list_item></bullet_list></hlistcol></hlist>"
+        # .. topic:: / .. sidebar:: → admonition with the title as label
+        "<topic><title>Why</title><paragraph>Because.</paragraph></topic>"
+        "<sidebar><title>Aside</title><subtitle>More</subtitle><paragraph>Text.</paragraph>"
+        "</sidebar>"
+        # .. contents:: is navigation
+        "<topic classes='contents local'><title>Contents</title><bullet_list><list_item>"
+        "<paragraph><reference>Intro</reference></paragraph></list_item></bullet_list></topic>"
+        "<centered>Middle</centered>"
+        # .. productionlist:: → code, one line per production
+        "<productionlist><production tokenname='stmt'><token_reference>expr</token_reference>"
+        ' ";"</production><production>| "pass"</production></productionlist>'
+        # todo, graphviz, inheritance diagram: ignored
+        "<todo_node><title>Todo</title><paragraph>write more</paragraph></todo_node>"
+        "<graphviz code='digraph {a -> b}'/><inheritance_diagram content='x'/>"
+        # sphinx-design card title
+        "<container><PassthroughTextElement>Card</PassthroughTextElement>"
+        "<paragraph>Body.</paragraph></container>"
+    )
+    warnings: Counter[str] = Counter()
+    doc = _render(body, warnings)
+    assert doc.text == "\n\n".join(
+        [
+            "one\n  two deep",
+            "- a",
+            "- b",
+            "Why: Because.",
+            "Aside: More\n\nText.",
+            "Middle",
+            '```\nstmt ::= expr ";"\n    | "pass"\n```',
+            "Card",
+            "Body.",
+        ]
+    )
+    assert [p.block.kind for p in doc.blocks] == [
+        "text",
+        "list",
+        "list",
+        "admonition",
+        "admonition",
+        "text",
+        "code",
+        "text",
+        "text",
+    ]
+    assert not warnings
+
+
 def test_unknown_nodes_keep_their_text_with_a_warning() -> None:
     warnings: Counter[str] = Counter()
     doc = _render(
