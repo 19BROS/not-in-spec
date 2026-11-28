@@ -126,6 +126,42 @@ def test_property_type_keeps_spaces_and_bare_text() -> None:
     assert block.type == "float | _TYPE_DEFAULT | None"
 
 
+def test_c_and_cpp_signature_lines_are_transparent() -> None:
+    """Issue #77: the C and C++ domains wrap a signature in `desc_signature_line`s."""
+    space = "<desc_sig_space> </desc_sig_space>"
+    c_sig = (
+        f"<desc_signature_line><desc_sig_keyword_type>int</desc_sig_keyword_type>{space}"
+        "<desc_name><desc_sig_name>cfunc</desc_sig_name></desc_name><desc_parameterlist>"
+        f"<desc_parameter><desc_sig_keyword_type>int</desc_sig_keyword_type>{space}"
+        "<desc_sig_name>x</desc_sig_name></desc_parameter><desc_parameter>"
+        f"<desc_sig_keyword_type>char</desc_sig_keyword_type>{space}"
+        "<desc_sig_punctuation>*</desc_sig_punctuation><desc_sig_name>s</desc_sig_name>"
+        "</desc_parameter></desc_parameterlist></desc_signature_line>"
+    )
+    cpp_sig = (
+        "<desc_signature_line><desc_sig_keyword>template</desc_sig_keyword>"
+        "<desc_sig_punctuation>&lt;</desc_sig_punctuation><desc_sig_keyword>typename"
+        f"</desc_sig_keyword>{space}<desc_sig_name>T</desc_sig_name>"
+        "<desc_sig_punctuation>&gt;</desc_sig_punctuation></desc_signature_line>"
+        f"<desc_signature_line><desc_sig_keyword_type>void</desc_sig_keyword_type>{space}"
+        "<desc_addname><desc_sig_name>ns</desc_sig_name><desc_sig_punctuation>::"
+        "</desc_sig_punctuation></desc_addname><desc_name><desc_sig_name>f</desc_sig_name>"
+        "</desc_name><desc_parameterlist><desc_parameter><desc_sig_name>T</desc_sig_name>"
+        f"{space}<desc_sig_name>x</desc_sig_name></desc_parameter></desc_parameterlist>"
+        "</desc_signature_line>"
+    )
+    body = _desc("function", "", signature=c_sig) + _desc("function", "", signature=cpp_sig)
+    doc = _render(body.replace("<desc_signature>", '<desc_signature is_multiline="1">'))
+    assert doc.text == (
+        "# cfunc()\n\n`int cfunc(int x, char *s)`\n\n# f()\n\n"
+        "`template<typename T> void ns::f(T x)`"
+    )
+    signatures = [p.block for p in doc.blocks if p.block.kind == "signature"]
+    # the parameter list is found inside the line; names and types follow Python's node rules,
+    # which do not fit C (`int x`), but only the Python domain goes into the inventory
+    assert [len(b.parameters or ()) for b in signatures] == [2, 1]
+
+
 # --- fields -----------------------------------------------------------------------------------
 
 
@@ -201,6 +237,27 @@ def test_field_shape_c() -> None:
     assert "- `size` (int, optional) – Max.\n\n  Positive." in doc.text
     assert "- (bytes) – Data." in doc.text
     assert warnings == Counter({"unknown field Notes": 1})
+
+
+def test_variables_field_is_a_param() -> None:
+    """Issue #75: `:ivar:` / `:var:` / `:cvar:` and napoleon's `napoleon_use_ivar` render as
+    the field `Variables`."""
+    body = (
+        "<bullet_list><list_item><paragraph><literal_strong>name</literal_strong> ("
+        "<literal_emphasis>str</literal_emphasis>) – The name.</paragraph></list_item>"
+        "<list_item><paragraph><literal_strong>size</literal_strong> – In bytes.</paragraph>"
+        "</list_item></bullet_list>"
+    )
+    warnings: Counter[str] = Counter()
+    field = _field("Variables", body)
+    doc = _render(_desc("class", "Thing", f"<field_list>{field}</field_list>"), warnings)
+    blocks = [p.block for p in doc.blocks if p.block.kind == "field"]
+    assert [(b.field, b.name, b.type) for b in blocks] == [
+        ("param", "name", "str"),
+        ("param", "size", None),
+    ]
+    assert "**Variables:**\n\n- `name` (str) – The name." in doc.text
+    assert not warnings
 
 
 def test_field_label_stays_with_the_first_entry() -> None:

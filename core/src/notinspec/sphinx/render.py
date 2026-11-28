@@ -10,6 +10,8 @@ Structure:
 - `desc` (any domain and object type) → `heading` one level below its parent; the title is the
   `desc_name` of the first signature, plus `()` for functions, methods and decorators. Each
   `desc_signature` → one `signature` block (the whole signature in backticks, one line).
+  The C and C++ domains wrap a signature in `desc_signature_line`s (a C++ template has one
+  for `template<...>`): they are transparent, and several are joined into the one line.
   The block also carries the signature as data, input for the inventory (SPEC §6.3):
   `name` = qualified path (`module` + `fullname`), `objtype` = domain + object type
   (`py:method`), `parameters` from the `desc_parameter` node types (name with `*` / `**`,
@@ -153,7 +155,7 @@ class _Renderer:
 
     def desc(self, el: Element, level: int) -> list[Piece]:
         signatures = el.findall("desc_signature")
-        name = signatures[0].find("desc_name") if signatures else None
+        name = _find(signatures[0], "desc_name") if signatures else None
         title = text(name) if name is not None else ""
         if not title:
             title = _signature(signatures[0]) if signatures else el.get("objtype", "")
@@ -349,7 +351,7 @@ class _Renderer:
 
 def _signature_piece(sig: Element, objtype: str | None) -> Piece:
     """One `desc_signature`: the line to show, plus its path, parameters and type as data."""
-    params = sig.find("desc_parameterlist")
+    params = _find(sig, "desc_parameterlist")
     return Piece(
         "signature",
         [backticks(_signature(sig))],
@@ -372,8 +374,20 @@ def _path(sig: Element) -> str | None:
     ids = sig.get("ids", "").split()
     if ids:
         return ids[0]
-    name = sig.find("desc_name")
+    name = _find(sig, "desc_name")
     return text(name) or None if name is not None else None
+
+
+def _parts(sig: Element) -> list[Element]:
+    """Children of a `desc_signature`, with C/C++ `desc_signature_line`s opened."""
+    out: list[Element] = []
+    for child in sig:
+        out += list(child) if child.tag == "desc_signature_line" else [child]
+    return out
+
+
+def _find(sig: Element, tag: str) -> Element | None:
+    return next((child for child in _parts(sig) if child.tag == tag), None)
 
 
 def _module_name(value: str) -> bool:
@@ -382,10 +396,10 @@ def _module_name(value: str) -> bool:
 
 def _signature_type(sig: Element) -> str | None:
     """`-> X` of a callable, or `: X` of an attribute or property."""
-    returns = sig.find("desc_returns")
+    returns = _find(sig, "desc_returns")
     if returns is not None:
         return text(returns) or None
-    for annotation in sig.findall("desc_annotation"):
+    for annotation in (c for c in _parts(sig) if c.tag == "desc_annotation"):
         children = [c for c in annotation if c.tag != "desc_sig_space"]
         if children and children[0].tag == "desc_sig_punctuation" and text(children[0]) == ":":
             # everything after the ":", with the spaces and the bare text between nodes:
@@ -439,7 +453,9 @@ def _signature(sig: Element) -> str:
     """`desc_signature` → one line: `trio.run(async_fn, *args, clock=None) -> RetT`."""
     parts: list[str] = []
     for child in sig:
-        if child.tag == "desc_parameterlist":
+        if child.tag == "desc_signature_line":  # C/C++: lines joined with a space
+            parts.append(f" {_signature(child)} ")
+        elif child.tag == "desc_parameterlist":
             params = ", ".join(collapse("".join(p.itertext())) for p in child)
             parts.append(f"({params})")
         elif child.tag == "desc_returns":

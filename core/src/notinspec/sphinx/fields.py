@@ -32,6 +32,7 @@ FIELDS: dict[str, str] = {
     "keyword arguments": "param",
     "other parameters": "param",
     "attributes": "param",
+    "variables": "param",  # :ivar: / :var: / :cvar:, napoleon_use_ivar
     "returns": "returns",
     "yields": "returns",
     "raises": "raises",
