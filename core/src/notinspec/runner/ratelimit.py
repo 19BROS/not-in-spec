@@ -1,5 +1,6 @@
 """Client-side request budget for free-tier models (SPEC §8)."""
 
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -13,7 +14,8 @@ class RateLimiter:
 
     Providers count per account, not per key, so everything sharing an account must share one
     limiter. Groq also counts per model: one limiter per model there (`Limiters`).
-    Every attempt counts, retries included.
+    Every attempt counts, retries included. Thread-safe: callers in several threads wait in
+    turn (the claim extractors run in parallel).
     """
 
     def __init__(
@@ -31,8 +33,13 @@ class RateLimiter:
         self._recent: deque[float] = deque()
         self._day = ""
         self._used_today = 0
+        self._lock = threading.Lock()
 
     def acquire(self) -> None:
+        with self._lock:
+            self._acquire()
+
+    def _acquire(self) -> None:
         while True:
             # the day is read again after every wait, so a wait across midnight counts the
             # request against the day it is sent on
@@ -59,9 +66,11 @@ class Limiters:
         self._new = new
         self._per_model = per_model
         self._limiters: dict[str, RateLimiter] = {}
+        self._lock = threading.Lock()
 
     def for_model(self, model: str) -> RateLimiter:
         key = model if self._per_model else ""
-        if key not in self._limiters:
-            self._limiters[key] = self._new()
-        return self._limiters[key]
+        with self._lock:
+            if key not in self._limiters:
+                self._limiters[key] = self._new()
+            return self._limiters[key]

@@ -203,11 +203,11 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     assert service.work_one(recorded_chunks) == accepted["run_id"]
     status = service.status(accepted["run_id"])
     assert status["status"] == "done", status
-    assert count(service.engine, models.Claim) == 153
-    assert count(service.engine, models.LlmCall) == 8
+    assert count(service.engine, models.Claim) == 145
+    assert count(service.engine, models.LlmCall) == 4  # 2 requests (pages) per extractor
     assert count(service.engine, models.ClaimAnswer) == 8
     journal = service.uploads_dir / "calls" / f"{accepted['run_id']}.jsonl"
-    assert len(journal.read_text(encoding="utf-8").splitlines()) == 8
+    assert len(journal.read_text(encoding="utf-8").splitlines()) == 4
 
 
 def test_raw_journal_survives_database_failure(service, tmp_path, monkeypatch):

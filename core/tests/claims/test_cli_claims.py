@@ -1,4 +1,4 @@
-"""`notinspec claims extract` with the recorded fake provider; CI never calls Groq."""
+"""`notinspec claims extract` with the recorded fake provider; CI never calls an LLM."""
 
 import json
 from pathlib import Path
@@ -16,17 +16,10 @@ from notinspec.runner import (
     ProviderError,
 )
 
-GUIDE_RECORDING = Path(__file__).parent / "fixtures" / "groq-fixturelib-guide.json"
+GUIDE_RECORDING = Path(__file__).parent / "fixtures" / "fiit-fixturelib-guide.json"
 OUTPUT = "extracted-claims.json"
-# the guide recording is from Groq, so these tests name its provider and extractors
-GROQ = (
-    "--provider",
-    "groq",
-    "--extractor",
-    "qwen/qwen3.8-27b",
-    "--extractor",
-    "openai/gpt-oss-20b",
-)
+QWEN = "qwen3.8-flash-next"
+DEFAULT = [QWEN, "gemma4-26b-a4b-hpc"]  # on FIIT, the default provider
 
 
 def _fake(_: str) -> Provider:
@@ -34,7 +27,7 @@ def _fake(_: str) -> Provider:
 
 
 def _no_provider(_: str) -> Provider:
-    raise ProviderError("GROQ_API_KEY is not set")
+    raise ProviderError("FIIT_API_KEY is not set")
 
 
 def _extract(config: Path, out: Path, *args: str) -> int:
@@ -55,27 +48,27 @@ def test_extract_writes_claims_and_calls(
 ) -> None:
     out = tmp_path / "out"
     monkeypatch.setattr(cli, "_live_provider", _fake)
-    assert _extract(fixture_project, out, "--source", "guide", *GROQ) == 0
+    assert _extract(fixture_project, out, "--source", "guide") == 0
     assert not (out / "claims.json").exists()  # the grounded claims come from a later step
     data = json.loads((out / OUTPUT).read_text(encoding="utf-8"))
-    assert data["chunks"] == 8 and data["sources"] == ["guide"]
-    assert [e["name"] for e in data["extractors"]] == ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
-    assert len(data["claims"]) == 24 and data["failures"] == []
+    assert data["chunks"] == 8 and data["sources"] == ["guide"] and data["sample_chunks"] is None
+    assert [e["name"] for e in data["extractors"]] == DEFAULT
+    assert len(data["claims"]) == 30 and data["failures"] == []
     calls = [json.loads(line) for line in _lines(out / "llm-calls.jsonl")]
-    assert len(calls) == 16
+    assert len(calls) == 2  # the 8 chunks of the page in one request per extractor
     # every claim points at the call that produced it
     by_call = {(c["run_id"], c["prompt_hash"]) for c in calls}
     assert all((c["run_id"], c["prompt_hash"]) in by_call for c in data["claims"])
-    assert {c["model"] for c in data["claims"]} <= {"qwen/qwen3.8-27b", "openai/gpt-oss-20b"}
-    assert "qwen/qwen3.8-27b: 6 claims, 8 chunks asked" in capsys.readouterr().out
+    assert {c["model"] for c in data["claims"]} <= set(DEFAULT)
+    assert f"{QWEN}: 15 claims, 8 chunks asked in 1 requests" in capsys.readouterr().out
 
     # a second run reuses every chunk: no provider, byte-identical output (the original call's
     # run ID stays on the claims), no new calls
     first = (out / OUTPUT).read_bytes()
     monkeypatch.setattr(cli, "_live_provider", _no_provider)
-    assert _extract(fixture_project, out, "--source", "guide", "--run-id", "second", *GROQ) == 0
+    assert _extract(fixture_project, out, "--source", "guide", "--run-id", "second") == 0
     assert (out / OUTPUT).read_bytes() == first
-    assert len(_lines(out / "llm-calls.jsonl")) == 16
+    assert len(_lines(out / "llm-calls.jsonl")) == 2
 
 
 def test_default_extractors_follow_the_provider(
@@ -86,20 +79,21 @@ def test_default_extractors_follow_the_provider(
 ) -> None:
     providers: list[str] = []
     monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or _fake(name))
-    out = tmp_path / "groq"
-    assert _extract(fixture_project, out, "--source", "guide", "--provider", "groq") == 0
+    out = tmp_path / "fiit"
+    assert _extract(fixture_project, out, "--source", "guide") == 0
     data = json.loads((out / OUTPUT).read_text(encoding="utf-8"))
-    assert [e["name"] for e in data["extractors"]] == ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
-    assert len(data["claims"]) == 24 and data["failures"] == []
+    assert [e["name"] for e in data["extractors"]] == DEFAULT
+    assert len(data["claims"]) == 30 and data["failures"] == []
 
-    # FIIT by default; no recording of it here, so both extractors stop on their first chunk
+    # Groq's extractors; no recording of them, so both stop on their first request
     monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or _Gone())
     capsys.readouterr()
-    assert _extract(fixture_project, tmp_path / "fiit", "--source", "guide") == 2
+    groq = tmp_path / "groq"
+    assert _extract(fixture_project, groq, "--source", "guide", "--provider", "groq") == 2
     printed = capsys.readouterr().out
-    assert "qwen3.8-flash-next: 0 claims, 1 chunks asked" in printed
-    assert "gemma4-26b-a4b-hpc: 0 claims, 1 chunks asked" in printed
-    assert providers == ["groq", "fiit"]
+    assert "qwen/qwen3.8-27b: 0 claims, 8 chunks asked in 1 requests" in printed
+    assert "openai/gpt-oss-20b: 0 claims, 8 chunks asked in 1 requests" in printed
+    assert providers == ["fiit", "groq"]
 
 
 class _Gone:
@@ -119,11 +113,11 @@ def test_no_reuse_asks_again_and_replaces(
 ) -> None:
     out = tmp_path / "out"
     monkeypatch.setattr(cli, "_live_provider", _fake)
-    args = ("--source", "guide", "--extractor", "qwen/qwen3.8-27b")
+    args = ("--source", "guide", "--extractor", QWEN)
     assert _extract(fixture_project, out, *args) == 0
     assert _extract(fixture_project, out, *args, "--no-reuse", "--run-id", "again") == 0
-    assert len(_lines(out / "llm-calls.jsonl")) == 16
-    assert len(_lines(out / "claims-store.jsonl")) == 16
+    assert len(_lines(out / "llm-calls.jsonl")) == 2
+    assert len(_lines(out / "claims-store.jsonl")) == 16  # one answer per chunk
     # a normal run now reuses the replaced answers
     monkeypatch.setattr(cli, "_live_provider", _no_provider)
     assert _extract(fixture_project, out, *args, "--run-id", "third") == 0
@@ -137,9 +131,9 @@ def test_record_saves_a_fixture(
     monkeypatch.setattr(cli, "_live_provider", _fake)
     record = tmp_path / "rec.json"
     out = tmp_path / "out"
-    args = ("--source", "guide", "--extractor", "qwen/qwen3.8-27b", "--record", str(record))
+    args = ("--source", "guide", "--extractor", QWEN, "--record", str(record))
     assert _extract(fixture_project, out, *args) == 0
-    assert len(json.loads(record.read_text(encoding="utf-8"))) == 8
+    assert len(json.loads(record.read_text(encoding="utf-8"))) == 1
 
 
 def test_record_survives_a_failure_midway(
@@ -147,10 +141,10 @@ def test_record_survives_a_failure_midway(
 ) -> None:
     monkeypatch.setattr(cli, "_live_provider", _fake)
     record = tmp_path / "rec.json"
-    # the second extractor has no recording, so the fake provider fails on its first chunk
-    args = ("--source", "guide", "--extractor", "qwen/qwen3.8-27b", "--extractor", "acme/none")
+    # the second extractor has no recording, so the fake provider fails on its first request
+    args = ("--source", "guide", "--extractor", QWEN, "--extractor", "acme/none")
     assert _extract(fixture_project, tmp_path / "out", *args, "--record", str(record)) == 2
-    assert len(json.loads(record.read_text(encoding="utf-8"))) == 8
+    assert len(json.loads(record.read_text(encoding="utf-8"))) == 1
 
 
 def test_without_key_the_run_stops(
@@ -161,8 +155,8 @@ def test_without_key_the_run_stops(
 ) -> None:
     monkeypatch.setattr(cli, "_live_provider", _no_provider)
     out = tmp_path / "out"
-    assert _extract(fixture_project, out, "--source", "guide", "--no-reuse", *GROQ) == 2
-    assert "GROQ_API_KEY is not set" in capsys.readouterr().err
+    assert _extract(fixture_project, out, "--source", "guide", "--no-reuse") == 2
+    assert "FIIT_API_KEY is not set" in capsys.readouterr().err
     assert not (out / OUTPUT).exists()
 
 
@@ -173,8 +167,8 @@ def test_cut_off_store_line_is_reported(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     out = tmp_path / "out"
-    monkeypatch.setattr(cli, "_live_provider", _fake)
-    args = ("--source", "guide", "--extractor", "qwen/qwen3.8-27b")
+    monkeypatch.setattr(cli, "_live_provider", _counting_ok)
+    args = ("--source", "guide", "--extractor", QWEN)
     assert _extract(fixture_project, out, *args) == 0
     store = out / "claims-store.jsonl"
     store.write_bytes(store.read_bytes()[:-40])  # a crash while writing the last entry
@@ -182,7 +176,21 @@ def test_cut_off_store_line_is_reported(
     assert _extract(fixture_project, out, *args) == 0
     captured = capsys.readouterr()
     assert "removed a cut-off last line" in captured.err
-    assert "1 chunks asked, 7 reused" in captured.out
+    assert "1 chunks asked in 1 requests, 7 reused" in captured.out
+
+
+def _counting_ok(_: str) -> Provider:
+    """Answers any request with an empty claims list per section (a cut-off store test asks a
+    single chunk again, which the recording does not have)."""
+
+    class Empty:
+        def complete(self, request: ChatRequest) -> Completion:
+            n = request.messages[1].content.count("<section ")
+            sections = [{"id": f"s{i}", "claims": []} for i in range(1, n + 1)]
+            body = json.dumps({"sections": sections})
+            return Completion(body, None, "stop", request.model, {"model": request.model})
+
+    return Empty()
 
 
 def test_unknown_source(
@@ -197,11 +205,29 @@ def test_extractor_flag_and_several_sources(
 ) -> None:
     monkeypatch.setattr(cli, "_live_provider", _fake)
     out = tmp_path / "out"
-    args = ("--extractor", "qwen/qwen3.8-27b", "--source", "gui*", "--source", "nothing")
+    args = ("--extractor", QWEN, "--source", "gui*", "--source", "nothing")
     assert _extract(fixture_project, out, *args) == 0
     data = json.loads((out / OUTPUT).read_text(encoding="utf-8"))
-    assert [e["name"] for e in data["extractors"]] == ["qwen/qwen3.8-27b"]
+    assert [e["name"] for e in data["extractors"]] == [QWEN]
     assert data["sources"] == ["gui*", "nothing"] and data["chunks"] == 8
+
+
+def test_sample_chunks(
+    fixture_project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sections: list[int] = []
+
+    class Counting:
+        def complete(self, request: ChatRequest) -> Completion:
+            sections.append(request.messages[1].content.count("<section "))
+            raise ModelUnavailable(request.model)
+
+    monkeypatch.setattr(cli, "_live_provider", lambda _: Counting())
+    out = tmp_path / "out"
+    args = ("--source", "guide", "--extractor", QWEN, "--sample-chunks", "3")
+    assert _extract(fixture_project, out, *args) == 2
+    data = json.loads((out / OUTPUT).read_text(encoding="utf-8"))
+    assert data["sample_chunks"] == 3 and data["chunks"] == 3 and sections == [3]
 
 
 def test_claims_without_subcommand_prints_help() -> None:

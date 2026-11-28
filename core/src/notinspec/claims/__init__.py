@@ -5,9 +5,10 @@ check, NLI premise, NLI, identifier check, from `notinspec.grounding` and `notin
 `run_claims` does both.
 """
 
-from notinspec.claims.extract import ROLE, extract_claims
+from notinspec.claims.extract import ROLE, extract_claims, plan_batches
 from notinspec.claims.model import (
     DEFAULT_EXTRACTORS,
+    FIIT_WORKERS,
     GROQ_EXTRACTORS,
     PROMPT_VERSION,
     ClaimType,
@@ -20,7 +21,7 @@ from notinspec.claims.model import (
     RawClaim,
     extractor_for,
 )
-from notinspec.claims.parse import ParsedClaims, parse_claims
+from notinspec.claims.parse import ParsedClaims, parse_answer
 from notinspec.claims.pipeline import (
     STATUSES,
     ClaimsRun,
@@ -30,7 +31,8 @@ from notinspec.claims.pipeline import (
     ground_claims,
     run_claims,
 )
-from notinspec.claims.prompt import CLAIMS_SCHEMA, build_request, render_prompt
+from notinspec.claims.prompt import SYSTEM_PROMPT, build_request, claims_schema, render_sections
+from notinspec.claims.sample import sample_chunks
 from notinspec.claims.store import (
     CallLog,
     ClaimStore,
@@ -44,12 +46,13 @@ from notinspec.claims.store import (
 )
 
 __all__ = [
-    "CLAIMS_SCHEMA",
     "DEFAULT_EXTRACTORS",
+    "FIIT_WORKERS",
     "GROQ_EXTRACTORS",
     "PROMPT_VERSION",
     "ROLE",
     "STATUSES",
+    "SYSTEM_PROMPT",
     "CallLog",
     "ClaimStore",
     "ClaimsRun",
@@ -73,10 +76,13 @@ __all__ = [
     "ReuseKey",
     "StoredAnswer",
     "build_request",
+    "claims_schema",
     "extract_claims",
     "extractor_for",
     "ground_claims",
-    "parse_claims",
-    "render_prompt",
+    "parse_answer",
+    "plan_batches",
+    "render_sections",
     "run_claims",
+    "sample_chunks",
 ]

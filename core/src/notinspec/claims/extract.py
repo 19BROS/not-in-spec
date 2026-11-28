@@ -1,17 +1,29 @@
 """Running one extractor over chunks (SPEC §6.4 step 1). Grounding comes after this.
 
-One request per chunk that has prose; a chunk without prose has nothing to claim and is not
-sent. Each chunk is read whole. A failure of one chunk is recorded and the run goes on, except
-when the model is gone, the budget is used up or `TIMEOUTS_TO_STOP` chunks in a row timed out:
-then the remaining chunks are recorded as not asked, and a later run continues where this one
-stopped (the store has the finished chunks).
+A chunk without prose has nothing to claim and is not sent. The others are sent in **batches**:
+consecutive chunks of one page (`Chunk.source`) in one request, while their tokens fit
+`BATCH_TOKENS`, at most `MAX_SECTIONS` of them; a chunk of `BATCH_TOKENS` or more goes alone.
+Each chunk is still read whole, as its own section (`claims.prompt`), and its claims are stored
+on their own (`claims.store`), so a later run asks only for the chunks that changed.
+
+A request that fails as a whole (cut off, malformed, refused) is asked again chunk by chunk, so
+one hard chunk does not cost its neighbours their claims; a chunk the answer left out is asked
+again alone too. A failure of one chunk is recorded and the run goes on, except when the model
+is gone, the budget is used up or `TIMEOUTS_TO_STOP` requests in a row timed out: then the
+chunks not asked yet are recorded as not asked, and a later run continues where this one stopped
+(the store has the finished chunks).
+
+`workers` requests may be in flight at once. Results never depend on it: claims come out in
+chunk order, whatever order the answers arrive in.
 """
 
+import threading
 from collections.abc import Callable, Sequence
-from dataclasses import asdict
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 
-from notinspec.chunking import Chunk, prose_sentences
+from notinspec.chunking import DEFAULT_SOFT_LIMIT, Chunk, prose_sentences
 from notinspec.claims.model import (
     ExtractedClaim,
     ExtractionCause,
@@ -20,8 +32,8 @@ from notinspec.claims.model import (
     ExtractionResult,
     ExtractorSpec,
 )
-from notinspec.claims.parse import PARSER_VERSION, ParsedClaims, parse_claims
-from notinspec.claims.prompt import build_request
+from notinspec.claims.parse import PARSER_VERSION, ParsedClaims, parse_answer
+from notinspec.claims.prompt import build_request, section_ids
 from notinspec.claims.store import CallLog, ClaimStore, LlmCall, ReuseKey, StoredAnswer
 from notinspec.runner import (
     ChatRequest,
@@ -33,14 +45,83 @@ from notinspec.runner import (
 )
 
 ROLE = "claim-extractor"
-# Chunks in a row whose request timed out (after its one retry) before the extractor stops. Not
-# 1: a chunk that always times out would then stop every later run at the same chunk. Not more:
-# a stuck shared server costs 2 x timeout per chunk (FIIT: 30 min) and may keep generating.
+# Requests in a row that timed out (after their one retry) before the extractor stops. Not 1: a
+# chunk that always times out would then stop every later run at the same chunk. Not more: a
+# stuck shared server costs 2 x timeout per request (FIIT: 30 min) and may keep generating.
 TIMEOUTS_TO_STOP = 2
+# Chunk tokens per request: the chunker's soft limit, so a batch is as long as the longest
+# single chunk, which both FIIT extractors answer whole (run 010: up to 4.7k completion tokens
+# for 1.8k chunk tokens, limit 16384).
+BATCH_TOKENS = DEFAULT_SOFT_LIMIT
+# Sections per request. Small chunks (urllib3: a quarter under 40 tokens) would otherwise make
+# batches of 50: more for one failure to lose, and more ids for the model to keep apart.
+MAX_SECTIONS = 16
+# a failure of the whole answer that a smaller request may avoid
+_ASK_ALONE: frozenset[ExtractionCause] = frozenset({"truncated", "malformed-output", "refusal"})
+
+type OnChunk = Callable[[Chunk, tuple[ExtractedClaim, ...]], None]
 
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def plan_batches(
+    chunks: Sequence[Chunk], *, budget: int = BATCH_TOKENS, max_sections: int = MAX_SECTIONS
+) -> list[tuple[Chunk, ...]]:
+    """Requests for `chunks`: per page in first-seen order, consecutive chunks while they fit."""
+    if budget < 1 or max_sections < 1:
+        raise ValueError("budget and max_sections must be positive")
+    pages: dict[str, list[Chunk]] = {}
+    for chunk in chunks:
+        pages.setdefault(chunk.source, []).append(chunk)
+    batches: list[tuple[Chunk, ...]] = []
+    for page in pages.values():
+        current: list[Chunk] = []
+        tokens = 0
+        for chunk in page:
+            alone = chunk.tokens >= budget
+            full = tokens + chunk.tokens > budget or len(current) >= max_sections
+            if current and (alone or full):
+                batches.append(tuple(current))
+                current, tokens = [], 0
+            current.append(chunk)
+            tokens += chunk.tokens
+            if alone:
+                batches.append(tuple(current))
+                current, tokens = [], 0
+        if current:
+            batches.append(tuple(current))
+    return batches
+
+
+def reuse_key(chunk: Chunk, spec: ExtractorSpec) -> ReuseKey:
+    return ReuseKey(
+        chunk.content_hash,
+        chunk.breadcrumb,
+        spec.name,
+        spec.model,
+        spec.prompt_version,
+        spec.reasoning_effort,
+        PARSER_VERSION,
+        spec.thinking,
+    )
+
+
+@dataclass
+class _Outcome:
+    answer: StoredAnswer | None = None  # set when the chunk parsed
+    cause: ExtractionCause | None = None
+    detail: str = ""
+
+
+@dataclass
+class _State:
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    stopped: ExtractionCause | None = None
+    timeouts_in_a_row: int = 0
+    requests: int = 0
+    asked: set[str] = field(default_factory=set)  # chunk ids
 
 
 def extract_claims(
@@ -53,97 +134,166 @@ def extract_claims(
     store: ClaimStore | None = None,
     reuse: bool = True,
     clock: Callable[[], str] = _now,
+    workers: int = 1,
+    batch_tokens: int = BATCH_TOKENS,
+    max_sections: int = MAX_SECTIONS,
+    on_chunk: OnChunk | None = None,
+    cancel: threading.Event | None = None,
 ) -> ExtractionResult:
-    """`reuse=False` asks again for every chunk and replaces its stored answer."""
-    claims: list[ExtractedClaim] = []
-    failures: list[ExtractionFailure] = []
-    problems: list[ExtractionProblem] = []
-    asked = reused = without_prose = 0
-    stopped: ExtractionCause | None = None
-    timeouts_in_a_row = 0
-    # two chunks with the same prompt get one answer, logged once
-    answers: dict[str, tuple[ParsedClaims, StoredAnswer]] = {}
+    """`reuse=False` asks again for every chunk and replaces its stored answer.
 
+    `on_chunk` gets each chunk's claims as soon as they are known (from a worker thread when
+    `workers` > 1), stored ones first; the pipeline grounds them while the rest is asked. A set
+    `cancel` leaves the batches not started yet unasked (the caller is giving up).
+    """
+    if workers < 1:
+        raise ValueError("workers must be at least 1")
+    outcomes: dict[ReuseKey, _Outcome] = {}
+    keys: dict[str, ReuseKey] = {}
+    twins: dict[ReuseKey, list[Chunk]] = {}  # chunks with the same key are asked once
+    to_ask: list[Chunk] = []
+    reused = without_prose = 0
     for chunk in chunks:
         if not prose_sentences(chunk):
             without_prose += 1
             continue
-        key = ReuseKey(
-            chunk.content_hash,
-            chunk.breadcrumb,
-            spec.name,
-            spec.model,
-            spec.prompt_version,
-            spec.reasoning_effort,
-            PARSER_VERSION,
-            spec.thinking,
-        )
+        key = keys[chunk.id] = reuse_key(chunk, spec)
+        if key in twins:
+            twins[key].append(chunk)
+            continue
+        twins[key] = [chunk]
         if reuse and store is not None and (stored := store.get(key)) is not None:
-            claims.extend(_bind(chunk, spec, stored))
-            problems.extend(ExtractionProblem(chunk.id, spec.name, p) for p in stored.problems)
+            outcomes[key] = _Outcome(stored)
             reused += 1
             continue
-        if stopped is not None:
-            failures.append(ExtractionFailure(chunk.id, spec.name, stopped, "not asked"))
-            continue
+        to_ask.append(chunk)
+    reused += sum(len(v) - 1 for k, v in twins.items() if k in outcomes)
+    if on_chunk is not None:
+        for key, outcome in outcomes.items():
+            for twin in twins[key]:
+                on_chunk(twin, _bind(twin, spec, outcome.answer))
 
-        request = build_request(chunk, spec)
-        known = answers.get(request.prompt_hash())
-        if known is None:
-            asked += 1
-            try:
-                completion = client.ask(run_id, request)
-            except ProviderError as e:
-                timed_out = isinstance(e, RequestTimeout)
-                timeouts_in_a_row = timeouts_in_a_row + 1 if timed_out else 0
-                cause: ExtractionCause = "timed-out" if timed_out else "provider-error"
-                if isinstance(e, QuotaExhausted):
-                    cause = stopped = "quota-exhausted"
-                elif isinstance(e, ModelUnavailable):
-                    cause = stopped = "model-unavailable"
-                elif timeouts_in_a_row >= TIMEOUTS_TO_STOP:
-                    stopped = "timed-out"
-                calls.append(
-                    _call(run_id, spec, chunk, request, None, f"{type(e).__name__}: {e}", clock)
-                )
-                failures.append(ExtractionFailure(chunk.id, spec.name, cause, str(e)[:300]))
-                continue
-            timeouts_in_a_row = 0
-            calls.append(_call(run_id, spec, chunk, request, completion.raw, None, clock))
-            parsed = parse_claims(
-                completion.content,
-                refusal=completion.refusal,
-                finish_reason=completion.finish_reason,
-            )
-            answer = StoredAnswer(
-                parsed.claims, parsed.problems, run_id, request.prompt_hash(), completion.model
-            )
-            answers[request.prompt_hash()] = parsed, answer
-        else:
-            parsed, answer = known
+    state = _State()
+    lock = threading.Lock()
 
-        if parsed.cause is not None:
-            failures.append(ExtractionFailure(chunk.id, spec.name, parsed.cause, parsed.detail))
-            continue
-        claims.extend(_bind(chunk, spec, answer))
-        problems.extend(ExtractionProblem(chunk.id, spec.name, p) for p in answer.problems)
+    def finish(chunk: Chunk, outcome: _Outcome) -> None:
+        key = keys[chunk.id]
+        with lock:
+            outcomes[key] = outcome
+        if outcome.answer is None:
+            return
         if store is not None:
-            store.put(key, answer)
+            store.put(key, outcome.answer)
+        if on_chunk is not None:
+            for twin in twins[key]:
+                on_chunk(twin, _bind(twin, spec, outcome.answer))
 
+    def run(batch: tuple[Chunk, ...]) -> None:
+        with state.lock:
+            stopped = state.stopped
+        if stopped is not None or (cancel is not None and cancel.is_set()):
+            # a cancelled run raises anyway, so its cause is never read
+            for chunk in batch:
+                finish(chunk, _Outcome(cause=stopped or "provider-error", detail="not asked"))
+            return
+        results = _ask(batch, spec, client, run_id, calls, clock, state)
+        for chunk in batch:
+            outcome = results[chunk.id]
+            if len(batch) > 1 and outcome.cause in _ASK_ALONE and state.stopped is None:
+                outcome = _ask((chunk,), spec, client, run_id, calls, clock, state)[chunk.id]
+            finish(chunk, outcome)
+
+    batches = plan_batches(to_ask, budget=batch_tokens, max_sections=max_sections)
+    if workers == 1:
+        for batch in batches:
+            run(batch)
+    else:
+        with ThreadPoolExecutor(workers, thread_name_prefix=f"extract-{spec.name}") as pool:
+            for future in [pool.submit(run, b) for b in batches]:
+                future.result()  # re-raises a worker's exception
+
+    claims: list[ExtractedClaim] = []
+    failures: list[ExtractionFailure] = []
+    problems: list[ExtractionProblem] = []
+    for chunk in chunks:
+        if chunk.id not in keys:
+            continue
+        outcome = outcomes[keys[chunk.id]]
+        if outcome.answer is None:
+            assert outcome.cause is not None
+            failures.append(ExtractionFailure(chunk.id, spec.name, outcome.cause, outcome.detail))
+            continue
+        claims.extend(_bind(chunk, spec, outcome.answer))
+        problems.extend(ExtractionProblem(chunk.id, spec.name, p) for p in outcome.answer.problems)
     return ExtractionResult(
         extractor=spec,
         claims=tuple(claims),
         failures=tuple(failures),
         problems=tuple(problems),
-        asked=asked,
+        asked=len(state.asked),
         reused=reused,
         without_prose=without_prose,
-        stopped=stopped,
+        stopped=state.stopped,
+        requests=state.requests,
     )
 
 
-def _bind(chunk: Chunk, spec: ExtractorSpec, answer: StoredAnswer) -> list[ExtractedClaim]:
-    return [
+def _ask(
+    batch: tuple[Chunk, ...],
+    spec: ExtractorSpec,
+    client: ModelClient,
+    run_id: str,
+    calls: CallLog,
+    clock: Callable[[], str],
+    state: _State,
+) -> dict[str, _Outcome]:
+    """One request for `batch`; the outcome of each of its chunks."""
+    request = build_request(batch, spec)
+    with state.lock:
+        state.requests += 1
+        state.asked.update(c.id for c in batch)
+    try:
+        completion = client.ask(run_id, request)
+    except ProviderError as e:
+        timed_out = isinstance(e, RequestTimeout)
+        cause: ExtractionCause = "timed-out" if timed_out else "provider-error"
+        with state.lock:
+            state.timeouts_in_a_row = state.timeouts_in_a_row + 1 if timed_out else 0
+            if isinstance(e, QuotaExhausted):
+                cause = state.stopped = "quota-exhausted"
+            elif isinstance(e, ModelUnavailable):
+                cause = state.stopped = "model-unavailable"
+            elif state.timeouts_in_a_row >= TIMEOUTS_TO_STOP:
+                state.stopped = state.stopped or "timed-out"
+        calls.append(_call(run_id, spec, batch, request, None, f"{type(e).__name__}: {e}", clock))
+        return {c.id: _Outcome(cause=cause, detail=str(e)[:300]) for c in batch}
+    with state.lock:
+        state.timeouts_in_a_row = 0
+    calls.append(_call(run_id, spec, batch, request, completion.raw, None, clock))
+    ids = section_ids(len(batch))
+    parsed = parse_answer(
+        completion.content, ids, refusal=completion.refusal, finish_reason=completion.finish_reason
+    )
+    return {
+        c.id: _outcome(parsed[sid], run_id, request, completion.model)
+        for sid, c in zip(ids, batch, strict=True)
+    }
+
+
+def _outcome(parsed: ParsedClaims, run_id: str, request: ChatRequest, model: str) -> _Outcome:
+    if parsed.cause is not None:
+        return _Outcome(cause=parsed.cause, detail=parsed.detail)
+    return _Outcome(
+        StoredAnswer(parsed.claims, parsed.problems, run_id, request.prompt_hash(), model)
+    )
+
+
+def _bind(
+    chunk: Chunk, spec: ExtractorSpec, answer: StoredAnswer | None
+) -> tuple[ExtractedClaim, ...]:
+    if answer is None:
+        return ()
+    return tuple(
         ExtractedClaim(
             chunk.id,
             spec.name,
@@ -156,13 +306,13 @@ def _bind(chunk: Chunk, spec: ExtractorSpec, answer: StoredAnswer) -> list[Extra
             model=answer.model,
         )
         for c in answer.claims
-    ]
+    )
 
 
 def _call(
     run_id: str,
     spec: ExtractorSpec,
-    chunk: Chunk,
+    batch: tuple[Chunk, ...],
     request: ChatRequest,
     response: dict[str, object] | None,
     error: str | None,
@@ -172,11 +322,12 @@ def _call(
         run_id=run_id,
         role=ROLE,
         extractor=spec.name,
-        chunk_id=chunk.id,
+        chunk_id=batch[0].id,
         model=request.model,
         prompt_hash=request.prompt_hash(),
         request=asdict(request),
         response=response,
         error=error,
         time=clock(),
+        chunk_ids=tuple(c.id for c in batch),
     )
