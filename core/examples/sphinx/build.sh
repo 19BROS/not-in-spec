@@ -21,6 +21,7 @@ image=python:3.12.15-slim  # Sphinx 9.2 needs Python 3.13; all three pin 9.1.x f
 freeze='pip freeze'
 submodules=''
 options=''  # extra sphinx-build options, e.g. -D plot_gallery=0 (never extensions)
+from_docs=''  # run sphinx-build inside the docs folder, as the project's Makefile does
 
 case $lib in
   urllib3)
@@ -65,6 +66,7 @@ case $lib in
     repo=https://github.com/pydicom/pydicom ref=v3.0.2
     install='pip install -q ".[docs]"'
     options='-D plot_gallery=0'
+    from_docs=yes  # conf.py paths are relative to doc/
     docs=doc ;;
   corpus-telegram)  # Google docstrings via napoleon, own hooks in docs/auxil
     repo=https://github.com/python-telegram-bot/python-telegram-bot ref=v22.8
@@ -94,6 +96,8 @@ case $lib in
   *) echo "unknown library: $lib (add a case above)" >&2; exit 2 ;;
 esac
 
+build_dir=$docs
+[ -n "$from_docs" ] && build_dir=.
 rm -rf "$out/xml"
 mkdir -p "$out"
 MSYS_NO_PATHCONV=1 docker run --rm -v "$out:/out" "$image" bash -c "
@@ -108,8 +112,10 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$out:/out" "$image" bash -c "
   ${submodules:+git submodule update -q --init --recursive --depth 1}
   commit=\$(git rev-parse HEAD)
   $install
-  sphinx-build -q -b xml -d /tmp/doctrees $options $docs /out/xml 2> /tmp/warnings.txt \
-    || { cat /tmp/warnings.txt; exit 1; }
+  ${from_docs:+cd $docs}
+  sphinx-build -q -b xml -d /tmp/doctrees $options $build_dir /out/xml \
+    2> /tmp/warnings.txt || { cat /tmp/warnings.txt; exit 1; }
+  cd $src
   sed -e 's#^$src/#<checkout>/#' /tmp/warnings.txt > /out/build-warnings.txt
   { sphinx-build --version; python --version; echo \"source $repo @ $ref\";
     echo \"commit \$commit\"; $freeze; } > /out/xml/build-env.txt
