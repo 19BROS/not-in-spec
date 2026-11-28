@@ -16,6 +16,7 @@ from notinspec.results import (
     RESULTS_FILE,
     ItemInfo,
     LevelState,
+    MemoryResultStore,
     ModelRun,
     Result,
     RunResults,
@@ -602,3 +603,40 @@ def test_describe_unknown_reference_as_json() -> None:
     assert describe_reference(CallReference("a.f", ("x",))) == '{"args":["x"],"symbol":"a.f"}'
     with pytest.raises(ValueError, match="not a reference"):
         describe_reference("yes")
+
+
+# --- the memory store -------------------------------------------------------------------------
+
+
+def test_memory_store_collects_results_as_they_come() -> None:
+    full = sample()
+    store = MemoryResultStore()
+    store.begin(dataclasses.replace(full, results=full.results[:2]))
+    assert store.keys() == {r.key for r in full.results[:2]}
+    assert store.add(full.results) == len(full.results) - 2  # stored keys are skipped
+    assert store.add(full.results) == 0
+    assert store.load() == full
+
+
+def test_memory_store_updates_states() -> None:
+    store = MemoryResultStore()
+    store.begin(sample())
+    store.update_model(ModelRun(GPT_OSS, "groq", {}))
+    store.update_level(LevelState("L2", "failed", "L2 generation crashed"))
+    loaded = store.load()
+    assert {m.model: m.state for m in loaded.models}[GPT_OSS] == "done"
+    assert loaded.levels[2].availability == "failed"
+    with pytest.raises(ValueError, match="not in the run"):
+        store.update_model(ModelRun("other/model", "groq", {}))
+
+
+def test_memory_store_checks_results() -> None:
+    store = MemoryResultStore()
+    with pytest.raises(RuntimeError, match="begin"):
+        store.load()
+    store.begin(dataclasses.replace(sample(), results=()))
+    first = sample().results[0]
+    with pytest.raises(ValueError, match="not in the run"):
+        store.add([dataclasses.replace(first, item_id="unknown")])
+    with pytest.raises(ValueError, match="not in the run"):
+        store.add([dataclasses.replace(first, level="L1")])

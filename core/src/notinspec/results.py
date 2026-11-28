@@ -1,13 +1,16 @@
 """Results of a run: every test item × model × mode, and the summaries the web shows.
 
 The contract between the executor (role 7), the evaluators of L0–L3 (roles 7 and 5) and the web
-(role 3). One file per run, `run-results.json`, next to `run.json` in the run folder
-(docs/plans/demo-cli-web.md). `results.json` is a different, older file (the Action's envelope).
+(role 3). Results are stored in Postgres (SPEC §10): the executor writes each result through a
+`ResultStore` as soon as it has it, so a crash loses nothing and a resumed run skips what is
+stored. The worker passes `notinspec.db.results.DbResultStore`; `MemoryResultStore` is for tests
+and CLI runs, which can `save` the results as `run-results.json` (an export, not the store).
 
 - `results`: one `Result` per item × model × mode × paraphrase × repeat, the key of the DB
-  `result` row (SPEC §10). An answer is either evaluated (score + category), or not evaluated yet
-  (an evaluator is missing), or there is no answer (the provider failed; the reason says why).
-  The raw response stays in `llm-calls.jsonl` (append-only, SPEC §10); `call` is its prompt hash.
+  `result` row. An answer is either evaluated (score + category), or not evaluated (no evaluator
+  for it in this run), or there is no answer (the provider failed; the reason says why). A result
+  is append-only like its row: evaluate before `add`. The raw response is in `llm_call`
+  (append-only); `call` is its prompt hash.
 - `items`: what the web shows about each item: task text, reference in one line, section.
 - `levels`: always L0–L4 in order. A level without results says why (`availability`, `reason`),
   so the web shows it as unavailable instead of hiding it.
@@ -24,6 +27,7 @@ for them an answer is `success`, `wrong-answer` (parsed, not the reference) or `
 path + Jaccard of parameters).
 """
 
+import dataclasses
 import json
 import math
 import os
@@ -32,7 +36,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
 from statistics import fmean
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from notinspec.adapters.canonical import canonical_json
 from notinspec.tasks.models import (
@@ -266,7 +270,7 @@ class Result:
         return None if self.category is None else self.category == "success"
 
     @property
-    def key(self) -> tuple[str, str, str, int, int]:
+    def key(self) -> "ResultKey":
         return (self.item_id, self.model, self.mode, self.paraphrase, self.repeat)
 
 
@@ -331,9 +335,9 @@ class SectionCell:
 
 @dataclass(frozen=True)
 class RunResults:
-    run_id: str  # the run folder's name, as in run.json
+    run_id: str  # the run's public ID ("20261202T1000Z-urllib3-ab12")
     project: str
-    created_at: str  # UTC, ISO 8601, when the results were written
+    created_at: str  # UTC, ISO 8601, when the run was created
     tool_version: str
     modes: tuple[Mode, ...]  # modes asked in this run, in SPEC order
     models: tuple[ModelRun, ...]
@@ -363,7 +367,7 @@ class RunResults:
         items = {i.id: i for i in self.items}
         if len(items) != len(self.items):
             raise ValueError("item IDs repeat")
-        keys: set[tuple[str, str, str, int, int]] = set()
+        keys: set[ResultKey] = set()
         for r in self.results:
             item = items.get(r.item_id)
             if item is None:
@@ -397,17 +401,11 @@ class RunResults:
 
     def _cells(self) -> tuple[Cell, ...]:
         """Every available level × model × mode, also with no results (a full grid)."""
+        groups: dict[tuple[Level, str, Mode], list[Result]] = {}
+        for r in self.results:
+            groups.setdefault((r.level, r.model, r.mode), []).append(r)
         return tuple(
-            Cell(
-                s.level,
-                m.model,
-                mode,
-                Tally.of(
-                    r
-                    for r in self.results
-                    if (r.level, r.model, r.mode) == (s.level, m.model, mode)
-                ),
-            )
+            Cell(s.level, m.model, mode, Tally.of(groups.get((s.level, m.model, mode), ())))
             for s in self.levels
             if s.availability == "available"
             for m in self.models
@@ -446,6 +444,73 @@ class RunResults:
                 ),
             )
         )
+
+
+type ResultKey = tuple[str, str, str, int, int]  # Result.key: item, model, mode, paraphrase, repeat
+
+
+class ResultStore(Protocol):
+    """Where a run's results go, one call at a time, so the executor never holds them all.
+
+    `begin` stores what the run asks (modes, models, levels, items) and any results already in
+    `run`; it may be called again by a resumed run. `add` is append-only: a result whose key is
+    stored is skipped, and the number of new ones is returned. `keys` lets a resumed run skip
+    what it has. `load` gives everything back, validated, with the summaries.
+    """
+
+    def begin(self, run: "RunResults") -> None: ...
+    def add(self, results: Iterable[Result]) -> int: ...
+    def update_model(self, model: ModelRun) -> None: ...
+    def update_level(self, level: LevelState) -> None: ...
+    def keys(self) -> set[ResultKey]: ...
+    def load(self) -> "RunResults": ...
+
+
+class MemoryResultStore:
+    """`ResultStore` in memory: tests and CLI runs (`save(folder, store.load())`)."""
+
+    def __init__(self) -> None:
+        self._run: RunResults | None = None
+        self._results: dict[ResultKey, Result] = {}
+
+    def begin(self, run: "RunResults") -> None:
+        self._run = dataclasses.replace(run, results=())
+        self.add(run.results)
+
+    def add(self, results: Iterable[Result]) -> int:
+        run = self._started()
+        items = {i.id: i.level for i in run.items}
+        new = 0
+        for r in results:
+            if items.get(r.item_id) != r.level:
+                raise ValueError(f"result for an item not in the run: {r.item_id} ({r.level})")
+            if r.key not in self._results:
+                self._results[r.key] = r
+                new += 1
+        return new
+
+    def update_model(self, model: ModelRun) -> None:
+        run = self._started()
+        if model.model not in {m.model for m in run.models}:
+            raise ValueError(f"model {model.model} is not in the run")
+        others = tuple(m for m in run.models if m.model != model.model)
+        self._run = dataclasses.replace(run, models=(*others, model))
+
+    def update_level(self, level: LevelState) -> None:
+        run = self._started()
+        others = tuple(s for s in run.levels if s.level != level.level)
+        self._run = dataclasses.replace(run, levels=(*others, level))
+
+    def keys(self) -> set[ResultKey]:
+        return set(self._results)
+
+    def load(self) -> "RunResults":
+        return dataclasses.replace(self._started(), results=tuple(self._results.values()))
+
+    def _started(self) -> "RunResults":
+        if self._run is None:
+            raise RuntimeError("call begin() first")
+        return self._run
 
 
 def item_info(item: TestItem, *, breadcrumb: str, source: str) -> ItemInfo:
