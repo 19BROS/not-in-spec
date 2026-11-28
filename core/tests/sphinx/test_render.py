@@ -402,3 +402,63 @@ def test_unknown_nodes_keep_their_text_with_a_warning() -> None:
     assert warnings == Counter(
         {"unknown node sd_card": 2, "unknown node kbd": 1, "unresolved markup in page": 1}
     )
+
+
+def test_nodes_from_the_corpus_of_unseen_projects() -> None:
+    """Nodes met in the corpus (core/examples/sphinx/CORPUS.md) that used to be unknown."""
+    body = (
+        # figure + legend (docutils), its caption is text, the image goes
+        "<figure><image uri='a.png'/><caption>A diagram.</caption><legend><paragraph>Legend."
+        "</paragraph></legend></figure>"
+        "<transition/>"
+        "<mermaid code='flowchart TB'/>"
+        # sphinx-design: icons, badges, a line break, steps
+        "<paragraph><sd_icon svg='&lt;svg/&gt;'/>Icon <fontawesome icon='rocket'/>and "
+        "<sd_badge>badge</sd_badge><sd_line_break> </sd_line_break>after, see "
+        "<manpage>ls(1)</manpage>.</paragraph>"
+        "<steps_list><list_item><rubric>Install</rubric><container><paragraph>Run it."
+        "</paragraph></container></list_item></steps_list>"
+        # sphinx-toolbox .. collapse::
+        "<CollapseNode label='Show'><CollapseSummaryNode>Show</CollapseSummaryNode>"
+        "<literal_block language='yaml'>a: 1</literal_block></CollapseNode>"
+    )
+    warnings: Counter[str] = Counter()
+    doc = _render(body, warnings)
+    assert doc.text == "\n\n".join(
+        [
+            "A diagram.",
+            "Legend.",
+            "Icon and badge after, see ls(1).",
+            "1. **Install**\n\n   Run it.",
+            "Show",
+            "```yaml\na: 1\n```",
+        ]
+    )
+    assert not warnings
+
+
+def test_fields_from_the_corpus_of_unseen_projects() -> None:
+    """JavaScript `Arguments`, C++ / JavaScript `Throws`, C++ `Return values` and the
+    `.. confval::` field `Default` (next to `Type`)."""
+    entry = "<paragraph><literal_strong>{}</literal_strong> – Text.</paragraph>"
+    fields = "".join(
+        [
+            _field("Arguments", entry.format("x")),
+            _field("Throws", entry.format("Error")),
+            _field("Return values", entry.format("0")),
+            _field("Type", "<paragraph><literal>int</literal></paragraph>"),
+            _field("Default", "<paragraph><literal>3</literal></paragraph>"),
+        ]
+    )
+    warnings: Counter[str] = Counter()
+    doc = _render(_desc("function", "f", f"<field_list>{fields}</field_list>"), warnings)
+    blocks = [(p.block.kind, p.block.field, p.block.name, p.block.type) for p in doc.blocks]
+    assert [b for b in blocks if b[1]] == [
+        ("field", "param", "x", None),
+        ("field", "raises", "Error", None),
+        ("field", "returns", "0", None),
+        ("signature", "type", None, "int"),
+        ("signature", "default", None, "3"),
+    ]
+    assert "Default: `3`" in doc.text
+    assert not warnings

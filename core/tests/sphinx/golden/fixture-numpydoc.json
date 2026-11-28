@@ -2031,7 +2031,7 @@
       "373a6b624c96a725e6a7d41a07fc5f3cfd77c2270e46f8d72b6f1a2839b101b9"
     ]
   ],
-  "reader_version": 4,
+  "reader_version": 5,
   "sphinx_version": "9.1.1",
   "warnings": [
     "source path outside the Sphinx source folder in guide (1x)"

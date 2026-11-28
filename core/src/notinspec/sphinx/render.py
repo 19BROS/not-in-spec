@@ -29,11 +29,11 @@ Body nodes:
 | `paragraph`, `compact_paragraph`, `centered` | `text` |
 | `line_block` (`.. line-block::`, `|` lines) | `text`, one line per `line`, nested ones indented |
 | `versionmodified` (`deprecated`, `versionadded`, ...) | `text` + `directives` (below) |
-| `bullet_list`, `enumerated_list`, `definition_list`, `glossary` | `list` (never cut), `- ` items |
+| `bullet_list`, `(enumerated|steps)_list`, `definition_list`, `glossary` | `list`, never cut |
 | `literal_block`, `doctest_block` (`pycon`), `math_block` (`math`) | `code`, fenced, text as is |
 | `productionlist` | `code`, one `name ::= rule` line per `production` (a grammar, not prose) |
 | `container.literal-block-wrapper` | one `code` block, the `caption` above the fence |
-| other `container`s (`sd-tab-*`, ...), `hlist`, `hlistcol` | transparent |
+| `container`s (`sd-tab-*`, ...), `hlist(col)`, `figure`, `legend`, `CollapseNode` | transparent |
 | `rubric` | `text` in bold: never a heading, never starts a section |
 | `note`, `warning`, `seealso`, ..., generic `admonition` | `admonition` (`Note: ...`) |
 | `topic`, `sidebar` | `admonition`, the title as its label (like generic `admonition`) |
@@ -42,7 +42,8 @@ Body nodes:
 | `footnote`, `citation` | `text` (`[label] text`) |
 | `field_list` in a `desc` | one block per entry (`fields.py`); elsewhere a `list` |
 | `index`, `target`, `comment`, `meta`, `image`, `raw`, ... (`_IGNORED`) | ignored |
-| `todo_node` (a todo is no claim about the library), `graphviz`, `inheritance_diagram` | ignored |
+| `todo_node` (no claim about the library), `graphviz`, `inheritance_diagram`, `mermaid` | ignored |
+| `transition` (horizontal rule) | ignored |
 | toctree `compound` and `compact_paragraph`, `topic.contents` | ignored (navigation, not content) |
 | anything else | its children (or its text) with a warning `unknown node <tag>` |
 
@@ -106,9 +107,11 @@ _IGNORED = frozenset(
         "todolist",
         "graphviz",  # diagrams, like `image`
         "inheritance_diagram",
+        "mermaid",  # sphinxcontrib-mermaid
+        "transition",  # a horizontal rule
     }
 )
-_TRANSPARENT = frozenset({"hlist", "hlistcol"})
+_TRANSPARENT = frozenset({"hlist", "hlistcol", "figure", "legend", "CollapseNode"})
 _TOPICS = frozenset({"topic", "sidebar"})
 _ADMONITIONS = {
     "note": "Note",
@@ -224,7 +227,7 @@ class _Renderer:
             return self.section(el, level + 1)
         if tag == "desc":
             return self.desc(el, level + 1)
-        if tag in ("bullet_list", "enumerated_list"):
+        if tag in ("bullet_list", "enumerated_list", "steps_list"):  # steps: sphinx-design
             return self.bullets(el, level)
         if tag == "definition_list":
             return self.definition_list(el, level)
@@ -271,7 +274,7 @@ class _Renderer:
                 if "toctree-wrapper" in el.get("classes", "").split()
                 else self.children(el, level)
             )
-        if tag in ("title", "subtitle", "caption", "attribution"):
+        if tag in ("title", "subtitle", "caption", "attribution", "CollapseSummaryNode"):
             line = inline(el, self.ctx)
             return [text_piece(line)] if line else []
         self.ctx.unknown(tag)
@@ -529,6 +532,7 @@ _BLOCK_TAGS = frozenset(
         "desc",
         "bullet_list",
         "enumerated_list",
+        "steps_list",
         "definition_list",
         "field_list",
         "literal_block",
@@ -549,6 +553,7 @@ _BLOCK_TAGS = frozenset(
         "caption",
         "subtitle",
         "attribution",
+        "CollapseSummaryNode",
         *_ADMONITIONS,
         *_TRANSPARENT,
         *_TOPICS,

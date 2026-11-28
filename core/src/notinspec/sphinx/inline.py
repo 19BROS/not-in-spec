@@ -7,7 +7,8 @@
   `abbreviation`, `title_reference`, `target` → their text, never the link target, so
   intersphinx cannot change the chunk text (SPEC §6.1).
 - `footnote_reference`, `citation_reference` → `[label]`.
-- `index`, `image`, `raw`, `comment`, `substitution_definition` → nothing (their tail stays).
+- `index`, `image`, `raw`, `comment`, `substitution_definition`, the sphinx-design icons
+  `sd_icon` and `fontawesome` → nothing (their tail stays).
 - `problematic` (broken markup) → its text, with a warning.
 - Whitespace collapses to single spaces.
 """
@@ -35,9 +36,14 @@ TEXT_TAGS = frozenset(
         "download_reference",
         "desc_inline",
         "PassthroughTextElement",  # sphinx-design card titles
+        "manpage",  # :manpage: role
+        "sd_badge",  # sphinx-design
+        "sd_line_break",
     }
 )
-SKIP_TAGS = frozenset({"index", "image", "raw", "comment", "substitution_definition"})
+SKIP_TAGS = frozenset(
+    {"index", "image", "raw", "comment", "substitution_definition", "sd_icon", "fontawesome"}
+)  # sd_icon, fontawesome: icons (sphinx-design)
 _LABEL_TAGS = frozenset({"footnote_reference", "citation_reference"})
 
 

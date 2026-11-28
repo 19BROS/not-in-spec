@@ -238,15 +238,15 @@ The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/260
   | `paragraph`, `footnote`, `citation`, `centered` | `text` |
   | `line_block` (`.. line-block::`, `|` lines) | `text`, one line per `line` |
   | `versionmodified` (`deprecated`, `versionadded`, `versionchanged`, `versionremoved` directives) | `text`, which also keeps the directive's `type` and `version` as input for `Change` ([§6.3](#63-inventory)). Inside a parameter entry the `field` block keeps them. |
-  | `bullet_list`, `enumerated_list`, `definition_list`, `glossary` | `list` (never cut) |
+  | `bullet_list`, `enumerated_list`, `steps_list` (sphinx-design), `definition_list`, `glossary` | `list` (never cut) |
   | `literal_block`, `doctest_block`, `math_block`, `container.literal-block-wrapper` (caption above the code), `productionlist` (a grammar, one `name ::= rule` line per production) | `code` (never cut) |
   | `table`, `autosummary_table` | `table` (never cut) |
   | `block_quote` | `quote` |
   | `note`, `warning`, `seealso`, generic `admonition`, `topic`, `sidebar`, … | `admonition` (a `topic` or `sidebar` has its title as the label) |
   | `rubric` (`Examples`, `Notes`, tab labels) | `text` in bold, **never a heading**: it does not start a section |
   | `field_list` in a `desc` | one `field` or `signature` block per entry (below) |
-  | `index`, `target`, `comment`, `meta`, `substitution_definition`, toctree `compound`, `.. contents::` `topic`, `autosummary_toc`, `image`, `raw`, `graphviz`, `inheritance_diagram`, `todo_node` (notes for the authors, not claims about the library) | ignored |
-  | other `container`s, `desc_content`, `hlist`, `hlistcol`; inline `PassthroughTextElement` (sphinx-design) | transparent |
+  | `index`, `target`, `comment`, `meta`, `substitution_definition`, toctree `compound`, `.. contents::` `topic`, `autosummary_toc`, `image`, `raw`, `graphviz`, `inheritance_diagram`, `mermaid`, `transition` (horizontal rule), `sd_icon` and `fontawesome` (sphinx-design icons), `todo_node` (notes for the authors, not claims about the library) | ignored |
+  | other `container`s, `desc_content`, `hlist`, `hlistcol`, `figure` (its `caption` is `text`), `legend`, sphinx-toolbox `CollapseNode` (its summary is `text`); inline `PassthroughTextElement`, `sd_badge`, `sd_line_break` (sphinx-design), `manpage` | transparent |
   | anything else | its children or text are kept, with a warning `unknown node <tag> (Nx)` |
 
 - Inline: `literal` and inline `math` → backticks; links and cross-references → their text, never their target; `footnote_reference` → `[label]`. Whitespace in prose collapses.
@@ -274,7 +274,7 @@ The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/260
   | C | numpydoc | `field_body > definition_list > item`: `term` = name, `classifier` = type, `definition` = text |
 
   All text after the dash (A, B) or in the `definition` (C) is one block; nested paragraphs are joined with a blank line. A `Returns` entry has no name (in C, a term without a classifier is the type). The entry is rendered as ``- `name` (type) – text``. Each group of entries starts with a **label line** (`**Parameters:**`, `**Raises:**`): a `text` block that the chunker keeps in the same part as the first entry after it, so a split never leaves a label alone at the end of a part.
-- Field names map to the block's `field`: Parameters, Keyword Arguments, Other Parameters, Attributes, Variables (`:ivar:`, `:var:`, `:cvar:`) → `param`; Returns, Yields → `returns`; Raises, Warns → `raises` (all `field` blocks, prose); Return type → `return-type` and Type → `type` (`signature` blocks, not prose). Any other field name is a `field` block with the lower-case name and a warning.
+- Field names map to the block's `field`: Parameters, Keyword Arguments, Other Parameters, Attributes, Variables (`:ivar:`, `:var:`, `:cvar:`), Arguments (JavaScript) → `param`; Returns, Yields, Return values (C++ `:retval:`) → `returns`; Raises, Warns, Throws (C++, JavaScript) → `raises` (all `field` blocks, prose); Return type → `return-type`, Type → `type` and Default (`.. confval::`) → `default` (`signature` blocks, not prose). Any other field name is a `field` block with the lower-case name and a warning.
 - **Google style without napoleon** stays a `definition_list` (`Args:` term, all parameters in one paragraph) and is read as plain prose: the text is kept, only the per-parameter split is lost. We do not inject napoleon into the user's `conf.py`: it changes the docs vs. what the project publishes.
 
 **Determinism of Sphinx input.** Autodoc output depends on the Sphinx version, its extensions and the installed library, so the same docs commit can build to different XML.
