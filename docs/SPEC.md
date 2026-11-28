@@ -865,6 +865,8 @@ A role says who builds a part and who reviews it, not who may touch it: anyone m
 - [ ] Project limits: allowed models, budget per run / per month, upload size
 - [x] Where the DB models live in code: in `core` as `notinspec.db`, installed with the extra `notinspec[db]` (API and worker), so the CLI does not need SQLAlchemy. Logic around the DB (item reuse by identity key, baselines, superseded items) is logic too, so it stays in `core`. Pipeline code never imports `notinspec.db`: it works on dataclasses, and only `db` maps them to tables. A separate workspace package was rejected: one more package, and logic would drift into it
 - [ ] `deprecated-api` for a **deprecated** symbol or parameter (it still works, but the docs say to use the new one): may it fail the CI gate, or only warn ([§6.10](#610-evaluation))?
+- [ ] L3 and K1: an import path the docs name only in cross-reference titles or the changelog (`from urllib3.util.retry import Retry`) is `wrong-module`; 7 of 32 recorded L3 answers do this, and the code works. Accept such paths, or leave it to the L3 evaluator (#87)
+- [ ] Inventory has no base classes, so a member inherited from a documented base (`HTTPSConnectionPool.urlopen`) or an undocumented one (`HTTPConnectionPool.request` from `RequestMethods`) is not found, and L3 reports it as hallucinated (#88)
 - [ ] Backup of the uploaded-inputs volume (today `pg_dump` only)
 - [ ] Action when our service is down or the run times out: fail the check or skip it. Proposal in [§11.1](#111-upload-api): a warning and a "no result" comment, and the job passes
 - [ ] Export format of the golden set and results for the published dataset
