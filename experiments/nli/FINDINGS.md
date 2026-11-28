@@ -381,3 +381,24 @@ Then: put it into grounding in `core/` (after the citation check, section prose 
 ## 008-core-pipeline-urllib3-demo: the pipeline in `core/` on real docs (2026-11-18)
 
 First `notinspec claims run`: real Groq extractors (`qwen/qwen3.8-27b`, `openai/gpt-oss-20b` at reasoning effort `low`) on 3 urllib3 pages (81 prose chunks), grounded with large wanli + local-block + the identifier check. 808 claims: 677 kept, 27 citation not found, 88 not checkable, 9 neutral, 1 contradiction, 6 identifier drops. Details and observations are in the run's `summary.md`. It is not human-labelled, so there is no precision or recall on these claims; `labeling/build_008.py` builds a blind page (180 claims, guide vs. API reference) for when there is time.
+
+## 009 and 010: the free FIIT extractors on urllib3 and hydra-zen (2026-11-21, 2026-11-24)
+
+`notinspec claims run` with the default FIIT extractors (`qwen3.8-flash-next`, `gemma4-26b-a4b-hpc`, thinking off), grounded with large wanli + local-block + the identifier check. Not human-labelled, so no precision or recall numbers. One reader went through the drops and a sample of kept claims. Details in each run's `summary.md`.
+
+| run | docs | claims | kept | grounding |
+|---|---|---|---|---|
+| 009 | urllib3, the 3 pages of run 008 (81 prose chunks) | 891 | 96 % for both | v1 |
+| 010 | all of hydra-zen (229 prose chunks; NumPy docstrings, changelog) | 3216 | qwen 90 %, gemma 89 % | v2 (`90aac3d`) |
+
+1. **The free extractors are good enough on these docs.** No chunk failed or was cut off on either run, including the longest API pages. The kept claims we sampled match the docs. About 71 % of gemma's kept claims have a near-duplicate from qwen in the same chunk (72 % on urllib3), so the second extractor adds fewer new facts than gpt-oss did in run 008 (44 %).
+2. **Most hydra-zen drops are grounding false drops, not wrong claims** (#64). v2 only adds ways for a citation to match, so the lower kept rate comes from the docs:
+   - autosummary breadcrumb (`hydra-zen > hydra_zen.ZenStore > ZenStore`) → the extractor writes a path that doesn't exist (35 of 41 `id_missing`);
+   - a lead-in quoted together with a list item (~42 `citation_not_found`) or with the code block after it (3);
+   - citations that fix a typo in the docs (5) or differ only in form: a lowercased first letter, a space before the full stop, a literal `\n\n` (5);
+   - premises that end with a colon before code or a list, or that refer to an example (most `nli_neutral`; all 7 `nli_contradiction` read as false).
+3. **Changelog claims often lack their version.** They are *change* claims, which the pipeline does not turn into `Change` yet (SPEC §6.3, #35).
+
+Open:
+1. Grounding fixes for (2), with a `GROUNDING_VERSION` bump, checked on labelled data first (#64, #26).
+2. Recall of the extractors is not measured (#52). It is the open question before deciding on paid extractors.
