@@ -5,19 +5,34 @@ from pathlib import Path
 from typing import Any
 
 from notinspec.claims.model import ExtractedClaim
-from notinspec.claims.pipeline import GroundedClaim
+from notinspec.claims.pipeline import STATUSES, GroundedClaim
 from notinspec.nli import NliScores
+
+# bump when the shape of claims.json (grounded claims) changes
+GROUNDED_SCHEMA_VERSION = 1
 
 
 def load_grounded_claims(path: Path) -> tuple[GroundedClaim, ...]:
-    """Every claim of a `claims.json` (all statuses), or of a bare list of its claim rows."""
+    """Every claim of a `claims.json` (all statuses), or of a bare list of its claim rows.
+
+    The caller filters by status. ValueError for another schema version or file type."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    rows = data["claims"] if isinstance(data, dict) else data
-    return tuple(grounded_claim(row) for row in rows)
+    if isinstance(data, dict):
+        version = data.get("schema_version")
+        if version != GROUNDED_SCHEMA_VERSION:
+            raise ValueError(
+                f"{path}: schema version {version}, expected {GROUNDED_SCHEMA_VERSION}"
+            )
+        if "versions" not in data:  # extracted-claims.json has the same schema version
+            raise ValueError(f"{path}: not grounded claims (no grounding `versions`)")
+        data = data["claims"]
+    return tuple(grounded_claim(row) for row in data)
 
 
 def grounded_claim(row: dict[str, Any]) -> GroundedClaim:
     """One claim row of `claims.json` as a `GroundedClaim`."""
+    if row["status"] not in STATUSES:
+        raise ValueError(f"unknown claim status {row['status']!r}")
     nli = row["nli"]
     return GroundedClaim(
         claim=ExtractedClaim(**row["claim"]),
