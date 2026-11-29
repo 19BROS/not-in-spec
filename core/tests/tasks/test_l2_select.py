@@ -74,7 +74,8 @@ def select(*claims: GroundedClaim, k5a: K5aResult | None = None):  # type: ignor
 def test_section_symbol_wins() -> None:
     (candidate,), _ = select(claim("Setting `total` to False disables retries.", RETRY.id))
     assert candidate.reference.subject == Subject("urllib3.util.Retry", "total")
-    assert candidate.sources == (Source("claim", RETRY.section_id),)
+    ref = f"{RETRY.id}/qwen3.8-flash-next/c1"
+    assert candidate.sources == (Source("claim", RETRY.section_id, ref),)
     assert candidate.chunks == (RETRY,)
 
 
@@ -148,6 +149,31 @@ def test_candidate_identity() -> None:
     expected = identity_key("urllib3", RETRY.id, "L2", L2_OPERATOR_VERSION, candidate.reference)
     assert candidate.item_id == content_hash(expected)
     assert isinstance(candidate.reference, ClaimReference)
+
+
+def test_same_claim_is_one_candidate() -> None:
+    """Both extractors, or a new extraction, may give the same claim: one item, not two."""
+    text = "Setting `total` to False disables retries."
+    qwen = claim(text, RETRY.id, "c3")
+    gemma = replace(qwen, claim=replace(qwen.claim, extractor="gemma4-26b-a4b-hpc"))
+    first, skipped = select(qwen, gemma)
+    assert [c.claim for c in first] == [gemma]  # the first claim_ref, in any input order
+    assert [(s.symbol, s.reason) for s in skipped] == [(claim_ref(qwen), "duplicate-claim")]
+    assert select(gemma, qwen) == (first, skipped)
+
+    (again,), _ = select(claim(text, RETRY.id, "c4"))
+    assert again.item_id == first[0].item_id
+
+
+def test_identifiers_map_to_inventory() -> None:
+    """What `identifiers_in` returns is not always a subject (review of #84)."""
+    # "Retry", "total" and "urllib3": the section's own symbol is named first
+    (call,), _ = select(claim("`Retry(total=3)` retries; urllib3 2.0 changed it.", RETRY.id))
+    assert call.reference.subject == Subject("urllib3.util.Retry")
+    # a dotted `Class.parameter` stays one name and is never split by guessing
+    items, skipped = select(claim("`Retry.total` limits the attempts.", RETRY.id))
+    assert items == ()
+    assert [s.reason for s in skipped] == ["no-inventory-name"]
 
 
 def test_no_candidates() -> None:

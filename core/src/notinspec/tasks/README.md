@@ -142,7 +142,8 @@ writer's question, paraphrases and short `answer` phrase are task text (`TaskTex
 frozen with the item, outside its identity. `answer` is only for checking the question before it
 is frozen, and for review; evaluation compares the model's answer with the whole claim.
 "Not in the documentation" items (perturbation) come after the live demo, with their own
-reference and schema version.
+reference and schema version. Design:
+[2026-11-26-l2-design.md](../../../../docs/superpowers/specs/2026-11-26-l2-design.md).
 
 ## Text and remaining integration
 

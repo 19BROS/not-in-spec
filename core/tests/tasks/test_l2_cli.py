@@ -39,7 +39,9 @@ def test_cli_l2_no_usable_claims(
     tmp_path: Path, fakes: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
     claims = tmp_path / "claims.json"
-    claims.write_text(json.dumps({"claims": []}), encoding="utf-8")
+    claims.write_text(
+        json.dumps({"schema_version": 1, "versions": {}, "claims": []}), encoding="utf-8"
+    )
     out = tmp_path / "tasks.json"
     code = cli.main(
         [str(XML), "--project", "fixturelib", "--docs-version", "2.0", "--level", "L2",

@@ -16,7 +16,7 @@ from notinspec.crosscheck.k5a import K5aResult, claim_ref
 from notinspec.grounding import identifiers_in, inventory_names, normalize
 from notinspec.inventory import Inventory, Source, Symbol
 from notinspec.nli import NliModel
-from notinspec.tasks.generation import GenerationContext
+from notinspec.tasks.generation import OPERATOR_VERSIONS, GenerationContext
 from notinspec.tasks.identity import identity_key
 from notinspec.tasks.models import (
     ClaimReference,
@@ -27,8 +27,10 @@ from notinspec.tasks.models import (
     TestItem,
 )
 
-# bump when a reference or its subject can change for the same claims (selection, resolution)
-L2_OPERATOR_VERSION = 1
+# bump (in OPERATOR_VERSIONS) when a reference or its subject can change for the same claims:
+# selection, resolution, and the identifier rules of `grounding.identifiers` the subject is
+# found with (their changes bump GROUNDING_VERSION)
+L2_OPERATOR_VERSION = OPERATOR_VERSIONS["L2"]
 # a section gets its first candidate and at most this many replacements (design §2)
 REPLACEMENTS = 2
 
@@ -70,7 +72,7 @@ def premise(question: str, answer: str) -> str:
 class L2Candidate:
     claim: GroundedClaim
     reference: ClaimReference
-    sources: tuple[Source, ...]  # (Source("claim", <the claim chunk's section>),)
+    sources: tuple[Source, ...]  # (Source("claim", <the claim's section>, claim_ref),)
     chunks: tuple[Chunk, ...]  # all chunks of that section, sorted (section_id, part, id)
     item_id: str
 
@@ -91,7 +93,8 @@ def select_claims(
     resolver = _Resolver(inventory)
     candidates: list[L2Candidate] = []
     skipped: list[SkippedTask] = []
-    for grounded in claims:
+    seen: set[str] = set()  # item IDs; the first claim_ref of the same claim wins
+    for grounded in sorted(claims, key=claim_ref):
         ref = claim_ref(grounded)
 
         def skip(reason: str, ref: str = ref) -> None:
@@ -115,15 +118,21 @@ def select_claims(
             skip(subject)
             continue
         section = tuple(sorted(sections[home.section_id], key=lambda c: (c.part, c.id)))
-        reference = ClaimReference(subject, grounded.claim.text, ref)
-        key = identity_key(project, section[0].id, "L2", L2_OPERATOR_VERSION, reference)
+        reference = ClaimReference(subject, grounded.claim.text)
+        item_id = content_hash(
+            identity_key(project, section[0].id, "L2", L2_OPERATOR_VERSION, reference)
+        )
+        if item_id in seen:
+            skip("duplicate-claim")
+            continue
+        seen.add(item_id)
         candidates.append(
             L2Candidate(
                 grounded,
                 reference,
-                (Source("claim", home.section_id),),
+                (Source("claim", home.section_id, ref),),
                 section,
-                content_hash(key),
+                item_id,
             )
         )
     return tuple(candidates), tuple(skipped)
@@ -235,7 +244,7 @@ def generate_l2(
                 continue
             q, reason = _write(writer, c)
             if q is None:
-                skipped.append(SkippedTask(c.reference.claim_ref, "claim", reason))
+                skipped.append(SkippedTask(claim_ref(c.claim), "claim", reason))
             else:
                 written.append((c, q))
         scores = (
@@ -246,7 +255,7 @@ def generate_l2(
         for (c, q), s in zip(written, scores, strict=True):
             if s.label != "entailment":
                 skipped.append(
-                    SkippedTask(c.reference.claim_ref, "claim", f"writer-self-check-{s.label}")
+                    SkippedTask(claim_ref(c.claim), "claim", f"writer-self-check-{s.label}")
                 )
                 continue
             items.append(_item(context, c, q, writer.name))

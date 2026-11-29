@@ -17,8 +17,8 @@ ITEM = Item(
     chunk_ids=("c",),
     level="L2",
     question_kind="claim",
-    reference=ClaimReference(Subject("pkg.Timeout"), CLAIM, "c/qwen/c1"),
-    sources=(Source("claim", "s"),),
+    reference=ClaimReference(Subject("pkg.Timeout"), CLAIM),
+    sources=(Source("claim", "s", "c/qwen/c1"),),
     wording=TaskText(
         "In what unit is the timeout value given?",
         ("Which unit does the timeout use?", "Timeout is measured in what?"),

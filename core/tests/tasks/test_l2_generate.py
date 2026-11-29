@@ -180,13 +180,15 @@ def test_cap_and_spread() -> None:
 
 
 def test_self_check_drops_partial() -> None:
-    nli = Nli(neutral=[claim(0, n).claim.text for n in (1, 2)])
-    result = generate(Writer(), nli)
+    candidates, _ = select_claims(CLAIMS, INVENTORY, CHUNKS, project="pkg")
+    queue = next(q for q in sample(candidates) if q[0].chunks[0] == CHUNKS[0])
+    first, second, third = (c.reference.claim for c in queue)  # ordered by item ID, a hash
+    result = generate(Writer(), Nli(neutral=[first, second]))
     reasons = [s.reason for s in result.skipped]
     assert reasons.count("writer-self-check-neutral") == 2
     # the section still gets its item, from its third candidate
     assert len(result.items) == 4
-    assert {i.reference.claim for i in result.items} >= {claim(0, 3).claim.text}  # type: ignore[union-attr]
+    assert third in {i.reference.claim for i in result.items}  # type: ignore[union-attr]
 
 
 def test_section_exhausted() -> None:
