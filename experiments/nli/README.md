@@ -83,7 +83,7 @@ Nothing is installed into the repo or the workspace `.venv`: dependencies (CPU `
 
 Every invocation is a **run** in `runs/NNN-<name>/` (`config.json` with git commit, models, versions, input hashes and timing; `results/*.csv`; `summary.md` with metrics and every wrong decision) plus a line in [`runs/INDEX.md`](runs/INDEX.md). Analyses computed afterwards from a run's CSVs (no model calls) go in that run's `posthoc/` folder with the script that produced them. Never edit or delete old runs; what we learned goes to [`FINDINGS.md`](FINDINGS.md).
 
-**Picking this up:** read the last section of [`FINDINGS.md`](FINDINGS.md) ("Status after run 007 and the human labels") for the current recommendation and the open items. The score cache is not committed, so your first run scores everything again (run 006 took ~1 h on a 10-thread laptop CPU; the first run also downloads ~6 GB of model weights for the run 006 models, 3.3 GB of it MiniCheck).
+**Picking this up:** read [`FINDINGS.md`](FINDINGS.md) from "Status after run 007 and the human labels" on, for the current recommendation and the open items (the sections after it cover the identifier check and runs 008–010). The score cache is not committed, so your first run scores everything again (run 006 took ~1 h on a 10-thread laptop CPU; the first run also downloads ~6 GB of model weights for the run 006 models, 3.3 GB of it MiniCheck).
 
 ## Labels and negatives
 

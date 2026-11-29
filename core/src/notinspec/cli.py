@@ -34,6 +34,7 @@ from notinspec.claims import (
     extractor_for,
     run_claims,
 )
+from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.config import load_config
 from notinspec.demo import build_demo_run, new_run_id
 from notinspec.ingestion import ingest, plan_ingestion
@@ -60,8 +61,6 @@ from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
 # bump when the shape of extracted-claims.json changes
 CLAIMS_SCHEMA_VERSION = 1
-# bump when the shape of claims.json (grounded claims) changes
-GROUNDED_SCHEMA_VERSION = 1
 
 # ad-hoc instruction for trying a model by hand; real prompts come from the generator's templates
 _ASK_SYSTEM = (
