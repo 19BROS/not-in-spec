@@ -51,7 +51,7 @@ ROLE = "claim-extractor"
 TIMEOUTS_TO_STOP = 2
 # Chunk tokens per request: the chunker's soft limit, so a batch is as long as the longest
 # single chunk, which both FIIT extractors answer whole (run 010: up to 4.7k completion tokens
-# for 1.8k chunk tokens, limit 16384).
+# for 1.8k chunk tokens; run 011: up to 6.4k for 3 chunks).
 BATCH_TOKENS = DEFAULT_SOFT_LIMIT
 # Sections per request. Run 011 (hydra-zen, the same 197 chunks asked alone and batched with at
 # most 16): in requests of 2-4 chunks qwen gave 98 % and gemma 91 % of the claims it gave alone,

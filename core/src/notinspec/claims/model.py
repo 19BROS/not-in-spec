@@ -43,8 +43,11 @@ class ExtractorSpec:
 # chunk Groq cut off at 2048 tokens): with thinking off qwen gave 54 claims (21 s of generation)
 # and gemma 57 (62 s); with thinking on qwen gave 61 claims in 7.4k tokens, and gemma never
 # finished: it thought 5.5k tokens for one claim on a trivial chunk, 16k with effort "low".
-# The longest answer was 4.8k tokens, so 16384 leaves room.
-FIIT_MAX_TOKENS = 16384
+# Completion limit, not a thinking budget (thinking is off). Run 011: the longest of ~820 answers
+# had 6.4k tokens (qwen, 3 chunks), and two gemma answers looped on one unfinished claim until
+# the 16384 then in use, ~3 min of gemma each. 8192 halves what a loop costs; a request cut off
+# there is asked again chunk by chunk (`claims.extract`).
+FIIT_MAX_TOKENS = 8192
 # Requests in flight per FIIT extractor (`claims.extract`); both extractors run at once, each on
 # its own server. Run 011 (hydra-zen, 30 sampled chunks, 16 requests per extractor): with 1 / 2 /
 # 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma (llama.cpp) in 99 / 89 / 86 s. gemma

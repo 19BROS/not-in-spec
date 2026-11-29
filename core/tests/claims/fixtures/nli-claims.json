@@ -80,21 +80,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0002712551795411855,
-    "entailment": 0.9962737560272217,
-    "hypothesis": "The count parameter of ping() specifies how many.",
+    "contradiction": 0.0003607603721320629,
+    "entailment": 0.9283888936042786,
+    "hypothesis": "The count parameter of ping() specifies how many pings to send.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0034550519194453955,
+    "neutral": 0.07125037163496017,
     "premise": "fixturelib > User Guide > Low-level API > ping() > count: count (int) – How many.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0002553201629780233,
-    "entailment": 0.9620087146759033,
+    "contradiction": 0.00025532059953548014,
+    "entailment": 0.9620085954666138,
     "hypothesis": "The count parameter of the ping() function in fixturelib specifies how many pings to send.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.03773603215813637,
+    "neutral": 0.0377361997961998,
     "premise": "fixturelib > User Guide > Low-level API > ping() > count: count (int) – How many.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -260,11 +260,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00042748256237246096,
-    "entailment": 0.9952998161315918,
-    "hypothesis": "The urllib3.Timeout class allows specifying separate connect and read timeouts.",
+    "contradiction": 0.0002652674447745085,
+    "entailment": 0.9981474876403809,
+    "hypothesis": "A urllib3.Timeout instance allows specifying separate connect and read timeouts.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.004272694233804941,
+    "neutral": 0.0015872892690822482,
     "premise": "urllib3 > User Guide > Using Timeouts: For more granular control you can use a Timeout instance which lets you specify separate connect and read timeouts:",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -300,6 +300,16 @@
     "truncated": false
   },
   {
+    "contradiction": 0.005008249077945948,
+    "entailment": 0.9797403216362,
+    "hypothesis": "The timeout duration in urllib3 is specified in seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.015251393429934978,
+    "premise": "urllib3 > User Guide > Using Timeouts: Timeouts allow you to control how long (in seconds) requests are allowed to run before being aborted. In simple cases, you can specify a timeout as a float to request():",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.0001034483066177927,
     "entailment": 0.9983789920806885,
     "hypothesis": "The timeout parameter of urllib3.request() can be specified as a float.",
@@ -320,32 +330,12 @@
     "truncated": false
   },
   {
-    "contradiction": 0.005686257965862751,
-    "entailment": 0.977077841758728,
-    "hypothesis": "urllib3 timeouts are specified in seconds.",
+    "contradiction": 0.00031395506812259555,
+    "entailment": 0.9983958601951599,
+    "hypothesis": "Timeouts in urllib3 control how long requests are allowed to run before being aborted.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.017235884442925453,
+    "neutral": 0.0012901959707960486,
     "premise": "urllib3 > User Guide > Using Timeouts: Timeouts allow you to control how long (in seconds) requests are allowed to run before being aborted. In simple cases, you can specify a timeout as a float to request():",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.0004882480716332793,
-    "entailment": 0.998534083366394,
-    "hypothesis": "urllib3 timeouts control how long requests are allowed to run before being aborted.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0009776171064004302,
-    "premise": "urllib3 > User Guide > Using Timeouts: Timeouts allow you to control how long (in seconds) requests are allowed to run before being aborted. In simple cases, you can specify a timeout as a float to request():",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.00037445718771778047,
-    "entailment": 0.03572418913245201,
-    "hypothesis": "A timeout specified in urllib3.request() overrides the pool-level timeout set in urllib3.PoolManager().",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.9639013409614563,
-    "premise": "urllib3 > User Guide > Using Timeouts: You still override this pool-level timeout by specifying timeout to request().",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -360,11 +350,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0004596661892719567,
-    "entailment": 0.997099757194519,
-    "hypothesis": "Setting `allowed_methods` to `None` retries on any verb.",
+    "contradiction": 0.00012775615323334932,
+    "entailment": 0.9981175661087036,
+    "hypothesis": "Specifying the timeout parameter to urllib3.request() overrides the pool-level timeout.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.002440650947391987,
+    "neutral": 0.0017546440940350294,
+    "premise": "urllib3 > User Guide > Using Timeouts: You still override this pool-level timeout by specifying timeout to request().",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00019728401093743742,
+    "entailment": 0.998485267162323,
+    "hypothesis": "Setting `allowed_methods` to `None` causes Retry to retry on any verb.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0013175298226997256,
     "premise": "urllib3 > Utilities > Retry > allowed_methods: See Retry.DEFAULT_ALLOWED_METHODS. Set to a None value to retry on any verb.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -380,11 +380,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00021636912424582988,
-    "entailment": 0.9985681772232056,
-    "hypothesis": "The `allowed_methods` parameter is a set of uppercased HTTP method verbs to retry on.",
+    "contradiction": 0.00017385921091772616,
+    "entailment": 0.9987819790840149,
+    "hypothesis": "The `allowed_methods` parameter of Retry is a set of uppercased HTTP method verbs to retry on.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.00121535814832896,
+    "neutral": 0.00104416161775589,
     "premise": "urllib3 > Utilities > Retry > allowed_methods: allowed_methods (Collection) – Set of uppercased HTTP method verbs that we should retry on. By default, we only retry on methods which are considered to be idempotent (multiple requests with the same parameters end with the same state).",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -400,11 +400,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0003531321417540312,
-    "entailment": 0.9990251064300537,
-    "hypothesis": "By default, `allowed_methods` only retries on methods considered to be idempotent.",
+    "contradiction": 0.0002474053471814841,
+    "entailment": 0.9993869066238403,
+    "hypothesis": "By default, Retry only retries on methods considered to be idempotent.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0006218116614036262,
+    "neutral": 0.0003656874177977443,
     "premise": "urllib3 > Utilities > Retry > allowed_methods: allowed_methods (Collection) – Set of uppercased HTTP method verbs that we should retry on. By default, we only retry on methods which are considered to be idempotent (multiple requests with the same parameters end with the same state). See Retry.DEFAULT_ALLOWED_METHODS.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -420,12 +420,12 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0003218545753043145,
-    "entailment": 0.9989379048347473,
-    "hypothesis": "Idempotent methods are those where multiple requests with the same parameters end with the same state.",
+    "contradiction": 0.0003688389260787517,
+    "entailment": 0.9970959424972534,
+    "hypothesis": "No backoff in urllib3.util.Retry will ever be longer than backoff_max.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0007402347982861102,
-    "premise": "urllib3 > Utilities > Retry > allowed_methods: allowed_methods (Collection) – Set of uppercased HTTP method verbs that we should retry on. By default, we only retry on methods which are considered to be idempotent (multiple requests with the same parameters end with the same state). See Retry.DEFAULT_ALLOWED_METHODS.",
+    "neutral": 0.00253526633605361,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max. By default, backoff is disabled (factor set to 0).",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -435,16 +435,6 @@
     "hypothesis": "No backoff will ever be longer than `backoff_max`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.00643333001062274,
-    "premise": "urllib3 > Utilities > Retry > backoff_factor: For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max. By default, backoff is disabled (factor set to 0).",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.00048707594396546483,
-    "entailment": 0.9963454604148865,
-    "hypothesis": "No backoff will ever be longer than backoff_max.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0031674497295171022,
     "premise": "urllib3 > Utilities > Retry > backoff_factor: For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max. By default, backoff is disabled (factor set to 0).",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -460,21 +450,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0006904037436470389,
-    "entailment": 0.9961574673652649,
-    "hypothesis": "Most errors are resolved immediately by a second try without a delay.",
+    "contradiction": 0.001129841199144721,
+    "entailment": 0.9690472483634949,
+    "hypothesis": "By default, backoff is disabled in urllib3.util.Retry (factor set to 0).",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0031520759221166372,
-    "premise": "urllib3 > Utilities > Retry > backoff_factor: backoff_factor (float) – A backoff factor to apply between attempts after the second try (most errors are resolved immediately by a second try without a delay). urllib3 will sleep for: seconds.",
+    "neutral": 0.029822876676917076,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: No backoff will ever be longer than backoff_max. By default, backoff is disabled (factor set to 0).",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.00045103265438228846,
-    "entailment": 0.9978294968605042,
-    "hypothesis": "The `backoff_factor` parameter is a float applied between attempts after the second try.",
+    "contradiction": 0.00030259921913966537,
+    "entailment": 0.9982947707176208,
+    "hypothesis": "The `backoff_factor` parameter of Retry is a float applied between attempts after the second try.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.001719436259008944,
+    "neutral": 0.0014025846030563116,
     "premise": "urllib3 > Utilities > Retry > backoff_factor: backoff_factor (float) – A backoff factor to apply between attempts after the second try (most errors are resolved immediately by a second try without a delay). urllib3 will sleep for: seconds.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -490,32 +480,32 @@
     "truncated": false
   },
   {
-    "contradiction": 0.02296808548271656,
-    "entailment": 0.01025837566703558,
-    "hypothesis": "urllib3 will sleep for {backoff factor} * (2 ** ({number of previous retries})) seconds.",
+    "contradiction": 0.03509979695081711,
+    "entailment": 0.3077118396759033,
+    "hypothesis": "urllib3 will sleep for `{backoff factor} * (2 ** ({number of previous retries}))` seconds based on the backoff_factor parameter.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.9667735695838928,
+    "neutral": 0.6571882963180542,
     "premise": "urllib3 > Utilities > Retry > backoff_factor: backoff_factor (float) – A backoff factor to apply between attempts after the second try (most errors are resolved immediately by a second try without a delay). urllib3 will sleep for: seconds. If backoff_jitter is non-zero, this sleep is extended by:",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0041858539916574955,
-    "entailment": 0.9781635403633118,
-    "hypothesis": "If the backoff_factor is 0.1, then `Retry.sleep()` will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries.",
+    "contradiction": 0.06383847445249557,
+    "entailment": 0.130528524518013,
+    "hypothesis": "If backoff_jitter is non-zero, the sleep duration calculated by backoff_factor in urllib3.util.Retry is extended by `random.uniform(0, {backoff jitter})` seconds.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.017650704830884933,
-    "premise": "urllib3 > Utilities > Retry > backoff_factor: seconds. For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max.",
+    "neutral": 0.8056329488754272,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: seconds. If backoff_jitter is non-zero, this sleep is extended by: seconds. For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.3174140155315399,
-    "entailment": 0.09412793815135956,
-    "hypothesis": "If backoff_jitter is non-zero, the sleep duration is extended by random.uniform(0, {backoff jitter}) seconds.",
+    "contradiction": 0.0004782658361364156,
+    "entailment": 0.9966049194335938,
+    "hypothesis": "Jitter for the backoff_jitter parameter of urllib3.util.Retry is sampled uniformly from 0 to backoff_jitter.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.5884580016136169,
-    "premise": "urllib3 > Utilities > Retry > backoff_factor: seconds. If backoff_jitter is non-zero, this sleep is extended by: seconds. For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries.",
+    "neutral": 0.0029167672619223595,
+    "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -530,21 +520,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0004998673684895039,
-    "entailment": 0.9967693090438843,
-    "hypothesis": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "contradiction": 0.0001461345818825066,
+    "entailment": 0.998796820640564,
+    "hypothesis": "The `backoff_jitter` parameter of Retry is a float representing the random jitter amount in seconds added to the computed backoff.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.002730799838900566,
-    "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.00015652843285351992,
-    "entailment": 0.9991982579231262,
-    "hypothesis": "The `backoff_jitter` parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0006452222005464137,
+    "neutral": 0.001057088258676231,
     "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -560,11 +540,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00034516057348810136,
-    "entailment": 0.9986253976821899,
-    "hypothesis": "The `backoff_max` parameter is the maximum backoff time in seconds between retry attempts.",
+    "contradiction": 0.00032612800714559853,
+    "entailment": 0.9981606602668762,
+    "hypothesis": "The `backoff_max` parameter of Retry is the maximum backoff time in seconds between retry attempts.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.001029490609653294,
+    "neutral": 0.001513199065811932,
     "premise": "urllib3 > Utilities > Retry > backoff_max: backoff_max (float) – The maximum backoff time (in seconds) between retry attempts. This value caps the computed backoff from backoff_factor.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -620,11 +600,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00032193001243285835,
-    "entailment": 0.999193012714386,
-    "hypothesis": "The `connect` parameter specifies how many connection-related errors to retry on.",
+    "contradiction": 0.00024012809444684535,
+    "entailment": 0.9992423057556152,
+    "hypothesis": "The `connect` parameter of Retry is the number of connection-related errors to retry on.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0004850722325500101,
+    "neutral": 0.0005175481783226132,
     "premise": "urllib3 > Utilities > Retry > connect: connect (int) – How many connection-related errors to retry on. These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -640,31 +620,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0065843998454511166,
-    "entailment": 0.9912202954292297,
-    "hypothesis": "Connection-related errors are errors raised before the request is sent to the remote server, assuming the server has not triggered the request processing.",
+    "contradiction": 0.0010624565184116364,
+    "entailment": 0.9983031749725342,
+    "hypothesis": "Connection-related errors are errors raised before the request is sent to the remote server, which are assumed to have not triggered the server to process the request.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0021952970419079065,
+    "neutral": 0.0006342753767967224,
     "premise": "urllib3 > Utilities > Retry > connect: connect (int) – How many connection-related errors to retry on. These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request. Set to 0 to fail on the first retry of this type.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0009852598886936903,
-    "entailment": 0.9985622763633728,
-    "hypothesis": "Connection-related errors are errors raised before the request is sent to the remote server.",
+    "contradiction": 0.0008614493999630213,
+    "entailment": 0.9984801411628723,
+    "hypothesis": "Connection-related errors for the connect parameter of urllib3.util.Retry are errors raised before the request is sent to the remote server.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0004525062395259738,
-    "premise": "urllib3 > Utilities > Retry > connect: connect (int) – How many connection-related errors to retry on. These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request. Set to 0 to fail on the first retry of this type.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.00031081511406227946,
-    "entailment": 0.9993219375610352,
-    "hypothesis": "urllib3 assumes connection-related errors have not triggered the server to process the request.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0003673024766612798,
+    "neutral": 0.0006584312068298459,
     "premise": "urllib3 > Utilities > Retry > connect: connect (int) – How many connection-related errors to retry on. These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request. Set to 0 to fail on the first retry of this type.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -680,21 +650,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0005752914003096521,
-    "entailment": 0.9945482611656189,
-    "hypothesis": "Each list item in the history of urllib3.util.Retry is of class `RequestHistory`.",
+    "contradiction": 0.0008370428695343435,
+    "entailment": 0.9059335589408875,
+    "hypothesis": "Each list item in the history parameter of urllib3.util.Retry is of class `RequestHistory`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.004876492079347372,
+    "neutral": 0.09322933107614517,
     "premise": "urllib3 > Utilities > Retry > history: The list is in the order the requests occurred. Each list item is of class RequestHistory.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0004115491174161434,
-    "entailment": 0.9912859797477722,
-    "hypothesis": "The `history` parameter is a tuple containing the history of the request encountered during each call to `increment()`.",
+    "contradiction": 0.0005952038336545229,
+    "entailment": 0.9748337268829346,
+    "hypothesis": "The `history` parameter of Retry is a tuple containing the history of the request encountered during each call to `increment()`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.00830238126218319,
+    "neutral": 0.024571062996983528,
     "premise": "urllib3 > Utilities > Retry > history: history (tuple) – The history of the request encountered during each call to increment(). The list is in the order the requests occurred.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -730,6 +700,16 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0005945884040556848,
+    "entailment": 0.9980066418647766,
+    "hypothesis": "Other errors for the other parameter of urllib3.util.Retry might be raised after the request was sent to the server.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.001398732652887702,
+    "premise": "urllib3 > Utilities > Retry > other: Other errors are errors that are not connect, read, redirect or status errors. These errors might be raised after the request was sent to the server, so the request might have side-effects. Set to 0 to fail on the first retry of this type.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.000585002067964524,
     "entailment": 0.9988077878952026,
     "hypothesis": "Other errors might be raised after the request was sent to the server, so the request might have side-effects.",
@@ -740,41 +720,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00027612954727374017,
-    "entailment": 0.9994592070579529,
-    "hypothesis": "Other errors might be raised after the request was sent to the server.",
+    "contradiction": 0.0008706041844561696,
+    "entailment": 0.8887670040130615,
+    "hypothesis": "If `total` is not set in urllib3.util.Retry, it is a good idea to set the other parameter to 0 to account for unexpected edge cases and avoid infinite retry loops.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.000264678179519251,
-    "premise": "urllib3 > Utilities > Retry > other: Other errors are errors that are not connect, read, redirect or status errors. These errors might be raised after the request was sent to the server, so the request might have side-effects. Set to 0 to fail on the first retry of this type.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.0002945088199339807,
-    "entailment": 0.9991951584815979,
-    "hypothesis": "Other errors might have side-effects.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0005103152943775058,
-    "premise": "urllib3 > Utilities > Retry > other: Other errors are errors that are not connect, read, redirect or status errors. These errors might be raised after the request was sent to the server, so the request might have side-effects. Set to 0 to fail on the first retry of this type.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.00012704983237199485,
-    "entailment": 0.9988456964492798,
-    "hypothesis": "If `total` is not set, setting `other` to 0 is suggested to avoid infinite retry loops.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0010272000217810273,
+    "neutral": 0.11036238074302673,
     "premise": "urllib3 > Utilities > Retry > other: Set to 0 to fail on the first retry of this type. If total is not set, it’s a good idea to set this to 0 to account for unexpected edge cases and avoid infinite retry loops.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0007344189216382802,
-    "entailment": 0.9853039383888245,
-    "hypothesis": "If the total parameter of urllib3.util.Retry is not set, it is a good idea to set the other parameter to 0 to account for unexpected edge cases and avoid infinite retry loops.",
+    "contradiction": 0.00018429466581437737,
+    "entailment": 0.9986681938171387,
+    "hypothesis": "If `total` is not set, setting `other` to 0 is suggested to account for unexpected edge cases and avoid infinite retry loops.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.01396153960376978,
+    "neutral": 0.0011475196806713939,
     "premise": "urllib3 > Utilities > Retry > other: Set to 0 to fail on the first retry of this type. If total is not set, it’s a good idea to set this to 0 to account for unexpected edge cases and avoid infinite retry loops.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -800,11 +760,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00024137856962624937,
-    "entailment": 0.9990662932395935,
-    "hypothesis": "The `other` parameter specifies how many times to retry on other errors.",
+    "contradiction": 0.0001672285725362599,
+    "entailment": 0.999362051486969,
+    "hypothesis": "The `other` parameter of Retry is the number of times to retry on other errors.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0006923243636265397,
+    "neutral": 0.00047068888670764863,
     "premise": "urllib3 > Utilities > Retry > other: other (int) – How many times to retry on other errors. Other errors are errors that are not connect, read, redirect or status errors.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -830,37 +790,47 @@
     "truncated": false
   },
   {
-    "contradiction": 0.000186628065421246,
-    "entailment": 0.9984386563301086,
-    "hypothesis": "The `raise_on_redirect` parameter is a boolean indicating whether to raise a `MaxRetryError` or return a response with a 3xx status code if the number of redirects is exhausted.",
+    "contradiction": 0.002051417250186205,
+    "entailment": 0.9967488050460815,
+    "hypothesis": "Other errors for the other parameter of urllib3.util.Retry are errors that are not connect, read, redirect or status errors.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0013747429475188255,
+    "neutral": 0.001199781196191907,
+    "premise": "urllib3 > Utilities > Retry > other: other (int) – How many times to retry on other errors. Other errors are errors that are not connect, read, redirect or status errors. These errors might be raised after the request was sent to the server, so the request might have side-effects.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00015303809777833521,
+    "entailment": 0.9987359642982483,
+    "hypothesis": "The `raise_on_redirect` parameter of Retry is a boolean indicating whether to raise a `MaxRetryError` or return a response with a 3xx status code if the number of redirects is exhausted.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0011110837804153562,
     "premise": "urllib3 > Utilities > Retry > raise_on_redirect: raise_on_redirect (bool) – Whether, if the number of redirects is exhausted, to raise a MaxRetryError, or to return a response with a response code in the 3xx range.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0002796723274514079,
-    "entailment": 0.9977237582206726,
-    "hypothesis": "The raise_on_redirect parameter of urllib3.util.Retry determines whether to raise a MaxRetryError or return a response with a response code in the 3xx range if the number of redirects is exhausted.",
+    "contradiction": 0.00030199220054782927,
+    "entailment": 0.9972180128097534,
+    "hypothesis": "The raise_on_redirect parameter of urllib3.util.Retry determines whether to raise a MaxRetryError or return a response with a 3xx status code if the number of redirects is exhausted.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0019966105464845896,
+    "neutral": 0.002479968126863241,
     "premise": "urllib3 > Utilities > Retry > raise_on_redirect: raise_on_redirect (bool) – Whether, if the number of redirects is exhausted, to raise a MaxRetryError, or to return a response with a response code in the 3xx range.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.00019653762865345925,
-    "entailment": 0.9987951517105103,
-    "hypothesis": "The `raise_on_status` parameter indicates whether to raise an exception or return a response if status falls in `status_forcelist` range and retries are exhausted.",
+    "contradiction": 0.0001566083519719541,
+    "entailment": 0.9987201690673828,
+    "hypothesis": "The `raise_on_status` parameter of Retry is a boolean indicating whether to raise an exception or return a response if status falls in `status_forcelist` range and retries have been exhausted.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0010081923101097345,
+    "neutral": 0.0011233206605538726,
     "premise": "urllib3 > Utilities > Retry > raise_on_status: raise_on_status (bool) – Similar meaning to raise_on_redirect: whether we should raise an exception, or return a response, if status falls in status_forcelist range and retries have been exhausted.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0002466099103912711,
+    "contradiction": 0.00024661014322191477,
     "entailment": 0.9982889294624329,
     "hypothesis": "The raise_on_status parameter of urllib3.util.Retry determines whether to raise an exception or return a response if status falls in `status_forcelist` range and retries have been exhausted.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
@@ -890,11 +860,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00024402450071647763,
-    "entailment": 0.9993222951889038,
-    "hypothesis": "The `read` parameter specifies how many times to retry on read errors.",
+    "contradiction": 0.0001801866019377485,
+    "entailment": 0.999467670917511,
+    "hypothesis": "The `read` parameter of Retry is the number of times to retry on read errors.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.00043374145752750337,
+    "neutral": 0.00035214709350839257,
     "premise": "urllib3 > Utilities > Retry > read: read (int) – How many times to retry on read errors. These errors are raised after the request was sent to the server, so the request may have side-effects.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -920,21 +890,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0004074695461895317,
-    "entailment": 0.9993302822113037,
-    "hypothesis": "Read errors are raised after the request was sent to the server.",
+    "contradiction": 0.00036988541251048446,
+    "entailment": 0.9992337226867676,
+    "hypothesis": "Read errors for the read parameter of urllib3.util.Retry are raised after the request was sent to the server.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0002623475156724453,
-    "premise": "urllib3 > Utilities > Retry > read: read (int) – How many times to retry on read errors. These errors are raised after the request was sent to the server, so the request may have side-effects. Set to 0 to fail on the first retry of this type.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.0002771865401882678,
-    "entailment": 0.9993201494216919,
-    "hypothesis": "Read errors may have side-effects.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.00040266377618536353,
+    "neutral": 0.00039646538789384067,
     "premise": "urllib3 > Utilities > Retry > read: read (int) – How many times to retry on read errors. These errors are raised after the request was sent to the server, so the request may have side-effects. Set to 0 to fail on the first retry of this type.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -960,11 +920,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0016095730243250728,
-    "entailment": 0.9973948001861572,
-    "hypothesis": "A redirect is a HTTP response with a status code 301, 302, 303, 307 or 308.",
+    "contradiction": 0.0005669883685186505,
+    "entailment": 0.9982660412788391,
+    "hypothesis": "A redirect in urllib3 is a HTTP response with a status code 301, 302, 303, 307 or 308.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0009956806898117065,
+    "neutral": 0.0011669426457956433,
     "premise": "urllib3 > Utilities > Retry > redirect: Limit this to avoid infinite redirect loops. A redirect is a HTTP response with a status code 301, 302, 303, 307 or 308. Set to 0 to fail on the first retry of this type.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -990,21 +950,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00041522382525727153,
-    "entailment": 0.9931454658508301,
-    "hypothesis": "Setting the redirect parameter of urllib3.util.Retry to `False` disables redirects and implies `raise_on_redirect=False`.",
+    "contradiction": 0.0004150743188802153,
+    "entailment": 0.9947724938392639,
+    "hypothesis": "Setting the redirect parameter of urllib3.util.Retry to `False` disables retries and implies `raise_on_redirect=False`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0064393822103738785,
+    "neutral": 0.0048124538734555244,
     "premise": "urllib3 > Utilities > Retry > redirect: Set to 0 to fail on the first retry of this type. Set to False to disable and imply raise_on_redirect=False.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0002208985824836418,
-    "entailment": 0.9990179538726807,
-    "hypothesis": "The `redirect` parameter specifies how many redirects to perform.",
+    "contradiction": 0.0001865871890913695,
+    "entailment": 0.9991886019706726,
+    "hypothesis": "The `redirect` parameter of Retry is the number of redirects to perform.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0007610807078890502,
+    "neutral": 0.0006248622084967792,
     "premise": "urllib3 > Utilities > Retry > redirect: redirect (int) – How many redirects to perform. Limit this to avoid infinite redirect loops.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1030,31 +990,31 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00030352341127581894,
-    "entailment": 0.9941123127937317,
-    "hypothesis": "The `remove_headers_on_redirect` parameter is a collection of headers to remove from the request when a redirect response is received before firing the redirected request.",
+    "contradiction": 0.00030871317721903324,
+    "entailment": 0.9933668971061707,
+    "hypothesis": "The `remove_headers_on_redirect` parameter of Retry is a collection of headers to remove from the request when a redirect response is returned before firing off the redirected request.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.005584218539297581,
+    "neutral": 0.006324333604425192,
     "premise": "urllib3 > Utilities > Retry > remove_headers_on_redirect: remove_headers_on_redirect (Collection) – Sequence of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.0011707115918397903,
-    "entailment": 0.9749624133110046,
-    "hypothesis": "The remove_headers_on_redirect parameter of urllib3.util.Retry is a sequence of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request.",
+    "contradiction": 0.0007339325966313481,
+    "entailment": 0.9873549342155457,
+    "hypothesis": "The remove_headers_on_redirect parameter of urllib3.util.Retry is a sequence of headers to remove from the request when a response indicating a redirect is returned.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.023866815492510796,
+    "neutral": 0.011911045759916306,
     "premise": "urllib3 > Utilities > Retry > remove_headers_on_redirect: remove_headers_on_redirect (Collection) – Sequence of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.00016509543638676405,
-    "entailment": 0.9986051917076111,
-    "hypothesis": "The `respect_retry_after_header` parameter is a boolean indicating whether to respect the `Retry-After` header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES`.",
+    "contradiction": 0.00014232781541068107,
+    "entailment": 0.9986832737922668,
+    "hypothesis": "The `respect_retry_after_header` parameter of Retry is a boolean indicating whether to respect the `Retry-After` header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0012296964414417744,
+    "neutral": 0.0011743372306227684,
     "premise": "urllib3 > Utilities > Retry > respect_retry_after_header: respect_retry_after_header (bool) – Whether to respect Retry-After header on status codes defined as Retry.RETRY_AFTER_STATUS_CODES or not.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1070,11 +1030,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0005628160433843732,
-    "entailment": 0.9978470802307129,
-    "hypothesis": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "contradiction": 0.004284384194761515,
+    "entailment": 0.7914487719535828,
+    "hypothesis": "Any Retry-After headers larger than the retry_after_max value in urllib3.util.Retry will be limited to this value.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0015902071027085185,
+    "neutral": 0.20426689088344574,
     "premise": "urllib3 > Utilities > Retry > retry_after_max: Defaults to Retry.DEFAULT_RETRY_AFTER_MAX. Any Retry-After headers larger than this value will be limited to this value.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1090,11 +1050,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00017531828780192882,
-    "entailment": 0.9993442893028259,
-    "hypothesis": "The `retry_after_max` parameter is the number of seconds to allow as the maximum for `Retry-After` headers.",
+    "contradiction": 0.00014770354027859867,
+    "entailment": 0.9992673993110657,
+    "hypothesis": "The `retry_after_max` parameter of Retry is the number of seconds to allow as the maximum for `Retry-After` headers.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.00048035537474788725,
+    "neutral": 0.0005849392618983984,
     "premise": "urllib3 > Utilities > Retry > retry_after_max: retry_after_max (int) – Number of seconds to allow as the maximum for Retry-After headers. Defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1110,11 +1070,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00020602357108145952,
-    "entailment": 0.9995397329330444,
-    "hypothesis": "The default value for `retry_after_max` is `Retry.DEFAULT_RETRY_AFTER_MAX`.",
+    "contradiction": 0.00021925843611825258,
+    "entailment": 0.9995043277740479,
+    "hypothesis": "The default value of `retry_after_max` is `Retry.DEFAULT_RETRY_AFTER_MAX`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0002542804868426174,
+    "neutral": 0.00027639654581435025,
     "premise": "urllib3 > Utilities > Retry > retry_after_max: retry_after_max (int) – Number of seconds to allow as the maximum for Retry-After headers. Defaults to Retry.DEFAULT_RETRY_AFTER_MAX. Any Retry-After headers larger than this value will be limited to this value.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1140,16 +1100,6 @@
     "truncated": false
   },
   {
-    "contradiction": 0.000747215875890106,
-    "entailment": 0.9979948997497559,
-    "hypothesis": "By default, the backoff factor for the sleep() method of urllib3.util.Retry is 0.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0012578647583723068,
-    "premise": "urllib3 > Utilities > Retry > sleep(): If that is not present, it will use an exponential backoff. By default, the backoff factor is 0 and this method will return immediately.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
     "contradiction": 0.0005276300944387913,
     "entailment": 0.9980738162994385,
     "hypothesis": "By default, the sleep() method returns immediately.",
@@ -1160,11 +1110,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0007763387402519584,
-    "entailment": 0.997165858745575,
-    "hypothesis": "If the backoff factor is 0, the sleep() method of urllib3.util.Retry returns immediately.",
+    "contradiction": 0.0004644344444386661,
+    "entailment": 0.9988201260566711,
+    "hypothesis": "The default backoff factor for the sleep() method of urllib3.util.Retry is 0.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0020577963441610336,
+    "neutral": 0.0007153772749006748,
+    "premise": "urllib3 > Utilities > Retry > sleep(): If that is not present, it will use an exponential backoff. By default, the backoff factor is 0 and this method will return immediately.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007035124581307173,
+    "entailment": 0.9973468780517578,
+    "hypothesis": "When the backoff factor is 0, the sleep() method of urllib3.util.Retry returns immediately.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0019495896995067596,
     "premise": "urllib3 > Utilities > Retry > sleep(): If that is not present, it will use an exponential backoff. By default, the backoff factor is 0 and this method will return immediately.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1190,21 +1150,21 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00042772336746566,
-    "entailment": 0.9979673027992249,
-    "hypothesis": "The sleep() method of urllib3.util.Retry respects a server’s `Retry-After` response header and sleeps the duration of the time requested.",
+    "contradiction": 0.0003901525342371315,
+    "entailment": 0.9980454444885254,
+    "hypothesis": "The sleep() method of urllib3.util.Retry respects a server’s `Retry-After` response header and sleeps for the duration of the time requested.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0016049320111051202,
+    "neutral": 0.0015644412487745285,
     "premise": "urllib3 > Utilities > Retry > sleep(): This method will respect a server’s Retry-After response header and sleep the duration of the time requested. If that is not present, it will use an exponential backoff.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.00024327271967194974,
-    "entailment": 0.9987950325012207,
-    "hypothesis": "The sleep() method respects a server's `Retry-After` response header and sleeps for the requested duration.",
+    "contradiction": 0.000519162742421031,
+    "entailment": 0.9978415966033936,
+    "hypothesis": "The sleep() method respects a server’s `Retry-After` response header and sleeps the duration of the time requested.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0009616907336749136,
+    "neutral": 0.0016392628895118833,
     "premise": "urllib3 > Utilities > Retry > sleep(): This method will respect a server’s Retry-After response header and sleep the duration of the time requested. If that is not present, it will use an exponential backoff.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1220,11 +1180,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00047090923180803657,
-    "entailment": 0.9989591836929321,
-    "hypothesis": "If the `Retry-After` response header is not present, the sleep() method of urllib3.util.Retry uses an exponential backoff.",
+    "contradiction": 0.00045862977276556194,
+    "entailment": 0.9990087151527405,
+    "hypothesis": "If the `Retry-After` header is not present, the sleep() method of urllib3.util.Retry uses an exponential backoff.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0005699096946045756,
+    "neutral": 0.0005326371756382287,
     "premise": "urllib3 > Utilities > Retry > sleep(): This method will respect a server’s Retry-After response header and sleep the duration of the time requested. If that is not present, it will use an exponential backoff. By default, the backoff factor is 0 and this method will return immediately.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1250,11 +1210,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00024314118491020054,
-    "entailment": 0.9990712404251099,
-    "hypothesis": "The `status` parameter specifies how many times to retry on bad status codes.",
+    "contradiction": 0.000208283745450899,
+    "entailment": 0.9991458654403687,
+    "hypothesis": "The `status` parameter of Retry is the number of times to retry on bad status codes.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0006855715764686465,
+    "neutral": 0.000645768828690052,
     "premise": "urllib3 > Utilities > Retry > status: status (int) – How many times to retry on bad status codes. These are retries made on responses, where status code matches status_forcelist.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1280,6 +1240,16 @@
     "truncated": false
   },
   {
+    "contradiction": 0.000286469585262239,
+    "entailment": 0.9990550875663757,
+    "hypothesis": "Status retries for the status parameter of urllib3.util.Retry are made on responses where the status code matches `status_forcelist`.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0006585197988897562,
+    "premise": "urllib3 > Utilities > Retry > status: status (int) – How many times to retry on bad status codes. These are retries made on responses, where status code matches status_forcelist. Set to 0 to fail on the first retry of this type.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.0011119587579742074,
     "entailment": 0.9893754720687866,
     "hypothesis": "By default, `status_forcelist` is disabled with `None`.",
@@ -1300,11 +1270,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0002904070424847305,
-    "entailment": 0.9973817467689514,
-    "hypothesis": "The `status_forcelist` parameter is a set of integer HTTP status codes to force a retry on.",
+    "contradiction": 0.0002210007223766297,
+    "entailment": 0.9975296854972839,
+    "hypothesis": "The `status_forcelist` parameter of Retry is a set of integer HTTP status codes to force a retry on.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0023278105072677135,
+    "neutral": 0.0022494292352348566,
     "premise": "urllib3 > Utilities > Retry > status_forcelist: status_forcelist (Collection) – A set of integer HTTP status codes that we should force a retry on. A retry is initiated if the request method is in allowed_methods and the response status code is in status_forcelist.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1325,6 +1295,16 @@
     "hypothesis": "A retry is initiated if the request method is in `allowed_methods` and the response status code is in `status_forcelist`.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.0006590381963178515,
+    "premise": "urllib3 > Utilities > Retry > status_forcelist: status_forcelist (Collection) – A set of integer HTTP status codes that we should force a retry on. A retry is initiated if the request method is in allowed_methods and the response status code is in status_forcelist. By default, this is disabled with None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005012206383980811,
+    "entailment": 0.9407622814178467,
+    "hypothesis": "A retry is initiated in urllib3.util.Retry if the request method is in `allowed_methods` and the response status code is in `status_forcelist`.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.05873652547597885,
     "premise": "urllib3 > Utilities > Retry > status_forcelist: status_forcelist (Collection) – A set of integer HTTP status codes that we should force a retry on. A retry is initiated if the request method is in allowed_methods and the response status code is in status_forcelist. By default, this is disabled with None.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1370,11 +1350,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0003731215838342905,
-    "entailment": 0.9990662932395935,
-    "hypothesis": "Setting `total` to `None` removes the constraint and falls back on other counts.",
+    "contradiction": 0.00042029417818412185,
+    "entailment": 0.9989438652992249,
+    "hypothesis": "Setting `total` to `None` removes this constraint and falls back on other counts.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0005605544429272413,
+    "neutral": 0.0006358638638630509,
     "premise": "urllib3 > Utilities > Retry > total: Takes precedence over other counts. Set to None to remove this constraint and fall back on other counts. Set to 0 to fail on the first retry.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1390,11 +1370,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0002823601244017482,
-    "entailment": 0.9978448152542114,
-    "hypothesis": "The `total` parameter specifies the total number of retries to allow.",
+    "contradiction": 0.00022886556689627469,
+    "entailment": 0.9979973435401917,
+    "hypothesis": "The `total` parameter of Retry is the total number of retries to allow.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0018727736314758658,
+    "neutral": 0.001773752854205668,
     "premise": "urllib3 > Utilities > Retry > total: total (int) – Total number of retries to allow. Takes precedence over other counts.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1410,11 +1390,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.00017953179485630244,
-    "entailment": 0.9989315867424011,
-    "hypothesis": "The `total` parameter takes precedence over other counts.",
+    "contradiction": 0.0001241744903381914,
+    "entailment": 0.9993166923522949,
+    "hypothesis": "The `total` parameter of Retry takes precedence over other counts.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0008888591546565294,
+    "neutral": 0.0005591735825873911,
     "premise": "urllib3 > Utilities > Retry > total: total (int) – Total number of retries to allow. Takes precedence over other counts. Set to None to remove this constraint and fall back on other counts.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1470,16 +1450,6 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0003037692222278565,
-    "entailment": 0.9987409710884094,
-    "hypothesis": "Errors will be wrapped in `MaxRetryError` unless retries are disabled.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0009553702548146248,
-    "premise": "urllib3 > Utilities > Retry: Errors will be wrapped in MaxRetryError unless retries are disabled, in which case the causing exception will be raised.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
     "contradiction": 0.000371565023669973,
     "entailment": 0.998343825340271,
     "hypothesis": "If retries are disabled, the causing exception will be raised.",
@@ -1500,21 +1470,41 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0005877882358618081,
-    "entailment": 0.9924027919769287,
-    "hypothesis": "Per-request retries override the default retries for the pool.",
+    "contradiction": 0.00027995085110887885,
+    "entailment": 0.9980833530426025,
+    "hypothesis": "In urllib3, errors will be wrapped in `MaxRetryError` unless retries are disabled.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.007009432651102543,
+    "neutral": 0.0016366650816053152,
+    "premise": "urllib3 > Utilities > Retry: Errors will be wrapped in MaxRetryError unless retries are disabled, in which case the causing exception will be raised.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006085211643949151,
+    "entailment": 0.9964321851730347,
+    "hypothesis": "In urllib3, if retries are disabled, the causing exception will be raised.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0029592495411634445,
+    "premise": "urllib3 > Utilities > Retry: Errors will be wrapped in MaxRetryError unless retries are disabled, in which case the causing exception will be raised.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0002499772235751152,
+    "entailment": 0.9959000945091248,
+    "hypothesis": "Per-request retries in urllib3 override the default for the pool.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0038498470094054937,
     "premise": "urllib3 > Utilities > Retry: Or per-request (which overrides the default for the pool):",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
   {
-    "contradiction": 0.00019961602811235934,
-    "entailment": 0.9988130331039429,
-    "hypothesis": "Retries can be defined as a default for a pool.",
+    "contradiction": 0.0001655594096519053,
+    "entailment": 0.998553454875946,
+    "hypothesis": "Retries can be defined as a default for a pool in urllib3.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0009874588577076793,
+    "neutral": 0.0012809463078156114,
     "premise": "urllib3 > Utilities > Retry: Retries can be defined as a default for a pool:",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1526,6 +1516,26 @@
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.0023505440913140774,
     "premise": "urllib3 > Utilities > Retry: Retries can be disabled by passing False:",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00015104858903214335,
+    "entailment": 0.9984256029129028,
+    "hypothesis": "Retries can be disabled in urllib3 by passing `False`.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0014233662514016032,
+    "premise": "urllib3 > Utilities > Retry: Retries can be disabled by passing False:",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004974580951966345,
+    "entailment": 0.9642898440361023,
+    "hypothesis": "The urllib3.util.Retry class is a retry configuration.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.03521262854337692,
+    "premise": "urllib3 > Utilities > Retry: Retry configuration.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -1550,6 +1560,16 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0008262748597189784,
+    "entailment": 0.9953807592391968,
+    "hypothesis": "If self.total is set, the read timeout computed by the read_timeout property of urllib3.util.Timeout is dependent on the amount of time taken by the connect timeout.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0037930409889668226,
+    "premise": "urllib3 > Utilities > Timeout > read_timeout: If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout. If the connection time has not been established, a TimeoutStateError will be raised.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.0009440500871278346,
     "entailment": 0.9970472455024719,
     "hypothesis": "If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout.",
@@ -1560,21 +1580,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0008641093736514449,
-    "entailment": 0.9949510097503662,
-    "hypothesis": "If self.total is set, the read timeout returned by the read_timeout property of urllib3.util.Timeout is dependent on the amount of time taken by the connect timeout.",
+    "contradiction": 0.000490257516503334,
+    "entailment": 0.9924919009208679,
+    "hypothesis": "If the connection time has not been established, a `TimeoutStateError` will be raised when accessing read_timeout.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.004184902645647526,
-    "premise": "urllib3 > Utilities > Timeout > read_timeout: If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout. If the connection time has not been established, a TimeoutStateError will be raised.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.0009677483467385173,
-    "entailment": 0.9956425428390503,
-    "hypothesis": "If the connection time has not been established, a `TimeoutStateError` will be raised.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0033896162640303373,
+    "neutral": 0.0070178615860641,
     "premise": "urllib3 > Utilities > Timeout > read_timeout: If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout. If the connection time has not been established, a TimeoutStateError will be raised.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1590,11 +1600,11 @@
     "truncated": false
   },
   {
-    "contradiction": 0.0002691693080123514,
-    "entailment": 0.9958421587944031,
-    "hypothesis": "The read_timeout calculation assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
+    "contradiction": 0.001081224880181253,
+    "entailment": 0.9758710265159607,
+    "hypothesis": "The read_timeout property assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0038887287955731153,
+    "neutral": 0.023047709837555885,
     "premise": "urllib3 > Utilities > Timeout > read_timeout: This assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
@@ -1606,26 +1616,6 @@
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.054299838840961456,
     "premise": "urllib3 > Utilities > Timeout > read_timeout: This assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.0004717791744042188,
-    "entailment": 0.9923295378684998,
-    "hypothesis": "The read_timeout property returns the value to use for the read timeout.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.007198701146990061,
-    "premise": "urllib3 > Utilities > Timeout > read_timeout: Value to use for the read timeout.",
-    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
-    "truncated": false
-  },
-  {
-    "contradiction": 0.00011759243352571502,
-    "entailment": 0.9990435242652893,
-    "hypothesis": "A `urllib3.exceptions.TimeoutStateError` is raised if `start_connect()` has not yet been called on the object.",
-    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
-    "neutral": 0.0008389254217036068,
-    "premise": "urllib3 > Utilities > Timeout > read_timeout: urllib3.exceptions.TimeoutStateError – If start_connect() has not yet been called on this object.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },

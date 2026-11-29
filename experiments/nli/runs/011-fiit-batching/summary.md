@@ -21,9 +21,9 @@
 | **011 trio, sample 40** | 40 | 13 / 13 | 0.7 min | 2.2 min | **2.2 min** |
 
 - **gemma sets the time.** It generates one answer at a time at ~95 tokens/s (llama.cpp on the HPC node), so its time follows the number of claims, not of requests: 14.7 chunks/min on hydra-zen, 23 on urllib3, 18.5 on the trio sample. qwen (vLLM) did 43–71 chunks/min.
-- **NLI no longer adds time on this laptop:** it runs while the extractors wait and was done when gemma's last answer came (2 453 pairs on hydra-zen, 3 111 on urllib3, ~350 on the trio sample).
+- **NLI no longer adds time on this laptop:** it runs while the extractors wait and was done when gemma's last answer came (2 453 pairs on hydra-zen, 3 111 on urllib3, 331 on the trio sample).
 - Prefix cache: the proxy reported 37–63 % of prompt tokens as cached (the system message), which v1's single user message could not use.
-- In tuning pass B, two gemma answers on urllib3 (one request of 4 chunks, one single chunk, both about `urllib3.request()`) looped until the 16 384-token limit, repeating the same unfinished claim. The chunks were asked again alone and answered; each loop cost gemma ~3 min. Not seen in the final pass.
+- In tuning pass B, two gemma answers on urllib3 (one request of 4 chunks, one single chunk, both about `urllib3.request()`) looped until the 16 384-token limit, repeating the same unfinished claim. The chunks were asked again alone and answered; each loop cost gemma ~3 min. Not seen in the final pass. The longest answer that did not loop had 6 359 tokens, so after this run the FIIT completion limit went to **8 192** (`FIIT_MAX_TOKENS`): a loop costs half as much, and a request cut off there is asked again chunk by chunk.
 
 ### Workers (requests in flight per extractor)
 
@@ -39,17 +39,17 @@ More workers only queue on gemma's server, which the team shares; `FIIT_WORKERS 
 
 ### Throughput for the demo (SCRUM-61)
 
-Measured here: extraction 14.7–23 chunks/min (gemma), qwen alone 43–71. NLI pairs per prose chunk: hydra-zen 10.7, urllib3 7.2, trio sample 8.9. NLI on this laptop: 2 351 pairs in 739 s with 6 threads (3.2 pairs/s), 843 s with 3 threads (2.8 pairs/s), model load included.
+Measured here: extraction 14.7–23 chunks/min (gemma), qwen alone 43–71. NLI pairs per prose chunk (exact, from the stores, `pairs.py`): hydra-zen 10.7, urllib3 7.2, trio sample 8.3; with qwen alone 6.3, 4.5 and 5.0 (about 40 % fewer). NLI on this laptop: 2 351 pairs in 739 s with 6 threads (3.2 pairs/s), 843 s with 3 threads (2.8 pairs/s), model load included.
 
-On the VM the NLI is the limit: **0.88 pairs/s** in the worker (3 CPU, measured 2026-11-18, SPEC §6.4), i.e. 8–12 s per chunk, **5–7 chunks/min**, slower than gemma. Projection for a demo run on the VM, NLI while extracting:
+On the VM the NLI is the limit: **0.88 pairs/s** in the worker (3 CPU, measured 2026-11-18, SPEC §6.4), i.e. 8–12 s per chunk, **5–7 chunks/min**, slower than gemma; with qwen alone **8–12 chunks/min**, still slower than qwen's extraction. Projection for a demo run on the VM, NLI while extracting (qwen alone in brackets):
 
-| claims budget | chunks (docs like hydra-zen, 10.7 pairs/chunk) | (like trio, 8.9) | (like urllib3, 7.2) |
+| claims budget | chunks (docs like hydra-zen, 10.7 / 6.3 pairs per chunk) | (like trio, 8.3 / 5.0) | (like urllib3, 7.2 / 4.5) |
 |---|---|---|---|
-| 5 min | ~25 | ~30 | ~35 |
-| 10 min | ~50 | ~60 | ~75 |
-| 15 min | ~75 | ~90 | ~110 |
+| 5 min | ~25 (~40) | ~30 (~50) | ~35 (~60) |
+| 10 min | ~50 (~85) | ~65 (~105) | ~75 (~115) |
+| 15 min | ~75 (~125) | ~95 (~160) | ~110 (~175) |
 
-Not measured on the VM itself: the 0.88 pairs/s is the VM bench, the rest is this laptop. With a 40-chunk sample the trio run took 2.2 min here; on the VM its ~350 pairs would take ~7 min.
+Not measured on the VM itself: the 0.88 pairs/s is the VM bench, the rest is this laptop. With a 40-chunk sample the trio run took 2.2 min here; on the VM its 331 pairs would take ~6 min, 201 with qwen alone ~4 min.
 
 ## Extraction
 
@@ -120,7 +120,7 @@ The time hardly changed for gemma: 14.4 min for all 229 chunks batched (pass A) 
 
 ## What this means
 
-- The whole of hydra-zen or urllib3 takes 16–19 min on the FIIT proxy, against ~1 h before. On the VM the NLI (0.88 pairs/s) is slower than extraction: a whole project of this size is ~45–60 min there, so the demo needs the sample, about **5 chunks per minute of claims budget**.
+- The whole of hydra-zen or urllib3 takes 16–19 min on the FIIT proxy, against ~1 h before. On the VM the NLI (0.88 pairs/s) is slower than extraction: a whole project of this size is ~45–60 min there, so the demo needs the sample, about **5 chunks per minute of claims budget** with both extractors.
 - Prompt v2 does what the audit asked: changelog claims are `change` with a version, claims about the docs and type-only claims are nearly gone, kept rates stay at 88–96 %.
 - Batching costs some claims; at 4 chunks per request 2–9 %. Recall is not measured against labels (#52).
-- The demo could save gemma's time by running qwen alone (3–4× faster extraction); with the NLI as the limit on the VM that matters only below ~5 chunks/min of NLI. A demo-profile decision (SCRUM-61).
+- **The live demo runs qwen alone** (decided 2026-11-29, for the demo only; SPEC §6.4 keeps two extractors): about 40 % fewer NLI pairs, so ~1.7× the chunks in the same time, about **8 chunks per minute of claims budget** on the VM (docs like hydra-zen; 10–12 on docs like trio or urllib3). The sample size is set in the demo profile (SCRUM-61).
