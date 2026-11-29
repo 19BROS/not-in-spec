@@ -53,9 +53,12 @@ TIMEOUTS_TO_STOP = 2
 # single chunk, which both FIIT extractors answer whole (run 010: up to 4.7k completion tokens
 # for 1.8k chunk tokens, limit 16384).
 BATCH_TOKENS = DEFAULT_SOFT_LIMIT
-# Sections per request. Small chunks (urllib3: a quarter under 40 tokens) would otherwise make
-# batches of 50: more for one failure to lose, and more ids for the model to keep apart.
-MAX_SECTIONS = 16
+# Sections per request. Run 011 (hydra-zen, the same 197 chunks asked alone and batched with at
+# most 16): in requests of 2-4 chunks qwen gave 98 % and gemma 91 % of the claims it gave alone,
+# in requests of 9-16 only 83 % and 72 %. The time hardly depends on it: gemma generates one
+# answer at a time and needs about as long for the same claims (14.7 vs 14.4 min), qwen is fast
+# either way (requests are what costs it: 9.4 min alone, 3.6 batched).
+MAX_SECTIONS = 4
 # a failure of the whole answer that a smaller request may avoid
 _ASK_ALONE: frozenset[ExtractionCause] = frozenset({"truncated", "malformed-output", "refusal"})
 

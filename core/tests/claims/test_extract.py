@@ -89,21 +89,21 @@ class Scripted:
 # --- recorded answers ---------------------------------------------------------------------
 
 
-def test_recorded_guide_is_one_request_per_extractor(guide_chunks: list[Chunk]) -> None:
+def test_recorded_guide_is_two_requests_per_extractor(guide_chunks: list[Chunk]) -> None:
     fake = FakeProvider.load(GUIDE_RECORDING)
     log = MemoryCallLog()
     results = [extract_claims(guide_chunks, s, _client(fake), "r", log) for s in (QWEN, GEMMA)]
     for result in results:
-        assert (result.asked, result.requests, result.reused) == (8, 1, 0)
+        assert (result.asked, result.requests, result.reused) == (8, 2, 0)
         assert not result.failures and not result.problems
     assert [len(r.claims) for r in results] == [15, 15]
     limit = next(c for c in results[0].claims if "100" in c.text)
-    assert limit.citation == "[1] At most `100` connections."
+    assert "At most `100` connections." in limit.citation
     assert limit.extractor == "qwen3.8-flash-next" and limit.local_id == "#1"
     assert {c.chunk_id for r in results for c in r.claims} == {c.id for c in guide_chunks}
-    assert len(log.calls) == 2
-    assert all(c.chunk_ids == tuple(ch.id for ch in guide_chunks) for c in log.calls)
-    assert all(c.chunk_id == guide_chunks[0].id for c in log.calls)
+    ids = tuple(c.id for c in guide_chunks)
+    assert sorted(c.chunk_ids for c in log.calls) == sorted([ids[:4], ids[4:]] * 2)
+    assert all(c.chunk_id == c.chunk_ids[0] for c in log.calls)
     assert all(c.response is not None and c.error is None for c in log.calls)
 
 
@@ -122,7 +122,7 @@ def test_recorded_urllib3_chunks(
     assert retry.breadcrumb == "urllib3 > Utilities > Retry"
     per_chunk = [Counter(c.chunk_id for c in r.claims) for r in results]
     assert [c[retry.id] for c in per_chunk] == [62, 53]  # Groq's qwen stopped at 2048 tokens
-    assert [sum(c.values()) for c in per_chunk] == [78, 67]
+    assert [sum(c.values()) for c in per_chunk] == [78, 69]
     assert any("retry_after_max" in c.text for c in results[0].claims)
     golden("urllib3-demo-claims", [c for r in results for c in r.claims])
 
@@ -171,7 +171,7 @@ def test_batches_have_at_most_max_sections(guide_chunks: list[Chunk]) -> None:
 def test_one_answer_is_split_by_section(guide_chunks: list[Chunk]) -> None:
     provider = Scripted()
     result = extract_claims(guide_chunks, SPEC, _client(provider), "r", MemoryCallLog())
-    assert len(provider.requests) == 1 and result.requests == 1
+    assert [len(r) for r in provider.requests] == [4, 4] and result.requests == 2  # MAX_SECTIONS
     assert [c.chunk_id for c in result.claims] == [c.id for c in guide_chunks]
     for claim, chunk in zip(result.claims, guide_chunks, strict=True):
         assert claim.citation in chunk.text and claim.local_id == "#1"
@@ -179,7 +179,7 @@ def test_one_answer_is_split_by_section(guide_chunks: list[Chunk]) -> None:
 
 def test_a_section_with_no_claims_is_a_result_not_a_failure(guide_chunks: list[Chunk]) -> None:
     provider = Scripted(lambda ss: [{"id": s, "claims": []} for s, _ in ss])
-    result = extract_claims(guide_chunks, SPEC, _client(provider), "r", MemoryCallLog())
+    result = extract_claims(guide_chunks[:4], SPEC, _client(provider), "r", MemoryCallLog())
     assert result.claims == () and result.failures == () and len(provider.requests) == 1
 
 
@@ -195,14 +195,15 @@ def test_a_section_missing_from_the_answer_is_asked_alone_and_fails_if_still_mis
     provider = Scripted(answer)
     log = MemoryCallLog()
     store = MemoryClaimStore()
-    result = extract_claims(guide_chunks, SPEC, _client(provider), "r", log, store=store)
-    assert [len(r) for r in provider.requests] == [8, 1]
+    chunks = guide_chunks[:4]
+    result = extract_claims(chunks, SPEC, _client(provider), "r", log, store=store)
+    assert [len(r) for r in provider.requests] == [4, 1]
     assert [(f.chunk_id, f.cause, f.detail) for f in result.failures] == [
-        (guide_chunks[2].id, "malformed-output", "missing from the answer")
+        (chunks[2].id, "malformed-output", "missing from the answer")
     ]
-    assert len(result.claims) == 7 and guide_chunks[2].id not in {c.chunk_id for c in result.claims}
-    assert store.get(reuse_key(guide_chunks[2], SPEC)) is None  # asked again next run
-    assert result.asked == 8 and result.requests == 2 and len(log.calls) == 2
+    assert len(result.claims) == 3 and chunks[2].id not in {c.chunk_id for c in result.claims}
+    assert store.get(reuse_key(chunks[2], SPEC)) is None  # asked again next run
+    assert result.asked == 4 and result.requests == 2 and len(log.calls) == 2
 
 
 def test_a_bad_section_id_skips_its_claims_with_a_problem(guide_chunks: list[Chunk]) -> None:
@@ -210,8 +211,9 @@ def test_a_bad_section_id_skips_its_claims_with_a_problem(guide_chunks: list[Chu
         out = [{"id": s, "claims": _claims_of(t)} for s, t in sections]
         return [*out, {"id": "s99", "claims": _claims_of("Not a section.")}]
 
-    result = extract_claims(guide_chunks, SPEC, _client(Scripted(answer)), "r", MemoryCallLog())
-    assert result.failures == () and len(result.claims) == 8
+    chunks = guide_chunks[:4]
+    result = extract_claims(chunks, SPEC, _client(Scripted(answer)), "r", MemoryCallLog())
+    assert result.failures == () and len(result.claims) == 4
     assert [(p.chunk_id, p.detail) for p in result.problems] == [
         (guide_chunks[0].id, "section 's99' is not in the request: 1 claims skipped")
     ]
@@ -220,9 +222,9 @@ def test_a_bad_section_id_skips_its_claims_with_a_problem(guide_chunks: list[Chu
 def test_a_cut_off_batch_is_asked_again_chunk_by_chunk(guide_chunks: list[Chunk]) -> None:
     provider = Scripted(fits=1)  # cut off whenever a request has more than one section
     result = extract_claims(guide_chunks, SPEC, _client(provider), "r", MemoryCallLog())
-    assert [len(r) for r in provider.requests] == [8] + [1] * 8
+    assert [len(r) for r in provider.requests] == ([4] + [1] * 4) * 2
     assert result.failures == () and len(result.claims) == 8
-    assert result.requests == 9 and result.asked == 8
+    assert result.requests == 10 and result.asked == 8
 
 
 def test_a_chunk_that_is_cut_off_alone_fails(guide_chunks: list[Chunk]) -> None:
@@ -394,8 +396,8 @@ def test_a_stop_fails_the_whole_batch(guide_chunks: list[Chunk]) -> None:
     result = extract_claims(
         guide_chunks, SPEC, _client(_Raising(QuotaExhausted("budget"))), "r", MemoryCallLog()
     )
-    assert result.requests == 1 and result.asked == 8
-    assert [f.detail for f in result.failures] == ["budget"] * 8
+    assert result.requests == 1 and result.asked == 4
+    assert [f.detail for f in result.failures] == ["budget"] * 4 + ["not asked"] * 4
 
 
 class _TimesOut:
@@ -444,7 +446,7 @@ def test_two_requests_in_a_row_timing_out_stop_and_a_later_run_continues(
         guide_chunks, SPEC, _client(Scripted()), "r2", MemoryCallLog(), store=store
     )
     assert again.stopped is None and again.reused == 3 and again.asked == 5
-    assert again.failures == () and again.requests == 1  # the 5 left in one request
+    assert again.failures == () and again.requests == 2  # the 5 left: 4 + 1
 
 
 def test_provider_error_fails_its_batch_and_goes_on(guide_chunks: list[Chunk]) -> None:

@@ -80,7 +80,7 @@ def test_run_writes_grounded_claims_and_a_report(
             "nli_contradiction": 0, "id_missing": 0,
         },
         GEMMA: {
-            "kept": 11, "citation_not_found": 0, "not_checkable": 3, "nli_neutral": 1,
+            "kept": 12, "citation_not_found": 0, "not_checkable": 3, "nli_neutral": 0,
             "nli_contradiction": 0, "id_missing": 0,
         },
     }  # fmt: skip
@@ -96,11 +96,11 @@ def test_run_writes_grounded_claims_and_a_report(
         (c["claim"]["run_id"], c["claim"]["prompt_hash"]) for c in claims
     }
     printed = capsys.readouterr().out
-    assert f"{GEMMA}: 11 kept, 0 citation_not_found, 3 not_checkable" in printed
+    assert f"{GEMMA}: 12 kept, 0 citation_not_found, 3 not_checkable" in printed
 
     page = (out / "claims.html").read_text(encoding="utf-8")
     assert "<script" not in page and "fixturelib: claims" in page
-    assert page.count("<td class=kept>kept") == 23
+    assert page.count("<td class=kept>kept") == 24
 
     # a second run reuses every answer and gives the same bytes
     first = (out / "claims.json").read_bytes()
@@ -200,8 +200,8 @@ def test_run_claims_on_urllib3_demo_chunks(
     """Docstrings and a guide section of urllib3: real answers, real NLI scores (replayed)."""
     result = _urllib3_run(urllib3, RecordedNli.load(NLI_RECORDING))
     statuses = [c.status for c in result.claims]
-    assert len(statuses) == 145
-    assert statuses.count("kept") == 141 and statuses.count("not_checkable") == 1
+    assert len(statuses) == 147
+    assert statuses.count("kept") == 142 and statuses.count("not_checkable") == 1
     golden("urllib3-demo-grounded", result.claims)
 
 

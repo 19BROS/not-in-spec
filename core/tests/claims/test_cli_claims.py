@@ -55,12 +55,12 @@ def test_extract_writes_claims_and_calls(
     assert [e["name"] for e in data["extractors"]] == DEFAULT
     assert len(data["claims"]) == 30 and data["failures"] == []
     calls = [json.loads(line) for line in _lines(out / "llm-calls.jsonl")]
-    assert len(calls) == 2  # the 8 chunks of the page in one request per extractor
+    assert len(calls) == 4  # the 8 chunks of the page in 2 requests per extractor
     # every claim points at the call that produced it
     by_call = {(c["run_id"], c["prompt_hash"]) for c in calls}
     assert all((c["run_id"], c["prompt_hash"]) in by_call for c in data["claims"])
     assert {c["model"] for c in data["claims"]} <= set(DEFAULT)
-    assert f"{QWEN}: 15 claims, 8 chunks asked in 1 requests" in capsys.readouterr().out
+    assert f"{QWEN}: 15 claims, 8 chunks asked in 2 requests" in capsys.readouterr().out
 
     # a second run reuses every chunk: no provider, byte-identical output (the original call's
     # run ID stays on the claims), no new calls
@@ -68,7 +68,7 @@ def test_extract_writes_claims_and_calls(
     monkeypatch.setattr(cli, "_live_provider", _no_provider)
     assert _extract(fixture_project, out, "--source", "guide", "--run-id", "second") == 0
     assert (out / OUTPUT).read_bytes() == first
-    assert len(_lines(out / "llm-calls.jsonl")) == 2
+    assert len(_lines(out / "llm-calls.jsonl")) == 4
 
 
 def test_default_extractors_follow_the_provider(
@@ -91,8 +91,8 @@ def test_default_extractors_follow_the_provider(
     groq = tmp_path / "groq"
     assert _extract(fixture_project, groq, "--source", "guide", "--provider", "groq") == 2
     printed = capsys.readouterr().out
-    assert "qwen/qwen3.8-27b: 0 claims, 8 chunks asked in 1 requests" in printed
-    assert "openai/gpt-oss-20b: 0 claims, 8 chunks asked in 1 requests" in printed
+    assert "qwen/qwen3.8-27b: 0 claims, 4 chunks asked in 1 requests" in printed
+    assert "openai/gpt-oss-20b: 0 claims, 4 chunks asked in 1 requests" in printed
     assert providers == ["fiit", "groq"]
 
 
@@ -116,7 +116,7 @@ def test_no_reuse_asks_again_and_replaces(
     args = ("--source", "guide", "--extractor", QWEN)
     assert _extract(fixture_project, out, *args) == 0
     assert _extract(fixture_project, out, *args, "--no-reuse", "--run-id", "again") == 0
-    assert len(_lines(out / "llm-calls.jsonl")) == 2
+    assert len(_lines(out / "llm-calls.jsonl")) == 4
     assert len(_lines(out / "claims-store.jsonl")) == 16  # one answer per chunk
     # a normal run now reuses the replaced answers
     monkeypatch.setattr(cli, "_live_provider", _no_provider)
@@ -133,7 +133,7 @@ def test_record_saves_a_fixture(
     out = tmp_path / "out"
     args = ("--source", "guide", "--extractor", QWEN, "--record", str(record))
     assert _extract(fixture_project, out, *args) == 0
-    assert len(json.loads(record.read_text(encoding="utf-8"))) == 1
+    assert len(json.loads(record.read_text(encoding="utf-8"))) == 2
 
 
 def test_record_survives_a_failure_midway(
@@ -144,7 +144,7 @@ def test_record_survives_a_failure_midway(
     # the second extractor has no recording, so the fake provider fails on its first request
     args = ("--source", "guide", "--extractor", QWEN, "--extractor", "acme/none")
     assert _extract(fixture_project, tmp_path / "out", *args, "--record", str(record)) == 2
-    assert len(json.loads(record.read_text(encoding="utf-8"))) == 1
+    assert len(json.loads(record.read_text(encoding="utf-8"))) == 2
 
 
 def test_without_key_the_run_stops(

@@ -19,9 +19,15 @@ Changes from version 1 (ported from `experiments/nli/prompt.md`):
   annotation, or this very type); a default or "optional" there still is, because the inventory
   reads defaults only from the signature, and the two disagree (hydra-zen documents
   `save_as_yaml(..., resolve=False)` with `default=None`);
-- an autosummary location ends with the short name of the part before it (#64);
-- typos are copied into the citation;
+- a changelog claim is still atomic ("adds a() and b()" is two claims);
+- typos are copied into the citation, and a citation never comes from code, a signature or a
+  table;
 - no output section: it repeated the schema, which structured output enforces.
+
+Tried and left out (run 011): a rule that an autosummary location ("acme > acme.Client >
+Client") ends with the short name of the part before it (#64). Every wording of it made gemma
+write the doubled name it warned against (66 and 43 of ~230 claims on 6 hydra-zen pages; 2
+without the rule).
 
 Bump `PROMPT_VERSION` (model.py) with any change here.
 """
@@ -87,9 +93,7 @@ raised, what changed between versions.
 1. **Atomic.** One fact per claim. "retries 3 times and follows up to 3 redirects" is two claims.
 2. **Self-contained.** A claim must be understandable without the section. Name the subject \
 explicitly (library, class, function, parameter); no "it", "this", "the class", "the \
-parameter". Use the section's location to resolve what it is about. The last part of a \
-location may be the short name of the part before it: in "acme > acme.Client > Client" both \
-are the class acme.Client. Name a symbol by its full path once, never "acme.Client.Client".
+parameter". Use the section's location to resolve what it is about.
 3. **Faithful.** State only what the prose says. Add nothing from your own knowledge of the \
 software, do not generalise, and do not weaken or strengthen the statement. Keep qualifiers \
 ("can", "by default", "up to", "only"), negations, numbers and units exactly.
@@ -103,12 +107,14 @@ other software is a claim only when it says how the documented software behaves 
 that only an example defines (the reader's own functions, classes and variables, such as `foo` \
 or `MyModel`) are never the subject of a claim.
 6. **Type.** In a changelog or release notes, every claim is `change`, and its text names the \
-version from the location: "In version 2.0, ...". Elsewhere a claim is `change` if it says \
-something was added, removed, renamed, replaced or deprecated in some version; otherwise `fact`.
+version from the location: "In version 2.0, ...". Rule 1 holds there too: "adds `a()` and \
+`b()`" is two claims. Elsewhere a claim is `change` if it says something was added, removed, \
+renamed, replaced or deprecated in some version; otherwise `fact`.
 7. **Citation.** For every claim, copy the shortest contiguous span of the section's prose that \
 supports it, character for character: keep backticks, punctuation, spelling and typos ("Your \
 must" stays "Your must"); fix nothing, no "...". It may be part of a sentence but must contain \
-the evidence, and it comes from the claim's own section.
+the evidence, and it comes from the prose of the claim's own section, never from a code block, \
+a signature or a table.
 8. **Skip** navigation and lead-ins ("see X", "for example:", "the following code"), opinions \
 and marketing. An instruction that implies a fact *is* a claim: "To disable redirects, specify \
 `redirect=False`" → "Passing redirect=False disables redirects."

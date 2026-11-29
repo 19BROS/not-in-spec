@@ -45,8 +45,11 @@ class ExtractorSpec:
 # finished: it thought 5.5k tokens for one claim on a trivial chunk, 16k with effort "low".
 # The longest answer was 4.8k tokens, so 16384 leaves room.
 FIIT_MAX_TOKENS = 16384
-# Requests in flight per FIIT extractor (`claims.extract`): the two models run on different
-# servers and both extractors run at once. MEASURED IN RUN 011, see there.
+# Requests in flight per FIIT extractor (`claims.extract`); both extractors run at once, each on
+# its own server. Run 011 (hydra-zen, 30 sampled chunks, 16 requests per extractor): with 1 / 2 /
+# 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma (llama.cpp) in 99 / 89 / 86 s. gemma
+# generates one answer at a time (~95 tokens/s), so it sets the time and more workers only
+# queue on its server, which the team shares; 2 gives most of qwen's gain.
 FIIT_WORKERS = 2
 DEFAULT_EXTRACTORS = (
     ExtractorSpec(
