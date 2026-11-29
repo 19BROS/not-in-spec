@@ -6,7 +6,7 @@ from typing import Literal, Protocol
 from packaging.utils import canonicalize_version
 
 from notinspec.inventory import Source, parse_version
-from notinspec.inventory.objects import sort_sources
+from notinspec.inventory.objects import SOURCE_PRIORITY, source_order
 
 type QuestionKind = Literal["exists", "choice", "required-parameters", "default", "path", "claim"]
 
@@ -175,17 +175,18 @@ class PathReference:
 
 @dataclass(frozen=True)
 class ClaimReference:
-    """L2: a grounded fact claim, built by code. The writer's answer phrase is task text."""
+    """L2: a grounded fact claim, built by code. The expected answer is the whole claim.
+
+    Which extracted claim it was (`claim_ref`) is in the item's source, outside the identity:
+    the same claim extracted again can get another `local_id`."""
 
     subject: Subject
     claim: str  # the claim text, as extracted
-    claim_ref: str  # crosscheck.k5a.claim_ref: chunk_id/extractor/local_id
     kind: Literal["claim"] = field(default="claim", init=False)
 
     def __post_init__(self) -> None:
         check_subject(self.subject)
         nonempty(self.claim)
-        nonempty(self.claim_ref)
 
 
 type Reference = (
@@ -197,7 +198,7 @@ type Reference = (
     | ClaimReference
 )
 
-LEVEL_OF_KIND: dict[str, Literal["L0", "L1", "L2"]] = {
+LEVEL_OF_KIND: dict[QuestionKind, Literal["L0", "L1", "L2"]] = {
     "exists": "L0",
     "choice": "L0",
     "required-parameters": "L1",
@@ -212,8 +213,11 @@ class TaskText:
     text: str
     paraphrases: tuple[str, ...]
     writer: str = "template-v2"
-    # L2 only: the phrase of the claim the question asks for, from the writer. Task text, not
-    # reference: it is outside the identity and evaluation never reads it
+    # L2 only, required there: the phrase of the claim the question asks for, from the writer.
+    # Only the checks of the question before it is frozen use it: it must be in the claim and
+    # not in the question, and question + answer must entail the whole claim (NLI). It stays
+    # for review. It is not reference: it is outside the identity, and evaluation compares the
+    # model's answer with the whole claim, never with this phrase
     answer: str | None = None
 
     def __post_init__(self) -> None:
@@ -251,6 +255,13 @@ class ModelPrompt:
     text: str
     answer_format: Literal["yes-no", "choice-label", "open"]
     options: tuple[ModelOption, ...] = ()
+
+
+def _item_source_order(source: Source) -> tuple[int, str, str]:
+    """The inventory's order; claim sources, which only test items have, come last."""
+    if source.type == "claim":
+        return (len(SOURCE_PRIORITY), source.section_id or "", source.pointer or "")
+    return source_order(source)
 
 
 @dataclass(frozen=True)
@@ -318,7 +329,9 @@ class TestItem:
         ):
             raise ValueError("only Python, explicit single-step candidates are supported")
         object.__setattr__(self, "chunk_ids", tuple(sorted(set(self.chunk_ids))))
-        sort_sources(self)
+        object.__setattr__(
+            self, "sources", tuple(sorted(set(self.sources), key=_item_source_order))
+        )
 
     @property
     def id(self) -> str:

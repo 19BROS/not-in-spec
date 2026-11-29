@@ -135,11 +135,14 @@ their frozen wording and original metadata.
 ## L2 (claims)
 
 An L2 item has `question_kind="claim"` and a `ClaimReference` built by code from a grounded fact
-claim: its resolved subject, the claim text and its `claim_ref`. Its source is
-`Source("claim", section_id=…)` (low confidence, outside the inventory's merge priority). The
-LLM writer's question, paraphrases and short `answer` phrase are task text (`TaskText.answer`):
-frozen with the item, outside its identity. Design:
-`docs/superpowers/specs/2026-11-26-l2-design.md`.
+claim: its resolved subject and the claim text. Its source is
+`Source("claim", section_id=…, pointer=claim_ref)` (low confidence; inventory objects reject it).
+`claim_ref` is outside the identity, so the same claim extracted again keeps its item. The LLM
+writer's question, paraphrases and short `answer` phrase are task text (`TaskText.answer`):
+frozen with the item, outside its identity. `answer` is only for checking the question before it
+is frozen, and for review; evaluation compares the model's answer with the whole claim.
+"Not in the documentation" items (perturbation) come after the live demo, with their own
+reference and schema version.
 
 ## Text and remaining integration
 
