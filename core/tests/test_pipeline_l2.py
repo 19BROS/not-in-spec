@@ -24,7 +24,7 @@ from notinspec.pipeline import (
 )
 from notinspec.results import MemoryResultStore, ModelRun
 from notinspec.runner import ChatRequest, Completion, ModelClient
-from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
+from notinspec.tasks.l2 import PROVIDER_ERROR, ClaimPrompt, ClaimQuestion, WriterSkip
 
 URLLIB3 = Path(__file__).parents[1] / "examples" / "sphinx" / "urllib3" / "notinspec.yaml"
 FIXTURES = Path(__file__).parent / "crosscheck" / "fixtures"
@@ -175,3 +175,46 @@ def test_without_a_cap_every_section_with_a_claim_gets_an_item(
         generators={"L2": l2_generator(claims, Writer(), Nli(), cap=None)},
     )
     assert len(plan.items) == len({i.sources[0].section_id for i in plan.items}) > 3
+
+
+class FlakyWriter(Writer):
+    """Answers `good` times, then the provider is down."""
+
+    def __init__(self, good: int) -> None:
+        super().__init__()
+        self.good = good
+
+    def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip:
+        if self.calls >= self.good:
+            self.calls += 1
+            return WriterSkip(PROVIDER_ERROR)
+        return super().write(prompt)
+
+
+def test_writer_outage_stops_the_calls_and_is_a_failure(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    writer = FlakyWriter(good=0)
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L2",)),
+        generators={"L2": l2_generator(claims, writer, Nli(), cap=5)},
+    )
+    state = next(s for s in plan.levels if s.level == "L2")
+    assert state.availability == "failed"  # not "no claim gives a question"
+    assert state.reason is not None and "question writer" in state.reason
+    assert writer.calls == 3
+
+
+def test_writer_outage_keeps_the_items_written_before_it(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    writer = FlakyWriter(good=2)
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L2",)),
+        generators={"L2": l2_generator(claims, writer, Nli(), cap=5)},
+    )
+    assert len(plan.items) == 2
+    assert next(s for s in plan.levels if s.level == "L2").availability == "available"
+    assert writer.calls == 2 + 3

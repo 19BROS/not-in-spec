@@ -353,3 +353,148 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     assert service.status(second_id)["status"] == "done"
     assert service.work_one(evaluation_runner=evaluate) is None
     assert attempted == [first_id, second_id]
+
+
+def test_hosted_l2_generates_outside_a_transaction_and_resumes(
+    service, identity, tmp_path, monkeypatch
+):
+    """Claims of the run → L2 items (fake FIIT and NLI) → none and gold, across a restart."""
+    from shutil import copytree
+
+    from sqlalchemy import event
+
+    from notinspec.adapters.canonical import canonical_json
+    from notinspec.claims import ExtractedClaim, GroundedClaim
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.hosted_l2 import HostedL2
+    from notinspec.db.results import DbResultStore
+    from notinspec.nli import NliScores
+    from notinspec.runner import Completion, ModelClient
+
+    root = tmp_path / "l2-input"
+    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+    config = root / "notinspec.yaml"
+    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+    target = tmp_path / "l2-input.tar.gz"
+    pack_inputs(config, target)
+    accepted, _ = service.accept(identity, target.read_bytes(), META)
+    run_id = accepted["run_id"]
+    text = "fixturelib.Connection.close() closes the connection."
+
+    def claims(ingestion, out, run_id, allowed):
+        symbol = next(
+            s for s in ingestion.inventory.symbols if s.path == "fixturelib.Connection.close"
+        )
+        chunk = next(c for c in ingestion.chunks if c.section_id == symbol.sources[0].section_id)
+        extracted = ExtractedClaim(
+            chunk.id, "qwen", "c1", text, text, "fact", run_id, "hash", "qwen"
+        )
+        grounded = GroundedClaim(extracted, 1, "kept", (0, 5), 1, 1, text, (0, 5), None, ())
+        doc = {"schema_version": 1, "versions": {}, "claims": [grounded]}
+        (out / "claims.json").write_bytes(canonical_json(doc))
+        return None
+
+    transactions = 0  # open in this process
+
+    def begin(connection):
+        nonlocal transactions
+        transactions += 1
+
+    def end(connection):
+        nonlocal transactions
+        transactions -= 1
+
+    event.listen(service.engine, "begin", begin)
+    event.listen(service.engine, "commit", end)
+    event.listen(service.engine, "rollback", end)
+    # saving the claims is tested with HostedClaims; here they are only the input of L2
+    monkeypatch.setattr(save, "claims", lambda *args: None)
+
+    class Fiit:
+        calls = 0
+
+        def complete(self, request):
+            self.calls += 1
+            assert transactions == 0, "the writer was called inside a transaction"
+            content = json.dumps(
+                {
+                    "question": "What happens?",
+                    "answer": text,
+                    "paraphrases": ["What does it do?", "Which effect does it have?"],
+                    "other_answers": [],
+                }
+            )
+            raw = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+            return Completion(content, None, "stop", request.model, raw)
+
+    class Nli:
+        model_id = "fake/nli"
+        revision = "0" * 40
+
+        def score(self, pairs):
+            assert transactions == 0, "NLI ran inside a transaction"
+            return [
+                NliScores(0.1, 0.8, 0.1) if p.endswith("A: yes") else NliScores(0.9, 0.05, 0.05)
+                for p, _ in pairs
+            ]
+
+    class Groq:
+        def complete(self, request):
+            gold = "Reference documentation:" in request.messages[1].content
+            content = "it closes the connection" if gold else "yes"
+            raw = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+            return Completion(content, None, "stop", request.model, raw)
+
+    fiit = Fiit()
+
+    def worker(with_l2=True):
+        l2 = HostedL2(ModelClient(fiit), Nli()) if with_l2 else None
+        return HostedEvaluation(service.engine, Groq(), per_level=1, l2=l2)
+
+    original = DbResultStore.add
+
+    def interrupt(self, results):
+        rows = tuple(results)
+        if any(r.level == "L2" for r in rows):
+            raise SystemExit("interrupted before saving the L2 result")
+        return original(self, rows)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(DbResultStore, "add", interrupt)
+        with pytest.raises(SystemExit, match="interrupted"):
+            service.work_one(claims, worker())
+    assert fiit.calls == 1
+
+    # a new worker goes on: the item is frozen, so the writer is not asked again
+    assert service.work_one(claims, worker()) == run_id
+    assert service.status(run_id)["status"] == "done"
+    assert fiit.calls == 1
+    results = DbResultStore(service.engine, run_id).load()
+    l2 = {r.mode: r for r in results.results if r.level == "L2"}
+    assert {mode: r.category for mode, r in l2.items()} == {"none": "unclear", "gold": "success"}
+    assert l2["gold"].detail["nli"]["model_id"] == "fake/nli"
+    with Session(service.engine) as session:
+        roles = session.scalars(select(models.LlmCall.role)).all()
+    assert roles.count("task-writer") == 1
+
+    # started with L2 items, then claims were turned off: never continue without them
+    with pytest.raises(RuntimeError, match="has L2 items"):
+        worker(with_l2=False)(run_id, service.runs_dir / run_id)
+
+
+def test_hosted_l2_is_skipped_with_a_reason_when_claims_are_off(service, identity, archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+
+    class Unused:
+        def complete(self, request):
+            raise AssertionError("these docs have no items")
+
+    accepted, _ = service.accept(identity, archive, META)
+    run_id = accepted["run_id"]
+    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, Unused())) == run_id
+    states = {s.level: s for s in DbResultStore(service.engine, run_id).load().levels}
+    assert (states["L2"].availability, states["L2"].reason) == (
+        "skipped",
+        "Claims are off on this server",
+    )

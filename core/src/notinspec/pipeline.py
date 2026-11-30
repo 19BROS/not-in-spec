@@ -33,7 +33,14 @@ from notinspec.results import (
 from notinspec.runner import ModelClient
 from notinspec.runner.executor import ExecutionItem, execute
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
-from notinspec.tasks.l2 import ClaimQuestionWriter, generate_l2
+from notinspec.tasks.l2 import (
+    PROVIDER_ERROR,
+    ClaimPrompt,
+    ClaimQuestion,
+    ClaimQuestionWriter,
+    WriterSkip,
+    generate_l2,
+)
 from notinspec.tasks.models import GenerationResult, TestItem
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
@@ -166,6 +173,32 @@ def _l0_l1(generate: Callable[..., GenerationResult]) -> Generator:
     return run
 
 
+# after this many provider errors in a row the writer is not asked any more in this run
+MAX_WRITER_ERRORS = 3
+
+
+class _WriterGuard:
+    """Stops asking a provider that is down: otherwise L2 would try the claims of every section,
+    each with its own retries and timeouts."""
+
+    def __init__(self, writer: ClaimQuestionWriter) -> None:
+        self.writer = writer
+        self.name = writer.name
+        self.errors = 0  # in a row
+        self.failed = False
+
+    def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip:
+        if self.errors >= MAX_WRITER_ERRORS:
+            return WriterSkip(PROVIDER_ERROR)
+        answer = self.writer.write(prompt)
+        if isinstance(answer, WriterSkip) and answer.reason == PROVIDER_ERROR:
+            self.errors += 1
+            self.failed = True
+        else:
+            self.errors = 0
+        return answer
+
+
 def l2_generator(
     claims: Sequence[GroundedClaim] | None,
     writer: ClaimQuestionWriter,
@@ -183,16 +216,20 @@ def l2_generator(
     def run(given: GenerationInput) -> GenerationResult:
         if claims is None:
             raise LevelSkipped("This run has no grounded claims")
-        return generate_l2(
+        guard = _WriterGuard(writer)
+        result = generate_l2(
             claims,
             given.inventory,
             given.chunks,
             context=given.context,
-            writer=writer,
+            writer=guard,
             nli=nli,
             cap=len(claims) if cap is None else cap,  # at most one item per section anyway
             existing=given.existing,
         )
+        if not result.items and guard.failed:  # not "the docs give no question"
+            raise RuntimeError("the question writer did not answer")
+        return result
 
     return run
 
