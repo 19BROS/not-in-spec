@@ -1,0 +1,504 @@
+import { useState } from 'react'
+import { formatDate, num, pct, short, type Tone } from '../format'
+import {
+  LEVELS,
+  type Availability,
+  type Cell,
+  type ItemInfo,
+  type Level,
+  type Mode,
+  type Result,
+  type RunResults,
+  type Tally,
+} from '../types'
+import { Bar, Card, Pill } from '../ui'
+
+// Results of one run (design screen 3 "Dashboard" and 4 "Test item", docs/design/README.md).
+// Every number belongs to one level, one model and one mode: tiles, categories, sections and items
+// follow the model and mode selector, and the matrix shows each combination in its own cell.
+// Levels, models and modes are never averaged, and there is no overall score (SPEC §1.1).
+
+const AVAILABILITY_LABEL: Record<Availability, string> = {
+  available: 'available',
+  'not-implemented': 'not built yet',
+  'no-items': 'no items',
+  skipped: 'skipped',
+  failed: 'failed',
+  'out-of-scope': 'out of scope',
+}
+
+const MODE_LABEL: Record<Mode, string> = { none: 'no context', retrieved: 'retrieved context', gold: 'gold context' }
+
+function sameCell(c: { level: Level; model: string; mode: Mode }, level: Level, model: string, mode: Mode) {
+  return c.level === level && c.model === model && c.mode === mode
+}
+
+function rateTone(rate: number | null): Tone {
+  if (rate == null) return 'muted'
+  return rate >= 0.8 ? 'ok' : rate >= 0.5 ? 'warn' : 'bad'
+}
+
+/** The most common failure category of a group, or null when nothing failed. */
+function topFailure(t: Tally): string | null {
+  const failed = Object.entries(t.categories).filter(([c]) => c !== 'success')
+  if (failed.length === 0) return null
+  return failed.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
+}
+
+export function Results(props: { results: RunResults }) {
+  const run = props.results
+  const firstModel = run.models.find((m) => m.state === 'done') ?? run.models[0]
+  const [model, setModel] = useState(firstModel?.model ?? '')
+  const [mode, setMode] = useState<Mode>(run.modes.includes('gold') ? 'gold' : (run.modes[0] ?? 'gold'))
+  const [level, setLevel] = useState<Level | 'all'>('all')
+  const [itemId, setItemId] = useState<string | null>(null)
+
+  const blocked = run.models.filter((m) => m.state !== 'done')
+  const meta = [
+    formatDate(run.created_at),
+    `modes: ${run.modes.map((m) => MODE_LABEL[m]).join(', ')}`,
+    `notinspec ${run.tool_version}`,
+  ]
+  const item = itemId ? run.items.find((i) => i.id === itemId) : undefined
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>{run.project} results</h1>
+        <p className="muted">{meta.join(' · ')}</p>
+      </div>
+
+      {blocked.map((m) => (
+        <div key={m.model} className="banner warn">
+          <span className="mono">{m.model}</span> {m.state === 'stopped' ? 'stopped' : 'unavailable'}
+          {m.reason ? `: ${m.reason}` : ''}. Its numbers cover only what it answered before.
+        </div>
+      ))}
+
+      {run.models.length === 0 ? (
+        <Card title="No models">
+          <p className="muted">This run asked no model yet.</p>
+        </Card>
+      ) : (
+        <>
+          <div className="selector card">
+            <label>
+              <span className="label">Model</span>
+              <select value={model} onChange={(e) => setModel(e.target.value)}>
+                {run.models.map((m) => (
+                  <option key={m.model} value={m.model}>
+                    {m.model}
+                    {m.state !== 'done' ? ` (${m.state})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div>
+              <span className="label">Mode</span>
+              <div className="segmented" role="group" aria-label="Mode">
+                {run.modes.map((m) => (
+                  <button key={m} type="button" className={m === mode ? 'active' : ''} onClick={() => setMode(m)}>
+                    {MODE_LABEL[m]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="small muted grow">
+              Tiles, categories, sections and items below show <span className="mono">{model}</span> with{' '}
+              {MODE_LABEL[mode]}.
+            </p>
+          </div>
+
+          <LevelTiles run={run} model={model} mode={mode} />
+
+          <div className="stack-gap">
+            <Matrix run={run} />
+          </div>
+
+          <div className="grid-2 wide-left">
+            <Sections run={run} model={model} mode={mode} />
+            <Categories run={run} model={model} mode={mode} />
+          </div>
+
+          <div className={item ? 'split' : undefined}>
+            <Items
+              run={run}
+              model={model}
+              mode={mode}
+              level={level}
+              onLevel={setLevel}
+              selected={itemId}
+              onSelect={setItemId}
+            />
+            {item && <ItemDetail run={run} item={item} model={model} mode={mode} onClose={() => setItemId(null)} />}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
+function LevelTiles(props: { run: RunResults; model: string; mode: Mode }) {
+  const { run, model, mode } = props
+  return (
+    <div className="level-tiles">
+      {LEVELS.map((lv) => {
+        const state = run.levels.find((l) => l.level === lv)
+        if (!state || state.availability !== 'available') {
+          return (
+            <div key={lv} className="card level-tile off">
+              <div className="label">{lv}</div>
+              <div className="level-off">{AVAILABILITY_LABEL[state?.availability ?? 'not-implemented']}</div>
+              <div className="small muted">{state?.reason ?? 'not in this run'}</div>
+            </div>
+          )
+        }
+        const cell = run.cells.find((c) => sameCell(c, lv, model, mode))
+        const t = cell?.tally
+        if (!t || t.results === 0) {
+          return (
+            <div key={lv} className="card level-tile off">
+              <div className="label">{lv}</div>
+              <div className="level-off">no results</div>
+              <div className="small muted">for this model and mode</div>
+            </div>
+          )
+        }
+        return (
+          <div key={lv} className="card level-tile">
+            <div className="label">{lv}</div>
+            <div className={`stat-value tone-text-${rateTone(t.success_rate)}`}>{pct(t.success_rate)}</div>
+            <div className="small muted">
+              {num(t.passed)} of {num(t.evaluated)} evaluated passed
+            </div>
+            <Bar value={t.passed} max={t.evaluated} tone={rateTone(t.success_rate)} />
+            {t.mean_score != null && t.mean_score !== t.success_rate && (
+              <div className="small muted">mean score {t.mean_score.toFixed(2)} (partial credit)</div>
+            )}
+            {(t.no_answer > 0 || t.not_evaluated > 0) && (
+              <div className="small muted">
+                {t.no_answer > 0 && `${num(t.no_answer)} no answer`}
+                {t.no_answer > 0 && t.not_evaluated > 0 && ' · '}
+                {t.not_evaluated > 0 && `${num(t.not_evaluated)} not evaluated`}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function CellValue(props: { cell: Cell | undefined }) {
+  const t = props.cell?.tally
+  if (!t || t.results === 0) return <span className="muted">–</span>
+  return (
+    <span title={`${t.passed} of ${t.evaluated} evaluated passed; ${t.no_answer} no answer; ${t.not_evaluated} not evaluated`}>
+      <span className={`strong tone-text-${rateTone(t.success_rate)}`}>{pct(t.success_rate)}</span>{' '}
+      <span className="muted small">
+        {num(t.passed)}/{num(t.evaluated)}
+      </span>
+    </span>
+  )
+}
+
+function Matrix(props: { run: RunResults }) {
+  const { run } = props
+  const columns = run.models.flatMap((m) => run.modes.map((mode) => ({ model: m.model, mode })))
+  const levels = LEVELS.filter((lv) => run.levels.some((l) => l.level === lv && l.availability === 'available'))
+  return (
+    <Card title="Level × model × mode" sub="Success rate of evaluated results; each cell on its own" flush>
+      <div className="table-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Level</th>
+              {columns.map((c) => (
+                <th key={`${c.model}|${c.mode}`} className="num">
+                  <div className="mono small">{c.model}</div>
+                  <div className="muted small">{MODE_LABEL[c.mode]}</div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {levels.map((lv) => (
+              <tr key={lv}>
+                <td className="strong">{lv}</td>
+                {columns.map((c) => (
+                  <td key={`${c.model}|${c.mode}`} className="num">
+                    <CellValue cell={run.cells.find((x) => sameCell(x, lv, c.model, c.mode))} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
+function Categories(props: { run: RunResults; model: string; mode: Mode }) {
+  const { run, model, mode } = props
+  const cells = LEVELS.map((lv) => run.cells.find((c) => sameCell(c, lv, model, mode))).filter(
+    (c): c is Cell => !!c && c.tally.evaluated > 0,
+  )
+  return (
+    <Card title="Result categories" sub="Evaluated results per level, for the selected model and mode">
+      {cells.length === 0 ? (
+        <p className="muted">Nothing evaluated for this model and mode.</p>
+      ) : (
+        cells.map((c) => (
+          <div key={c.level} className="extractor">
+            <div className="extractor-head">
+              <span className="strong">{c.level}</span>
+              <span className="muted small">{num(c.tally.evaluated)} evaluated</span>
+            </div>
+            {Object.entries(c.tally.categories).map(([cat, n]) => (
+              <div key={cat} className="bar-row static">
+                <span className="bar-label">{cat}</span>
+                <Bar value={n} max={c.tally.evaluated} tone={cat === 'success' ? 'ok' : 'bad'} />
+                <span className="bar-count">{num(n)}</span>
+              </div>
+            ))}
+          </div>
+        ))
+      )}
+    </Card>
+  )
+}
+
+function Sections(props: { run: RunResults; model: string; mode: Mode }) {
+  const { run, model, mode } = props
+  const rows = run.sections
+    .filter((s) => s.model === model && s.mode === mode && s.tally.evaluated > 0)
+    .sort(
+      (a, b) =>
+        (a.tally.success_rate ?? 2) - (b.tally.success_rate ?? 2) ||
+        LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) ||
+        a.breadcrumb.localeCompare(b.breadcrumb),
+    )
+  return (
+    <Card title="Worst sections first" sub="Per section and level, for the selected model and mode; lowest success first" flush>
+      {rows.length === 0 ? (
+        <p className="muted pad">No evaluated results for this model and mode.</p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>Level</th>
+              <th className="num">Success</th>
+              <th className="num">Passed</th>
+              <th>Most common failure</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => (
+              <tr key={`${s.chunk_id}|${s.level}`}>
+                <td>
+                  <div>{s.breadcrumb}</div>
+                  <div className="mono small muted">{s.source}</div>
+                </td>
+                <td>{s.level}</td>
+                <td className="num">
+                  <span className={`strong tone-text-${rateTone(s.tally.success_rate)}`}>{pct(s.tally.success_rate)}</span>
+                </td>
+                <td className="num">
+                  {num(s.tally.passed)}/{num(s.tally.evaluated)}
+                </td>
+                <td>{topFailure(s.tally) ?? <span className="muted">–</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  )
+}
+
+function outcome(r: Result | undefined): { tone: Tone; label: string } {
+  if (!r) return { tone: 'muted', label: 'not asked' }
+  if (r.status === 'no-answer') return { tone: 'warn', label: 'no answer' }
+  if (r.status === 'not-evaluated') return { tone: 'muted', label: 'not evaluated' }
+  return r.category === 'success' ? { tone: 'ok', label: 'passed' } : { tone: 'bad', label: r.category ?? 'failed' }
+}
+
+function resultsOf(run: RunResults, item: ItemInfo, model: string, mode: Mode): Result[] {
+  return run.results
+    .filter((r) => r.item_id === item.id && r.model === model && r.mode === mode)
+    .sort((a, b) => a.paraphrase - b.paraphrase || a.repeat - b.repeat)
+}
+
+function Items(props: {
+  run: RunResults
+  model: string
+  mode: Mode
+  level: Level | 'all'
+  onLevel: (l: Level | 'all') => void
+  selected: string | null
+  onSelect: (id: string) => void
+}) {
+  const { run, model, mode, level } = props
+  const levels = LEVELS.filter((lv) => run.items.some((i) => i.level === lv))
+  const items = run.items
+    .filter((i) => level === 'all' || i.level === level)
+    .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.breadcrumb.localeCompare(b.breadcrumb))
+  return (
+    <Card
+      title="Test items"
+      sub={`${num(items.length)} items · answers of ${model}, ${MODE_LABEL[mode]}`}
+      action={
+        <div className="segmented small" role="group" aria-label="Level">
+          {(['all', ...levels] as const).map((lv) => (
+            <button key={lv} type="button" className={lv === level ? 'active' : ''} onClick={() => props.onLevel(lv)}>
+              {lv === 'all' ? 'All' : lv}
+            </button>
+          ))}
+        </div>
+      }
+      flush
+    >
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Task</th>
+            <th>Section</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => {
+            const rs = resultsOf(run, i, model, mode)
+            const o = outcome(rs[0])
+            return (
+              <tr
+                key={i.id}
+                className={`clickable${props.selected === i.id ? ' selected' : ''}`}
+                tabIndex={0}
+                onClick={() => props.onSelect(i.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    props.onSelect(i.id)
+                  }
+                }}
+              >
+                <td>
+                  <div className="strong">{i.level}</div>
+                  <div className="small muted">{i.kind}</div>
+                </td>
+                <td>{i.task}</td>
+                <td className="small">{i.breadcrumb}</td>
+                <td>
+                  <Pill tone={o.tone}>{o.label}</Pill>
+                  {rs.length > 1 && <div className="small muted">+{rs.length - 1} more</div>}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </Card>
+  )
+}
+
+function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mode: Mode; onClose: () => void }) {
+  const { item } = props
+  const rs = resultsOf(props.run, item, props.model, props.mode)
+  return (
+    <section className="card detail">
+      <div className="card-head">
+        <div>
+          <h2 className="card-title">
+            {item.level} · {item.kind}
+          </h2>
+          <p className="card-sub">
+            {item.breadcrumb} · <span className="mono">{item.source}</span>
+          </p>
+        </div>
+        <button type="button" className="link-button" onClick={props.onClose} aria-label="Close">
+          ✕
+        </button>
+      </div>
+      <div className="card-body">
+        <h3 className="label">Task (written by an LLM)</h3>
+        <p className="claim-big">{item.task}</p>
+        {item.paraphrases.length > 0 && (
+          <ul className="plain-list small muted">
+            {item.paraphrases.map((p, i) => (
+              <li key={i}>
+                paraphrase {i + 1}: {p}
+              </li>
+            ))}
+          </ul>
+        )}
+        {item.options.length > 0 && (
+          <ul className="plain-list small">
+            {item.options.map((o) => (
+              <li key={o.id} className="mono">
+                {o.text}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <h3 className="label">Reference (computed by code)</h3>
+        <pre className="code">{item.reference}</pre>
+        {item.symbol && (
+          <p className="small muted">
+            subject <span className="mono">{item.symbol}</span>
+            {item.parameter && (
+              <>
+                {' '}
+                · parameter <span className="mono">{item.parameter}</span>
+              </>
+            )}
+          </p>
+        )}
+
+        <h3 className="label">
+          Answer of <span className="mono">{props.model}</span>, {MODE_LABEL[props.mode]}
+        </h3>
+        {rs.length === 0 && <p className="muted">This model was not asked this item in this mode.</p>}
+        {rs.map((r) => {
+          const o = outcome(r)
+          return (
+            <div key={`${r.paraphrase}|${r.repeat}`} className="answer">
+              <div className="detail-status">
+                <Pill tone={o.tone}>{o.label}</Pill>
+                {r.score != null && <span className="small muted">score {r.score.toFixed(2)}</span>}
+                {(r.paraphrase > 0 || r.repeat > 0) && (
+                  <span className="small muted">
+                    paraphrase {r.paraphrase} · repeat {r.repeat}
+                  </span>
+                )}
+                {r.deprecated_kind && <Pill tone="warn">{r.deprecated_kind} API</Pill>}
+              </div>
+              {r.answer != null ? <pre className="code">{r.answer}</pre> : null}
+              {r.option_order && <p className="small muted">options shown as A–D: {r.option_order.join(', ')}</p>}
+              {r.reason && <p className="small">{r.reason}</p>}
+              {Object.keys(r.detail).length > 0 && (
+                <>
+                  <h3 className="label">What the evaluator found</h3>
+                  <pre className="code small">{JSON.stringify(r.detail, null, 2)}</pre>
+                </>
+              )}
+              <p className="small muted">
+                {[
+                  r.evaluator && `evaluator ${r.evaluator} v${r.evaluator_version ?? '?'}`,
+                  r.tokens_in != null && `${num(r.tokens_in)} tokens in, ${num(r.tokens_out)} out`,
+                  r.call && `prompt ${short(r.call, 8)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}

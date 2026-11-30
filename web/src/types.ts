@@ -111,3 +111,106 @@ export interface RunSummary {
   commit: string
   counts: RunCounts
 }
+
+// Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
+// returns. Every number belongs to one level, model and mode; nothing is averaged across them.
+
+export type Level = 'L0' | 'L1' | 'L2' | 'L3' | 'L4'
+export const LEVELS: Level[] = ['L0', 'L1', 'L2', 'L3', 'L4']
+export type Mode = 'none' | 'retrieved' | 'gold'
+export type Availability = 'available' | 'not-implemented' | 'no-items' | 'skipped' | 'failed' | 'out-of-scope'
+export type ModelState = 'done' | 'stopped' | 'unavailable'
+export type ResultStatus = 'evaluated' | 'not-evaluated' | 'no-answer'
+
+export interface ModelRun {
+  model: string
+  provider: string
+  params: Record<string, unknown>
+  state: ModelState
+  reason: string | null
+}
+
+export interface LevelState {
+  level: Level
+  availability: Availability
+  reason: string | null
+}
+
+export interface ItemInfo {
+  id: string
+  level: Level
+  kind: string
+  symbol: string | null
+  parameter: string | null
+  chunk_id: string
+  breadcrumb: string
+  source: string
+  task: string
+  paraphrases: string[]
+  reference: string
+  options: { id: string; text: string }[]
+}
+
+export interface Result {
+  item_id: string
+  level: Level
+  model: string
+  mode: Mode
+  status: ResultStatus
+  paraphrase: number
+  repeat: number
+  option_order: string[] | null
+  answer: string | null
+  call: string | null
+  score: number | null
+  category: string | null
+  deprecated_kind: string | null
+  detail: Record<string, unknown>
+  evaluator: string | null
+  evaluator_version: number | null
+  reason: string | null
+  tokens_in: number | null
+  tokens_out: number | null
+  cost_usd: number | null
+}
+
+export interface Tally {
+  results: number
+  items: number
+  evaluated: number
+  passed: number
+  not_evaluated: number
+  no_answer: number
+  success_rate: number | null
+  mean_score: number | null
+  categories: Record<string, number>
+}
+
+export interface Cell {
+  level: Level
+  model: string
+  mode: Mode
+  tally: Tally
+}
+
+export interface SectionCell extends Cell {
+  chunk_id: string
+  breadcrumb: string
+  source: string
+}
+
+export interface RunResults {
+  schema: string
+  schema_version: number
+  run_id: string
+  project: string
+  created_at: string
+  tool_version: string
+  modes: Mode[]
+  models: ModelRun[]
+  levels: LevelState[]
+  items: ItemInfo[]
+  results: Result[]
+  cells: Cell[]
+  sections: SectionCell[]
+}

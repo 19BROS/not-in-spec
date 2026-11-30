@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { NotFoundError, getRun, listRuns, type Loaded } from './api'
+import { NotFoundError, getResults, getRun, listRuns, sampleResultsId, type Loaded } from './api'
 import { runHref } from './format'
 import { Claims } from './screens/Claims'
+import { Results } from './screens/Results'
 import { RunDashboard } from './screens/RunDashboard'
 import { Runs } from './screens/Runs'
 import { Symbols } from './screens/Symbols'
-import type { DemoRun, RunSummary } from './types'
+import type { DemoRun, RunResults, RunSummary } from './types'
 import { Layout, Message, type NavItem } from './ui'
 
 // Tiny hash router (no dependency):
@@ -13,8 +14,9 @@ import { Layout, Message, type NavItem } from './ui'
 //   #/runs/<id>            run dashboard
 //   #/runs/<id>/claims     claims (+ ?status=&extractor=&source=&q=&claim=)
 //   #/runs/<id>/symbols    symbols
+//   #/runs/<id>/results    results (per level, model and mode)
 
-type RunPage = 'run' | 'claims' | 'symbols'
+type RunPage = 'run' | 'claims' | 'symbols' | 'results'
 type Route =
   | { page: 'runs' }
   | { page: RunPage; id: string; query: URLSearchParams; qs: string }
@@ -35,7 +37,8 @@ function parseHash(hash: string): Route {
       return { page: 'notfound' }
     }
     const sub = parts[2] ?? ''
-    const page: RunPage | null = sub === '' ? 'run' : sub === 'claims' || sub === 'symbols' ? sub : null
+    const page: RunPage | null =
+      sub === '' ? 'run' : sub === 'claims' || sub === 'symbols' || sub === 'results' ? sub : null
     if (page) return { page, id, query: new URLSearchParams(qs), qs }
   }
   return { page: 'notfound' }
@@ -62,11 +65,19 @@ function errorText(e: unknown): string {
 
 function App() {
   const route = useRoute()
-  const runId = route.page === 'run' || route.page === 'claims' || route.page === 'symbols' ? route.id : null
+  const runId =
+    route.page === 'run' || route.page === 'claims' || route.page === 'symbols' || route.page === 'results'
+      ? route.id
+      : null
+  // results are their own document (GET /api/runs/<id>/results), not part of the demo run
+  const onResults = route.page === 'results'
+  const demoRunId = onResults ? null : runId
   const onRuns = route.page === 'runs'
 
   const [runs, setRuns] = useState<Async<RunSummary[]> | null>(null)
   const [run, setRun] = useState<Async<DemoRun> | null>(null)
+  const [results, setResults] = useState<Async<RunResults> | null>(null)
+  const [sampleId, setSampleId] = useState<string | null>(null)
 
   // the list is reloaded every time it is opened, so a new CLI run shows up
   useEffect(() => {
@@ -82,19 +93,33 @@ function App() {
   }, [onRuns])
 
   useEffect(() => {
-    if (!runId) return
+    if (!demoRunId) return
     let live = true
-    getRun(runId).then(
-      (data) => live && setRun({ key: runId, data }),
-      (error: unknown) => live && setRun({ key: runId, error }),
+    getRun(demoRunId).then(
+      (data) => live && setRun({ key: demoRunId, data }),
+      (error: unknown) => live && setRun({ key: demoRunId, error }),
     )
     return () => {
       live = false
     }
-  }, [runId])
+  }, [demoRunId])
 
-  const current = runId && run?.key === runId ? run : null
-  const loaded = current?.data?.data ?? null
+  useEffect(() => {
+    if (!onResults || !runId) return
+    let live = true
+    getResults(runId).then(
+      (data) => live && setResults({ key: runId, data }),
+      (error: unknown) => live && setResults({ key: runId, error }),
+    )
+    sampleResultsId().then((id) => live && setSampleId(id))
+    return () => {
+      live = false
+    }
+  }, [onResults, runId])
+
+  const current = demoRunId && run?.key === demoRunId ? run : null
+  const currentResults = onResults && runId && results?.key === runId ? results : null
+  const loaded = current?.data?.data ?? currentResults?.data?.data ?? null
 
   useEffect(() => {
     document.title = loaded ? `${loaded.project} · NOT-IN-SPEC` : 'NOT-IN-SPEC'
@@ -105,12 +130,14 @@ function App() {
     nav.push(
       { label: loaded?.project ?? 'Run', href: '', active: false },
       { label: 'Dashboard', href: runHref(runId), active: route.page === 'run' },
+      { label: 'Results', href: runHref(runId, 'results'), active: onResults },
       { label: 'Claims', href: runHref(runId, 'claims'), active: route.page === 'claims' },
       { label: 'Symbols', href: runHref(runId, 'symbols'), active: route.page === 'symbols' },
     )
   }
 
-  const pageName = route.page === 'claims' ? 'Claims' : route.page === 'symbols' ? 'Symbols' : null
+  const pageName =
+    route.page === 'claims' ? 'Claims' : route.page === 'symbols' ? 'Symbols' : onResults ? 'Results' : null
   const crumbs = (
     <>
       <a href="#/">Runs</a>
@@ -143,6 +170,27 @@ function App() {
     else {
       sample = runs.data.sample
       body = <Runs runs={runs.data.data} />
+    }
+  } else if (onResults) {
+    if (!currentResults) body = <p className="muted">Loading results…</p>
+    else if (currentResults.error || !currentResults.data)
+      body = (
+        <Message title={currentResults.error instanceof NotFoundError ? 'No results yet' : 'Could not load the results'}>
+          <p className="muted">
+            {currentResults.error instanceof NotFoundError
+              ? <>Run <code>{runId}</code> has no results in the database yet.</>
+              : <>{errorText(currentResults.error)}. Is the API running?</>}{' '}
+            {sampleId && (
+              <>
+                Sample results: <a href={`?fixture#${runHref(sampleId, 'results').slice(1)}`}>open</a>.
+              </>
+            )}
+          </p>
+        </Message>
+      )
+    else {
+      sample = currentResults.data.sample
+      body = <Results key={runId} results={currentResults.data.data} />
     }
   } else if (!current) {
     body = <p className="muted">Loading run…</p>
