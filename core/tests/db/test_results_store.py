@@ -334,3 +334,40 @@ def test_begin_checks_the_run_and_its_items(store: DbResultStore, engine: Engine
     with pytest.raises(ValueError, match="not in the run"):
         store.add([replace(sample_results()[0], mode="retrieved")])
     assert store.load().results == ()  # a failed add writes nothing
+
+
+def test_results_reference_the_golden_set_version(store: DbResultStore, engine: Engine) -> None:
+    with Session(engine) as session, session.begin():
+        project = session.scalars(
+            select(models.Project).where(models.Project.slug == "urllib3")
+        ).one()
+        snapshot = session.scalars(select(models.InputSnapshot)).first()
+        assert snapshot is not None
+        other = models.Project(slug="trio", name="trio")
+        session.add(other)
+        session.flush()
+        version = models.GoldenSetVersion(
+            project_id=project.id, input_snapshot_id=snapshot.id, generator_version=2
+        )
+        later = models.GoldenSetVersion(
+            project_id=project.id, input_snapshot_id=snapshot.id, generator_version=3
+        )
+        foreign = models.GoldenSetVersion(
+            project_id=other.id, input_snapshot_id=snapshot.id, generator_version=2
+        )
+        session.add_all([version, later, foreign])
+        session.flush()
+        ids = version.id, later.id, foreign.id
+
+    with pytest.raises(ValueError, match="not a version of the run's project"):
+        DbResultStore(engine, RUN, golden_set_version_id=ids[2]).begin(run_results())
+    pinned = DbResultStore(engine, RUN, golden_set_version_id=ids[0])
+    pinned.begin(run_results(sample_results()))
+    with Session(engine) as session:
+        stored = set(session.scalars(select(models.Result.golden_set_version_id)))
+        run = session.scalars(select(models.Run).where(models.Run.public_id == RUN)).one()
+    assert stored == {ids[0]} and run.golden_set_version_id == ids[0]
+    with pytest.raises(ValueError, match="asks golden-set version"):
+        DbResultStore(engine, RUN, golden_set_version_id=ids[1]).begin(run_results())
+    DbResultStore(engine, RUN).begin(run_results())  # a resumed run without the ID keeps it
+    assert pinned.load() == run_results(sample_results())
