@@ -24,6 +24,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Double,
     ForeignKey,
     Identity,
     Index,
@@ -95,7 +96,7 @@ OPERATORS = ("copy", "adaptation", "variation", "composition", "migration", "per
 DECISIONS = ("approved", "rejected")
 ITEM_ROLES = ("stable", "superseded", "candidate")  # SPEC §7, per run
 MODES = ("none", "retrieved", "gold")  # SPEC §6.9
-ERROR_CATEGORIES = (  # SPEC §6.10, L3, and `invented` for "not in the documentation" (L2)
+ERROR_CATEGORIES = (  # notinspec.results.CATEGORIES: SPEC §6.10 for L3, and L0–L2
     "success",
     "wrong-symbol",
     "wrong-arguments",
@@ -104,7 +105,18 @@ ERROR_CATEGORIES = (  # SPEC §6.10, L3, and `invented` for "not in the document
     "api-bypass",
     "invalid-format",
     "invented",
+    "wrong-answer",
 )
+RESULT_STATUSES = ("evaluated", "not-evaluated", "no-answer")  # notinspec.results.STATUSES
+AVAILABILITIES = (  # notinspec.results.AVAILABILITIES: why a level of a run has no results
+    "available",
+    "not-implemented",
+    "no-items",
+    "skipped",
+    "failed",
+    "out-of-scope",
+)
+MODEL_STATES = ("done", "stopped", "unavailable")  # SPEC §8: a model that disappears is a state
 CHECKS = ("K1", "K2", "K3", "K4", "K5a", "K5b", "K6", "K7")
 CONFIDENCES = ("high", "medium", "low")
 
@@ -256,9 +268,45 @@ class Run(Base):
     error_kind: Mapped[str | None] = mapped_column(Text)
     comment_md: Mapped[str | None] = mapped_column(Text)
     tool_version: Mapped[str] = mapped_column(Text)
+    modes: Mapped[list[str]] = _texts()  # modes the models under test are asked in (SPEC §6.9)
     created_at: Mapped[datetime] = _created()
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RunModel(Base):
+    """A model under test of a run and its state (`results.ModelRun`).
+
+    Mutable: a run stopped by a quota is `stopped`, and turns `done` when it is resumed.
+    """
+
+    __tablename__ = "run_model"
+    __table_args__ = (UniqueConstraint("run_id", "model"), one_of("state", MODEL_STATES))
+
+    id: Mapped[int] = _id()
+    run_id: Mapped[int] = _fk("run.id", index=False)
+    model: Mapped[str] = mapped_column(Text)  # requested model ID
+    provider: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict[str, Any]] = _json("'{}'::jsonb")  # everything sent besides the prompt
+    state: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)  # NULL exactly when done
+
+
+class RunLevel(Base):
+    """Whether a level of a run has results, and why not (`results.LevelState`). Mutable."""
+
+    __tablename__ = "run_level"
+    __table_args__ = (
+        UniqueConstraint("run_id", "level"),
+        one_of("level", LEVELS),
+        one_of("availability", AVAILABILITIES),
+    )
+
+    id: Mapped[int] = _id()
+    run_id: Mapped[int] = _fk("run.id", index=False)
+    level: Mapped[str] = mapped_column(Text)
+    availability: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)  # NULL exactly when available
 
 
 class Upload(Base):
@@ -717,16 +765,19 @@ class RunTestItem(Base):
 
 
 class Result(Base):
-    """One test item × model × mode (× paraphrase × repeat) of a run (SPEC §6.10, §10).
+    """One test item × model × mode (× paraphrase × repeat) of a run (SPEC §6.10, §10): a
+    `results.Result`, written by `notinspec.db.results.DbResultStore`.
 
     Commit, input snapshot and docs version come through the run, the generator version through
-    the item, the raw response through `llm_call`.
+    the item, the raw response through `llm_call` (`prompt_hash`, linked by `llm_call_id` when
+    that call is stored).
     """
 
     __tablename__ = "result"
     __table_args__ = (
         UniqueConstraint("run_id", "test_item_id", "model", "mode", "paraphrase", "repeat"),
         one_of("mode", MODES),
+        one_of("status", RESULT_STATUSES),
         one_of("error_category", ERROR_CATEGORIES, nullable=True),
         one_of("deprecated_kind", ("deprecated", "removed"), nullable=True),
     )
@@ -741,12 +792,21 @@ class Result(Base):
     paraphrase: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     repeat: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     llm_call_id: Mapped[int | None] = _fk("llm_call.id", nullable=True)
-    parsed: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # e.g. the answer's CallRecord
-    passed: Mapped[bool | None] = mapped_column(Boolean)  # NULL: not evaluated
+    prompt_hash: Mapped[str | None] = mapped_column(Text)  # `Result.call`; NULL: no answer
+    status: Mapped[str] = mapped_column(Text)
+    option_order: Mapped[list[str] | None] = mapped_column(ARRAY(Text))  # L0 choice: A–D order
+    answer: Mapped[str | None] = mapped_column(Text)  # the answer text; NULL: no answer
+    score: Mapped[float | None] = mapped_column(Double)  # [0, 1]; NULL: not evaluated
+    passed: Mapped[bool | None] = mapped_column(Boolean)  # category = success; NULL: not evaluated
     error_category: Mapped[str | None] = mapped_column(Text)
     deprecated_kind: Mapped[str | None] = mapped_column(Text)
-    evaluation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # argument comparison, …
-    evaluator_version: Mapped[int] = mapped_column(Integer)
+    # what the evaluator found (L1 parameters, L2 NLI scores, L3 the answer's CallRecord)
+    detail: Mapped[dict[str, Any]] = _json("'{}'::jsonb")
+    evaluator: Mapped[str | None] = mapped_column(Text)
+    evaluator_version: Mapped[int | None] = mapped_column(Integer)
+    reason: Mapped[str | None] = mapped_column(Text)  # why not evaluated / no answer
+    tokens_in: Mapped[int | None] = mapped_column(Integer)
+    tokens_out: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
     created_at: Mapped[datetime] = _created()
 
