@@ -13,6 +13,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from notinspec import results
+from notinspec.db import reads
 from notinspec.db.results import DbResultStore, RunNotStarted
 from notinspec_api.database import engine
 
@@ -27,16 +28,54 @@ DATABASE_DOWN = (OperationalError, InterfaceError)
 type Loader = Callable[[str], results.RunResults]
 
 _JSON = {"content": {"application/json": {}}}
+_DOWN: dict[int | str, dict[str, Any]] = {
+    503: {"description": "The database is not configured or is down"},
+}
 _ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown run, or a run with no results yet"},
     422: {"description": "Malformed run ID"},
-    503: {"description": "The database is not configured or is down"},
+    **_DOWN,
 }
 
 
 def loader(db: Annotated[Engine, Depends(engine)]) -> Loader:
     """Reads a run's results from Postgres; tests replace it."""
     return lambda run_id: DbResultStore(db, run_id).load()
+
+
+def _unavailable() -> HTTPException:
+    return HTTPException(503, "the database is temporarily unavailable")
+
+
+@router.get("/runs", responses={**_DOWN})
+def run_list(db: Annotated[Engine, Depends(engine)]) -> list[dict[str, Any]]:
+    """The newest runs in the database, newest first (`notinspec.db.reads.runs`)."""
+    try:
+        return reads.runs(db)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+
+
+@router.get(
+    "/runs/{run_id}/run.json",
+    responses={
+        200: {"description": "The run's run.json", **_JSON},
+        404: {"description": "Unknown run, or a run with no run.json yet"},
+        422: {"description": "Malformed run ID"},
+        **_DOWN,
+    },
+)
+def run_document(run_id: str, db: Annotated[Engine, Depends(engine)]) -> Response:
+    """The run's run.json (the dashboard's data), as the pipeline wrote it."""
+    if not _RUN_ID.fullmatch(run_id):
+        raise HTTPException(422, "bad run id")
+    try:
+        found = reads.run_document(db, run_id)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    if found is None:
+        raise HTTPException(404, "run not found, or it has no run.json yet")
+    return Response(found, media_type="application/json")
 
 
 @router.get(
@@ -55,5 +94,5 @@ def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Respon
     except LookupError as error:
         raise HTTPException(404, "run not found") from error
     except DATABASE_DOWN as error:
-        raise HTTPException(503, "the database is temporarily unavailable") from error
+        raise _unavailable() from error
     return Response(results.dumps(found), media_type="application/json")

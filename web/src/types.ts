@@ -104,12 +104,22 @@ export interface DemoRun {
 }
 
 /** One row of GET /api/demo/runs. */
+export type RunStatus = 'queued' | 'running' | 'done' | 'error'
+
 export interface RunSummary {
   id: string
   project: string
   created_at: string
   commit: string
-  counts: RunCounts
+  /** null while the run has no run.json yet (queued, running, failed input) */
+  counts: RunCounts | null
+  // only runs from the database (GET /api/runs) have these
+  trigger?: string
+  status?: RunStatus
+  verdict?: string | null
+  error?: string | null
+  /** the run has results: link to the results screen */
+  results?: boolean
 }
 
 // Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
