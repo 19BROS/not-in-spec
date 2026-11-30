@@ -318,6 +318,16 @@ def test_an_unknown_reference_is_shown_as_json(store: DbResultStore) -> None:
     assert shown[0].symbol == "urllib3.util.Retry"  # from symbol_path without a subject
 
 
+def test_a_run_not_begun_has_no_results_yet(store: DbResultStore, engine: Engine) -> None:
+    from notinspec.db.results import RunNotStarted
+
+    with pytest.raises(RunNotStarted, match="no results yet"):
+        store.load()
+    with pytest.raises(LookupError, match="not in the database") as unknown:
+        DbResultStore(engine, "missing-run").load()
+    assert not isinstance(unknown.value, RunNotStarted)
+
+
 def test_begin_checks_the_run_and_its_items(store: DbResultStore, engine: Engine) -> None:
     with pytest.raises(LookupError, match="not in the database"):
         DbResultStore(engine, "missing-run").begin(replace(run_results(), run_id="missing-run"))

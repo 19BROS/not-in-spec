@@ -6,35 +6,32 @@ instance accepts uploads.
 
 import re
 from collections.abc import Callable
-from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import Engine
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import InterfaceError, OperationalError
 
 from notinspec import results
-from notinspec.db import DatabaseUrlError, database_url, make_engine
-from notinspec.db.results import DbResultStore
+from notinspec.db.results import DbResultStore, RunNotStarted
+from notinspec_api.database import engine
 
 router = APIRouter()
 
 _RUN_ID = re.compile(r"[A-Za-z0-9_.-]{1,200}")
 
+# The database is down or unreachable. Other SQLAlchemy errors (a missing migration after a
+# deploy, a broken query) are bugs: they stay 500s and get logged.
+DATABASE_DOWN = (OperationalError, InterfaceError)
+
 type Loader = Callable[[str], results.RunResults]
 
-
-@lru_cache
-def _engine() -> Engine:
-    return make_engine(database_url())
-
-
-def engine() -> Engine:
-    """The engine on DATABASE_URL, one per process; 503 while it is not set."""
-    try:
-        return _engine()
-    except DatabaseUrlError as error:
-        raise HTTPException(503, "the database is not configured") from error
+_JSON = {"content": {"application/json": {}}}
+_ERRORS: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Unknown run, or a run with no results yet"},
+    422: {"description": "Malformed run ID"},
+    503: {"description": "The database is not configured or is down"},
+}
 
 
 def loader(db: Annotated[Engine, Depends(engine)]) -> Loader:
@@ -42,7 +39,10 @@ def loader(db: Annotated[Engine, Depends(engine)]) -> Loader:
     return lambda run_id: DbResultStore(db, run_id).load()
 
 
-@router.get("/runs/{run_id}/results")
+@router.get(
+    "/runs/{run_id}/results",
+    responses={200: {"description": "notinspec-run-results v1", **_JSON}, **_ERRORS},
+)
 def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Response:
     """The run's results (`notinspec.results`, schema "notinspec-run-results"): levels, models,
     items and results, with the per level × model × mode summaries derived on read."""
@@ -50,12 +50,10 @@ def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Respon
         raise HTTPException(422, "bad run id")
     try:
         found = load(run_id)
+    except RunNotStarted as error:  # a LookupError too, so before the next branch
+        raise HTTPException(404, "the run has no results yet") from error
     except LookupError as error:
         raise HTTPException(404, "run not found") from error
-    except ValueError as error:
-        # The run exists but no executor began it (no modes, models or levels yet):
-        # `RunResults` refuses an empty run, and for the web it simply has no results yet.
-        raise HTTPException(404, "the run has no results yet") from error
-    except SQLAlchemyError as error:
+    except DATABASE_DOWN as error:
         raise HTTPException(503, "the database is temporarily unavailable") from error
     return Response(results.dumps(found), media_type="application/json")

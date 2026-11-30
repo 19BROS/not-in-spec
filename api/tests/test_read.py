@@ -3,10 +3,11 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from notinspec import results
-from notinspec_api import read
+from notinspec.db.results import RunNotStarted
+from notinspec_api import database, read
 from notinspec_api.main import app
 
 SAMPLE = Path(__file__).parents[2] / "web" / "src" / "fixtures" / "run-results.sample.json"
@@ -49,7 +50,7 @@ def test_unknown_run_is_404(client: TestClient) -> None:
 
 def test_run_without_results_yet_is_404(client: TestClient) -> None:
     def load(run_id: str) -> results.RunResults:
-        raise ValueError("modes must be non-empty and unique")  # what load() gives such a run
+        raise RunNotStarted(f"run {run_id} has no results yet")
 
     serve(load)
     response = client.get("/runs/r1/results")
@@ -66,8 +67,30 @@ def test_database_down_is_503(client: TestClient) -> None:
 
 def test_without_database_url_is_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    read._engine.cache_clear()
+    database.shared_engine.cache_clear()
     assert client.get("/runs/r1/results").status_code == 503
+
+
+def test_a_broken_run_is_a_500_not_a_404() -> None:
+    """Stored data that breaks the contract is a bug to log, not "no results yet"."""
+
+    def load(run_id: str) -> results.RunResults:
+        raise ValueError("level L0 is available but has no items")
+
+    serve(load)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.get("/runs/r1/results").status_code == 500
+    app.dependency_overrides.clear()
+
+
+def test_a_missing_migration_is_a_500_not_a_503() -> None:
+    def load(run_id: str) -> results.RunResults:
+        raise ProgrammingError("SELECT modes FROM run", {}, Exception("column does not exist"))
+
+    serve(load)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.get("/runs/r1/results").status_code == 500
+    app.dependency_overrides.clear()
 
 
 @pytest.mark.parametrize("run_id", ["a b", "x" * 201])
