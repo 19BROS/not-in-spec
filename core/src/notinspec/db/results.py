@@ -5,7 +5,10 @@
   (`notinspec.db.golden.store_items`): their identity key is `Result.item_id`.
 - `add` inserts `result` rows, append-only (SPEC §10). A key that is already stored is skipped,
   so a resumed run can send everything again. Each row links its raw response in `llm_call` by
-  (run, model, prompt hash) when that call is stored.
+  (run, model, prompt hash) when that call is stored, and the golden-set version the run asks
+  (`run.golden_set_version_id`, set by `begin` when the store is given one; SPEC §10). That is
+  the version the *run* ran against, which a baseline pair needs (SPEC §7): a candidate item of
+  the run gets it too, so it does not mean "the item is in that version".
 - `update_model` and `update_level` change the mutable state of a model or level.
 - `load` reads it all back as `results.RunResults`; the web's summaries are derived there, never
   stored (SPEC §10). Breadcrumb and page of an item come from the run's ingestion.
@@ -14,6 +17,7 @@ Every call is its own transaction, like `DbCallLog`: a crash keeps what was writ
 """
 
 from collections.abc import Iterable
+from datetime import UTC
 from decimal import Decimal
 from typing import Any, cast
 
@@ -40,12 +44,21 @@ ITEM_ROLE = "candidate"  # SPEC §7; stable / superseded need a baseline, which 
 
 
 class DbResultStore:
-    def __init__(self, engine: Engine, run_id: str, *, item_role: str = ITEM_ROLE) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        run_id: str,
+        *,
+        item_role: str = ITEM_ROLE,
+        golden_set_version_id: int | None = None,
+    ) -> None:
         if item_role not in models.ITEM_ROLES:
             raise ValueError(f"item_role must be one of {', '.join(models.ITEM_ROLES)}")
         self.engine = engine
         self.run_id = run_id  # the run's public ID
         self.item_role = item_role
+        # the version the run asks (notinspec.db.golden.golden_set_version); None: candidates only
+        self.golden_set_version_id = golden_set_version_id
 
     def begin(self, run: RunResults) -> None:
         if run.run_id != self.run_id:
@@ -55,6 +68,10 @@ class DbResultStore:
             project = session.get_one(models.Project, row.project_id)
             if project.slug != run.project:
                 raise ValueError(f"run {self.run_id} belongs to {project.slug}, not {run.project}")
+            if self.golden_set_version_id is not None:
+                # before modes are written: an empty run.modes means the run has not begun
+                _check_version(session, row, self.golden_set_version_id)
+                row.golden_set_version_id = self.golden_set_version_id
             row.modes = list(run.modes)
             for model in run.models:
                 _upsert_model(session, row.id, model)
@@ -98,6 +115,7 @@ class DbResultStore:
                     .values(
                         run_id=run.id,
                         test_item_id=item[0],
+                        golden_set_version_id=run.golden_set_version_id,
                         model=r.model,
                         model_params=params[r.model],
                         mode=r.mode,
@@ -173,7 +191,7 @@ class DbResultStore:
             return RunResults(
                 run_id=run.public_id,
                 project=project.slug,
-                created_at=run.created_at.isoformat(),
+                created_at=run.created_at.astimezone(UTC).isoformat(),  # UTC, as the contract says
                 tool_version=run.tool_version,
                 modes=tuple(run.modes),  # type: ignore[arg-type]
                 models=tuple(
@@ -193,6 +211,21 @@ class DbResultStore:
         if run is None:
             raise LookupError(f"run {self.run_id} is not in the database")
         return run
+
+
+def _check_version(session: Session, run: models.Run, version_id: int) -> None:
+    """The version must be the project's, and a run asks one version only (SPEC §10)."""
+    version = session.get(models.GoldenSetVersion, version_id)
+    if version is None or version.project_id != run.project_id:
+        raise ValueError(f"golden-set version {version_id} is not a version of the run's project")
+    if run.golden_set_version_id not in (None, version_id):
+        raise ValueError(
+            f"run {run.public_id} asks golden-set version {run.golden_set_version_id}, "
+            f"not {version_id}"
+        )
+    if run.golden_set_version_id is None and run.modes:
+        # its first results have no version: a version now would mix two in one run
+        raise ValueError(f"run {run.public_id} began without a golden-set version")
 
 
 def _upsert_model(session: Session, run_id: int, model: ModelRun) -> None:
