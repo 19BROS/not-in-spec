@@ -2,7 +2,7 @@
 
 import os
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC
 from email.utils import parsedate_to_datetime
@@ -56,14 +56,16 @@ class ProviderConfig:
 
     token_budgets: Mapping[str, TokenBudget] = field(default_factory=dict)
 
-    def limiters(self) -> Limiters:
+    def limiters(
+        self, *, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep
+    ) -> Limiters:
         """Fresh limiters, keyed the way this provider counts. Share one per API account."""
+        new = partial(RateLimiter, self.per_minute, self.per_day, clock=clock, sleep=sleep)
         return Limiters(
-            partial(RateLimiter, self.per_minute, self.per_day),
+            new,
             per_model=self.per_model_limits,
             model_limiters={
-                model: partial(RateLimiter, self.per_minute, self.per_day, tokens=budget)
-                for model, budget in self.token_budgets.items()
+                model: partial(new, tokens=budget) for model, budget in self.token_budgets.items()
             },
         )
 

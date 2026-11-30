@@ -26,6 +26,7 @@ import pytest
 from notinspec.chunking import Chunk
 from notinspec.config import load_config
 from notinspec.ingestion import ingest
+from notinspec.runner import Limiters, ProviderConfig
 
 CORE = Path(__file__).parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -34,6 +35,22 @@ URLLIB3_RECORDING = FIXTURES / "groq-urllib3-demo.json"
 URLLIB3_CHUNKS = ("567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133")
 FIIT_RECORDING = FIXTURES / "fiit-urllib3-demo.json"
 RETRY_CHUNK = "dab80b5788c33002"  # urllib3 > Utilities > Retry
+
+
+@pytest.fixture(autouse=True)
+def limiter_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replaying Groq's recorded token usage exercises pacing without real sleeps."""
+    now = 0.0
+    make_limiters = ProviderConfig.limiters
+
+    def sleep(seconds: float) -> None:
+        nonlocal now
+        now += seconds
+
+    def limiters(config: ProviderConfig) -> Limiters:
+        return make_limiters(config, clock=lambda: now, sleep=sleep)
+
+    monkeypatch.setattr(ProviderConfig, "limiters", limiters)
 
 
 @pytest.fixture
