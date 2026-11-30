@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import partial
 
 from notinspec.chunking import Chunk
+from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
 from notinspec.examples import Example
 from notinspec.ingestion import Ingestion
@@ -32,6 +33,7 @@ from notinspec.results import (
 from notinspec.runner import ModelClient
 from notinspec.runner.executor import ExecutionItem, execute
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
+from notinspec.tasks.l2 import ClaimQuestionWriter, generate_l2
 from notinspec.tasks.models import GenerationResult, TestItem
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
@@ -70,6 +72,10 @@ class GenerationInput:
     chunks: Sequence[Chunk]
     context: GenerationContext
     existing: Sequence[TestItem] = ()
+
+
+class LevelSkipped(Exception):
+    """Raised by a generator whose input this run does not have; the text is the reason."""
 
 
 type Generator = Callable[[GenerationInput], GenerationResult]
@@ -160,7 +166,44 @@ def _l0_l1(generate: Callable[..., GenerationResult]) -> Generator:
     return run
 
 
-# A level without a generator is `not-implemented`; L2 and L3 join when theirs are merged.
+def l2_generator(
+    claims: Sequence[GroundedClaim] | None,
+    writer: ClaimQuestionWriter,
+    nli: NliModel,
+    *,
+    cap: int | None,
+) -> Generator:
+    """L2 needs the run's claims, so it is built per run: `{**GENERATORS, "L2": l2_generator(…)}`.
+
+    `claims`: None when the run has none (claims are off). `cap`: the profile's `per_level`. The
+    generator must get it too: `plan_items` cuts the list only after every question was written
+    by the LLM. It can take minutes, so never call it inside a database transaction.
+    """
+
+    def run(given: GenerationInput) -> GenerationResult:
+        if claims is None:
+            raise LevelSkipped("This run has no grounded claims")
+        return generate_l2(
+            claims,
+            given.inventory,
+            given.chunks,
+            context=given.context,
+            writer=writer,
+            nli=nli,
+            cap=len(claims) if cap is None else cap,  # at most one item per section anyway
+            existing=given.existing,
+        )
+
+    return run
+
+
+def l2_presenter(nli: NliModel) -> Presenter:
+    """Also needed when a paused run goes on: its answers are evaluated by NLI."""
+    return partial(comprehension_items, nli=nli)
+
+
+# A level without a generator is `not-implemented`; L3 joins when its generator is merged.
+# L2 needs inputs of the run: add it with `l2_generator` and `l2_presenter`.
 GENERATORS: Mapping[Level, Generator] = {"L0": _l0_l1(generate_l0), "L1": _l0_l1(generate_l1)}
 # How the executor asks and evaluates the items of a level.
 PRESENTERS: Mapping[Level, Presenter] = {"L0": recall_items, "L1": recall_items}
@@ -194,6 +237,9 @@ def plan_items(
             continue
         try:
             batch = generate(given).items[: profile.per_level]
+        except LevelSkipped as reason:
+            states.append(LevelState(level, "skipped", str(reason)))
+            continue
         except Exception as error:
             log.exception("%s generation failed", level)
             states.append(LevelState(level, "failed", _one_line(f"{level} generation", error)))
@@ -340,6 +386,8 @@ def _level_state(level: Level, *, available: bool) -> LevelState:
 def _no_items(level: Level) -> str:
     if level in ("L1", "L3"):
         return "The documentation has no API signatures to ask about"
+    if level == "L2":
+        return "No claim of this documentation gives a question"
     return "No eligible tasks in this documentation"
 
 

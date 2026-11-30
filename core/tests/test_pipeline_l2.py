@@ -1,0 +1,177 @@
+"""L2 in `notinspec.pipeline`: the docs and grounded claims of urllib3, fake writer, NLI, model."""
+
+from collections.abc import Sequence
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from notinspec.claims import GroundedClaim, load_grounded_claims
+from notinspec.claims.store import MemoryCallLog
+from notinspec.config import load_config
+from notinspec.ingestion import Ingestion, ingest
+from notinspec.nli import NliScores
+from notinspec.pipeline import (
+    GENERATORS,
+    PRESENTERS,
+    GenerationInput,
+    Profile,
+    generation_input,
+    l2_generator,
+    l2_presenter,
+    plan_items,
+    run_pipeline,
+)
+from notinspec.results import MemoryResultStore, ModelRun
+from notinspec.runner import ChatRequest, Completion, ModelClient
+from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
+
+URLLIB3 = Path(__file__).parents[1] / "examples" / "sphinx" / "urllib3" / "notinspec.yaml"
+FIXTURES = Path(__file__).parent / "crosscheck" / "fixtures"
+ENT, NEU = NliScores(0.9, 0.05, 0.05), NliScores(0.1, 0.8, 0.1)
+
+
+@pytest.fixture(scope="module")
+def urllib3(tmp_path_factory: pytest.TempPathFactory) -> Ingestion:
+    return ingest(load_config(URLLIB3), output=tmp_path_factory.mktemp("ingest"))
+
+
+@pytest.fixture(scope="module")
+def claims() -> tuple[GroundedClaim, ...]:
+    """Real claims of run 009, from several sections."""
+    names = ("run009-claims.json", "run009-k2-claims.json")
+    return tuple(c for name in names for c in load_grounded_claims(FIXTURES / name))
+
+
+def given(ingestion: Ingestion, existing: Sequence = ()) -> GenerationInput:  # type: ignore[type-arg]
+    return generation_input(
+        ingestion.inventory,
+        ingestion.conflicts,
+        ingestion.chunks,
+        ingestion.project,
+        ingestion.input_hash,
+        existing,
+    )
+
+
+class Writer:
+    name = "fake-v1"
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.calls = 0
+
+    def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip:
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return ClaimQuestion("Which fact is it?", prompt.claim, ("Name the fact.", "What is it?"))
+
+
+class Nli:
+    """Entailment unless the model says it does not know."""
+
+    model_id = "stub"
+    revision = "0"
+
+    def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+        return [NEU if premise.endswith("no idea") else ENT for premise, _ in pairs]
+
+
+class Model:
+    def complete(self, request: ChatRequest) -> Completion:
+        gold = "Reference documentation:" in request.messages[1].content
+        text = "as the docs say" if gold else "no idea"
+        return Completion(text, None, "stop", request.model, {"content": text})
+
+
+def test_l2_from_claims_to_results(urllib3: Ingestion, claims: tuple[GroundedClaim, ...]) -> None:
+    writer, nli = Writer(), Nli()
+    profile = Profile(levels=("L0", "L2"), per_level=3)
+    plan, results = run_pipeline(
+        urllib3,
+        "run",
+        "2026-12-01T10:00:00+00:00",
+        "0.0.0",
+        (ModelRun("sample/qwen", "groq", {"max_tokens": 40}),),
+        clients={"groq": ModelClient(Model())},
+        results=MemoryResultStore(),
+        calls=MemoryCallLog(),
+        profile=profile,
+        generators={**GENERATORS, "L2": l2_generator(claims, writer, nli, cap=profile.per_level)},
+        presenters={**PRESENTERS, "L2": l2_presenter(nli)},
+    )
+    l2 = [i for i in plan.items if i.level == "L2"]
+    assert len(l2) == len({i.sources[0].section_id for i in l2}) == 3
+    assert writer.calls == 3  # the cap stops the writer, nothing is written and thrown away
+    states = {s.level: s.availability for s in results.levels}
+    assert (states["L0"], states["L2"]) == ("available", "available")
+    tallies = {c.mode: c.tally for c in results.cells if c.level == "L2"}
+    assert tallies["none"].categories == {"unclear": 3}
+    assert tallies["gold"].categories == {"success": 3}
+
+
+def test_frozen_items_need_no_writer(urllib3: Ingestion, claims: tuple[GroundedClaim, ...]) -> None:
+    profile = Profile(levels=("L2",), per_level=3)
+    first = plan_items(
+        given(urllib3), profile, generators={"L2": l2_generator(claims, Writer(), Nli(), cap=3)}
+    )
+    writer = Writer(AssertionError("the writer must not be called"))
+    again = plan_items(
+        given(urllib3, first.items),
+        profile,
+        generators={"L2": l2_generator(claims, writer, Nli(), cap=3)},
+    )
+    assert again == first
+    assert writer.calls == 0
+
+
+def test_run_without_claims_says_so(urllib3: Ingestion) -> None:
+    writer = Writer()
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L2",)),
+        generators={"L2": l2_generator(None, writer, Nli(), cap=3)},
+    )
+    state = next(s for s in plan.levels if s.level == "L2")
+    assert (state.availability, state.reason) == ("skipped", "This run has no grounded claims")
+    assert (plan.items, writer.calls) == ((), 0)
+
+
+def test_no_usable_claim_is_no_items(urllib3: Ingestion, claims: tuple[GroundedClaim, ...]) -> None:
+    unusable = [replace(c, status="nli_neutral") for c in claims[:5]]
+    for given_claims in ([], unusable):
+        plan = plan_items(
+            given(urllib3),
+            Profile(levels=("L2",)),
+            generators={"L2": l2_generator(given_claims, Writer(), Nli(), cap=None)},
+        )
+        state = next(s for s in plan.levels if s.level == "L2")
+        assert (state.availability, state.reason) == (
+            "no-items",
+            "No claim of this documentation gives a question",
+        )
+
+
+def test_l2_failure_does_not_stop_l0(urllib3: Ingestion, claims: tuple[GroundedClaim, ...]) -> None:
+    broken = l2_generator(claims, Writer(RuntimeError("no key")), Nli(), cap=2)
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L0", "L2"), per_level=2),
+        generators={**GENERATORS, "L2": broken},
+    )
+    states = {s.level: (s.availability, s.reason) for s in plan.levels}
+    assert states["L0"] == ("available", None)
+    assert states["L2"] == ("failed", "L2 generation failed: RuntimeError: no key")
+    assert {i.level for i in plan.items} == {"L0"}
+
+
+def test_without_a_cap_every_section_with_a_claim_gets_an_item(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L2",)),
+        generators={"L2": l2_generator(claims, Writer(), Nli(), cap=None)},
+    )
+    assert len(plan.items) == len({i.sources[0].section_id for i in plan.items}) > 3
