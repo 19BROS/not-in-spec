@@ -152,7 +152,7 @@ sudo docker exec notinspec-worker-1 notinspec db import-runs /runs
 
 ## Sphinx XML of any project (live demo)
 
-GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repository (`owner/name`) and optionally a ref and the docs folder ([build-xml.yml](../.github/workflows/build-xml.yml)). It runs on a GitHub-hosted runner (Python 3.12 by default, so Sphinx 9.1 like the pilots) with a read-only token and no secrets, because the build runs the project's code. It never runs on the VM (SPEC §1.1).
+GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repository (`owner/name`) and optionally a ref and the docs folder ([build-xml.yml](../.github/workflows/build-xml.yml)). The build runs the project's code, so it never runs on the VM (SPEC §1.1). On the GitHub-hosted runner it runs only in a `python` container (3.12 by default, so Sphinx 9.1 like the pilots): non-root, no capabilities, no env, no token and no Docker socket. On the runner host it could read the runner's Actions token and poison `main`'s cache, which the production images are built from. Symlinks and special files the container leaves in `out/` are deleted before the upload.
 
 - [build_sphinx_xml.py](../.github/scripts/build_sphinx_xml.py) finds the docs and their dependencies: `.readthedocs.yaml` first, then a `docs` extra or group and the usual requirements files.
 - **Sphinx is always 9.x.** A project that pins an older Sphinx is built with 9.x anyway. When one of its pinned extensions needs the old Sphinx, that extension is unpinned. The job summary says what was changed.
