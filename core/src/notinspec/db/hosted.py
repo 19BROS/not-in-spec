@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from notinspec import __version__
 from notinspec.config import ConfigError, load_config
-from notinspec.db import models, save
+from notinspec.db import golden, models, save
 from notinspec.db.importer import _artifacts
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
@@ -190,6 +190,8 @@ class HostedService:
                         claims=identity.claims,
                     )
                 )
+            # also on a repeated event: idempotent, and it catches items a late run stored
+            golden.reject_pr_candidates(session, project, identity.pr_number)
 
     def status(self, public_id: str) -> dict[str, Any] | None:
         with Session(self.engine) as session:

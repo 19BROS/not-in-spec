@@ -196,3 +196,61 @@ def test_item_rows_are_the_export_shape() -> None:
     row.reference = {**row.reference, "exists": True}  # edited by hand: its key no longer fits
     with pytest.raises(ValueError, match="identity"):
         rows.item_from_row(row, project="pkg", input_hash=SNAPSHOT)
+
+
+def test_a_closed_pr_rejects_only_its_own_open_candidates(engine: Engine) -> None:
+    *trusted, pending = generate()
+
+    def candidate(symbol: str) -> tasks.TestItem:
+        return replace(pending, reference=ExistsReference(Subject(symbol), False))
+
+    with Session(engine) as session, session.begin():
+        project = setup(session)
+
+        def run(public_id: str, trigger: str, pr: int | None) -> models.Run:
+            row = models.Run(
+                public_id=public_id, project_id=project.id, trigger=trigger, status="done",
+                pr_number=pr, tool_version="0",
+            )  # fmt: skip
+            session.add(row)
+            session.flush()
+            return row
+
+        pr7, pr8, main = (
+            run("pr7", "pull_request", 7),
+            run("pr8", "pull_request", 8),
+            run("m", "push", None),
+        )
+        own, kept_by_main, in_golden = candidate("pkg.a"), candidate("pkg.b"), candidate("pkg.c")
+        other_pr = candidate("pkg.d")
+        stored = {
+            s.identity_key: s.test_item_id
+            for s in golden.store_items(
+                session, project, [*trusted, own, kept_by_main, in_golden], run=pr7
+            )
+        }
+        golden.store_items(session, project, [other_pr], run=pr8)
+        session.add(
+            models.RunTestItem(
+                run_id=main.id, test_item_id=stored[kept_by_main.id], role="candidate"
+            )
+        )
+        snapshot_id = session.scalars(select(models.InputSnapshot.id)).one()
+        version = models.GoldenSetVersion(
+            project_id=project.id, input_snapshot_id=snapshot_id, generator_version=2
+        )
+        session.add(version)
+        session.flush()
+        session.add(models.GoldenSetItem(version_id=version.id, test_item_id=stored[in_golden.id]))
+        session.flush()
+
+        assert golden.reject_pr_candidates(session, project, 7) == 1
+        assert golden.reject_pr_candidates(session, project, 7) == 0  # nothing more the second time
+        state = golden.states(session, project)
+        assert state[own.id] == "rejected"
+        assert {state[i.id] for i in (kept_by_main, in_golden, other_pr)} == {"candidate"}
+        assert {state[i.id] for i in trusted} == {"approved"}  # a decision already stands
+        decision = session.scalars(
+            select(models.ReviewDecision).where(models.ReviewDecision.reviewer == golden.PR_CLOSED)
+        ).one()
+        assert decision.reason == "PR #7 closed without merging"
