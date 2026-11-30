@@ -62,8 +62,16 @@ class ProviderError(Exception):
     raw: dict[str, Any] | None = None
 
 
+class PromptRejected(ProviderError):
+    """The provider rejected the contents or size of this request."""
+
+
 class TransientError(ProviderError):
     """Network failure, timeout or server error: safe to retry."""
+
+
+class MalformedResponse(TransientError):
+    """The provider's successful HTTP response does not contain a usable completion."""
 
 
 class RequestTimeout(TransientError):

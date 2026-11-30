@@ -2,6 +2,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import httpx2
 import pytest
 
 from notinspec.chunking import Document, chunk_document
@@ -9,7 +10,15 @@ from notinspec.claims.store import MemoryCallLog
 from notinspec.inventory import Source
 from notinspec.pipeline import GoldContext, evaluate, recall_items
 from notinspec.results import MemoryResultStore, ModelRun, dumps, loads
-from notinspec.runner import ChatRequest, Completion, FakeProvider, ModelClient, QuotaExhausted
+from notinspec.runner import (
+    ChatRequest,
+    Completion,
+    FakeProvider,
+    ModelClient,
+    OpenAICompatProvider,
+    QuotaExhausted,
+)
+from notinspec.runner.openai_compat import GROQ
 from notinspec.tasks.models import (
     ChoiceReference,
     DefaultReference,
@@ -92,7 +101,15 @@ def test_matrix_replays_answers_and_can_resume_after_quota() -> None:
     for execution in items:
         order = execution.option_order(0)
         for mode in ("none", "gold"):
-            request = ChatRequest(model.model, execution.messages(mode, 0, order), **model.params)
+            messages = execution.messages(mode, 0, order, project="sample")
+            if mode == "none":
+                assert "No documentation is supplied" in messages[0].content
+                assert "what you know about sample" in messages[0].content
+                assert "Reference documentation:" not in messages[1].content
+            else:
+                assert "No documentation is supplied" not in messages[0].content
+                assert "Reference documentation:" in messages[1].content
+            request = ChatRequest(model.model, messages, **model.params)
             assert ("second part" in request.messages[1].content) == (mode == "gold")
             answer = "ABCD"[order.index("valid")] if order else '["name"]'
             choice = dict(body["choices"][0])
@@ -161,3 +178,70 @@ def test_leave_one_out_removes_only_its_source_block() -> None:
     assert second.code.strip() in gold
     with pytest.raises(ValueError, match="outside"):
         GoldContext((chunk,)).render((chunk.id,), leave_out=replace(first, section_id="another"))
+
+
+@pytest.mark.parametrize(
+    ("status", "failed_attempts", "stops"),
+    [
+        (401, 1, True),
+        (403, 1, True),
+        (503, 2, True),
+        (504, 2, True),
+        (400, 1, False),
+        (413, 1, False),
+        (200, 2, False),  # JSON without a completion
+    ],
+)
+def test_provider_failure_resumes_only_when_the_prompt_can_be_retried(
+    status: int, failed_attempts: int, stops: bool
+) -> None:
+    chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
+    items = recall_items((item(chunks[0], ExistsReference(Subject("sample.Api"), True)),), chunks)
+    model = ModelRun("sample/qwen", "groq", {})
+    results, calls = MemoryResultStore(), MemoryCallLog()
+    recovering = False
+
+    def send(_: httpx2.Request) -> httpx2.Response:
+        if recovering or not calls.calls:
+            return httpx2.Response(
+                200,
+                json={
+                    "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                },
+            )
+        return httpx2.Response(
+            status,
+            json=({"choices": []} if status == 200 else {"error": {"message": "test failure"}}),
+        )
+
+    provider = OpenAICompatProvider(GROQ, "sk-test", transport=httpx2.MockTransport(send))
+    client = ModelClient(provider, max_attempts=2, sleep=lambda _: None)
+
+    def run():
+        return evaluate(
+            "same-run",
+            "sample",
+            "2026-11-30T10:00:00+00:00",
+            "0.0.0",
+            items,
+            (model,),
+            clients={"groq": client},
+            results=results,
+            calls=calls,
+        )
+
+    initial = run()
+    assert len(calls.calls) == 1 + failed_attempts
+    assert [row.status for row in initial.results] == (
+        ["evaluated"] if stops else ["evaluated", "no-answer"]
+    )
+    assert initial.models[0].state == ("stopped" if stops else "done")
+    if stops:
+        assert f"HTTP {status}" in (initial.models[0].reason or "")
+
+    recovering = True
+    resumed = run()
+    assert resumed.models[0].state == "done"
+    assert resumed.results[0] == initial.results[0]
+    assert resumed.results[1].status == ("evaluated" if stops else "no-answer")
+    assert len(calls.calls) == 1 + failed_attempts + int(stops)

@@ -294,12 +294,12 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     def interrupt(self, results):
         rows = tuple(results)
         if rows:
-            raise RuntimeError("interrupted before saving the result")
+            raise SystemExit("interrupted before saving the result")
         return original(self, rows)
 
     with monkeypatch.context() as patch:
         patch.setattr(DbResultStore, "add", interrupt)
-        with pytest.raises(RuntimeError, match="interrupted"):
+        with pytest.raises(SystemExit, match="interrupted"):
             service.work_one(evaluation_runner=runner)
     assert service.status(run_id)["status"] == "running"
     assert count(service.engine, models.LlmCall) == 1
@@ -323,3 +323,33 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
         ("L1", "gold", 1),
     ]
     assert service.work_one(evaluation_runner=runner) is None
+
+
+def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, identity, archive):
+    first, _ = service.accept(identity, archive, META)
+    second, _ = service.accept(replace(identity, github_run_id=457), archive, META)
+    first_id, second_id = first["run_id"], second["run_id"]
+    attempted = []
+
+    def evaluate(run_id, folder):
+        attempted.append(run_id)
+        if run_id == first_id:
+            raise RuntimeError("private diagnostic")
+
+    assert service.work_one(evaluation_runner=evaluate) == first_id
+    failed = service.status(first_id)
+    assert (failed["status"], failed["error_kind"], failed["verdict"]) == (
+        "error",
+        "internal",
+        None,
+    )
+    assert "Evaluation failed" in failed["comment_md"]
+    assert "private diagnostic" not in failed["error"]
+    with Session(service.engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
+        assert run.finished_at is not None
+
+    assert service.work_one(evaluation_runner=evaluate) == second_id
+    assert service.status(second_id)["status"] == "done"
+    assert service.work_one(evaluation_runner=evaluate) is None
+    assert attempted == [first_id, second_id]

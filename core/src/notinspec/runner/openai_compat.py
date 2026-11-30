@@ -14,7 +14,9 @@ import httpx2
 from notinspec.runner.provider import (
     ChatRequest,
     Completion,
+    MalformedResponse,
     ModelUnavailable,
+    PromptRejected,
     ProviderError,
     QuotaExhausted,
     RateLimited,
@@ -213,6 +215,8 @@ class OpenAICompatProvider:
         if not isinstance(body, dict):
             # e.g. an HTML 429 from a proxy in front of the API: its Retry-After still counts
             headers = {k.lower(): v for k, v in response.headers.items()}
+            if 200 <= status < 300:
+                raise MalformedResponse("response is not a JSON object")
             _raise_for(status if status >= 400 else 502, "response is not a JSON object", headers)
         error = body.get("error")
         if _schema_failed(error):
@@ -265,7 +269,7 @@ def parse_completion(body: dict[str, Any], requested_model: str) -> Completion:
         )
     choices = body.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-        raise TransientError("response has no choices")
+        raise MalformedResponse("response has no choices")
     choice = choices[0]
     if error := choice.get("error"):
         _raise_error(502, error, {})
@@ -323,6 +327,8 @@ def _raise_for(status: int, message: str, headers: Mapping[str, str]) -> NoRetur
         raise RequestTimeout(detail)
     if status in _TRANSIENT_STATUS:
         raise TransientError(detail)
+    if status in {400, 413, 422}:
+        raise PromptRejected(detail)
     raise ProviderError(detail)
 
 

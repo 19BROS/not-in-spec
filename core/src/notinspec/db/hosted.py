@@ -8,6 +8,7 @@ without asking the models again. Raw model calls use DbCallLog's independent tra
 
 import hashlib
 import json
+import logging
 import os
 import tempfile
 from collections.abc import Callable
@@ -27,6 +28,8 @@ from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED
 from notinspec.results import RunResults
 from notinspec.upload import extract_archive, process_upload
+
+log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
@@ -284,15 +287,7 @@ class HostedService:
                     else None,
                 )
                 if result.status == "error":
-                    with Session(self.engine) as session, session.begin():
-                        run = session.get(models.Run, run_id)
-                        assert run is not None
-                        run.status, run.error, run.error_kind = (
-                            "error",
-                            result.error,
-                            result.error_kind,
-                        )
-                        run.comment_md, run.finished_at = result.comment_md, datetime.now(UTC)
+                    self._fail_run(run_id, result.error, result.error_kind, result.comment_md)
                     return public_id
                 (Path(temporary) / public_id / "comment.md").write_text(
                     result.comment_md, encoding="utf-8"
@@ -320,12 +315,20 @@ class HostedService:
                     save.claims(session, run, json.loads((folder / "claims.json").read_bytes()))
                 session.add_all(_artifacts(folder, run.id))
 
-        results = evaluation_runner(public_id, folder) if evaluation_runner is not None else None
         comment = (folder / "comment.md").read_text(encoding="utf-8")
+        try:
+            results = (
+                evaluation_runner(public_id, folder) if evaluation_runner is not None else None
+            )
+        except Exception:
+            log.exception("evaluation failed for run %s", public_id)
+            message = f"Evaluation failed because of an internal error (run {public_id})."
+            self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
+            return public_id
         paused = results is not None and any(m.state == "stopped" for m in results.models)
         if results is not None:
             message = (
-                "Evaluation paused at the model's rate limit. Completed results are stored."
+                "Evaluation paused. Completed results are stored and the worker will retry."
                 if paused
                 else "Evaluation completed. The results page shows each level, model and mode."
             )
@@ -339,3 +342,9 @@ class HostedService:
             # The regression gate is separate from evaluating the answers.
             run.verdict = None
         return public_id
+
+    def _fail_run(self, run_id: int, error: str | None, kind: str | None, comment: str) -> None:
+        with Session(self.engine) as session, session.begin():
+            run = session.get_one(models.Run, run_id)
+            run.status, run.error, run.error_kind = "error", error, kind
+            run.comment_md, run.finished_at = comment, datetime.now(UTC)
