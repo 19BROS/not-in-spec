@@ -17,6 +17,9 @@ on:
       docs-dir:
         description: Folder with conf.py (empty = from .readthedocs.yaml, or found)
         default: ""
+      python:
+        description: Python for the build (3.12 gets Sphinx 9.1, like the pilots; 9.2 needs 3.13)
+        default: "3.12"
   # a PR that changes the builder builds a small project with it
   pull_request:
     paths: [.github/workflows/build-xml.yml, .github/scripts/build_sphinx_xml.py]
@@ -37,6 +40,9 @@ jobs:
           ref: ${{ inputs.ref }}
           path: src
           persist-credentials: false
+      # not the runner's python3 (3.14): libraries with C extensions may have no wheels for it yet
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ inputs.python || '3.12' }}" }
       - env:
           REPOSITORY: ${{ inputs.repository || 'pytest-dev/pluggy' }}
           REF: ${{ inputs.ref }}
