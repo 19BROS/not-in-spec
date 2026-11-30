@@ -442,7 +442,11 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
         def complete(self, request):
             gold = "Reference documentation:" in request.messages[1].content
             content = "it closes the connection" if gold else "yes"
-            raw = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+            raw = {
+                "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
+                # without it Groq's limiter keeps all of max_tokens and waits a minute per answer
+                "usage": {"prompt_tokens": 300, "completion_tokens": 5},
+            }
             return Completion(content, None, "stop", request.model, raw)
 
     fiit = Fiit()
