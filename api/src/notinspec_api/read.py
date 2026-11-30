@@ -52,6 +52,10 @@ def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Respon
         found = load(run_id)
     except LookupError as error:
         raise HTTPException(404, "run not found") from error
+    except ValueError as error:
+        # The run exists but no executor began it (no modes, models or levels yet):
+        # `RunResults` refuses an empty run, and for the web it simply has no results yet.
+        raise HTTPException(404, "the run has no results yet") from error
     except SQLAlchemyError as error:
         raise HTTPException(503, "the database is temporarily unavailable") from error
     return Response(results.dumps(found), media_type="application/json")

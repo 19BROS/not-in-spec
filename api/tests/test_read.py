@@ -47,6 +47,15 @@ def test_unknown_run_is_404(client: TestClient) -> None:
     assert client.get("/runs/nope/results").status_code == 404
 
 
+def test_run_without_results_yet_is_404(client: TestClient) -> None:
+    def load(run_id: str) -> results.RunResults:
+        raise ValueError("modes must be non-empty and unique")  # what load() gives such a run
+
+    serve(load)
+    response = client.get("/runs/r1/results")
+    assert (response.status_code, response.json()["detail"]) == (404, "the run has no results yet")
+
+
 def test_database_down_is_503(client: TestClient) -> None:
     def load(run_id: str) -> results.RunResults:
         raise OperationalError("SELECT 1", {}, Exception("connection refused"))
