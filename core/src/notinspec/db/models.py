@@ -106,6 +106,7 @@ ERROR_CATEGORIES = (  # notinspec.results.CATEGORIES: SPEC §6.10 for L3, and L0
     "invalid-format",
     "invented",
     "wrong-answer",
+    "unclear",
 )
 RESULT_STATUSES = ("evaluated", "not-evaluated", "no-answer")  # notinspec.results.STATUSES
 AVAILABILITIES = (  # notinspec.results.AVAILABILITIES: why a level of a run has no results

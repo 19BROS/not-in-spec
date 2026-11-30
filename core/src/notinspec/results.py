@@ -23,6 +23,8 @@ and CLI runs, which can `save` the results as `run-results.json` (an export, not
 Categories per level (SPEC §6.10): L3 (and L4) use the table of §6.10. L0–L2 have no such table;
 for them an answer is `success`, `wrong-answer` (parsed, not the reference) or `invalid-format`
 (cannot be parsed), and an L2 answer to a "not in the documentation" question can be `invented`.
+An L2 answer is `unclear` when NLI is `neutral` (the LLM judge will decide these, SPEC §6.10): it
+is evaluated with score 0, so L2's success rate is a lower bound, and it is counted on its own.
 `passed` is `category == "success"`; `score` is in [0, 1] and may give partial credit (L1:
 path + Jaccard of parameters).
 """
@@ -58,6 +60,7 @@ type Mode = Literal["none", "retrieved", "gold"]  # SPEC §6.9
 type Category = Literal[
     "success",
     "wrong-answer",
+    "unclear",
     "invalid-format",
     "invented",
     "wrong-symbol",
@@ -101,7 +104,7 @@ _L3: tuple[Category, ...] = (
 CATEGORIES: dict[Level, tuple[Category, ...]] = {
     "L0": ("success", "wrong-answer", "invalid-format"),
     "L1": ("success", "wrong-answer", "invalid-format"),
-    "L2": ("success", "wrong-answer", "invented", "invalid-format"),
+    "L2": ("success", "wrong-answer", "unclear", "invented", "invalid-format"),
     "L3": _L3,
     "L4": _L3,
 }
@@ -258,6 +261,8 @@ class Result:
                 raise ValueError("score must be a number in [0, 1]")
             object.__setattr__(self, "score", float(self.score))  # type: ignore[arg-type]
             _one_of(self.category, CATEGORIES[self.level], f"{self.level} category")
+            if self.category == "unclear" and self.score != 0:
+                raise ValueError("an unclear result has score 0")
             _text(self.evaluator, "evaluator")
             if type(self.evaluator_version) is not int or self.evaluator_version < 1:
                 raise ValueError("evaluator_version must be a positive integer")
