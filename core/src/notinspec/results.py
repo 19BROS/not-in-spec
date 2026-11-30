@@ -41,6 +41,7 @@ from typing import Any, Literal, Protocol
 from notinspec.adapters.canonical import canonical_json
 from notinspec.tasks.models import (
     ChoiceReference,
+    ClaimReference,
     DefaultReference,
     ExistsReference,
     Option,
@@ -548,6 +549,8 @@ def describe_reference(reference: object) -> str:
             return value
         case PathReference(path=path):
             return path
+        case ClaimReference(claim=claim):
+            return claim
     if is_dataclass(reference) and not isinstance(reference, type):
         return canonical_json(asdict(reference)).decode()
     raise ValueError(f"not a reference: {reference!r}")

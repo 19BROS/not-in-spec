@@ -30,6 +30,7 @@ from notinspec.results import (
 )
 from notinspec.tasks.models import (
     ChoiceReference,
+    ClaimReference,
     DefaultReference,
     ExistsReference,
     Option,
@@ -588,6 +589,7 @@ def test_item_info_from_a_generated_item() -> None:
         (RequiredParametersReference(Subject("a.f"), ()), "no required parameters"),
         (DefaultReference(Subject("a.f", "x"), "None"), "None"),
         (PathReference(Subject("a.f"), "a.f"), "a.f"),
+        (ClaimReference(Subject("a.f"), "`f` returns None."), "`f` returns None."),
     ],
 )
 def test_describe_reference(reference: Reference, text: str) -> None:
