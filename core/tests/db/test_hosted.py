@@ -252,3 +252,74 @@ def test_invalid_metadata(text):
 
     with pytest.raises(ConfigError):
         upload_meta(text)
+
+
+def test_hosted_evaluation_resumes_result_write_after_response_commit(
+    service, identity, tmp_path, monkeypatch
+):
+    from shutil import copytree
+
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+    from notinspec.runner.openai_compat import parse_completion
+
+    root = tmp_path / "sphinx-input"
+    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+    config = root / "notinspec.yaml"
+    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+    target = tmp_path / "sphinx-input.tar.gz"
+    pack_inputs(config, target)
+    accepted, _ = service.accept(identity, target.read_bytes(), META)
+    run_id = accepted["run_id"]
+
+    class Replay:
+        def __init__(self):
+            self.requests = []
+
+        def complete(self, request):
+            self.requests.append(request)
+            return parse_completion(
+                {
+                    "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                    "model": request.model,
+                    "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+                },
+                request.model,
+            )
+
+    provider = Replay()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    original = DbResultStore.add
+
+    def interrupt(self, results):
+        rows = tuple(results)
+        if rows:
+            raise RuntimeError("interrupted before saving the result")
+        return original(self, rows)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(DbResultStore, "add", interrupt)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            service.work_one(evaluation_runner=runner)
+    assert service.status(run_id)["status"] == "running"
+    assert count(service.engine, models.LlmCall) == 1
+    assert count(service.engine, models.Result) == 0
+
+    # New worker/client: the successful answer must come from PostgreSQL's append-only log.
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    assert service.work_one(evaluation_runner=runner) == run_id
+    assert service.status(run_id)["status"] == "done"
+    assert service.status(run_id)["verdict"] is None
+    assert len(provider.requests) == 4
+    assert count(service.engine, models.LlmCall) == 4
+    assert count(service.engine, models.Result) == 4
+    with Session(service.engine) as session:
+        assert all(row.llm_call_id is not None for row in session.scalars(select(models.Result)))
+    results = DbResultStore(service.engine, run_id).load()
+    assert [(cell.level, cell.mode, cell.tally.evaluated) for cell in results.cells] == [
+        ("L0", "none", 1),
+        ("L0", "gold", 1),
+        ("L1", "none", 1),
+        ("L1", "gold", 1),
+    ]
+    assert service.work_one(evaluation_runner=runner) is None

@@ -59,6 +59,8 @@ class Completion:
 class ProviderError(Exception):
     """No answer was obtained. Not retried unless a subclass says so."""
 
+    raw: dict[str, Any] | None = None
+
 
 class TransientError(ProviderError):
     """Network failure, timeout or server error: safe to retry."""

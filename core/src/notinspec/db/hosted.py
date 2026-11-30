@@ -24,10 +24,13 @@ from notinspec.db import models, save
 from notinspec.db.importer import _artifacts
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
+from notinspec.report import NOT_EVALUATED
+from notinspec.results import RunResults
 from notinspec.upload import extract_archive, process_upload
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
+EvaluationRunner = Callable[[str, Path], RunResults | None]
 
 
 class ReplayConflict(ValueError):
@@ -207,7 +210,11 @@ class HostedService:
                 "web_url": f"{self.public_url}/#/runs/{public_id}",
             }
 
-    def work_one(self, claims_runner: ClaimsRunner | None = None) -> str | None:
+    def work_one(
+        self,
+        claims_runner: ClaimsRunner | None = None,
+        evaluation_runner: EvaluationRunner | None = None,
+    ) -> str | None:
         with Session(self.engine) as session:
             candidates = list(
                 session.scalars(
@@ -229,7 +236,7 @@ class HostedService:
                 if not locked:
                     continue
                 try:
-                    result = self._work(run_id, claims_runner)
+                    result = self._work(run_id, claims_runner, evaluation_runner)
                     if result is not None:
                         return result
                 finally:
@@ -237,7 +244,12 @@ class HostedService:
                     connection.commit()
         return None
 
-    def _work(self, run_id: int, claims_runner: ClaimsRunner | None) -> str | None:
+    def _work(
+        self,
+        run_id: int,
+        claims_runner: ClaimsRunner | None,
+        evaluation_runner: EvaluationRunner | None,
+    ) -> str | None:
         with Session(self.engine) as session, session.begin():
             run = session.get(models.Run, run_id, with_for_update=True)
             assert run is not None
@@ -249,7 +261,9 @@ class HostedService:
             public_id, sha, slug = run.public_id, run.commit_sha, project.slug
             allowed_models = tuple(project.allowed_models)
             archive = self.uploads_dir / f"{upload.archive_sha256}.tar.gz"
-            run.status, run.started_at = "running", datetime.now(UTC)
+            run.status = "running"
+            if run.started_at is None:
+                run.started_at = datetime.now(UTC)
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         folder = self.runs_dir / public_id
         if not (folder / "run.json").is_file():
@@ -284,27 +298,44 @@ class HostedService:
                     result.comment_md, encoding="utf-8"
                 )
                 os.replace(Path(temporary) / public_id, folder)
-        # A crash between publication and this transaction resumes here without model calls.
+        # Commit ingestion before the first evaluation call; it and its artifacts already exist
+        # when the worker resumes after a quota pause or a process restart.
         with Session(self.engine) as session, session.begin():
-            run = session.get(models.Run, run_id)
-            project = session.get(models.Project, run.project_id) if run is not None else None
-            assert run is not None and project is not None
-            ingestion = json.loads((folder / "ingestion.json").read_bytes())
-            stored = save.ingestion(session, project, ingestion)
-            run.ingestion_id = stored.id
-            snapshot = session.get(models.InputSnapshot, stored.snapshot_id)
-            upload = session.scalar(select(models.Upload).where(models.Upload.run_id == run.id))
-            assert snapshot is not None and upload is not None
-            snapshot.archive_sha256, snapshot.archive_bytes = (
-                upload.archive_sha256,
-                upload.archive_bytes,
+            run = session.get_one(models.Run, run_id)
+            if run.ingestion_id is None:
+                project = session.get_one(models.Project, run.project_id)
+                ingestion = json.loads((folder / "ingestion.json").read_bytes())
+                stored = save.ingestion(session, project, ingestion)
+                run.ingestion_id = stored.id
+                snapshot = session.get_one(models.InputSnapshot, stored.snapshot_id)
+                upload = session.scalars(
+                    select(models.Upload).where(models.Upload.run_id == run.id)
+                ).one()
+                snapshot.archive_sha256, snapshot.archive_bytes = (
+                    upload.archive_sha256,
+                    upload.archive_bytes,
+                )
+                snapshot.archive_path = str(archive)
+                if (folder / "claims.json").is_file():
+                    save.claims(session, run, json.loads((folder / "claims.json").read_bytes()))
+                session.add_all(_artifacts(folder, run.id))
+
+        results = evaluation_runner(public_id, folder) if evaluation_runner is not None else None
+        comment = (folder / "comment.md").read_text(encoding="utf-8")
+        paused = results is not None and any(m.state == "stopped" for m in results.models)
+        if results is not None:
+            message = (
+                "Evaluation paused at the model's rate limit. Completed results are stored."
+                if paused
+                else "Evaluation completed. The results page shows each level, model and mode."
             )
-            snapshot.archive_path = str(archive)
-            if (folder / "claims.json").is_file():
-                save.claims(session, run, json.loads((folder / "claims.json").read_bytes()))
-            session.add_all(_artifacts(folder, run.id))
+            comment = comment.replace(NOT_EVALUATED, message)
+        with Session(self.engine) as session, session.begin():
+            run = session.get_one(models.Run, run_id)
+            run.comment_md = comment
+            if paused:
+                return None
             run.status, run.finished_at = "done", datetime.now(UTC)
-            # Evaluation/golden-set integration is still pending. Ingestion never means pass.
+            # The regression gate is separate from evaluating the answers.
             run.verdict = None
-            run.comment_md = (folder / "comment.md").read_text(encoding="utf-8")
         return public_id

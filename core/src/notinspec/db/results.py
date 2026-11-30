@@ -257,7 +257,12 @@ def _calls(session: Session, run_id: int, hashes: set[str]) -> dict[tuple[str, s
     c = models.LlmCall
     found = session.execute(
         select(c.model, c.prompt_hash, c.id)
-        .where(c.run_id == run_id, c.prompt_hash.in_(hashes), c.response.is_not(None))
+        .where(
+            c.run_id == run_id,
+            c.prompt_hash.in_(hashes),
+            c.response.is_not(None),
+            c.error.is_(None),
+        )
         .order_by(c.id)
     )
     return {(model, prompt_hash): call_id for model, prompt_hash, call_id in found}
