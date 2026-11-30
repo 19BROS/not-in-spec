@@ -6,7 +6,9 @@
 - `add` inserts `result` rows, append-only (SPEC §10). A key that is already stored is skipped,
   so a resumed run can send everything again. Each row links its raw response in `llm_call` by
   (run, model, prompt hash) when that call is stored, and the golden-set version the run asks
-  (`run.golden_set_version_id`, set by `begin` when the store is given one; SPEC §10).
+  (`run.golden_set_version_id`, set by `begin` when the store is given one; SPEC §10). That is
+  the version the *run* ran against, which a baseline pair needs (SPEC §7): a candidate item of
+  the run gets it too, so it does not mean "the item is in that version".
 - `update_model` and `update_level` change the mutable state of a model or level.
 - `load` reads it all back as `results.RunResults`; the web's summaries are derived there, never
   stored (SPEC §10). Breadcrumb and page of an item come from the run's ingestion.
@@ -66,10 +68,11 @@ class DbResultStore:
             project = session.get_one(models.Project, row.project_id)
             if project.slug != run.project:
                 raise ValueError(f"run {self.run_id} belongs to {project.slug}, not {run.project}")
-            row.modes = list(run.modes)
             if self.golden_set_version_id is not None:
+                # before modes are written: an empty run.modes means the run has not begun
                 _check_version(session, row, self.golden_set_version_id)
                 row.golden_set_version_id = self.golden_set_version_id
+            row.modes = list(run.modes)
             for model in run.models:
                 _upsert_model(session, row.id, model)
             for level in run.levels:
@@ -220,6 +223,9 @@ def _check_version(session: Session, run: models.Run, version_id: int) -> None:
             f"run {run.public_id} asks golden-set version {run.golden_set_version_id}, "
             f"not {version_id}"
         )
+    if run.golden_set_version_id is None and run.modes:
+        # its first results have no version: a version now would mix two in one run
+        raise ValueError(f"run {run.public_id} began without a golden-set version")
 
 
 def _upsert_model(session: Session, run_id: int, model: ModelRun) -> None:

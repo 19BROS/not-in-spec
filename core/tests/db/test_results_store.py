@@ -371,3 +371,25 @@ def test_results_reference_the_golden_set_version(store: DbResultStore, engine: 
         DbResultStore(engine, RUN, golden_set_version_id=ids[1]).begin(run_results())
     DbResultStore(engine, RUN).begin(run_results())  # a resumed run without the ID keeps it
     assert pinned.load() == run_results(sample_results())
+
+
+def test_a_run_begun_without_a_version_gets_none_later(
+    store: DbResultStore, engine: Engine
+) -> None:
+    store.begin(run_results(sample_results()))  # no version: its results are candidates, NULL
+    with Session(engine) as session, session.begin():
+        project = session.scalars(
+            select(models.Project).where(models.Project.slug == "urllib3")
+        ).one()
+        snapshot = session.scalars(select(models.InputSnapshot)).first()
+        assert snapshot is not None
+        version = models.GoldenSetVersion(
+            project_id=project.id, input_snapshot_id=snapshot.id, generator_version=2
+        )
+        session.add(version)
+        session.flush()
+        version_id = version.id
+    with pytest.raises(ValueError, match="began without a golden-set version"):
+        DbResultStore(engine, RUN, golden_set_version_id=version_id).begin(run_results())
+    with Session(engine) as session:
+        assert set(session.scalars(select(models.Result.golden_set_version_id))) == {None}
