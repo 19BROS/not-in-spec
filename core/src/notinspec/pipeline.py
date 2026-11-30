@@ -7,6 +7,7 @@ from functools import partial
 from notinspec.chunking import Chunk
 from notinspec.claims.store import CallLog
 from notinspec.examples import Example
+from notinspec.nli import NliModel
 from notinspec.results import (
     LEVELS,
     Level,
@@ -19,6 +20,7 @@ from notinspec.results import (
 from notinspec.runner import ModelClient
 from notinspec.runner.executor import ExecutionItem, execute
 from notinspec.tasks.models import TestItem
+from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
 
 
@@ -67,6 +69,26 @@ def recall_items(items: Sequence[TestItem], chunks: Sequence[Chunk]) -> tuple[Ex
             ),
             prompt=partial(recall_prompt, item),
             evaluate=partial(evaluate_recall, item),
+            gold=context.render(item.chunk_ids),
+        )
+        for item in items
+    )
+
+
+def comprehension_items(
+    items: Sequence[TestItem], chunks: Sequence[Chunk], nli: NliModel
+) -> tuple[ExecutionItem, ...]:
+    """L2 items, evaluated by NLI. `recall_items` is for L0 and L1."""
+    context = GoldContext(chunks)
+    return tuple(
+        ExecutionItem(
+            info=item_info(
+                item,
+                breadcrumb=context.chunks[item.chunk_id].breadcrumb,
+                source=context.chunks[item.chunk_id].source,
+            ),
+            prompt=partial(comprehension_prompt, item),
+            evaluate=partial(evaluate_comprehension, item, nli),
             gold=context.render(item.chunk_ids),
         )
         for item in items
