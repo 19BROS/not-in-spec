@@ -430,8 +430,22 @@ def test_categories_per_level() -> None:
         "api-bypass", "invalid-format",
     }  # fmt: skip
     assert "invented" in CATEGORIES["L2"] and "invented" not in CATEGORIES["L0"]
+    assert [level for level in LEVELS if "unclear" in CATEGORIES[level]] == ["L2"]
     for level in LEVELS:
         assert "success" in CATEGORIES[level] and "invalid-format" in CATEGORIES[level]
+
+
+def test_unclear_is_counted_apart_and_not_passed() -> None:
+    """L2, NLI `neutral`: evaluated, so it stays in the denominator, but it is no success."""
+    base = answer(sample_items()["exists-yes"], QWEN, "none", "Yes.", "success")
+    good = dataclasses.replace(base, level="L2")
+    unclear = dataclasses.replace(good, repeat=1, category="unclear", score=0.0)
+    assert unclear.passed is False
+    tally = Tally.of([good, unclear])
+    assert (tally.evaluated, tally.passed, tally.success_rate) == (2, 1, 0.5)
+    assert tally.categories == {"success": 1, "unclear": 1}
+    with pytest.raises(ValueError, match="score 0"):
+        dataclasses.replace(unclear, score=0.5)
 
 
 def test_not_evaluated_and_no_answer_need_a_reason() -> None:
