@@ -14,10 +14,11 @@ permissions:
   packages: read
 
 jobs:
-  # CI runs of quick merges can finish out of order: deploying an older commit after a newer one
-  # would roll production back. Only main's tip deploys. This check stays outside the concurrency
-  # group: a skipped older run must never queue there, or it would cancel the tip's pending deploy.
-  # A re-run (attempt > 1) is a deliberate rollback or redeploy (docs/DEPLOY.md) and always deploys.
+  # Only main's tip deploys. CI on main runs in push order (ci.yml concurrency), but a manual
+  # re-run of CI on an older commit (say, after a flaky test) finishes after the tip's and would
+  # roll production back. This check stays outside the concurrency group: a skipped run must never
+  # queue there, or it could cancel the tip's pending deploy. A re-run of this workflow
+  # (attempt > 1) is a deliberate rollback or redeploy (docs/DEPLOY.md) and always deploys.
   latest:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
