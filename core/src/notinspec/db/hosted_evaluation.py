@@ -13,10 +13,17 @@ from notinspec.db import golden, models
 from notinspec.db.results import DbResultStore
 from notinspec.db.stores import DbCallLog, DbResponseCache
 from notinspec.inventory import build_inventory
-from notinspec.pipeline import evaluate, recall_items
+from notinspec.pipeline import (
+    Plan,
+    Profile,
+    evaluate,
+    execution_items,
+    generation_input,
+    plan_items,
+)
 from notinspec.results import ModelRun, RunResults
 from notinspec.runner import GROQ, ModelClient, Provider
-from notinspec.tasks import GenerationContext, TestItem, generate_l0, generate_l1
+from notinspec.tasks import TestItem
 
 
 class HostedEvaluation:
@@ -43,40 +50,37 @@ class HostedEvaluation:
             if run.modes:
                 previous = store.load()
                 ids = {item.id for item in previous.items}
-                items = tuple(item for item in frozen if item.id in ids)
+                plan = Plan(
+                    tuple(item for item in frozen if item.id in ids),
+                    previous.levels,
+                )
                 model_runs = previous.models
             else:
-                items = self._generate(chunks, frozen, slug, doc["input_hash"])
-                golden.store_items(session, project, items, run=run)
+                plan = self._generate(chunks, frozen, slug, doc["input_hash"])
+                golden.store_items(session, project, plan.items, run=run)
                 model_runs = (ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),)
+        items, levels = execution_items(plan, chunks)
         return evaluate(
             run_id,
             slug,
             created_at,
             version,
-            recall_items(items, chunks),
+            items,
             model_runs,
             clients={GROQ.name: self.client},
             results=store,
             calls=DbCallLog(self.engine),
+            levels=levels,
         )
 
     def _generate(
         self, chunks: Sequence[Chunk], frozen: Sequence[TestItem], project: str, snapshot: str
-    ) -> tuple[TestItem, ...]:
+    ) -> Plan:
         built = build_inventory(chunks)
-        context = GenerationContext(project, f"snapshot-{snapshot[:12]}", snapshot)
-        items: list[TestItem] = []
-        for generate in (generate_l0, generate_l1):
-            batch = generate(
-                built.inventory,
-                context=context,
-                chunks=chunks,
-                conflicts=built.conflicts,
-                existing=frozen,
-            )
-            items.extend(batch.items[: self.per_level])
-        return tuple(items)
+        given = generation_input(
+            built.inventory, built.conflicts, chunks, project, snapshot, tuple(frozen)
+        )
+        return plan_items(given, Profile(per_level=self.per_level))
 
 
 def _chunk(data: dict[str, Any]) -> Chunk:

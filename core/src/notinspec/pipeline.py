@@ -1,17 +1,29 @@
-"""Run evaluation on the frozen tasks and chunks prepared by the earlier stages."""
+"""From one snapshot to results of L0–L3: items per level, then items × models × modes.
 
+`plan_items` generates the items of every level the profile asks for. A level whose generator is
+missing, crashes or finds nothing gets a `LevelState` that says why, and the run goes on with the
+other levels (SPEC §1.1: a level that is not ready is shown as unavailable, never hidden).
+`evaluate` asks the models and stores each result as it comes (`notinspec.runner.executor`).
+`run_pipeline` does both on an `Ingestion`; the CLI (`notinspec run`) and the worker call it.
+"""
+
+import logging
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from functools import partial
 
 from notinspec.chunking import Chunk
 from notinspec.claims.store import CallLog
 from notinspec.examples import Example
+from notinspec.ingestion import Ingestion
+from notinspec.inventory import Conflict, Inventory
 from notinspec.nli import NliModel
 from notinspec.results import (
     LEVELS,
     Level,
     LevelState,
+    Mode,
     ModelRun,
     ResultStore,
     RunResults,
@@ -19,9 +31,49 @@ from notinspec.results import (
 )
 from notinspec.runner import ModelClient
 from notinspec.runner.executor import ExecutionItem, execute
-from notinspec.tasks.models import TestItem
+from notinspec.tasks import GenerationContext, generate_l0, generate_l1
+from notinspec.tasks.models import GenerationResult, TestItem
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Profile:
+    """What one run asks: levels, modes and at most `per_level` items per level (None: all).
+
+    The live demo uses `DEMO`: a whole project in every mode does not fit a live slot (Groq's
+    free tier gives a few `gold` items per minute, docs/plans/live-demo-2026-12-09.md, point 4).
+    """
+
+    levels: tuple[Level, ...] = ("L0", "L1", "L2", "L3")
+    modes: tuple[Mode, ...] = ("none", "gold")
+    per_level: int | None = None
+
+    def __post_init__(self) -> None:
+        if not self.levels or not set(self.levels) <= set(LEVELS):
+            raise ValueError(f"profile levels must be some of {', '.join(LEVELS)}")
+        if not self.modes:
+            raise ValueError("profile needs at least one mode")
+        if self.per_level is not None and self.per_level < 1:
+            raise ValueError("per_level must be positive")
+
+
+DEMO = Profile(per_level=10)
+
+
+@dataclass(frozen=True)
+class GenerationInput:
+    inventory: Inventory
+    conflicts: Sequence[Conflict]
+    chunks: Sequence[Chunk]
+    context: GenerationContext
+    existing: Sequence[TestItem] = ()
+
+
+type Generator = Callable[[GenerationInput], GenerationResult]
+type Presenter = Callable[[Sequence[TestItem], Sequence[Chunk]], tuple[ExecutionItem, ...]]
 
 
 class GoldContext:
@@ -95,6 +147,93 @@ def comprehension_items(
     )
 
 
+def _l0_l1(generate: Callable[..., GenerationResult]) -> Generator:
+    def run(given: GenerationInput) -> GenerationResult:
+        return generate(
+            given.inventory,
+            context=given.context,
+            chunks=given.chunks,
+            conflicts=given.conflicts,
+            existing=given.existing,
+        )
+
+    return run
+
+
+# A level without a generator is `not-implemented`; L2 and L3 join when theirs are merged.
+GENERATORS: Mapping[Level, Generator] = {"L0": _l0_l1(generate_l0), "L1": _l0_l1(generate_l1)}
+# How the executor asks and evaluates the items of a level.
+PRESENTERS: Mapping[Level, Presenter] = {"L0": recall_items, "L1": recall_items}
+
+
+@dataclass(frozen=True)
+class Plan:
+    items: tuple[TestItem, ...]
+    levels: tuple[LevelState, ...]  # L0–L4; `available` exactly for the levels with items
+
+
+def plan_items(
+    given: GenerationInput,
+    profile: Profile,
+    *,
+    generators: Mapping[Level, Generator] = GENERATORS,
+) -> Plan:
+    """Items of each level in the profile, capped. One level failing never stops the others."""
+    items: list[TestItem] = []
+    states: list[LevelState] = []
+    for level in LEVELS:
+        if level == "L4":
+            states.append(LevelState(level, "out-of-scope", "L4 needs an OpenAPI mock"))
+            continue
+        if level not in profile.levels:
+            states.append(LevelState(level, "skipped", "Left out by the run profile"))
+            continue
+        generate = generators.get(level)
+        if generate is None:
+            states.append(LevelState(level, "not-implemented", f"No {level} generator yet"))
+            continue
+        try:
+            batch = generate(given).items[: profile.per_level]
+        except Exception as error:
+            log.exception("%s generation failed", level)
+            states.append(LevelState(level, "failed", _one_line(f"{level} generation", error)))
+            continue
+        if not batch:
+            states.append(LevelState(level, "no-items", _no_items(level)))
+            continue
+        items.extend(batch)
+        states.append(LevelState(level, "available"))
+    return Plan(tuple(items), tuple(states))
+
+
+def execution_items(
+    plan: Plan,
+    chunks: Sequence[Chunk],
+    *,
+    presenters: Mapping[Level, Presenter] = PRESENTERS,
+) -> tuple[tuple[ExecutionItem, ...], tuple[LevelState, ...]]:
+    """Present each available level; a level that cannot be presented becomes unavailable."""
+    out: list[ExecutionItem] = []
+    states: list[LevelState] = []
+    for state in plan.levels:
+        if state.availability != "available":
+            states.append(state)
+            continue
+        level = state.level
+        present = presenters.get(level)
+        if present is None:
+            states.append(LevelState(level, "not-implemented", f"No {level} evaluator yet"))
+            continue
+        try:
+            out.extend(present([i for i in plan.items if i.level == level], chunks))
+        except Exception as error:
+            log.exception("%s presentation failed", level)
+            states.append(LevelState(level, "failed", _one_line(f"{level} evaluation", error)))
+            continue
+        states.append(state)
+    return tuple(out), tuple(states)
+
+
 def evaluate(
     run_id: str,
     project: str,
@@ -107,16 +246,19 @@ def evaluate(
     results: ResultStore,
     calls: CallLog,
     include_paraphrases: bool = False,
+    levels: tuple[LevelState, ...] | None = None,
+    modes: tuple[Mode, ...] = ("none", "gold"),
 ) -> RunResults:
-    """Run the MVP's none/gold matrix. Later levels supply their own ExecutionItems."""
-    present = {item.info.level for item in items}
-    levels = tuple(_level_state(level, available=level in present) for level in LEVELS)
+    """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty."""
+    if levels is None:
+        present = {item.info.level for item in items}
+        levels = tuple(_level_state(level, available=level in present) for level in LEVELS)
     run = RunResults(
         run_id,
         project,
         created_at,
         tool_version,
-        ("none", "gold"),
+        modes,
         models,
         levels,
         tuple(item.info for item in items),
@@ -132,11 +274,75 @@ def evaluate(
     )
 
 
+def run_pipeline(
+    ingestion: Ingestion,
+    run_id: str,
+    created_at: str,
+    tool_version: str,
+    models: tuple[ModelRun, ...],
+    *,
+    clients: dict[str, ModelClient],
+    results: ResultStore,
+    calls: CallLog,
+    profile: Profile = DEMO,
+    existing: Sequence[TestItem] = (),
+    generators: Mapping[Level, Generator] = GENERATORS,
+    presenters: Mapping[Level, Presenter] = PRESENTERS,
+) -> tuple[Plan, RunResults]:
+    """One snapshot to results: generate items per level, then ask and evaluate them.
+
+    Returns the plan too: its items are what the golden set freezes (SPEC §6.1).
+    """
+    plan = plan_items(
+        generation_input(ingestion.inventory, ingestion.conflicts, ingestion.chunks,
+                         ingestion.project, ingestion.input_hash, existing),
+        profile,
+        generators=generators,
+    )  # fmt: skip
+    items, levels = execution_items(plan, ingestion.chunks, presenters=presenters)
+    return plan, evaluate(
+        run_id,
+        ingestion.project,
+        created_at,
+        tool_version,
+        items,
+        models,
+        clients=clients,
+        results=results,
+        calls=calls,
+        levels=levels,
+        modes=profile.modes,
+    )
+
+
+def generation_input(
+    inventory: Inventory,
+    conflicts: Sequence[Conflict],
+    chunks: Sequence[Chunk],
+    project: str,
+    snapshot: str,
+    existing: Sequence[TestItem] = (),
+) -> GenerationInput:
+    context = GenerationContext(project, f"snapshot-{snapshot[:12]}", snapshot)
+    return GenerationInput(inventory, conflicts, chunks, context, existing)
+
+
 def _level_state(level: Level, *, available: bool) -> LevelState:
     if available:
         return LevelState(level, "available")
     if level in ("L0", "L1"):
         return LevelState(level, "no-items", "No eligible tasks for this snapshot")
     if level == "L4":
-        return LevelState(level, "out-of-scope", "L4 requires an OpenAPI mock")
+        return LevelState(level, "out-of-scope", "L4 needs an OpenAPI mock")
     return LevelState(level, "not-implemented", "This stage has no enabled evaluator for the level")
+
+
+def _no_items(level: Level) -> str:
+    if level in ("L1", "L3"):
+        return "The documentation has no API signatures to ask about"
+    return "No eligible tasks in this documentation"
+
+
+def _one_line(stage: str, error: Exception) -> str:
+    text = " ".join(str(error).split())[:200]
+    return f"{stage} failed: {type(error).__name__}" + (f": {text}" if text else "")

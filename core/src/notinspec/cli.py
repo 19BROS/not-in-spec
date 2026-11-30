@@ -8,6 +8,7 @@ import sys
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -40,7 +41,10 @@ from notinspec.demo import build_demo_run, new_run_id
 from notinspec.ingestion import ingest, plan_ingestion
 from notinspec.nli import NliModel, RecordingNli, TransformersNli
 from notinspec.pack import pack_inputs
+from notinspec.pipeline import DEMO, Profile, run_pipeline
 from notinspec.report import build_results, claim_counts, render_claims, write_artifacts
+from notinspec.results import LEVELS, MODES, MemoryResultStore, ModelRun
+from notinspec.results import save as save_results
 from notinspec.runner import (
     FIIT,
     GROQ,
@@ -179,6 +183,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     _provider_option(demo, FIIT.name)
 
+    run = commands.add_parser(
+        "run",
+        help="one project from docs to results of L0-L3 (items x models x modes)",
+        description="Ingests the docs, generates the items of each level, asks the models under "
+        "test and evaluates the answers into <out>/run-results.json. A level that is not ready "
+        "or fails is marked unavailable with the reason; the run goes on. Needs GROQ_API_KEY.",
+    )
+    run.add_argument("--config", type=Path, default=Path("notinspec.yaml"))
+    run.add_argument("--out", type=Path, required=True)
+    run.add_argument(
+        "--per-level",
+        type=_positive_int,
+        default=DEMO.per_level,
+        help=f"at most N items per level (default {DEMO.per_level}, the demo profile)",
+    )
+    run.add_argument("--all-items", action="store_true", help="no cap per level")
+    run.add_argument("--level", action="append", choices=LEVELS[:4], help="repeatable")
+    run.add_argument("--mode", action="append", choices=MODES, help="repeatable")
+    run.add_argument("--model", help="model under test (default: the provider's)")
+    _provider_option(run)
+
     db = commands.add_parser(
         "db",
         help="Postgres at DATABASE_URL: migrations, import of old run folders (notinspec[db])",
@@ -234,6 +259,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "chunk":
             return _chunk(args)
+        if args.command == "run":
+            return _run(args)
         if args.command == "demo":
             return _demo(args)
         if args.command in ("ci", "ingest"):
@@ -644,6 +671,58 @@ def _demo(args: argparse.Namespace) -> int:
     print(f"Run: {out.resolve()}")
     print(f"Web: http://localhost:5173/#/runs/{run_id}")
     return code
+
+
+def _run(args: argparse.Namespace) -> int:
+    """`notinspec run`: the whole pipeline on one project, results as a file (SPEC §10: the
+    worker stores the same results in Postgres)."""
+    config = load_config(args.config)
+    profile = Profile(
+        levels=tuple(args.level or DEMO.levels),
+        modes=tuple(m for m in MODES if m in (args.mode or DEMO.modes)),
+        per_level=None if args.all_items else args.per_level,
+    )
+    spec = PROVIDERS[args.provider]
+    model = args.model or spec.default_model
+    if model is None:
+        print(f"error: {spec.name} has no default model; pass --model", file=sys.stderr)
+        return 2
+    args.out.mkdir(parents=True, exist_ok=True)
+    ingestion = ingest(config, output=args.out)
+    run_id = new_run_id(config.project)
+    created_at = datetime.now(UTC).isoformat(timespec="seconds")
+    client = ModelClient(
+        _LazyProvider(lambda: _live_provider(args.provider)), limits=spec.limiters()
+    )
+    plan, results = run_pipeline(
+        ingestion,
+        run_id,
+        created_at,
+        __version__,
+        (ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0}),),
+        clients={spec.name: client},
+        results=MemoryResultStore(),
+        calls=JsonlCallLog(args.out / "calls.jsonl"),
+        profile=profile,
+    )
+    save_results(args.out, results)
+    print(f"Run {run_id}: {len(plan.items)} items, {len(results.results)} results")
+    for state in results.levels:
+        print(
+            f"  {state.level}: {state.availability}"
+            + (f" ({state.reason})" if state.reason else "")
+        )
+    for cell in results.cells:
+        tally = cell.tally
+        print(
+            f"  {cell.level} {cell.model} {cell.mode}: {tally.passed}/{tally.evaluated} passed, "
+            f"{tally.no_answer} without answer"
+        )
+    for m in results.models:
+        if m.state != "done":
+            print(f"  model {m.model}: {m.state} ({m.reason})")
+    print(f"Results: {(args.out / 'run-results.json').resolve()}")
+    return 3 if any(m.state == "stopped" for m in results.models) else 0
 
 
 def _chunk(args: argparse.Namespace) -> int:
