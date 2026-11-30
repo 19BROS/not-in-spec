@@ -1,0 +1,67 @@
+name: Build Sphinx XML
+
+# The Sphinx 9.x XML of any public Python project, for the live demo
+# (docs/plans/live-demo-2026-12-09.md, point 2): Actions → Build Sphinx XML → Run workflow.
+# The build runs the project's code (pip install, conf.py), so it gets a GitHub-hosted runner,
+# a read-only token, no secrets and no id-token, and never runs on our VM (SPEC §1.1).
+# The `check` job then reads the XML with our own reader, in a clean job.
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Public GitHub repository (owner/name)
+        required: true
+      ref:
+        description: Tag, branch or commit (empty = the default branch)
+        default: ""
+      docs-dir:
+        description: Folder with conf.py (empty = from .readthedocs.yaml, or found)
+        default: ""
+  # a PR that changes the builder builds a small project with it
+  pull_request:
+    paths: [.github/workflows/build-xml.yml, .github/scripts/build_sphinx_xml.py]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: tool, sparse-checkout: .github/scripts, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.repository || 'pytest-dev/pluggy' }}
+          ref: ${{ inputs.ref }}
+          path: src
+          persist-credentials: false
+      - env:
+          REPOSITORY: ${{ inputs.repository || 'pytest-dev/pluggy' }}
+          REF: ${{ inputs.ref }}
+          DOCS_DIR: ${{ inputs.docs-dir }}
+        run: |
+          python3 -m venv /tmp/tool && /tmp/tool/bin/pip install -q pyyaml
+          /tmp/tool/bin/python tool/.github/scripts/build_sphinx_xml.py src out \
+            --source "$REPOSITORY@${REF:-HEAD}" --docs-dir "$DOCS_DIR"
+      # also on failure: build.log says why
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: sphinx-xml, path: out/, if-no-files-found: ignore }
+
+  # our reader on the result, as the worker would read it (SPEC §6.1): chunks, symbols, warnings
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: actions/download-artifact@v7
+        with: { name: sphinx-xml, path: out/ }
+      - run: |
+          uv run --frozen --no-dev --package notinspec \
+            notinspec demo --config out/notinspec.yaml --runs-dir /tmp/runs --no-claims
+          jq -r '"reader: \(.chunks | length) chunks, \(.inventory.symbols | length) symbols, \(.warnings | length) warnings"' \
+            /tmp/runs/*/ingestion.json | tee -a "$GITHUB_STEP_SUMMARY"

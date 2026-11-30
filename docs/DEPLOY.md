@@ -150,6 +150,18 @@ sudo docker exec notinspec-worker-1 notinspec db import-runs /runs
 
 **List or delete runs:** `sudo docker exec notinspec-worker-1 ls /runs`, `sudo docker exec -u root notinspec-worker-1 rm -rf /runs/<run id>`. `-u root` because `docker cp` writes as root. Every deploy runs `chown -R app /runs`, so copied runs belong to `app` again after the next one.
 
+## Sphinx XML of any project (live demo)
+
+GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repository (`owner/name`) and optionally a ref and the docs folder ([build-xml.yml](../.github/workflows/build-xml.yml)). It runs on a GitHub-hosted runner with a read-only token and no secrets, because the build runs the project's code. It never runs on the VM (SPEC §1.1).
+
+- [build_sphinx_xml.py](../.github/scripts/build_sphinx_xml.py) finds the docs and their dependencies: `.readthedocs.yaml` first, then a `docs` extra or group and the usual requirements files.
+- **Sphinx is always 9.x.** A project that pins an older Sphinx is built with 9.x anyway. When one of its pinned extensions needs the old Sphinx, that extension is unpinned. The job summary says what was changed.
+- The artifact `sphinx-xml` holds `xml/` with `build-env.txt`, `notinspec.yaml`, `build-warnings.txt` and `build.log`. With that folder, `notinspec demo --config <it>/notinspec.yaml` works as is.
+- The `check` job reads the result with our reader and writes the number of chunks, symbols and reader warnings to the summary.
+- A PR that changes the builder builds `pytest-dev/pluggy` as a smoke test.
+
+Tried on 2026-11-30 (default branches, Sphinx 9.1.1): attrs, click, marshmallow, more-itertools, rich, structlog, requests, flask, arrow and pluggy all build and read. Five of them pin Sphinx < 9.
+
 ## Backups (SPEC §6)
 
 The `backup` service (in [deploy/docker-compose.yml](../deploy/docker-compose.yml)) runs `pg_dump` on start and every 24 h after that. It writes to `/data/backups/notinspec-<UTC time>.dump` and deletes dumps older than 14 days.
