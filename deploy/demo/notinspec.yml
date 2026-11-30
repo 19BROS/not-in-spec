@@ -1,0 +1,36 @@
+# NOT-IN-SPEC live demo (deploy/demo-project.sh puts this file into a fork in 19BROS).
+# The build runs this project's code, so it gets our isolated builder and no OIDC token. Only
+# the upload job, which runs only our code, may ask GitHub for the token the server checks
+# (SPEC §11), so the project's code never sees it.
+name: NOT-IN-SPEC
+on:
+  workflow_dispatch:
+    inputs:
+      docs-dir:
+        description: Folder with conf.py (empty = from .readthedocs.yaml, or found)
+        default: ""
+
+permissions: {}
+
+jobs:
+  build:
+    uses: 19BROS/not-in-spec/.github/workflows/build-xml.yml@main
+    permissions: { contents: read }
+    with:
+      repository: ${{ github.repository }}
+      ref: ${{ github.sha }}
+      docs-dir: ${{ inputs.docs-dir }}
+
+  upload:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions: { id-token: write }
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: sphinx-xml, path: out/ }
+      # our own config: the artifact's notinspec.yaml was written next to the project's code
+      - run: |
+          printf 'project: "%s"\ndocs:\n  sphinx_xml: "xml/"\n' "${GITHUB_REPOSITORY#*/}" > out/notinspec.yaml
+      - uses: 19BROS/not-in-spec/action@a98b446e192c1a822bbde8e2c966382f62f642ba
+        with: { config: out/notinspec.yaml }

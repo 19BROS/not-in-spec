@@ -162,6 +162,14 @@ GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repos
 
 Tried on 2026-11-30 (default branches, Sphinx 9.1.1): attrs, click, marshmallow, more-itertools, rich, structlog, requests, flask, arrow and pluggy all build and read. Five of them pin Sphinx < 9.
 
+### A project through the hosted path (live demo, #106)
+
+```sh
+sh deploy/demo-project.sh owner/name [docs-dir]
+```
+
+From a laptop with `gh` (member of 19BROS, scopes `repo` and `workflow`) and `ssh notinspec`. It forks the project into 19BROS as `demo-<name>`, turns its own workflows off, adds [demo/notinspec.yml](../deploy/demo/notinspec.yml) as the only workflow, registers the fork with `notinspec db add-project` on the VM and starts the run. That workflow calls the builder above (`workflow_call`), then a separate job, the only one with `id-token: write`, uploads the XML with the Action, so the project's code never sees the OIDC token. Uploads must be on (`NOTINSPEC_UPLOADS_ENABLED=1`). Running it again for the same project reuses the fork and the registration. Delete a demo fork with `gh repo delete 19BROS/demo-<name>` (its project row and runs stay in the DB).
+
 ## Backups (SPEC §6)
 
 The `backup` service (in [deploy/docker-compose.yml](../deploy/docker-compose.yml)) runs `pg_dump` on start and every 24 h after that. It writes to `/data/backups/notinspec-<UTC time>.dump` and deletes dumps older than 14 days.
