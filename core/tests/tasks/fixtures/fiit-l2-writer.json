@@ -1,0 +1,2552 @@
+[
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "be7395812575f332df17e054419617b5b9f96047b5cc63f485b63571829ea4ef",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > v2 Migration Guide > 🤔 Common upgrading issues > AttributeError: module ‘urllib3.connectionpool’ has no attribute ‘VerifiedHTTPSConnection’\nCited sentence: It can be used starting from urllib3 1.25.9.\nClaim: `HTTPSConnection` can be used starting from urllib3 1.25.9.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"From which version of urllib3 can `HTTPSConnection` be used?\",\n  \"answer\": \"urllib3 1.25.9\",\n  \"paraphrases\": [\n    \"What is the minimum urllib3 version required to use `HTTPSConnection`?\",\n    \"Starting from which urllib3 release is `HTTPSConnection` available?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072632,
+      "id": "chatcmpl-9e2bf70a5365f4ee",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 86,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 300,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 386
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "5811a5d012bdf62ff8b7831024f1ddcd5b31fbddf9222790a85c322d244366dd",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > assert_fingerprint()\nCited sentence: can be interspersed by colons.\nClaim: The fingerprint parameter of assert_fingerprint() can be interspersed by colons.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"In the assert_fingerprint() function, what character can be used to intersperse the fingerprint parameter?\",\n  \"answer\": \"colons\",\n  \"paraphrases\": [\n    \"Which separator is allowed within the fingerprint parameter of assert_fingerprint()?\",\n    \"What symbol can separate parts of the fingerprint parameter in assert_fingerprint()?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072633,
+      "id": "chatcmpl-9d3946c95bffee18",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 85,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 267,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 352
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "e2e6f3be1a2ab76896c4888eae2173fa59e49c077a78c9d15989f7388b2058f3",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Retry > from_int()\nCited sentence: Backwards-compatibility for the old retries format.\nClaim: The from_int() method of urllib3's Retry class provides backwards-compatibility for the old retries format.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What does the from_int() method of urllib3's Retry class provide?\",\n  \"answer\": \"backwards-compatibility for the old retries format\",\n  \"paraphrases\": [\n    \"What is the purpose of the from_int() method in urllib3's Retry class?\",\n    \"Which feature does urllib3's Retry.from_int() offer regarding the old retries format?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072633,
+      "id": "chatcmpl-a9aa952ce04d44d8",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 92,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 273,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 365
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "aa1920739d9804a9d5279936fd111600df875352f6aeb921e6a69150fc08b5a6",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > SSLContext > sslobject_class\nCited sentence: alias of `SSLObject`\nClaim: In urllib3, sslobject_class is an alias of SSLObject.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"In the urllib3 SSLContext utilities, what class is `sslobject_class` an alias of?\",\n  \"answer\": \"SSLObject\",\n  \"paraphrases\": [\n    \"What does `sslobject_class` alias in urllib3's SSLContext utilities?\",\n    \"Identify the class that `sslobject_class` refers to in urllib3.\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072633,
+      "id": "chatcmpl-af9690ba166a6a9f",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 91,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 356
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "d485b429e8ea126f1c1442eee7eb77a98643b292cc5effc9e06bca8a59c7da3d",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > parse_url()\nCited sentence: The parser logic and helper functions are based heavily on work done in the `rfc3986` module.\nClaim: The parser logic and helper functions of urllib3.util.parse_url() are based heavily on work done in the rfc3986 module.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"Which module heavily influenced the parser logic and helper functions of urllib3.util.parse_url()?\",\n  \"answer\": \"rfc3986\",\n  \"paraphrases\": [\n    \"What module served as the primary basis for the implementation of urllib3.util.parse_url()?\",\n    \"The helper functions and parser logic in urllib3.util.parse_url() are derived from work in which module?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072634,
+      "id": "chatcmpl-877a0db57ac74b5e",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 97,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 293,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 390
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "fd05a532286a529627fbdc82b2bbeb6a9003a72a66f7293c7fa80b5ee20891c9",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > v2 Migration Guide > 💪 User-friendly features > urllib3.request()\nCited sentence: Previously the highest-level API available for urllib3 was a `PoolManager`\nClaim: Previously, the highest-level API available for urllib3 was a PoolManager.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n \"question\": \"What was the highest-level API available for urllib3 before the introduction of urllib3.request()?\",\n \"answer\": \"PoolManager\",\n \"paraphrases\": [\n  \"Which API served as the top-level interface for urllib3 prior to the new request method?\",\n  \"Before urllib3.request(), what was the most abstract API provided by urllib3?\"\n ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072634,
+      "id": "chatcmpl-8ec7747917b50585",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 85,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 280,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 365
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "92d3dda533fad3e047d988f43181f03986a1cd943704a8e03982bd3fed917377",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Timeout > start_connect()\nCited sentence: `urllib3.exceptions.TimeoutStateError` – if you attempt to start a timer that has been started already.\nClaim: The start_connect() method raises urllib3.exceptions.TimeoutStateError if a timer that has been started already is attempted to be started.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What exception does the `start_connect()` method raise if a timer that has already been started is attempted to be started again?\",\n  \"answer\": \"urllib3.exceptions.TimeoutStateError\",\n  \"paraphrases\": [\n    \"Which error is thrown by `start_connect()` when trying to start an already active timer?\",\n    \"If `start_connect()` is called on a timer that is already running, what specific exception is raised?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072635,
+      "id": "chatcmpl-96eb16cc321fd843",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 105,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 291,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 396
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "dd266d0912e02bb469d88bb0ce9751a768edccbfa1a03c8e266259ece65266eb",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > ssl_wrap_socket()\nCited sentence: `ca_cert_data` (None | str | bytes) – Optional string containing CA certificates in PEM format\nClaim: The ca_cert_data parameter of urllib3.util.ssl_wrap_socket() is an optional string containing CA certificates in PEM format.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What format are the CA certificates expected to be in for the ca_cert_data parameter of urllib3.util.ssl_wrap_socket()?\",\n  \"answer\": \"PEM format\",\n  \"paraphrases\": [\n    \"In what format should the CA certificates provided to the ca_cert_data parameter of urllib3.util.ssl_wrap_socket() be?\",\n    \"What is the required certificate format for the ca_cert_data argument in urllib3.util.ssl_wrap_socket()?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072635,
+      "id": "chatcmpl-b5edd869cd7119a7",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 107,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 286,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 393
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "4374259758e742e624b18c4fbf9401177e047498f11a3b5c14a9b891eda823b3",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > resolve_ssl_version()\nCited sentence: like resolve_cert_reqs\nClaim: urllib3.util.resolve_ssl_version() behaves like resolve_cert_reqs.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"skip\": \"The claim is a vague comparison ('behaves like') without a specific, checkable fact about the function's behavior or parameters.\"}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072636,
+      "id": "chatcmpl-83aa62f8c0d45612",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 32,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 260,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 292
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "9ebd9363f1ede97d06bb898dd21e35ea3c295e57724a6242ef74cff558b3b6cd",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Timeout > from_float()\nCited sentence: `timeout` (integer, float, urllib3.util.Timeout.DEFAULT_TIMEOUT, or None)\nClaim: The timeout parameter of urllib3.util.Timeout.from_float() accepts urllib3.util.Timeout.DEFAULT_TIMEOUT.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n \"question\": \"What specific constant value is listed as an accepted type for the `timeout` parameter in `urllib3.util.Timeout.from_float()`?\",\n \"answer\": \"urllib3.util.Timeout.DEFAULT_TIMEOUT\",\n \"paraphrases\": [\n  \"Which constant from the Timeout class is a valid input for the `timeout` argument of `from_float()`?\",\n  \"In addition to integers, floats, and None, what named constant can be passed to the `timeout` parameter of `urllib3.util.Timeout.from_float()`?\"\n ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072636,
+      "id": "chatcmpl-ad8054b1c911e972",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 119,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 279,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 398
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "a363c53a8ea50b5a899cc81bb0cd02b98daa9e757a29e6869d57cb1683de1006",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > resolve_cert_reqs()\nCited sentence: Defaults to `ssl.CERT_REQUIRED`\nClaim: The default value for the candidate argument in resolve_cert_reqs() is ssl.CERT_REQUIRED.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What is the default value for the candidate argument in the resolve_cert_reqs() function?\",\n  \"answer\": \"ssl.CERT_REQUIRED\",\n  \"paraphrases\": [\n    \"Which constant does resolve_cert_reqs() use as the default for its candidate parameter?\",\n    \"In resolve_cert_reqs(), what is the initial value assigned to the candidate argument?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072637,
+      "id": "chatcmpl-b6a813f9b4ec8f5c",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 90,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 269,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 359
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "d1562854503978e63087fd6d35293d81b757e6f3c70697697e3d1502e5cb7c9a",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > is_fp_closed()\nCited sentence: Checks whether a given file-like object is closed.\nClaim: The function urllib3.util.is_fp_closed(obj) checks whether a given file-like object is closed.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What does the function urllib3.util.is_fp_closed(obj) check?\",\n  \"answer\": \"whether a given file-like object is closed\",\n  \"paraphrases\": [\n    \"What condition does urllib3.util.is_fp_closed(obj) verify for the provided object?\",\n    \"What state of the file-like object does urllib3.util.is_fp_closed(obj) determine?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072637,
+      "id": "chatcmpl-ae2e9ab22990ff72",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 91,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 271,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 362
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "241452b09542723c24b0f306997f7da6636180fb5d4f258886a57ff5e8f5010f",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Url > auth_decoded_joined\nCited sentence: Use the `basic_auth_encoding` or `proxy_basic_auth_encoding` parameters of `urllib3.util.make_headers()` when converting the returned string into Basic authentication bytes\nClaim: The basic_auth_encoding or proxy_basic_auth_encoding parameters of urllib3.util.make_headers() are used when converting the string returned by auth_decoded_joined into Basic authentication bytes.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"Which parameters of `urllib3.util.make_headers()` are used to convert the string returned by `auth_decoded_joined` into Basic authentication bytes?\",\n  \"answer\": \"basic_auth_encoding or proxy_basic_auth_encoding\",\n  \"paraphrases\": [\n    \"What parameters should be passed to `urllib3.util.make_headers()` to handle the encoding of the string from `auth_decoded_joined`?\",\n    \"Which specific arguments in `urllib3.util.make_headers()` are relevant for converting the `auth_decoded_joined` output to Basic authentication bytes?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072637,
+      "id": "chatcmpl-a9c304011e2b606b",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 133,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 312,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 445
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "4fbc7e35bbf1836171c7d7d69fde145544a3a46972a16a9828c3acaef88232f9",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > User Guide > Certificate Verification\nCited sentence: will raise `SSLError` if verification fails\nClaim: The PoolManager raises SSLError if certificate verification fails.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What exception does the PoolManager raise if certificate verification fails?\",\n  \"answer\": \"SSLError\",\n  \"paraphrases\": [\n    \"Which error is thrown by PoolManager when certificate verification is unsuccessful?\",\n    \"If certificate verification fails in PoolManager, what type of exception is raised?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072638,
+      "id": "chatcmpl-bde17a25350e6215",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 76,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 260,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 336
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "1abf9a4e45f8881ab70d571e437c9ad8774258dcf198685a49b1b41097f9770c",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > make_headers()\nCited sentence: Use “utf-8” only when the proxy expects UTF-8 Basic authentication credentials.\nClaim: The user should use “utf-8” for proxy_basic_auth_encoding only when the proxy expects UTF-8 Basic authentication credentials.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"In the `make_headers()` function, under what specific condition should the `proxy_basic_auth_encoding` parameter be set to \\\"utf-8\\\"?\",\n  \"answer\": \"only when the proxy expects UTF-8 Basic authentication credentials\",\n  \"paraphrases\": [\n    \"When is it appropriate to specify \\\"utf-8\\\" for the `proxy_basic_auth_encoding` argument in `make_headers()`?\",\n    \"What requirement must be met by the proxy to justify using \\\"utf-8\\\" for `proxy_basic_auth_encoding` in `make_headers()`?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072638,
+      "id": "chatcmpl-98c7e8ade11a2ac0",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 130,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 284,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 414
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "add3c6ae5fac65e8e6631888421b2306e8de200c1eb733f3be12445dd96b721e",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Retry > is_retry()\nCited sentence: Based on allowlists\nClaim: The retryability determination in is_retry() is based on allowlists.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What mechanism does the is_retry() method in urllib3's Retry class use to determine if a request is retryable?\",\n  \"answer\": \"allowlists\",\n  \"paraphrases\": [\n    \"In the urllib3 Retry class, what does the is_retry() method rely on to decide whether a request can be retried?\",\n    \"The is_retry() function in urllib3's Retry utility determines retryability based on what?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072639,
+      "id": "chatcmpl-b6b1606e31907d38",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 104,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 260,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 364
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "bf38e58f1b3bc7ef898dd5f429a162f371d7a59966de7f3997e05f654ac08a68",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > User Guide > Response Content\nCited sentence: The `HTTPResponse` object provides `status`\nClaim: The HTTPResponse object provides a status attribute.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"What attribute does the HTTPResponse object provide?\", \"answer\": \"status\", \"paraphrases\": [\"Which attribute is available on the HTTPResponse object?\", \"What property does the HTTPResponse object expose?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072639,
+      "id": "chatcmpl-ae2685afcd30ccec",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 47,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 259,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 306
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "464368d944d9137207fa93c54329cd4de692b582b9d5957c6803b3abe6281afa",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > SSLContext\nCited sentence: and possibly a private key\nClaim: The SSL-related configuration options and data held by urllib3.util.SSLContext can include a private key.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"What sensitive cryptographic material can be included in the SSL-related configuration options and data held by urllib3.util.SSLContext?\", \"answer\": \"a private key\", \"paraphrases\": [\"Which type of key might be part of the SSL configuration data in urllib3.util.SSLContext?\", \"What specific credential can urllib3.util.SSLContext hold alongside other SSL options?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072640,
+      "id": "chatcmpl-a3a0825f4cdabd99",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 81,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 346
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "49d1dd22ea5534f9af9de155315961e8d6ce40a35865279aa5d3e95ecb82a4f0",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Url\nCited sentence: User information as defined in RFC 3986 3.2.1.\nClaim: The auth parameter of urllib3.util.Url represents user information as defined in RFC 3986 3.2.1.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What does the auth parameter of urllib3.util.Url represent?\",\n  \"answer\": \"user information as defined in RFC 3986 3.2.1\",\n  \"paraphrases\": [\n    \"According to urllib3.util.Url, what is the meaning of the auth parameter?\",\n    \"In urllib3.util.Url, what does the auth parameter signify?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072640,
+      "id": "chatcmpl-956155703dbdd2a9",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 92,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 283,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 375
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "ce92980b668810e4514cfe68519b669e1650a5307e90d2f3abe905f8fc932cf7",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Url > url\nCited sentence: urls with a blank port will have : removed\nClaim: URLs with a blank port will have the colon removed in the output of the url property of urllib3.util.Url.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"What character is removed from the output of the url property of urllib3.util.Url when the port is blank?\", \"answer\": \"colon\", \"paraphrases\": [\"Which symbol is stripped from the url property output in urllib3.util.Url if the port is empty?\", \"In urllib3.util.Url, what is removed from the url property string when the port field is blank?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072641,
+      "id": "chatcmpl-b3b9157607ba1b7d",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 82,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 272,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 354
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "607b7f44c6a2e97ac4d6969453bf641ac28b2ef74b6b54f5973dc78d7d116338",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Url > hostname\nCited sentence: For backwards-compatibility with urlparse.\nClaim: The hostname property of urllib3's Url class exists for backwards-compatibility with urlparse.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"skip\": \"The claim states a reason for existence (backwards-compatibility) rather than a specific technical fact or value that can be extracted as a short, word-for-word answer phrase from the claim itself in a way that distinguishes it from general knowledge or other properties.\"}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072692,
+      "id": "chatcmpl-b32873e20a5ac7a1",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 58,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 264,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 322
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "409bf5b7519db2a94d9ee0040ea2c999f36b6472747e93a1a8893031363b7f1b",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > User Guide > Making Requests\nCited sentence: System CA certificates are loaded on default\nClaim: System CA certificates are loaded on default for urllib3.request().",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What is the default behavior regarding CA certificates for urllib3.request()?\",\n  \"answer\": \"System CA certificates are loaded on default\",\n  \"paraphrases\": [\n    \"By default, what happens with CA certificates when using urllib3.request()?\",\n    \"Does urllib3.request() load system CA certificates by default?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072693,
+      "id": "chatcmpl-b679ed0f526ae6b2",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 82,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 259,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 341
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "a6b5386122934691ae8a610d6e28de22eeb187909c1dc08a8e1871cf12cc66bf",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Retry > sleep()\nCited sentence: By default, the backoff factor is 0\nClaim: By default, the backoff factor for the sleep() method is 0.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What is the default value of the backoff factor for the sleep() method in urllib3's Retry utility?\",\n  \"answer\": \"0\",\n  \"paraphrases\": [\n    \"What number does the backoff factor default to in the sleep() method?\",\n    \"In the urllib3 Retry sleep() method, what is the initial backoff factor set to by default?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072693,
+      "id": "chatcmpl-a246d72ca5591b33",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 93,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 267,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 360
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "97642bbb135cc660645288e5ffe21021eff9610da1c77f521d5a5aa6f74dd297",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > wait_for_write()\nCited sentence: Waits for writing to be available on a given socket.\nClaim: urllib3.util.wait_for_write() waits for writing to be available on a given socket.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"What does the function urllib3.util.wait_for_write() wait for on a given socket?\", \"answer\": \"writing to be available\", \"paraphrases\": [\"What condition does urllib3.util.wait_for_write() check for on a socket?\", \"What availability does urllib3.util.wait_for_write() wait for on a socket?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072694,
+      "id": "chatcmpl-b15405a281612d73",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 72,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 271,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 343
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "546ca5ae9133ada927cd0ddfc997f05453bdeb55a23851f5ef696c973ad3a718",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Timeout\nCited sentence: `read` (int, float, or None)\nClaim: The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What data types are accepted for the `read` parameter of `urllib3.util.Timeout`?\",\n  \"answer\": \"int, float, or None\",\n  \"paraphrases\": [\n    \"Which types can be passed to the `read` argument in `urllib3.util.Timeout`?\",\n    \"What are the valid input types for the `read` parameter in `urllib3.util.Timeout`?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072694,
+      "id": "chatcmpl-89575232fda54935",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 101,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 266,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 367
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "4c41e8bc6700b53f85ab5d198afd87bbcb2650f8ddcd40e5cd0d3dd7423141c8",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Retry > DEFAULT_RETRY_AFTER_MAX\nCited sentence: Default maximum allowed value for Retry-After headers in seconds\nClaim: The DEFAULT_RETRY_AFTER_MAX constant is the default maximum allowed value for Retry-After headers in seconds.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"question\": \"What does the DEFAULT_RETRY_AFTER_MAX constant in urllib3's Retry utility represent?\",\n  \"answer\": \"default maximum allowed value for Retry-After headers in seconds\",\n  \"paraphrases\": [\n    \"What is the definition of the DEFAULT_RETRY_AFTER_MAX constant?\",\n    \"What limit does DEFAULT_RETRY_AFTER_MAX set for Retry-After headers?\"\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072695,
+      "id": "chatcmpl-af0d15eaef18c7ff",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 87,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 274,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 361
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "0db76afacb8580dee87326655598a446e470389b56f63b7ceddc7802b12e5b8b",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > SSLContext > sslsocket_class\nCited sentence: alias of `SSLSocket`\nClaim: sslsocket_class is an alias of SSLSocket.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"In the urllib3 SSLContext utilities, what class is sslsocket_class an alias of?\", \"answer\": \"SSLSocket\", \"paraphrases\": [\"What does sslsocket_class alias in the urllib3 SSLContext utilities?\", \"Which class does sslsocket_class refer to in urllib3's SSLContext utilities?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072695,
+      "id": "chatcmpl-aa00f207a5da3332",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 69,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 261,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 330
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "a5455369ada63bab550591e0209a214b792cb5c46f58e0f5bff5d726e496b60b",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > is_connection_dropped()\nCited sentence: Returns True if the connection is dropped and should be closed.\nClaim: urllib3.util.is_connection_dropped() returns True if the connection is dropped and should be closed.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"What does urllib3.util.is_connection_dropped() return if the connection is dropped and should be closed?\", \"answer\": \"True\", \"paraphrases\": [\"What is the return value of urllib3.util.is_connection_dropped() when the connection is dropped?\", \"If a connection is dropped and needs closing, what does urllib3.util.is_connection_dropped() return?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072695,
+      "id": "chatcmpl-ab0d11e1e117c3f9",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 81,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 274,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 355
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "630d5578b6fb07f9bd2bfc59931d66035517eee4690852a511391cc7c581dedf",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Retry > DEFAULT_ALLOWED_METHODS\nCited sentence: Default methods to be used for `allowed_methods`\nClaim: The DEFAULT_ALLOWED_METHODS constant contains the default methods to be used for allowed_methods.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"skip\": \"The claim is a tautology that merely restates the name of the constant and the parameter it relates to, without providing any specific, checkable fact (such as the actual list of methods or their behavior).\"}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072696,
+      "id": "chatcmpl-bde1b52ea2e27720",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 49,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 270,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 319
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "a66ed1a8baf8da59abd0c4aa6db765b33d8789b450ac257ba520a927e33e413f",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You write quiz questions about software documentation.\nPrompt version 1.\n\nYou get one claim taken from the documentation, the sentence it was cited from, and where in\nthe documentation it is. Write ONE open question whose correct answer is that claim.\n\nRules:\n- The question must be answerable from the claim alone, and ask for one fact of it.\n- \"answer\" is the shortest phrase COPIED WORD FOR WORD from the claim that answers the question.\n- The question must NOT contain the answer phrase, and must not quote the cited sentence.\n- Name the class, function or parameter the claim is about, so the question is unambiguous.\n- Give two \"paraphrases\": the same question in other words, also without the answer phrase.\n- If the claim holds no single checkable fact, return only {\"skip\": \"<why>\"}.\n\nAnswer with JSON only: {\"question\": ..., \"answer\": ..., \"paraphrases\": [..., ...]}.",
+          "role": "system"
+        },
+        {
+          "content": "Where: urllib3 > Utilities > Timeout > read_timeout\nCited sentence: `urllib3.exceptions.TimeoutStateError` – If `start_connect()` has not yet been called on this object.\nClaim: A `urllib3.exceptions.TimeoutStateError` is raised if `start_connect()` has not yet been called on the object.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "paraphrases": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"question\": \"In the `urllib3.util.timeout.Timeout` class, which exception is raised when accessing the `read_timeout` property if `start_connect()` has not yet been called?\", \"answer\": \"urllib3.exceptions.TimeoutStateError\", \"paraphrases\": [\"What error does `urllib3.util.timeout.Timeout` throw if you try to get `read_timeout` before calling `start_connect()`?\", \"Which exception type is associated with accessing `read_timeout` on a `Timeout` object that hasn't had `start_connect()` invoked?\"]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796072696,
+      "id": "chatcmpl-a2a5cbe8a08c68cc",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 115,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 291,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 406
+      }
+    }
+  }
+]

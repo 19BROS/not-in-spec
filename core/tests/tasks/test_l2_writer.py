@@ -4,14 +4,19 @@ The good path replays a real FIIT recording (`fixtures/fiit-l2-writer.json`, see
 these tests cover the request and the failure paths with hand-made provider bodies.
 """
 
+import json
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 from notinspec.claims import MemoryCallLog
 from notinspec.runner import ModelClient
 from notinspec.runner.fake import FakeProvider
 from notinspec.runner.provider import ChatRequest, Completion, ProviderError
-from notinspec.tasks.l2 import ClaimPrompt, WriterSkip
+from notinspec.tasks.l2 import ClaimPrompt, WriterSkip, check_question
 from notinspec.tasks.l2_writer import L2_WRITER_MODEL, LlmClaimQuestionWriter
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 PROMPT = ClaimPrompt(
     "chunk-1",
@@ -95,3 +100,32 @@ def test_writer_provider_error() -> None:
     assert writer.write(PROMPT) == WriterSkip("provider-error")
     (call,) = calls.calls
     assert call.response is None and call.error is not None and "boom" in call.error
+
+
+def test_writer_replay() -> None:
+    """30 real answers of qwen on FIIT (`fixtures/README.md`)."""
+    rows = json.loads((FIXTURES / "l2-writer-prompts.json").read_text(encoding="utf-8"))
+    prompts = [ClaimPrompt(**row) for row in rows]
+    calls = MemoryCallLog()
+    client = ModelClient(FakeProvider.load(FIXTURES / "fiit-l2-writer.json"))
+    writer = LlmClaimQuestionWriter(client, run_id="r", calls=calls)
+
+    results: dict[str, list[int]] = {}
+    for number, prompt in enumerate(prompts, 1):
+        q = writer.write(prompt)
+        if isinstance(q, WriterSkip):
+            # the model's own reason, not a failure of the call or of the parsing
+            assert q.reason not in ("malformed-output", "refusal", "provider-error")
+            result = "skip"
+        else:
+            result = check_question(q, prompt.claim, prompt.citation) or "ok"
+        results.setdefault(result, []).append(number)
+
+    assert {k: v for k, v in results.items() if k != "ok"} == {
+        "writer-leak-answer": [4, 27],  # `SSLObject` in `sslobject_class`, and the same for sockets
+        "skip": [9, 21, 29],
+    }
+    assert len(results["ok"]) == 25
+    assert Counter(c.role for c in calls.calls) == {"task-writer": 30}
+    assert [c.chunk_id for c in calls.calls] == [p.chunk_id for p in prompts]
+    assert all(c.response is not None and c.error is None for c in calls.calls)
