@@ -23,6 +23,7 @@ PROMPT = ClaimPrompt(
     "The timeout value is given in seconds.",
     "The timeout is given in seconds.",
     "urllib3 > Utilities > Timeout",
+    "urllib3 > Utilities > Timeout: The timeout is given in seconds. It can be None.",
 )
 
 
@@ -51,17 +52,20 @@ def test_request_shape() -> None:
     assert request.response_schema is not None
     text = "\n".join(m.content for m in request.messages)
     assert PROMPT.claim in text and PROMPT.citation in text and PROMPT.breadcrumb in text
+    assert PROMPT.premise in text  # the docs text around the claim, to see what the claim omits
     assert PROMPT.chunk_id not in text
 
 
 def test_parses_question() -> None:
     content = (
         '{"question": "In what unit is the timeout value given?", "answer": "seconds",'
-        ' "paraphrases": ["Which unit does the timeout use?", "Timeout is measured in what?"]}'
+        ' "paraphrases": ["Which unit does the timeout use?", "Timeout is measured in what?"],'
+        ' "other_answers": ["milliseconds"]}'
     )
     writer, calls = writer_with(body(content))
     q = writer.write(PROMPT)
     assert not isinstance(q, WriterSkip)
+    assert q.other_answers == ("milliseconds",)
     assert (q.answer, len(q.paraphrases)) == ("seconds", 2)
     (call,) = calls.calls
     assert (call.role, call.chunk_id, call.extractor) == ("task-writer", "chunk-1", writer.name)
@@ -81,6 +85,14 @@ def test_writer_malformed() -> None:
 
 def test_writer_wrong_shape() -> None:
     writer, _ = writer_with(body('{"question": "Q?", "answer": "seconds", "paraphrases": ["a"]}'))
+    assert writer.write(PROMPT) == WriterSkip("malformed-output")
+
+
+def test_writer_must_list_other_answers() -> None:
+    """Without the list the check for other right answers would silently be off."""
+    writer, _ = writer_with(
+        body('{"question": "Q?", "answer": "seconds", "paraphrases": ["a", "b"]}')
+    )
     assert writer.write(PROMPT) == WriterSkip("malformed-output")
 
 
@@ -118,14 +130,15 @@ def test_writer_replay() -> None:
             assert q.reason not in ("malformed-output", "refusal", "provider-error")
             result = "skip"
         else:
-            result = check_question(q, prompt.claim, prompt.citation) or "ok"
+            result = check_question(q, prompt.claim, prompt.citation, prompt.premise) or "ok"
         results.setdefault(result, []).append(number)
 
     assert {k: v for k, v in results.items() if k != "ok"} == {
         "writer-leak-answer": [4, 27],  # `SSLObject` in `sslobject_class`, and the same for sockets
-        "skip": [9, 21, 29],
+        # `from_float` also takes integer, float, None; HTTPResponse also has data, headers
+        "writer-other-answers": [10, 17],
     }
-    assert len(results["ok"]) == 25
+    assert len(results["ok"]) == 26
     assert Counter(c.role for c in calls.calls) == {"task-writer": 30}
     assert [c.chunk_id for c in calls.calls] == [p.chunk_id for p in prompts]
     assert all(c.response is not None and c.error is None for c in calls.calls)

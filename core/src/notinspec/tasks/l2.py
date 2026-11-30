@@ -4,6 +4,7 @@ A claim becomes a candidate when it is grounding-`kept`, a fact, (K5a-`kept` whe
 given) and names one inventory symbol or parameter that can be resolved without guessing.
 """
 
+import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -43,6 +44,7 @@ class ClaimPrompt:
     claim: str
     citation: str
     breadcrumb: str
+    premise: str  # the docs text the claim was grounded in: shows what the claim leaves out
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,8 @@ class ClaimQuestion:
     question: str
     answer: str  # the phrase of the claim the question asks for
     paraphrases: tuple[str, ...]  # exactly 2
+    # other right answers the writer sees in the docs text; `check_question` decides
+    other_answers: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -184,8 +188,16 @@ def _norm(text: str) -> str:
     return normalize(text).casefold()
 
 
-def check_question(q: ClaimQuestion, claim: str, citation: str) -> str | None:
-    """None when the question passes; otherwise why it is dropped (design §4)."""
+def _has_phrase(text: str, phrase: str) -> bool:
+    """`phrase` as whole words of `text` (both normalized): "int" is not in "pointer"."""
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
+
+
+def check_question(q: ClaimQuestion, claim: str, citation: str, premise: str) -> str | None:
+    """None when the question passes; otherwise why it is dropped (design §4).
+
+    `premise`: the docs text the claim was grounded in. A right answer that is there but not in
+    the claim would be scored against the claim and come out wrong or unclear."""
     answer = _norm(q.answer)
     texts = [_norm(t) for t in (q.question, *q.paraphrases)]
     if not answer or answer not in _norm(claim):
@@ -195,6 +207,10 @@ def check_question(q: ClaimQuestion, claim: str, citation: str) -> str | None:
     cited = _norm(citation)
     if cited and any(cited in t for t in texts):
         return "writer-leak-citation"
+    docs, stated = _norm(premise), _norm(claim)
+    others = [o for o in map(_norm, q.other_answers) if o.strip()]
+    if any(_has_phrase(docs, o) and not _has_phrase(stated, o) for o in others):
+        return "writer-other-answers"
     return None
 
 
@@ -270,11 +286,19 @@ def generate_l2(
 def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> tuple[ClaimQuestion | None, str]:
     home = next(ch for ch in c.chunks if ch.id == c.claim.claim.chunk_id)
     answer = writer.write(
-        ClaimPrompt(home.id, c.reference.claim, c.claim.claim.citation, home.breadcrumb)
+        ClaimPrompt(
+            home.id,
+            c.reference.claim,
+            c.claim.claim.citation,
+            home.breadcrumb,
+            c.claim.premise or "",
+        )
     )
     if isinstance(answer, WriterSkip):
         return None, f"writer-skip: {answer.reason}"
-    reason = check_question(answer, c.reference.claim, c.claim.claim.citation)
+    reason = check_question(
+        answer, c.reference.claim, c.claim.claim.citation, c.claim.premise or ""
+    )
     if reason is not None:
         return None, reason
     try:

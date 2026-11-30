@@ -9,15 +9,29 @@ Real answers of the L2 question writer (`notinspec.tasks.l2_writer`), replayed b
 | `fiit-l2-writer.json` | the raw answers (`RecordingProvider`), one per prompt |
 
 - **Recorded:** 2026-11-30, `qwen3.8-flash-next` on the FIIT proxy, thinking off, temperature 0,
-  writer prompt version 1.
+  writer prompt version 4.
 - **Claims:** the first candidate of the first 30 sections that `tasks.l2.sample` picks from
   urllib3 run 009 (`experiments/nli/runs/009-fiit-urllib3-demo/claims.json`).
-- **Result:** 25 pass `check_question`, 2 leak the answer, 3 are skipped by the writer. The NLI
-  self-check is not part of this recording.
+- **Result:** 26 pass `check_question`, 2 leak the answer, 2 have other right answers in the docs
+  text (`other_answers`). The NLI self-check is not part of this recording.
 
-The writer is not deterministic, even at temperature 0: in an earlier run that stopped after 20
-answers, it skipped a claim that passes here. Every call of both runs is in
-`experiments/l2/llm-calls.jsonl` (append-only).
+The writer is not deterministic, even at temperature 0, so a new recording can give other results.
+
+## Earlier prompt versions
+
+Every call is in `experiments/l2/llm-calls.jsonl` (append-only), in this order:
+
+| Calls | Prompt | Result |
+|---|---|---|
+| 1–20 | 1 | stopped before it was saved; 17 of 20 pass |
+| 21–50 | 1 | 25 of 30 pass, but some questions have other right answers in the docs |
+| 51–80 | 2 | 8 of 30: the writer sees the docs text and skips partial claims and guessable answers |
+| 81–110 | 3 | 8 of 30: without the rule for guessable answers, with short skip reasons |
+| 111–140 | 4 | 26 of 30: the writer lists `other_answers`, and code decides |
+
+With more reasons to skip, the model skipped almost everything, also claims it called valid. So
+the writer only lists the other answers, and `check_question` drops a question when one of them
+is in the docs text and not in the claim.
 
 ## Re-record
 

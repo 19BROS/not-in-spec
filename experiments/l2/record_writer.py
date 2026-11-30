@@ -51,7 +51,13 @@ def main() -> None:
     for c in picked:
         home = next(ch for ch in c.chunks if ch.id == c.claim.claim.chunk_id)
         prompts.append(
-            ClaimPrompt(home.id, c.reference.claim, c.claim.claim.citation, home.breadcrumb)
+            ClaimPrompt(
+                home.id,
+                c.reference.claim,
+                c.claim.claim.citation,
+                home.breadcrumb,
+                c.claim.premise or "",
+            )
         )
 
     provider = RecordingProvider(OpenAICompatProvider.from_env(FIIT))
@@ -64,7 +70,7 @@ def main() -> None:
         verdict = (
             f"skip: {q.reason}"
             if isinstance(q, WriterSkip)
-            else check_question(q, prompt.claim, prompt.citation)
+            else check_question(q, prompt.claim, prompt.citation, prompt.premise)
         )
         passed += verdict is None
         print(f"{'ok ' if verdict is None else verdict:28} {prompt.claim[:70]}")

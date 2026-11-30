@@ -17,7 +17,7 @@ from notinspec.runner.provider import ChatRequest, Message, ProviderError
 from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
 
 # bump when the prompt text or the answer schema change; part of the prompt hash
-L2_WRITER_PROMPT_VERSION = 1
+L2_WRITER_PROMPT_VERSION = 4  # 2 and 3 skipped 22 of 30 claims (experiments/l2/llm-calls.jsonl)
 L2_WRITER_MODEL = "qwen3.8-flash-next"
 ROLE = "task-writer"  # SPEC §8 LLM roles
 
@@ -32,6 +32,7 @@ SCHEMA: dict[str, Any] = {
             "minItems": 2,
             "maxItems": 2,
         },
+        "other_answers": {"type": "array", "items": {"type": "string"}},
         "skip": {"type": "string"},
     },
     "additionalProperties": False,
@@ -40,8 +41,9 @@ SCHEMA: dict[str, Any] = {
 SYSTEM = f"""You write quiz questions about software documentation.
 Prompt version {L2_WRITER_PROMPT_VERSION}.
 
-You get one claim taken from the documentation, the sentence it was cited from, and where in
-the documentation it is. Write ONE open question whose correct answer is that claim.
+You get one claim taken from the documentation, the sentence it was cited from, the
+documentation text around it, and where in the documentation it is. Write ONE open question
+whose correct answer is that claim.
 
 Rules:
 - The question must be answerable from the claim alone, and ask for one fact of it.
@@ -49,9 +51,15 @@ Rules:
 - The question must NOT contain the answer phrase, and must not quote the cited sentence.
 - Name the class, function or parameter the claim is about, so the question is unambiguous.
 - Give two "paraphrases": the same question in other words, also without the answer phrase.
-- If the claim holds no single checkable fact, return only {{"skip": "<why>"}}.
+- "other_answers": read the documentation text and list every OTHER phrase in it that also
+  answers your question correctly, each COPIED WORD FOR WORD. Example: for "What attribute does
+  X provide?" and the text "X provides a, b and c", when your answer is "a", list ["b", "c"].
+  Facts that answer a different question do not belong there. Usually the list is empty: [].
+- If the claim holds no single checkable fact, return only {{"skip": "<why>"}}. Never skip a
+  claim because of "other_answers".
 
-Answer with JSON only: {{"question": ..., "answer": ..., "paraphrases": [..., ...]}}."""
+Answer with JSON only:
+{{"question": ..., "answer": ..., "paraphrases": [..., ...], "other_answers": [...]}}."""
 
 
 class LlmClaimQuestionWriter:
@@ -67,7 +75,8 @@ class LlmClaimQuestionWriter:
     @staticmethod
     def request(prompt: ClaimPrompt, model: str = L2_WRITER_MODEL) -> ChatRequest:
         user = (
-            f"Where: {prompt.breadcrumb}\nCited sentence: {prompt.citation}\nClaim: {prompt.claim}"
+            f"Where: {prompt.breadcrumb}\nDocumentation text: {prompt.premise}\n"
+            f"Cited sentence: {prompt.citation}\nClaim: {prompt.claim}"
         )
         return ChatRequest(
             model=model,
@@ -122,13 +131,22 @@ def parse_question(content: str | None) -> ClaimQuestion | WriterSkip:
         return WriterSkip("malformed-output")
     if isinstance(data.get("skip"), str) and data["skip"].strip() and "question" not in data:
         return WriterSkip(data["skip"].strip())
-    question, answer, paraphrases = (data.get(k) for k in ("question", "answer", "paraphrases"))
+    question, answer, paraphrases, others = (
+        data.get(k) for k in ("question", "answer", "paraphrases", "other_answers")
+    )
     if not (
         isinstance(question, str)
         and isinstance(answer, str)
         and isinstance(paraphrases, list)
         and len(paraphrases) == 2
         and all(isinstance(p, str) for p in paraphrases)
+        and isinstance(others, list)
+        and all(isinstance(o, str) for o in others)
     ):
         return WriterSkip("malformed-output")
-    return ClaimQuestion(question.strip(), answer.strip(), tuple(p.strip() for p in paraphrases))
+    return ClaimQuestion(
+        question.strip(),
+        answer.strip(),
+        tuple(p.strip() for p in paraphrases),
+        tuple(o.strip() for o in others),
+    )

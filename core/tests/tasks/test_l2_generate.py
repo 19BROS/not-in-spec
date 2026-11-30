@@ -119,7 +119,7 @@ CITATION = "The timeout is given in seconds."
 
 
 def test_check_passes() -> None:
-    assert check_question(Q, CLAIM, CITATION) is None
+    assert check_question(Q, CLAIM, CITATION, CITATION) is None
 
 
 @pytest.mark.parametrize(
@@ -131,24 +131,24 @@ def test_check_passes() -> None:
 )
 def test_leak_case_and_markup(question: str, answer: str) -> None:
     q = replace(Q, question=question, answer=answer)
-    assert check_question(q, CLAIM, CITATION) == "writer-leak-answer"
+    assert check_question(q, CLAIM, CITATION, CITATION) == "writer-leak-answer"
 
 
 def test_leak_in_paraphrase() -> None:
     q = replace(Q, paraphrases=("Is it seconds?", "Which unit?"))
-    assert check_question(q, CLAIM, CITATION) == "writer-leak-answer"
+    assert check_question(q, CLAIM, CITATION, CITATION) == "writer-leak-answer"
 
 
 def test_leak_citation() -> None:
     q = replace(Q, answer="value", question=f"True or not: {CITATION}")
-    assert check_question(q, "The timeout value is given in seconds.", CITATION) == (
+    assert check_question(q, "The timeout value is given in seconds.", CITATION, CITATION) == (
         "writer-leak-citation"
     )
 
 
 def test_answer_must_be_in_claim() -> None:
     q = replace(Q, answer="milliseconds")
-    assert check_question(q, CLAIM, CITATION) == "writer-answer-not-in-claim"
+    assert check_question(q, CLAIM, CITATION, CITATION) == "writer-answer-not-in-claim"
 
 
 def test_premise() -> None:
@@ -210,3 +210,35 @@ def test_reuse_skips_writer() -> None:
     first = generate(Writer(), Nli(), cap=4)
     again = generate(Writer(fail=True), Nli(), cap=4, existing=first.items)
     assert again.items == first.items
+
+
+@pytest.mark.parametrize(
+    ("claim", "answer", "premise", "other", "dropped"),
+    [
+        # the claim names one of several right answers of the docs
+        ("It provides `status`.", "status", "It provides status, data, headers.", ("data",), True),
+        ("It accepts None.", "None", "It accepts an int or None.", ("None", "int"), True),
+        # the claim has them all, so the NLI sees them too
+        ("It takes an int or None.", "int or None", "It takes an int or None.", ("int",), False),
+        # made up by the writer: not in the docs text
+        ("It provides `status`.", "status", "It provides status.", ("reason",), False),
+        # a whole word, not a part of one
+        ("It takes a pointer.", "pointer", "It takes a pointer or an int.", ("int",), True),
+        ("It provides `status`.", "status", "It gives status as an integer.", ("int",), False),
+        ("It provides `status`.", "status", "It provides status, data.", (), False),
+        ("It provides `status`.", "status", "It provides status, data.", (" ",), False),
+    ],
+)
+def test_other_answers_of_the_docs(
+    claim: str, answer: str, premise: str, other: tuple[str, ...], dropped: bool
+) -> None:
+    q = ClaimQuestion("What is it?", answer, ("Which one?", "Name it."), other)
+    expected = "writer-other-answers" if dropped else None
+    assert check_question(q, claim, "cited elsewhere", premise) == expected
+
+
+def test_writer_gets_the_docs_text_of_the_claim() -> None:
+    """The premise of the grounding shows what a claim leaves out of its sentence."""
+    writer = Writer()
+    generate(writer, Nli())
+    assert {p.premise for p in writer.calls} == {"p"}
