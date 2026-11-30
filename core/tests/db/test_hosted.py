@@ -252,3 +252,104 @@ def test_invalid_metadata(text):
 
     with pytest.raises(ConfigError):
         upload_meta(text)
+
+
+def test_hosted_evaluation_resumes_result_write_after_response_commit(
+    service, identity, tmp_path, monkeypatch
+):
+    from shutil import copytree
+
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+    from notinspec.runner.openai_compat import parse_completion
+
+    root = tmp_path / "sphinx-input"
+    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+    config = root / "notinspec.yaml"
+    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+    target = tmp_path / "sphinx-input.tar.gz"
+    pack_inputs(config, target)
+    accepted, _ = service.accept(identity, target.read_bytes(), META)
+    run_id = accepted["run_id"]
+
+    class Replay:
+        def __init__(self):
+            self.requests = []
+
+        def complete(self, request):
+            self.requests.append(request)
+            return parse_completion(
+                {
+                    "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                    "model": request.model,
+                    "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+                },
+                request.model,
+            )
+
+    provider = Replay()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    original = DbResultStore.add
+
+    def interrupt(self, results):
+        rows = tuple(results)
+        if rows:
+            raise SystemExit("interrupted before saving the result")
+        return original(self, rows)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(DbResultStore, "add", interrupt)
+        with pytest.raises(SystemExit, match="interrupted"):
+            service.work_one(evaluation_runner=runner)
+    assert service.status(run_id)["status"] == "running"
+    assert count(service.engine, models.LlmCall) == 1
+    assert count(service.engine, models.Result) == 0
+
+    # New worker/client: the successful answer must come from PostgreSQL's append-only log.
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    assert service.work_one(evaluation_runner=runner) == run_id
+    assert service.status(run_id)["status"] == "done"
+    assert service.status(run_id)["verdict"] is None
+    assert len(provider.requests) == 4
+    assert count(service.engine, models.LlmCall) == 4
+    assert count(service.engine, models.Result) == 4
+    with Session(service.engine) as session:
+        assert all(row.llm_call_id is not None for row in session.scalars(select(models.Result)))
+    results = DbResultStore(service.engine, run_id).load()
+    assert [(cell.level, cell.mode, cell.tally.evaluated) for cell in results.cells] == [
+        ("L0", "none", 1),
+        ("L0", "gold", 1),
+        ("L1", "none", 1),
+        ("L1", "gold", 1),
+    ]
+    assert service.work_one(evaluation_runner=runner) is None
+
+
+def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, identity, archive):
+    first, _ = service.accept(identity, archive, META)
+    second, _ = service.accept(replace(identity, github_run_id=457), archive, META)
+    first_id, second_id = first["run_id"], second["run_id"]
+    attempted = []
+
+    def evaluate(run_id, folder):
+        attempted.append(run_id)
+        if run_id == first_id:
+            raise RuntimeError("private diagnostic")
+
+    assert service.work_one(evaluation_runner=evaluate) == first_id
+    failed = service.status(first_id)
+    assert (failed["status"], failed["error_kind"], failed["verdict"]) == (
+        "error",
+        "internal",
+        None,
+    )
+    assert "Evaluation failed" in failed["comment_md"]
+    assert "private diagnostic" not in failed["error"]
+    with Session(service.engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
+        assert run.finished_at is not None
+
+    assert service.work_one(evaluation_runner=evaluate) == second_id
+    assert service.status(second_id)["status"] == "done"
+    assert service.work_one(evaluation_runner=evaluate) is None
+    assert attempted == [first_id, second_id]

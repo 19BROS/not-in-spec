@@ -150,3 +150,18 @@ def test_shared_budget_across_models(request_: ChatRequest) -> None:
     with pytest.raises(QuotaExhausted):
         models.ask("run-1", replace(request_, model="acme/model-b:free"))
     assert provider.calls == 1
+
+
+def test_a_paused_model_does_not_spend_retries_until_its_deadline(request_: ChatRequest) -> None:
+    provider = Scripted(RateLimited("daily", retry_after=300), ANSWER, ANSWER)
+    now = 0.0
+    models = ModelClient(provider, clock=lambda: now)
+    with pytest.raises(QuotaExhausted):
+        models.ask("r", request_)
+    with pytest.raises(QuotaExhausted):
+        models.ask("other-run", request_)
+    assert provider.calls == 1
+    models.ask("r", replace(request_, model="another-model"))
+    now = 300
+    assert models.ask("r", request_) is ANSWER
+    assert provider.calls == 3

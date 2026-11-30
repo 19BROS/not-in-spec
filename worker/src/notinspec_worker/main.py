@@ -13,8 +13,9 @@ def hosted_worker():
     from notinspec.db import database_url, make_engine
     from notinspec.db.hosted import HostedService
     from notinspec.db.hosted_claims import HostedClaims
+    from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.nli import TransformersNli
-    from notinspec.runner import FIIT, ModelClient, OpenAICompatProvider
+    from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
 
     engine = make_engine(database_url())
     service = HostedService(
@@ -33,15 +34,21 @@ def hosted_worker():
             nli,
             service.uploads_dir / "calls",
         )
-    return service, claims
+    evaluation = None
+    if os.environ.get("NOTINSPEC_HOSTED_EVALUATION") == "1":
+        cap = os.environ.get("NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL")
+        evaluation = HostedEvaluation(
+            engine, OpenAICompatProvider.from_env(GROQ), per_level=int(cap) if cap else None
+        )
+    return service, claims, evaluation
 
 
 def queued_runs() -> None:
     if os.environ.get("NOTINSPEC_UPLOADS_ENABLED") != "1":
         return
     try:
-        service, claims = hosted_worker()
-        run_id = service.work_one(claims)
+        service, claims, evaluation = hosted_worker()
+        run_id = service.work_one(claims, evaluation)
         if run_id:
             log.info("hosted run finished: %s", run_id)
     except Exception:
