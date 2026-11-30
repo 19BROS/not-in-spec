@@ -45,13 +45,14 @@ function topFailure(t: Tally): string | null {
   return failed.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
 }
 
-export function Results(props: { results: RunResults }) {
+export function Results(props: { results: RunResults; item?: string | null }) {
   const run = props.results
   const firstModel = run.models.find((m) => m.state === 'done') ?? run.models[0]
   const [model, setModel] = useState(firstModel?.model ?? '')
   const [mode, setMode] = useState<Mode>(run.modes.includes('gold') ? 'gold' : (run.modes[0] ?? 'gold'))
   const [level, setLevel] = useState<Level | 'all'>('all')
-  const [itemId, setItemId] = useState<string | null>(null)
+  // #/runs/<id>/results?item=<item id> opens that item's detail (a link to share)
+  const [itemId, setItemId] = useState<string | null>(props.item ?? null)
 
   const blocked = run.models.filter((m) => m.state !== 'done')
   const meta = [
@@ -198,6 +199,7 @@ function CellValue(props: { cell: Cell | undefined }) {
       <span className="muted small">
         {num(t.passed)}/{num(t.evaluated)}
       </span>
+      {t.no_answer > 0 && <div className="small tone-text-warn">+{num(t.no_answer)} no answer</div>}
     </span>
   )
 }
@@ -273,14 +275,16 @@ function Sections(props: { run: RunResults; model: string; mode: Mode }) {
   const { run, model, mode } = props
   const rows = run.sections
     .filter((s) => s.model === model && s.mode === mode && s.tally.evaluated > 0)
+    // ranked within a level, never across: L0 yes/no at 50 % is chance, L3 at 50 % is not.
+    // Highest level first, as the design ranks by L3.
     .sort(
       (a, b) =>
-        (a.tally.success_rate ?? 2) - (b.tally.success_rate ?? 2) ||
         LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) ||
+        (a.tally.success_rate ?? 2) - (b.tally.success_rate ?? 2) ||
         a.breadcrumb.localeCompare(b.breadcrumb),
     )
   return (
-    <Card title="Worst sections first" sub="Per section and level, for the selected model and mode; lowest success first" flush>
+    <Card title="Worst sections first" sub="Per level (L3 first) and section, for the selected model and mode; lowest success first within a level" flush>
       {rows.length === 0 ? (
         <p className="muted pad">No evaluated results for this model and mode.</p>
       ) : (
@@ -435,7 +439,7 @@ function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mod
             ))}
           </ul>
         )}
-        {item.options.length > 0 && (
+        {item.options.length > 0 && rs.every((r) => !r.option_order) && (
           <ul className="plain-list small">
             {item.options.map((o) => (
               <li key={o.id} className="mono">
@@ -477,8 +481,12 @@ function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mod
                 )}
                 {r.deprecated_kind && <Pill tone="warn">{r.deprecated_kind} API</Pill>}
               </div>
-              {r.answer != null ? <pre className="code">{r.answer}</pre> : null}
-              {r.option_order && <p className="small muted">options shown as A–D: {r.option_order.join(', ')}</p>}
+              {r.option_order && <Lettered item={item} order={r.option_order} />}
+              {r.answer === '' ? (
+                <p className="small muted">(empty answer: the model answered without text; see the raw response)</p>
+              ) : r.answer != null ? (
+                <pre className="code">{r.answer}</pre>
+              ) : null}
               {r.reason && <p className="small">{r.reason}</p>}
               {Object.keys(r.detail).length > 0 && (
                 <>
@@ -500,5 +508,26 @@ function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mod
         })}
       </div>
     </section>
+  )
+}
+
+/** The options as this result showed them: letters in its order, with their texts (the IDs are
+ * internal, real L0 items use hashes). The correct one is marked. */
+function Lettered(props: { item: ItemInfo; order: string[] }) {
+  return (
+    <ol className="plain-list small lettered">
+      {props.order.map((id, i) => {
+        const text = props.item.options.find((o) => o.id === id)?.text ?? `unknown option ${short(id, 8)}`
+        // the reference is the correct option's text, maybe with a version suffix
+        const ref = props.item.reference
+        const correct = ref === text || ref.startsWith(`${text} `)
+        return (
+          <li key={id}>
+            <span className="strong">{String.fromCharCode(65 + i)}</span> <span className="mono">{text}</span>
+            {correct && <span className="tone-text-ok"> ✓ correct</span>}
+          </li>
+        )
+      })}
+    </ol>
   )
 }

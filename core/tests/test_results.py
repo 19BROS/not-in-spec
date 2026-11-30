@@ -81,11 +81,16 @@ def info(page: str, item: Item) -> ItemInfo:
     return item_info(item, breadcrumb=breadcrumb, source=source)
 
 
-TIMEOUT_OPTIONS = (
-    Option("connect", "connect"),
-    Option("pool_wait", "pool_wait"),
-    Option("read_timeout_s", "read_timeout_s"),
-    Option("timeout_ms", "timeout_ms"),
+def option_id(name: str) -> str:
+    """As real L0 items build them (tasks/l0.py): a hash, not the text, so the web must map it."""
+    return content_hash({"name": name})
+
+
+TIMEOUT_OPTIONS = tuple(  # in the contract's order: by ID
+    sorted(
+        (Option(option_id(n), n) for n in ("connect", "pool_wait", "read_timeout_s", "timeout_ms")),
+        key=lambda o: o.id,
+    )
 )
 
 
@@ -107,7 +112,9 @@ def sample_items() -> dict[str, ItemInfo]:
         )),
         "choice": info("timeout", task_item(
             "timeout", "L0",
-            ChoiceReference(Subject("urllib3.util.Timeout", "connect"), TIMEOUT_OPTIONS, "connect"),
+            ChoiceReference(
+            Subject("urllib3.util.Timeout", "connect"), TIMEOUT_OPTIONS, option_id("connect")
+        ),
             "Which of these is a parameter of urllib3.util.Timeout?",
             ("urllib3.util.Timeout takes which of these parameters?",
              "Pick the parameter that urllib3.util.Timeout accepts."),
@@ -177,7 +184,9 @@ def answer(
         model=model,
         mode=mode,  # type: ignore[arg-type]
         status=status,  # type: ignore[arg-type]
-        option_order=("timeout_ms", "connect", "read_timeout_s", "pool_wait")
+        option_order=tuple(
+            option_id(name) for name in ("timeout_ms", "connect", "read_timeout_s", "pool_wait")
+        )
         if item.options
         else None,
         answer=text,
@@ -562,7 +571,9 @@ def test_item_info_from_a_generated_item() -> None:
     item = task_item(
         "timeout",
         "L0",
-        ChoiceReference(Subject("urllib3.util.Timeout", "connect"), TIMEOUT_OPTIONS, "connect"),
+        ChoiceReference(
+            Subject("urllib3.util.Timeout", "connect"), TIMEOUT_OPTIONS, option_id("connect")
+        ),
         "Which of these is a parameter of urllib3.util.Timeout?",
         ("urllib3.util.Timeout takes which?", "Pick the parameter of urllib3.util.Timeout."),
     )

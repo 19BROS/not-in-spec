@@ -109,9 +109,16 @@ function App() {
     let live = true
     getResults(runId).then(
       (data) => live && setResults({ key: runId, data }),
-      (error: unknown) => live && setResults({ key: runId, error }),
+      (error: unknown) => {
+        if (!live) return
+        setResults({ key: runId, error })
+        // only now: the 22 KB sample is for the link in the error message
+        sampleResultsId().then(
+          (id) => live && setSampleId(id),
+          () => undefined,
+        )
+      },
     )
-    sampleResultsId().then((id) => live && setSampleId(id))
     return () => {
       live = false
     }
@@ -190,7 +197,7 @@ function App() {
       )
     else {
       sample = currentResults.data.sample
-      body = <Results key={runId} results={currentResults.data.data} />
+      body = <Results key={runId} results={currentResults.data.data} item={route.query.get('item')} />
     }
   } else if (!current) {
     body = <p className="muted">Loading run…</p>

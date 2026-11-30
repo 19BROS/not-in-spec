@@ -629,6 +629,13 @@ input:focus {
 }
 
 /* results */
+.lettered {
+  list-style: none;
+  padding-left: 0;
+}
+.lettered li + li {
+  margin-top: 2px;
+}
 .stack-gap {
   margin-bottom: 16px;
 }

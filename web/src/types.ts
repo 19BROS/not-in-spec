@@ -121,6 +121,19 @@ export type Mode = 'none' | 'retrieved' | 'gold'
 export type Availability = 'available' | 'not-implemented' | 'no-items' | 'skipped' | 'failed' | 'out-of-scope'
 export type ModelState = 'done' | 'stopped' | 'unavailable'
 export type ResultStatus = 'evaluated' | 'not-evaluated' | 'no-answer'
+/** notinspec.results.Category: L0–L2 use the first four, L3 (and L4) the SPEC §6.10 table */
+export type Category =
+  | 'success'
+  | 'wrong-answer'
+  | 'invalid-format'
+  | 'invented'
+  | 'wrong-symbol'
+  | 'wrong-arguments'
+  | 'hallucinated-api'
+  | 'deprecated-api'
+  | 'api-bypass'
+export const RESULTS_SCHEMA = 'notinspec-run-results'
+export const RESULTS_SCHEMA_VERSION = 1
 
 export interface ModelRun {
   model: string
@@ -163,8 +176,8 @@ export interface Result {
   answer: string | null
   call: string | null
   score: number | null
-  category: string | null
-  deprecated_kind: string | null
+  category: Category | null
+  deprecated_kind: 'deprecated' | 'removed' | null
   detail: Record<string, unknown>
   evaluator: string | null
   evaluator_version: number | null
@@ -183,7 +196,7 @@ export interface Tally {
   no_answer: number
   success_rate: number | null
   mean_score: number | null
-  categories: Record<string, number>
+  categories: Partial<Record<Category, number>>
 }
 
 export interface Cell {
@@ -200,8 +213,8 @@ export interface SectionCell extends Cell {
 }
 
 export interface RunResults {
-  schema: string
-  schema_version: number
+  schema: typeof RESULTS_SCHEMA
+  schema_version: typeof RESULTS_SCHEMA_VERSION
   run_id: string
   project: string
   created_at: string
