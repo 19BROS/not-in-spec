@@ -15,7 +15,7 @@ from notinspec.claims import CallLog, JsonlCallLog, load_grounded_claims
 from notinspec.inventory import build_inventory
 from notinspec.nli import NliModel, TransformersNli
 from notinspec.runner import ModelClient
-from notinspec.runner.openai_compat import FIIT, PROVIDERS, OpenAICompatProvider
+from notinspec.runner.openai_compat import FIIT, OpenAICompatProvider
 from notinspec.sphinx import read_sphinx_xml
 from notinspec.tasks import (
     GenerationContext,
@@ -31,10 +31,10 @@ from notinspec.tasks.l2_writer import LlmClaimQuestionWriter
 DEFAULT_L2_CAP = 50  # demo profile (design §2)
 
 
-def _l2_writer(provider: str, run_id: str, calls: CallLog) -> ClaimQuestionWriter:
-    """Seam for tests: the CLI never calls a real provider in CI."""
-    config = PROVIDERS[provider]
-    client = ModelClient(OpenAICompatProvider.from_env(config), limits=config.limiters())
+def _l2_writer(run_id: str, calls: CallLog) -> ClaimQuestionWriter:
+    """Always FIIT, the only provider of the writer's model. Seam for tests: the CLI never
+    calls a real provider in CI."""
+    client = ModelClient(OpenAICompatProvider.from_env(FIIT), limits=FIIT.limiters())
     return LlmClaimQuestionWriter(client, run_id=run_id, calls=calls)
 
 
@@ -64,7 +64,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--claims", type=Path, help="claims.json of these docs (needed for L2)")
     parser.add_argument("--cap", type=int, default=DEFAULT_L2_CAP, help="most L2 items")
     parser.add_argument("--calls", type=Path, help="L2 writer calls (default: next to --out)")
-    parser.add_argument("--provider", default=FIIT.name, choices=sorted(PROVIDERS))
     args = parser.parse_args(argv)
     levels = tuple(dict.fromkeys(args.level or ("L0", "L1")))
     if "L2" in levels and args.claims is None:
@@ -96,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
             built.inventory,
             chunks,
             context=context,
-            writer=_l2_writer(args.provider, run_id, calls),
+            writer=_l2_writer(run_id, calls),
             nli=_nli_model(),
             cap=args.cap,
             existing=existing,

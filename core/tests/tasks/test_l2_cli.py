@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 
+from notinspec.claims import MemoryCallLog
 from notinspec.nli import NliScores
+from notinspec.runner.openai_compat import FIIT
 from notinspec.tasks import __main__ as cli
 from notinspec.tasks import load
 from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
+from notinspec.tasks.l2_writer import LlmClaimQuestionWriter
 
 XML = Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain"
 
@@ -31,7 +34,7 @@ class Nli:
 
 @pytest.fixture
 def fakes(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli, "_l2_writer", lambda provider, run_id, calls: Writer())
+    monkeypatch.setattr(cli, "_l2_writer", lambda run_id, calls: Writer())
     monkeypatch.setattr(cli, "_nli_model", lambda: Nli())
 
 
@@ -50,6 +53,26 @@ def test_cli_l2_no_usable_claims(
     assert code == 0
     assert load(out).items == ()
     assert "0 L2 items" in capsys.readouterr().out
+
+
+def test_cli_has_no_provider_option(
+    tmp_path: Path, fakes: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The writer's model is only on FIIT; another provider failed every question (#101)."""
+    with pytest.raises(SystemExit):
+        cli.main(
+            [str(XML), "--project", "fixturelib", "--docs-version", "2.0",
+             "--provider", "groq", "--out", str(tmp_path / "tasks.json")]
+        )  # fmt: skip
+    assert "unrecognized arguments: --provider" in capsys.readouterr().err
+
+
+def test_l2_writer_uses_fiit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FIIT_API_KEY", "sk-test")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    writer = cli._l2_writer("run", MemoryCallLog())
+    assert isinstance(writer, LlmClaimQuestionWriter)
+    assert writer.model in (FIIT.allowed_models or ())
 
 
 def test_cli_l2_needs_claims(tmp_path: Path, fakes: None) -> None:

@@ -212,6 +212,76 @@ def test_reuse_skips_writer() -> None:
     assert again.items == first.items
 
 
+def test_frozen_item_wins_over_an_earlier_candidate_of_its_section() -> None:
+    """The writer skipped the first claim, so the second one was frozen. Next time the writer
+    could write the first one, but the frozen item must stay (review of #101)."""
+    candidates, _ = select_claims(CLAIMS, INVENTORY, CHUNKS, project="pkg")
+    firsts = [queue[0].reference.claim for queue in sample(candidates)]
+    run1 = generate(Writer(bad=firsts), Nli())
+    assert len(run1.items) == 4
+    assert not {i.reference.claim for i in run1.items} & set(firsts)  # type: ignore[union-attr]
+    run2 = generate(Writer(fail=True), Nli(), existing=run1.items)
+    assert run2.items == run1.items
+
+
+def test_frozen_item_of_another_section_is_not_pushed_out_by_the_cap() -> None:
+    candidates, _ = select_claims(CLAIMS, INVENTORY, CHUNKS, project="pkg")
+    first, *rest = sample(candidates)
+    run1 = generate(Writer(bad=[c.reference.claim for c in first]), Nli(), cap=3)
+    assert {i.chunk_id for i in run1.items} == {q[0].chunks[0].id for q in rest}
+    # now the first section would work, but all three places are taken
+    run2 = generate(Writer(fail=True), Nli(), cap=3, existing=run1.items)
+    assert run2.items == run1.items
+    # with a free place it gets an item, and the frozen ones stay
+    run3 = generate(Writer(), Nli(), cap=4, existing=run1.items)
+    assert set(run1.items) < set(run3.items) and len(run3.items) == 4
+
+
+def test_frozen_item_is_kept_behind_the_replacements() -> None:
+    """New claims of the section can sort before the frozen one and fill its first places."""
+    many = tuple(claim(0, n) for n in range(1, 9))
+    candidates, _ = select_claims(many, INVENTORY, CHUNKS, project="pkg")
+    last = max(candidates, key=lambda c: c.item_id)
+
+    def run(claims, writer, existing=()):  # type: ignore[no-untyped-def]
+        return generate_l2(
+            claims, INVENTORY, CHUNKS, context=CONTEXT, writer=writer, nli=Nli(), cap=4,
+            existing=existing,
+        )  # fmt: skip
+
+    run1 = run((last.claim,), Writer())
+    assert [i.id for i in run1.items] == [last.item_id]
+    assert last.item_id not in {c.item_id for c in sample(candidates)[0]}
+    assert run(many, Writer(fail=True), run1.items).items == run1.items
+
+
+def test_fewer_places_than_frozen_items_is_deterministic() -> None:
+    run1 = generate(Writer(), Nli())
+    expected = generate(Writer(fail=True), Nli(), cap=2, existing=run1.items)
+    assert len(expected.items) == 2 and set(expected.items) < set(run1.items)
+    again = generate(Writer(fail=True), Nli(), cap=2, existing=run1.items[::-1])
+    assert again.items == expected.items
+
+
+@pytest.mark.parametrize(
+    ("question", "answer", "leaks"),
+    [
+        ("What does the pointer hold?", "int", False),  # review of #101
+        ("Is the value printed?", "int", False),
+        ("Is it an int or a string?", "int", True),
+        # `_` separates words: the name gives the answer away
+        ("What is `sslobject_class` an alias of?", "SSLObject", True),
+        ("What does `from_int()` accept?", "int", True),
+        ("Which headers are sent?", "header", True),
+        ("Which classes are there?", "class", True),
+    ],
+)
+def test_leak_is_a_whole_word(question: str, answer: str, leaks: bool) -> None:
+    q = ClaimQuestion(question, answer, ("Which one is it?", "Name it."))
+    expected = "writer-leak-answer" if leaks else None
+    assert check_question(q, f"It is {answer}.", "cited elsewhere", "docs") == expected
+
+
 @pytest.mark.parametrize(
     ("claim", "answer", "premise", "other", "dropped"),
     [
