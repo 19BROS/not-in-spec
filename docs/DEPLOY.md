@@ -110,7 +110,7 @@ sudo docker cp notinspec-postgres-1:/tmp/before-migration.dump /data/backups/
 
 ## What the worker does with an upload
 
-Three switches in `/opt/notinspec/.env`, all off by default. Change one and redeploy (or `docker compose up -d worker`):
+Three switches in `/opt/notinspec/.env`, all off by default. Change one, then *Re-run all jobs* on the Deploy run of the version that is running now ([Rollback / redeploy](#rollback--redeploy): the same commit and images). Not `docker compose up -d worker` by hand: without `TAG` it pulls `:latest`, not the deployed version.
 
 | Variable | `1` means |
 |---|---|
