@@ -81,8 +81,9 @@ class ModelClient:
             return cached
         if (paused := self._paused.get(request.model)) is not None:
             deadline, reason = paused
-            if self._clock() < deadline:
-                raise QuotaExhausted(reason)
+            remaining = deadline - self._clock()
+            if remaining > 0:
+                raise QuotaExhausted(reason, retry_after=remaining)
             self._paused.pop(request.model, None)
         limit = self._limits.for_model(request.model) if self._limits is not None else None
         timeouts = 0
@@ -95,9 +96,10 @@ class ModelClient:
                 if wait > self._max_wait:
                     reason = f"rate limited for {wait:.0f}s: {e}"
                     self._paused[request.model] = self._clock() + wait, reason
-                    raise QuotaExhausted(reason) from e
+                    raise QuotaExhausted(reason, retry_after=wait) from e
                 if attempt == self._max_attempts:
                     self._paused[request.model] = self._clock() + wait, str(e)
+                    e.retry_after = wait
                     raise
             except RequestTimeout:
                 timeouts += 1

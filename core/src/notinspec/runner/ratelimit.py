@@ -118,7 +118,8 @@ class RateLimiter:
                     self._day, self._used_today, self._tokens_today = day, 0, 0
                 if self._used_today >= self.per_day:
                     raise QuotaExhausted(
-                        f"daily budget of {self.per_day} requests used ({day} UTC)"
+                        f"daily budget of {self.per_day} requests used ({day} UTC)",
+                        retry_after=86400 - now % 86400,
                     )
                 if (
                     budget
@@ -126,7 +127,8 @@ class RateLimiter:
                     and self._tokens_today + prompt + output > budget.per_day
                 ):
                     raise QuotaExhausted(
-                        f"daily budget of {budget.per_day} tokens used ({day} UTC)"
+                        f"daily budget of {budget.per_day} tokens used ({day} UTC)",
+                        retry_after=86400 - now % 86400,
                     )
                 while self._recent and self._recent[0].sent_at <= now - 60:
                     self._recent.popleft()

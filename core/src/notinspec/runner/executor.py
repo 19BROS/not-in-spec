@@ -80,6 +80,7 @@ def execute(
     store: ResultStore,
     calls: CallLog,
     include_paraphrases: bool = False,
+    on_stop: Callable[[ProviderError], None] | None = None,
 ) -> RunResults:
     """Resume from stored keys. A quota pause leaves work for the next invocation."""
 
@@ -130,6 +131,8 @@ def execute(
             # can ask the same item again after the provider or credentials recover.
             reason = str(error) or type(error).__name__
             store.update_model(replace(model, state="stopped", reason=reason))
+            if on_stop is not None:
+                on_stop(error)
         else:
             if model.state != "done":
                 store.update_model(replace(model, state="done", reason=None))

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
 from notinspec.db import golden, models
+from notinspec.db.hosted import EvaluationPass
 from notinspec.db.results import DbResultStore
 from notinspec.db.stores import DbCallLog, DbResponseCache
 from notinspec.inventory import build_inventory
@@ -21,8 +22,15 @@ from notinspec.pipeline import (
     generation_input,
     plan_items,
 )
-from notinspec.results import ModelRun, RunResults
-from notinspec.runner import GROQ, ModelClient, Provider
+from notinspec.results import ModelRun
+from notinspec.runner import (
+    GROQ,
+    ModelClient,
+    Provider,
+    ProviderError,
+    QuotaExhausted,
+    RateLimited,
+)
 from notinspec.tasks import TestItem
 
 
@@ -34,7 +42,7 @@ class HostedEvaluation:
         self.per_level = per_level
         self.client = ModelClient(provider, limits=GROQ.limiters(), cache=DbResponseCache(engine))
 
-    def __call__(self, run_id: str, folder: Path) -> RunResults | None:
+    def __call__(self, run_id: str, folder: Path) -> EvaluationPass | None:
         doc = json.loads((folder / "ingestion.json").read_bytes())
         chunks = tuple(_chunk(value) for value in doc["chunks"])
         model = GROQ.default_model
@@ -60,7 +68,8 @@ class HostedEvaluation:
                 golden.store_items(session, project, plan.items, run=run)
                 model_runs = (ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),)
         items, levels = execution_items(plan, chunks)
-        return evaluate(
+        stops: list[ProviderError] = []
+        results = evaluate(
             run_id,
             slug,
             created_at,
@@ -71,7 +80,19 @@ class HostedEvaluation:
             results=store,
             calls=DbCallLog(self.engine),
             levels=levels,
+            on_stop=stops.append,
         )
+        delays = [
+            stop.retry_after for stop in stops if isinstance(stop, (QuotaExhausted, RateLimited))
+        ]
+        # Only known resets bypass the stall counter. A spent budget with no reset hint
+        # can need an operator (e.g. rejected billing credentials).
+        quota_delay = (
+            min(delay for delay in delays if delay is not None)
+            if delays and len(delays) == len(stops) and all(delay is not None for delay in delays)
+            else None
+        )
+        return EvaluationPass(results, quota_delay)
 
     def _generate(
         self, chunks: Sequence[Chunk], frozen: Sequence[TestItem], project: str, snapshot: str

@@ -28,7 +28,7 @@ from notinspec.results import (
     RunResults,
     item_info,
 )
-from notinspec.runner import ModelClient
+from notinspec.runner import ModelClient, ProviderError
 from notinspec.runner.executor import ExecutionItem, execute
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
 from notinspec.tasks.models import GenerationResult, TestItem
@@ -226,6 +226,7 @@ def evaluate(
     include_paraphrases: bool = False,
     levels: tuple[LevelState, ...] | None = None,
     modes: tuple[Mode, ...] = ("none", "gold"),
+    on_stop: Callable[[ProviderError], None] | None = None,
 ) -> RunResults:
     """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty."""
     if levels is None:
@@ -249,6 +250,7 @@ def evaluate(
         store=results,
         calls=calls,
         include_paraphrases=include_paraphrases,
+        on_stop=on_stop,
     )
 
 

@@ -3,6 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event
 
@@ -61,6 +62,19 @@ def archive(tmp_path):
     target = tmp_path / "input.tar.gz"
     pack_inputs(root / "notinspec.yaml", target)
     return target.read_bytes()
+
+
+@pytest.fixture
+def sphinx_archive(tmp_path):
+    from shutil import copytree
+
+    root = tmp_path / "sphinx-input"
+    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+    config = root / "notinspec.yaml"
+    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+    target = tmp_path / "sphinx-input.tar.gz"
+    pack_inputs(config, target)
+    return target
 
 
 def count(engine, model):
@@ -255,20 +269,13 @@ def test_invalid_metadata(text):
 
 
 def test_hosted_evaluation_resumes_result_write_after_response_commit(
-    service, identity, tmp_path, monkeypatch
+    service, identity, sphinx_archive, monkeypatch
 ):
-    from shutil import copytree
-
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.results import DbResultStore
     from notinspec.runner.openai_compat import parse_completion
 
-    root = tmp_path / "sphinx-input"
-    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
-    config = root / "notinspec.yaml"
-    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
-    target = tmp_path / "sphinx-input.tar.gz"
-    pack_inputs(config, target)
+    target = sphinx_archive
     accepted, _ = service.accept(identity, target.read_bytes(), META)
     run_id = accepted["run_id"]
 
@@ -353,3 +360,84 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     assert service.status(second_id)["status"] == "done"
     assert service.work_one(evaluation_runner=evaluate) is None
     assert attempted == [first_id, second_id]
+
+
+@pytest.mark.parametrize("quota", [True, False], ids=["quota-reset", "provider-outage"])
+def test_worker_persists_retry_schedule_and_limits_stalled_passes(
+    service, identity, sphinx_archive, quota
+):
+    from notinspec.db.hosted import MAX_STALLED_PASSES, PROVIDER_RETRY_DELAY
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.runner import Completion, ProviderError, QuotaExhausted
+
+    now = datetime(2026, 12, 1, 23, 45, tzinfo=UTC)
+    service = HostedService(
+        service.engine,
+        service.uploads_dir,
+        service.runs_dir,
+        service.public_url,
+        clock=lambda: now,
+    )
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+
+    class Provider:
+        called = 0
+        recovered = False
+
+        def complete(self, request):
+            self.called += 1
+            if self.recovered:
+                return Completion(
+                    "yes",
+                    None,
+                    "stop",
+                    request.model,
+                    {
+                        "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+                    },
+                )
+            if quota:
+                raise QuotaExhausted("daily limit", retry_after=900)
+            raise ProviderError("HTTP 401: rejected")
+
+    provider = Provider()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    assert service.work_one(evaluation_runner=runner) is None
+    assert provider.called == 1
+    assert service.status(run_id)["status"] == "running"
+    now += timedelta(seconds=10)
+    assert service.work_one(evaluation_runner=runner) is None
+    assert provider.called == 1
+
+    # Restart the service/client to verify that the delay lives in PostgreSQL.
+    service = HostedService(
+        service.engine,
+        service.uploads_dir,
+        service.runs_dir,
+        service.public_url,
+        clock=lambda: now,
+    )
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    if quota:
+        assert "paused for quota" in service.status(run_id)["comment_md"]
+        now += timedelta(seconds=890)
+        provider.recovered = True
+        assert service.work_one(evaluation_runner=runner) == run_id
+        assert service.status(run_id)["status"] == "done"
+        assert provider.called == 5
+    else:
+        for attempt in range(2, MAX_STALLED_PASSES + 1):
+            now += PROVIDER_RETRY_DELAY
+            stopped = service.work_one(evaluation_runner=runner)
+            assert stopped == (run_id if attempt == MAX_STALLED_PASSES else None)
+        status = service.status(run_id)
+        assert (status["status"], status["error_kind"], status["verdict"]) == (
+            "error",
+            "provider",
+            None,
+        )
+        assert "without new results from the model provider" in status["comment_md"]
+        assert provider.called == MAX_STALLED_PASSES
+        assert service.work_one(evaluation_runner=runner) is None
