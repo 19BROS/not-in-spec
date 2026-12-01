@@ -8,6 +8,7 @@ from sqlalchemy import Engine
 
 from notinspec.adapters.canonical import canonical_json
 from notinspec.claims import DEFAULT_EXTRACTORS, run_claims
+from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.claims.store import JsonlCallLog, LlmCall
 from notinspec.db.stores import DbCallLog, DbClaimStore
 from notinspec.ingestion import Ingestion
@@ -55,7 +56,7 @@ class HostedClaims:
             store=DbClaimStore(self.engine),
         )
         doc = {
-            "schema_version": 1,
+            "schema_version": GROUNDED_SCHEMA_VERSION,
             "project": ingestion.project,
             "input_hash": ingestion.input_hash,
             "sources": [],

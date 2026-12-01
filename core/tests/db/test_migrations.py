@@ -1,5 +1,6 @@
 """Migrations against a real Postgres (TEST_DATABASE_URL): schema, append-only guard, downgrade."""
 
+import re
 import secrets
 
 import pytest
@@ -112,6 +113,19 @@ def test_checks_reject_unknown_values(engine: Engine) -> None:
                 "SELECT 'r', id, 'webhook', 'done', '0' FROM project"
             )
         )
+
+
+def test_category_check_lists_the_categories_of_the_models(engine: Engine) -> None:
+    """`compare_metadata` does not compare CHECKs, so a missing migration would pass there."""
+    with engine.connect() as conn:
+        check = conn.scalar(
+            text(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_result_error_category' "
+                "AND conrelid = 'result'::regclass"
+            )
+        )
+    assert set(re.findall(r"'([^']+)'", check)) == set(models.ERROR_CATEGORIES)
 
 
 def test_downgrade_removes_everything(bare: Engine) -> None:

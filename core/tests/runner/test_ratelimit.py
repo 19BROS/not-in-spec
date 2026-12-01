@@ -63,3 +63,89 @@ def test_wait_across_midnight_counts_on_the_new_day() -> None:
             assert clock.now >= 11 * DAY
             sent_on_day_2 += 1
     assert sent_on_day_2 == 2
+
+
+def test_gold_prompts_are_paced_and_models_have_independent_budgets() -> None:
+    from dataclasses import replace
+    from functools import partial
+
+    from notinspec.runner import ChatRequest, Completion, Limiters, Message, ModelClient
+    from notinspec.runner.ratelimit import TokenBudget
+
+    clock = Clock()
+
+    class CappedProvider:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, float]] = []
+
+        def complete(self, request: ChatRequest) -> Completion:
+            assert not any(
+                model == request.model and sent_at > clock() - 60 for model, sent_at in self.calls
+            ), "a second 4,100-token request in the minute would receive HTTP 429"
+            self.calls.append((request.model, clock()))
+            return Completion(
+                "yes",
+                None,
+                "stop",
+                request.model,
+                {"usage": {"prompt_tokens": 4100, "completion_tokens": 4}},
+            )
+
+    provider = CappedProvider()
+    client = ModelClient(
+        provider,
+        limits=Limiters(
+            partial(
+                RateLimiter,
+                30,
+                1000,
+                tokens=TokenBudget(8000, 1000, 200_000),
+                clock=clock,
+                sleep=clock.sleep,
+            ),
+            per_model=True,
+        ),
+    )
+    gold = ChatRequest("model-a", (Message("user", "abc " * 3100),), max_tokens=512)
+    client.ask("run", gold)
+    client.ask("run", gold)  # cache hit
+    client.ask("run", replace(gold, model="model-b"))
+    client.ask("run-2", gold)
+    assert clock.slept == [60.0]
+    assert [model for model, _ in provider.calls] == ["model-a", "model-b", "model-a"]
+
+
+def test_output_and_daily_tokens_are_counted_separately() -> None:
+    from notinspec.runner import ChatRequest, Completion, Message
+    from notinspec.runner.ratelimit import TokenBudget, TokenBudgetExceeded
+
+    clock = Clock()
+    limit = RateLimiter(tokens=TokenBudget(8000, 1000, 2000), clock=clock, sleep=clock.sleep)
+    request = ChatRequest("qwen", (Message("user", "test"),), max_tokens=650)
+    reply = Completion("yes", None, "stop", "qwen", {"usage": {"completion_tokens": 500}})
+    first = limit.acquire(request)
+    limit.settle(first, reply)
+    limit.acquire(request)  # 500 + 650 > 1000 even though total tokens fit
+    assert clock.slept == [60.0]
+    limit.acquire(request)
+    with pytest.raises(QuotaExhausted, match="2000 tokens"):
+        limit.acquire(request)
+    with pytest.raises(TokenBudgetExceeded, match="output 1000"):
+        limit.acquire(ChatRequest("qwen", (), max_tokens=1001))
+
+
+def test_output_window_starts_when_the_slow_answer_arrives() -> None:
+    from notinspec.runner import ChatRequest, Completion
+    from notinspec.runner.ratelimit import TokenBudget
+
+    clock = Clock()
+    limit = RateLimiter(tokens=TokenBudget(8000, 1000), clock=clock, sleep=clock.sleep)
+    request = ChatRequest("qwen", (), max_tokens=600)
+    reservation = limit.acquire(request)
+    clock.now += 65
+    limit.settle(
+        reservation,
+        Completion("yes", None, "stop", "qwen", {"usage": {"completion_tokens": 500}}),
+    )
+    limit.acquire(request)
+    assert clock.slept == [60.0]

@@ -9,12 +9,15 @@ from notinspec.runner.provider import (
     ChatRequest,
     Completion,
     Provider,
+    ProviderError,
     QuotaExhausted,
     RateLimited,
     RequestTimeout,
     TransientError,
 )
 from notinspec.runner.ratelimit import Limiters
+
+type AttemptObserver = Callable[[Completion | ProviderError], None]
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,7 @@ class ModelClient:
         backoff: float = 2.0,
         max_wait: float = 120.0,
         sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._provider = provider
         self._limits = limits
@@ -66,22 +70,34 @@ class ModelClient:
         self._backoff = backoff
         self._max_wait = max_wait
         self._sleep = sleep
+        self._clock = clock
+        self._paused: dict[str, tuple[float, str]] = {}
 
-    def ask(self, run_id: str, request: ChatRequest) -> Completion:
+    def ask(
+        self, run_id: str, request: ChatRequest, *, on_attempt: AttemptObserver | None = None
+    ) -> Completion:
         key = CacheKey(run_id, request.model, request.prompt_hash())
         if (cached := self._cache.get(key)) is not None:
             return cached
+        if (paused := self._paused.get(request.model)) is not None:
+            deadline, reason = paused
+            if self._clock() < deadline:
+                raise QuotaExhausted(reason)
+            self._paused.pop(request.model, None)
+        limit = self._limits.for_model(request.model) if self._limits is not None else None
         timeouts = 0
         for attempt in range(1, self._max_attempts + 1):
-            if self._limits is not None:
-                self._limits.for_model(request.model).acquire()
+            reservation = limit.acquire(request) if limit is not None else None
             try:
-                completion = self._provider.complete(request)
+                completion = self._complete(request, on_attempt)
             except RateLimited as e:
                 wait = e.retry_after if e.retry_after is not None else self._delay(attempt)
                 if wait > self._max_wait:
-                    raise QuotaExhausted(f"rate limited for {wait:.0f}s: {e}") from e
+                    reason = f"rate limited for {wait:.0f}s: {e}"
+                    self._paused[request.model] = self._clock() + wait, reason
+                    raise QuotaExhausted(reason) from e
                 if attempt == self._max_attempts:
+                    self._paused[request.model] = self._clock() + wait, str(e)
                     raise
             except RequestTimeout:
                 timeouts += 1
@@ -93,10 +109,23 @@ class ModelClient:
                     raise
                 wait = self._delay(attempt)
             else:
+                if limit is not None and reservation is not None:
+                    limit.settle(reservation, completion)
                 self._cache.put(key, completion)
                 return completion
             self._sleep(wait)
         raise AssertionError("unreachable")
+
+    def _complete(self, request: ChatRequest, on_attempt: AttemptObserver | None) -> Completion:
+        try:
+            completion = self._provider.complete(request)
+        except ProviderError as error:
+            if on_attempt is not None:
+                on_attempt(error)
+            raise
+        if on_attempt is not None:
+            on_attempt(completion)
+        return completion
 
     def _delay(self, attempt: int) -> float:
         return float(self._backoff * 2 ** (attempt - 1))

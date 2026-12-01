@@ -1,0 +1,212 @@
+[
+  {
+    "chunk_id": "b17d244630a138bb",
+    "claim": "`HTTPSConnection` can be used starting from urllib3 1.25.9.",
+    "citation": "It can be used starting from urllib3 1.25.9.",
+    "breadcrumb": "urllib3 > v2 Migration Guide > 🤔 Common upgrading issues > AttributeError: module ‘urllib3.connectionpool’ has no attribute ‘VerifiedHTTPSConnection’",
+    "premise": "urllib3 > v2 Migration Guide > 🤔 Common upgrading issues > AttributeError: module ‘urllib3.connectionpool’ has no attribute ‘VerifiedHTTPSConnection’: Note that the new name of this class is HTTPSConnection. It can be used starting from urllib3 1.25.9."
+  },
+  {
+    "chunk_id": "597ab1b6b7b5dd67",
+    "claim": "The fingerprint parameter of assert_fingerprint() can be interspersed by colons.",
+    "citation": "can be interspersed by colons.",
+    "breadcrumb": "urllib3 > Utilities > assert_fingerprint()",
+    "premise": "urllib3 > Utilities > assert_fingerprint() > fingerprint: fingerprint (str) – Fingerprint as string of hexdigits, can be interspersed by colons."
+  },
+  {
+    "chunk_id": "01168d1955916c92",
+    "claim": "The from_int() method of urllib3's Retry class provides backwards-compatibility for the old retries format.",
+    "citation": "Backwards-compatibility for the old retries format.",
+    "breadcrumb": "urllib3 > Utilities > Retry > from_int()",
+    "premise": "urllib3 > Utilities > Retry > from_int(): Backwards-compatibility for the old retries format."
+  },
+  {
+    "chunk_id": "dcfb8badaca0fb3c",
+    "claim": "In urllib3, sslobject_class is an alias of SSLObject.",
+    "citation": "alias of `SSLObject`",
+    "breadcrumb": "urllib3 > Utilities > SSLContext > sslobject_class",
+    "premise": "urllib3 > Utilities > SSLContext > sslobject_class: alias of SSLObject"
+  },
+  {
+    "chunk_id": "8b3528352f8e48e1",
+    "claim": "The parser logic and helper functions of urllib3.util.parse_url() are based heavily on work done in the rfc3986 module.",
+    "citation": "The parser logic and helper functions are based heavily on work done in the `rfc3986` module.",
+    "breadcrumb": "urllib3 > Utilities > parse_url()",
+    "premise": "urllib3 > Utilities > parse_url(): The parser logic and helper functions are based heavily on work done in the rfc3986 module."
+  },
+  {
+    "chunk_id": "dd115d2851eb4422",
+    "claim": "Previously, the highest-level API available for urllib3 was a PoolManager.",
+    "citation": "Previously the highest-level API available for urllib3 was a `PoolManager`",
+    "breadcrumb": "urllib3 > v2 Migration Guide > 💪 User-friendly features > urllib3.request()",
+    "premise": "urllib3 > v2 Migration Guide > 💪 User-friendly features > urllib3.request(): Previously the highest-level API available for urllib3 was a PoolManager, but for many cases configuring a poolmanager is extra steps for no benefit. To make using urllib3 as simple as possible we’ve added a top-level function for sending requests from a global poolmanager instance:"
+  },
+  {
+    "chunk_id": "f536563f6f8a522a",
+    "claim": "The start_connect() method raises urllib3.exceptions.TimeoutStateError if a timer that has been started already is attempted to be started.",
+    "citation": "`urllib3.exceptions.TimeoutStateError` – if you attempt to start a timer that has been started already.",
+    "breadcrumb": "urllib3 > Utilities > Timeout > start_connect()",
+    "premise": "urllib3 > Utilities > Timeout > start_connect(): urllib3.exceptions.TimeoutStateError – if you attempt to start a timer that has been started already."
+  },
+  {
+    "chunk_id": "eefc47cfde210dc9",
+    "claim": "The ca_cert_data parameter of urllib3.util.ssl_wrap_socket() is an optional string containing CA certificates in PEM format.",
+    "citation": "`ca_cert_data` (None | str | bytes) – Optional string containing CA certificates in PEM format",
+    "breadcrumb": "urllib3 > Utilities > ssl_wrap_socket()",
+    "premise": "urllib3 > Utilities > ssl_wrap_socket() > ca_cert_data: ca_cert_data (None | str | bytes) – Optional string containing CA certificates in PEM format suitable for passing as the cadata parameter to SSLContext.load_verify_locations()"
+  },
+  {
+    "chunk_id": "e1f336bda438ba2e",
+    "claim": "urllib3.util.resolve_ssl_version() behaves like resolve_cert_reqs.",
+    "citation": "like resolve_cert_reqs",
+    "breadcrumb": "urllib3 > Utilities > resolve_ssl_version()",
+    "premise": "urllib3 > Utilities > resolve_ssl_version(): like resolve_cert_reqs"
+  },
+  {
+    "chunk_id": "bdcf36138f3f01dc",
+    "claim": "The timeout parameter of urllib3.util.Timeout.from_float() accepts urllib3.util.Timeout.DEFAULT_TIMEOUT.",
+    "citation": "`timeout` (integer, float, urllib3.util.Timeout.DEFAULT_TIMEOUT, or None)",
+    "breadcrumb": "urllib3 > Utilities > Timeout > from_float()",
+    "premise": "urllib3 > Utilities > Timeout > from_float() > timeout: timeout (integer, float, urllib3.util.Timeout.DEFAULT_TIMEOUT, or None) – The legacy timeout value."
+  },
+  {
+    "chunk_id": "239c4275dec79f16",
+    "claim": "The default value for the candidate argument in resolve_cert_reqs() is ssl.CERT_REQUIRED.",
+    "citation": "Defaults to `ssl.CERT_REQUIRED`",
+    "breadcrumb": "urllib3 > Utilities > resolve_cert_reqs()",
+    "premise": "urllib3 > Utilities > resolve_cert_reqs(): Resolves the argument to a numeric constant, which can be passed to the wrap_socket function/method from the ssl module. Defaults to ssl.CERT_REQUIRED. If given a string it is assumed to be the name of the constant in the ssl module or its abbreviation."
+  },
+  {
+    "chunk_id": "51f3339e949a5e6c",
+    "claim": "The function urllib3.util.is_fp_closed(obj) checks whether a given file-like object is closed.",
+    "citation": "Checks whether a given file-like object is closed.",
+    "breadcrumb": "urllib3 > Utilities > is_fp_closed()",
+    "premise": "urllib3 > Utilities > is_fp_closed(): Checks whether a given file-like object is closed."
+  },
+  {
+    "chunk_id": "8e0d08f6c98769b9",
+    "claim": "The basic_auth_encoding or proxy_basic_auth_encoding parameters of urllib3.util.make_headers() are used when converting the string returned by auth_decoded_joined into Basic authentication bytes.",
+    "citation": "Use the `basic_auth_encoding` or `proxy_basic_auth_encoding` parameters of `urllib3.util.make_headers()` when converting the returned string into Basic authentication bytes",
+    "breadcrumb": "urllib3 > Utilities > Url > auth_decoded_joined",
+    "premise": "urllib3 > Utilities > Url > auth_decoded_joined: This property does not choose the encoding used for an ‘authorization: basic …’ header. Use the basic_auth_encoding or proxy_basic_auth_encoding parameters of urllib3.util.make_headers() when converting the returned string into Basic authentication bytes."
+  },
+  {
+    "chunk_id": "b44acfa274aa1a44",
+    "claim": "The PoolManager raises SSLError if certificate verification fails.",
+    "citation": "will raise `SSLError` if verification fails",
+    "breadcrumb": "urllib3 > User Guide > Certificate Verification",
+    "premise": "urllib3 > User Guide > Certificate Verification: The PoolManager will automatically handle certificate verification and will raise SSLError if verification fails:"
+  },
+  {
+    "chunk_id": "7249241293885a9b",
+    "claim": "The user should use “utf-8” for proxy_basic_auth_encoding only when the proxy expects UTF-8 Basic authentication credentials.",
+    "citation": "Use “utf-8” only when the proxy expects UTF-8 Basic authentication credentials.",
+    "breadcrumb": "urllib3 > Utilities > make_headers()",
+    "premise": "urllib3 > Utilities > make_headers() > proxy_basic_auth_encoding: Defaults to “latin-1” for backward compatibility. Use “utf-8” only when the proxy expects UTF-8 Basic authentication credentials. Must contain decoded credentials (not percent-encoded)."
+  },
+  {
+    "chunk_id": "691aa4a8aff32f96",
+    "claim": "The retryability determination in is_retry() is based on allowlists.",
+    "citation": "Based on allowlists",
+    "breadcrumb": "urllib3 > Utilities > Retry > is_retry()",
+    "premise": "urllib3 > Utilities > Retry > is_retry(): Is this method/status code retryable? (Based on allowlists and control variables such as the number of total retries to allow, whether to respect the Retry-After header, whether this header is present, and whether the returned status code is on the list of status codes to be retried upon on the presence of the aforementioned header)"
+  },
+  {
+    "chunk_id": "8c185645bb6ab2db",
+    "claim": "The HTTPResponse object provides a status attribute.",
+    "citation": "The `HTTPResponse` object provides `status`",
+    "breadcrumb": "urllib3 > User Guide > Response Content",
+    "premise": "urllib3 > User Guide > Response Content: The HTTPResponse object provides status, data, and headers attributes:"
+  },
+  {
+    "chunk_id": "47581b7a65197128",
+    "claim": "The SSL-related configuration options and data held by urllib3.util.SSLContext can include a private key.",
+    "citation": "and possibly a private key",
+    "breadcrumb": "urllib3 > Utilities > SSLContext",
+    "premise": "urllib3 > Utilities > SSLContext: An SSLContext holds various SSL-related configuration options and data, such as certificates and possibly a private key."
+  },
+  {
+    "chunk_id": "d80b991432d22fce",
+    "claim": "The auth parameter of urllib3.util.Url represents user information as defined in RFC 3986 3.2.1.",
+    "citation": "User information as defined in RFC 3986 3.2.1.",
+    "breadcrumb": "urllib3 > Utilities > Url",
+    "premise": "urllib3 > Utilities > Url > auth: auth (str | None) – User information as defined in RFC 3986 3.2.1. This component is kept percent-encoded."
+  },
+  {
+    "chunk_id": "3b06f87565f579fc",
+    "claim": "URLs with a blank port will have the colon removed in the output of the url property of urllib3.util.Url.",
+    "citation": "urls with a blank port will have : removed",
+    "breadcrumb": "urllib3 > Utilities > Url > url",
+    "premise": "urllib3 > Utilities > Url > url: This function should more or less round-trip with parse_url(). The returned url may not be exactly the same as the url inputted to parse_url(), but it should be equivalent by the RFC (e.g., urls with a blank port will have : removed)."
+  },
+  {
+    "chunk_id": "1016a056b08a12f3",
+    "claim": "The hostname property of urllib3's Url class exists for backwards-compatibility with urlparse.",
+    "citation": "For backwards-compatibility with urlparse.",
+    "breadcrumb": "urllib3 > Utilities > Url > hostname",
+    "premise": "urllib3 > Utilities > Url > hostname: For backwards-compatibility with urlparse. We’re nice like that."
+  },
+  {
+    "chunk_id": "4b106715a267e6e4",
+    "claim": "System CA certificates are loaded on default for urllib3.request().",
+    "citation": "System CA certificates are loaded on default",
+    "breadcrumb": "urllib3 > User Guide > Making Requests",
+    "premise": "urllib3 > User Guide > Making Requests: In addition, the method does not accept the low-level **urlopen_kw keyword arguments. System CA certificates are loaded on default."
+  },
+  {
+    "chunk_id": "567cff0c95e2e342",
+    "claim": "By default, the backoff factor for the sleep() method is 0.",
+    "citation": "By default, the backoff factor is 0",
+    "breadcrumb": "urllib3 > Utilities > Retry > sleep()",
+    "premise": "urllib3 > Utilities > Retry > sleep(): If that is not present, it will use an exponential backoff. By default, the backoff factor is 0 and this method will return immediately."
+  },
+  {
+    "chunk_id": "4f9104953522bbda",
+    "claim": "urllib3.util.wait_for_write() waits for writing to be available on a given socket.",
+    "citation": "Waits for writing to be available on a given socket.",
+    "breadcrumb": "urllib3 > Utilities > wait_for_write()",
+    "premise": "urllib3 > Utilities > wait_for_write(): Waits for writing to be available on a given socket. Returns True if the socket is readable, or False if the timeout expired."
+  },
+  {
+    "chunk_id": "315936be29621cc3",
+    "claim": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "citation": "`read` (int, float, or None)",
+    "breadcrumb": "urllib3 > Utilities > Timeout",
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py."
+  },
+  {
+    "chunk_id": "27e9016a11fc13d3",
+    "claim": "The DEFAULT_RETRY_AFTER_MAX constant is the default maximum allowed value for Retry-After headers in seconds.",
+    "citation": "Default maximum allowed value for Retry-After headers in seconds",
+    "breadcrumb": "urllib3 > Utilities > Retry > DEFAULT_RETRY_AFTER_MAX",
+    "premise": "urllib3 > Utilities > Retry > DEFAULT_RETRY_AFTER_MAX: Default maximum allowed value for Retry-After headers in seconds"
+  },
+  {
+    "chunk_id": "fa6803fb6c5fcbe7",
+    "claim": "sslsocket_class is an alias of SSLSocket.",
+    "citation": "alias of `SSLSocket`",
+    "breadcrumb": "urllib3 > Utilities > SSLContext > sslsocket_class",
+    "premise": "urllib3 > Utilities > SSLContext > sslsocket_class: alias of SSLSocket"
+  },
+  {
+    "chunk_id": "e1726e8f38d96ea4",
+    "claim": "urllib3.util.is_connection_dropped() returns True if the connection is dropped and should be closed.",
+    "citation": "Returns True if the connection is dropped and should be closed.",
+    "breadcrumb": "urllib3 > Utilities > is_connection_dropped()",
+    "premise": "urllib3 > Utilities > is_connection_dropped(): Returns True if the connection is dropped and should be closed. :param conn: urllib3.connection.HTTPConnection object."
+  },
+  {
+    "chunk_id": "79ff22f9e621a7cd",
+    "claim": "The DEFAULT_ALLOWED_METHODS constant contains the default methods to be used for allowed_methods.",
+    "citation": "Default methods to be used for `allowed_methods`",
+    "breadcrumb": "urllib3 > Utilities > Retry > DEFAULT_ALLOWED_METHODS",
+    "premise": "urllib3 > Utilities > Retry > DEFAULT_ALLOWED_METHODS: Default methods to be used for allowed_methods"
+  },
+  {
+    "chunk_id": "0f1fe6bd0dcdec3d",
+    "claim": "A `urllib3.exceptions.TimeoutStateError` is raised if `start_connect()` has not yet been called on the object.",
+    "citation": "`urllib3.exceptions.TimeoutStateError` – If `start_connect()` has not yet been called on this object.",
+    "breadcrumb": "urllib3 > Utilities > Timeout > read_timeout",
+    "premise": "urllib3 > Utilities > Timeout > read_timeout: urllib3.exceptions.TimeoutStateError – If start_connect() has not yet been called on this object."
+  }
+]
