@@ -700,7 +700,7 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
   "verdict": "pass" | "fail" | null,   // set when status = done
   "comment_md": "…" | null,            // the whole PR comment without our marker; set when done or error
   "error": "…" | null,                 // set when status = error
-  "error_kind": "input" | "internal" | null, // set when status = error: the caller's inputs, or our failure
+  "error_kind": "input" | "internal" | "provider" | null, // classification when status = error
   "web_url": "https://…/#/runs/<run_id>" }
 ```
 `404` for an unknown run.
@@ -711,7 +711,7 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
 - It polls `status_url` every 15 s, for at most `timeout-minutes` (default 60).
 - A problem on our side does not fail the caller's job, so our outage never blocks their merges. This covers our service being unreachable, a `5xx`, and a timeout. The Action posts a warning and a "no result" comment instead.
 - A `4xx` on upload except `429` means the caller's setup is wrong, so the job fails and shows `detail`. A `429` is our limit, so it is "no result".
-- `verdict: fail` and `status: error` with `error_kind: input` fail the job, and that failure is the status check. `error_kind: internal` (an LLM provider down, the worker out of memory) and `done` with `verdict: null` (a run without an evaluation, e.g. ingestion only) are "no result".
+- `verdict: fail` and `status: error` with `error_kind: input` fail the job, and that failure is the status check. `error_kind: provider` (model provider stops without progress after the retry limit), `error_kind: internal` (e.g. the worker runs out of memory), and `done` with `verdict: null` (e.g. ingestion only) are "no result".
 
 ## 12. DevOps
 

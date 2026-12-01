@@ -40,6 +40,11 @@ from notinspec.results import (
 from notinspec.tasks.models import Option
 from notinspec.tasks.serialization import reference_from_json
 
+
+class RunNotStarted(LookupError):
+    """The run exists, but no executor began it: no modes, models or levels yet, no results."""
+
+
 ITEM_ROLE = "candidate"  # SPEC §7; stable / superseded need a baseline, which comes later
 
 
@@ -176,8 +181,11 @@ class DbResultStore:
             return {tuple(key) for key in found}  # type: ignore[misc]
 
     def load(self) -> RunResults:
+        """Raises `LookupError` for an unknown run, `RunNotStarted` for one not begun yet."""
         with Session(self.engine) as session:
             run = self._run(session)
+            if not run.modes:  # begin() writes the modes first; RunResults refuses none
+                raise RunNotStarted(f"run {self.run_id} has no results yet")
             project = session.get_one(models.Project, run.project_id)
             levels = session.scalars(
                 select(models.RunLevel).where(models.RunLevel.run_id == run.id)

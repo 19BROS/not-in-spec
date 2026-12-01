@@ -1,8 +1,13 @@
-"""Bridge the hosted worker's prepared snapshot to the core evaluation pipeline."""
+"""Bridge the hosted worker's prepared snapshot to the core evaluation pipeline.
+
+Items are generated between two transactions, never inside one: L2 asks an LLM and runs NLI,
+which takes minutes.
+"""
 
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -12,36 +17,59 @@ from sqlalchemy.orm import Session
 from notinspec.chunking import Block, Chunk, SignatureParameter
 from notinspec.db import golden, models
 from notinspec.db.hosted import EvaluationPass
+from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.db.results import DbResultStore
 from notinspec.db.stores import DbCallLog, DbResponseCache
 from notinspec.inventory import build_inventory
 from notinspec.pipeline import (
+    GENERATORS,
+    PRESENTERS,
+    Generator,
     Plan,
+    Presenter,
     Profile,
     evaluate,
     execution_items,
     generation_input,
+    l2_presenter,
     plan_items,
 )
-from notinspec.results import ModelRun
+from notinspec.results import Level, ModelRun
 from notinspec.runner import (
     GROQ,
     ModelClient,
     Provider,
-    ProviderError,
     QuotaExhausted,
     RateLimited,
 )
+from notinspec.runner.executor import EvaluatorUnavailable, StopReason
 from notinspec.tasks import TestItem
+
+MAX_QUOTA_DELAY = 24 * 60 * 60
 
 
 class HostedEvaluation:
-    def __init__(self, engine: Engine, provider: Provider, *, per_level: int | None = None) -> None:
+    """`l2`: None when claims are off; then L2 is `skipped` and says so."""
+
+    def __init__(
+        self,
+        engine: Engine,
+        provider: Provider,
+        *,
+        per_level: int | None = None,
+        l2: HostedL2 | None = None,
+    ) -> None:
         if per_level is not None and per_level < 1:
             raise ValueError("evaluation item cap must be positive")
         self.engine = engine
         self.per_level = per_level
-        self.client = ModelClient(provider, limits=GROQ.limiters(), cache=DbResponseCache(engine))
+        self.l2 = l2
+        self.client = ModelClient(
+            provider,
+            limits=GROQ.limiters(),
+            cache=DbResponseCache(engine),
+            max_retry_after=MAX_QUOTA_DELAY,
+        )
 
     def __call__(self, run_id: str, folder: Path) -> EvaluationPass | None:
         doc = json.loads((folder / "ingestion.json").read_bytes())
@@ -49,12 +77,18 @@ class HostedEvaluation:
         model = GROQ.default_model
         assert model is not None
         store = DbResultStore(self.engine, run_id)
+        calls = DbCallLog(self.engine)
+        plan: Plan | None = None
+        model_runs: tuple[ModelRun, ...] = (
+            ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),
+        )
         with Session(self.engine) as session, session.begin():
             run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
             project = session.get_one(models.Project, run.project_id)
             if project.allowed_models and model not in project.allowed_models:
                 return None
             slug, created_at, version = project.slug, run.created_at.isoformat(), run.tool_version
+            allowed_models = tuple(project.allowed_models)
             frozen = golden.existing_items(session, project)
             if run.modes:
                 previous = store.load()
@@ -64,12 +98,19 @@ class HostedEvaluation:
                     previous.levels,
                 )
                 model_runs = previous.models
-            else:
-                plan = self._generate(chunks, frozen, slug, doc["input_hash"])
-                golden.store_items(session, project, plan.items, run=run)
-                model_runs = (ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),)
-        items, levels = execution_items(plan, chunks)
-        stops: list[ProviderError] = []
+        if plan is None:
+            generators: dict[Level, Generator] = {**GENERATORS, "L2": l2_off}
+            if self.l2 is not None:
+                generators["L2"] = self.l2.generator(
+                    run_id, folder, calls, allowed_models=allowed_models, cap=self.per_level
+                )
+            plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
+            plan = self._store(run_id, plan)
+        # without NLI a started run with L2 items pauses there, it neither fails nor loses them
+        nli = self.l2.nli if self.l2 is not None else None
+        presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
+        items, levels = execution_items(plan, chunks, presenters=presenters)
+        stops: list[StopReason] = []
         results = evaluate(
             run_id,
             slug,
@@ -79,7 +120,7 @@ class HostedEvaluation:
             model_runs,
             clients={GROQ.name: self.client},
             results=store,
-            calls=DbCallLog(self.engine),
+            calls=calls,
             levels=levels,
             on_stop=stops.append,
         )
@@ -93,21 +134,41 @@ class HostedEvaluation:
             if delays
             and len(delays) == len(stops)
             and all(
-                delay is not None and math.isfinite(delay) and 0 <= delay <= 31_536_000
+                delay is not None and math.isfinite(delay) and 0 <= delay <= MAX_QUOTA_DELAY
                 for delay in delays
             )
             else None
         )
-        return EvaluationPass(results, quota_delay)
+        waiting_for_evaluator = bool(stops) and all(
+            isinstance(stop, EvaluatorUnavailable) for stop in stops
+        )
+        return EvaluationPass(
+            results, quota_delay=quota_delay, waiting_for_evaluator=waiting_for_evaluator
+        )
+
+    def _store(self, run_id: str, plan: Plan) -> Plan:
+        """Freeze the items. Another run may have stored the same item since ours read them, with
+        another task text (an LLM wrote it): the stored one counts, so that is what we ask."""
+        with Session(self.engine) as session, session.begin():
+            run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+            project = session.get_one(models.Project, run.project_id)
+            golden.store_items(session, project, plan.items, run=run)
+            stored = {item.id: item for item in golden.existing_items(session, project)}
+        return replace(plan, items=tuple(stored[item.id] for item in plan.items))
 
     def _generate(
-        self, chunks: Sequence[Chunk], frozen: Sequence[TestItem], project: str, snapshot: str
+        self,
+        chunks: Sequence[Chunk],
+        frozen: Sequence[TestItem],
+        project: str,
+        snapshot: str,
+        generators: Mapping[Level, Generator],
     ) -> Plan:
         built = build_inventory(chunks)
         given = generation_input(
             built.inventory, built.conflicts, chunks, project, snapshot, tuple(frozen)
         )
-        return plan_items(given, Profile(per_level=self.per_level))
+        return plan_items(given, Profile(per_level=self.per_level), generators=generators)
 
 
 def _chunk(data: dict[str, Any]) -> Chunk:

@@ -108,6 +108,18 @@ sudo docker exec notinspec-postgres-1 pg_dump -U notinspec -Fc -f /tmp/before-mi
 sudo docker cp notinspec-postgres-1:/tmp/before-migration.dump /data/backups/
 ```
 
+## What the worker does with an upload
+
+Three switches in `/opt/notinspec/.env`, all off by default. Change one and redeploy (or `docker compose up -d worker`):
+
+| Variable | `1` means |
+|---|---|
+| `NOTINSPEC_UPLOADS_ENABLED` | `api` takes uploads and `worker` ingests them ([hosted-ci.md](hosted-ci.md)) |
+| `NOTINSPEC_HOSTED_CLAIMS` | claims with the FIIT extractors and NLI after ingestion (needs `FIIT_API_KEY`); L2 needs it |
+| `NOTINSPEC_HOSTED_EVALUATION` | the models under test answer the test items and the answers are evaluated (needs `GROQ_API_KEY`) |
+
+`NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL` caps the items per level in hosted evaluation; empty means all. Keep it small on the Groq free tier (SPEC §8).
+
 ## Demo runs (docs/plans/demo-cli-web.md)
 
 The site's run list (`/api/demo/runs`) reads folders on the volume `demo-runs`: read-only in `api`, writable at `/runs` in `worker`. Shortcut: files, not Postgres, until the DB models are settled (SPEC §18).
@@ -152,7 +164,7 @@ sudo docker exec notinspec-worker-1 notinspec db import-runs /runs
 
 ## Sphinx XML of any project (live demo)
 
-GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repository (`owner/name`) and optionally a ref and the docs folder ([build-xml.yml](../.github/workflows/build-xml.yml)). It runs on a GitHub-hosted runner (Python 3.12 by default, so Sphinx 9.1 like the pilots) with a read-only token and no secrets, because the build runs the project's code. It never runs on the VM (SPEC §1.1).
+GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repository (`owner/name`) and optionally a ref and the docs folder ([build-xml.yml](../.github/workflows/build-xml.yml)). The build runs the project's code, so it never runs on the VM (SPEC §1.1). On the GitHub-hosted runner it runs only in a `python` container (3.12 by default, so Sphinx 9.1 like the pilots): non-root, no capabilities, no env, no token and no Docker socket. On the runner host it could read the runner's Actions token and poison `main`'s cache, which the production images are built from. Symlinks and special files the container leaves in `out/` are deleted before the upload.
 
 - [build_sphinx_xml.py](../.github/scripts/build_sphinx_xml.py) finds the docs and their dependencies: `.readthedocs.yaml` first, then a `docs` extra or group and the usual requirements files.
 - **Sphinx is always 9.x.** A project that pins an older Sphinx is built with 9.x anyway. When one of its pinned extensions needs the old Sphinx, that extension is unpinned. The job summary says what was changed.

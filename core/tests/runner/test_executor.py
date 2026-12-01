@@ -18,6 +18,7 @@ from notinspec.runner import (
     OpenAICompatProvider,
     QuotaExhausted,
 )
+from notinspec.runner.executor import EvaluatorUnavailable
 from notinspec.runner.openai_compat import GROQ
 from notinspec.tasks.models import (
     ChoiceReference,
@@ -258,3 +259,69 @@ def test_provider_failure_resumes_only_when_the_prompt_can_be_retried(
     assert resumed.results[0] == initial.results[0]
     assert resumed.results[1].status == ("evaluated" if stops else "no-answer")
     assert len(calls.calls) == 1 + failed_attempts + int(stops)
+
+
+def _one_item_each(chunks, evaluators):  # type: ignore[no-untyped-def]
+    subjects = [Subject(f"sample.Api{n}") for n in range(len(evaluators))]
+    # different texts: the client answers the same prompt from its cache
+    items = recall_items(
+        [item(chunks[0], ExistsReference(s, True), f"Is {s.symbol} there?") for s in subjects],
+        chunks,
+    )
+    return tuple(
+        replace(i, evaluate=e or i.evaluate) for i, e in zip(items, evaluators, strict=True)
+    )
+
+
+def _run_yes(items, results, asked):  # type: ignore[no-untyped-def]
+    class Yes:
+        def complete(self, request: ChatRequest) -> Completion:
+            asked.append(request)
+            return Completion("yes", None, "stop", request.model, {"content": "yes"})
+
+    return evaluate(
+        "same-run",
+        "sample",
+        "2026-12-01T10:00:00+00:00",
+        "0.0.0",
+        items,
+        (ModelRun("sample/qwen", "groq", {}),),
+        clients={"groq": ModelClient(Yes())},
+        results=results,
+        calls=MemoryCallLog(),
+        modes=("none",),
+    )
+
+
+def test_evaluator_error_is_one_result_not_the_run(caplog: pytest.LogCaptureFixture) -> None:
+    chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
+
+    def broken(completion, order):  # type: ignore[no-untyped-def]
+        raise MemoryError("/srv/private/model.bin does not fit")
+
+    items = _one_item_each(chunks, [broken, None])
+    asked: list[ChatRequest] = []
+    run = _run_yes(items, MemoryResultStore(), asked)
+    by_item = {r.item_id: r for r in run.results}
+    failed, good = (by_item[i.info.id] for i in items)
+    assert (failed.status, failed.answer, failed.category) == ("not-evaluated", "yes", None)
+    assert failed.reason == "evaluation failed: MemoryError"  # public: no message, no paths
+    assert failed.call is not None  # the raw answer is kept
+    assert "/srv/private/model.bin" in caplog.text
+    assert good.category == "success"
+    assert (run.models[0].state, len(asked)) == ("done", 2)
+
+
+def test_unavailable_evaluator_stops_the_model_and_a_later_pass_goes_on() -> None:
+    chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
+
+    def off(completion, order):  # type: ignore[no-untyped-def]
+        raise EvaluatorUnavailable("NLI is off")
+
+    results, asked = MemoryResultStore(), []
+    first = _run_yes(_one_item_each(chunks, [off, off]), results, asked)
+    assert (first.models[0].state, first.models[0].reason) == ("stopped", "NLI is off")
+    assert first.results == ()  # nothing append-only that a later pass could not replace
+    again = _run_yes(_one_item_each(chunks, [None, None]), results, asked)
+    assert again.models[0].state == "done"
+    assert [r.category for r in again.results] == ["success", "success"]

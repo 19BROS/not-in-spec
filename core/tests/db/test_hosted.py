@@ -362,13 +362,17 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     assert attempted == [first_id, second_id]
 
 
-@pytest.mark.parametrize("quota", [True, False], ids=["quota-reset", "provider-outage"])
+@pytest.mark.parametrize(
+    ("retry_after", "wait_for_quota"),
+    [(900, True), (86_400, True), (86_401, False), (None, False)],
+    ids=["quota-reset", "one-day-reset", "invalid-reset", "provider-outage"],
+)
 def test_worker_persists_retry_schedule_and_limits_stalled_passes(
-    service, identity, sphinx_archive, quota, monkeypatch
+    service, identity, sphinx_archive, retry_after, wait_for_quota, monkeypatch
 ):
     from notinspec.db.hosted import MAX_STALLED_PASSES, PROVIDER_RETRY_DELAY
     from notinspec.db.hosted_evaluation import HostedEvaluation
-    from notinspec.runner import Completion, ProviderConfig, ProviderError, QuotaExhausted
+    from notinspec.runner import Completion, ProviderConfig, ProviderError, RateLimited
 
     now = datetime(2026, 12, 1, 23, 45, tzinfo=UTC)
     make_limiters = ProviderConfig.limiters
@@ -408,8 +412,8 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
                         "usage": {"prompt_tokens": 300, "completion_tokens": 1},
                     },
                 )
-            if quota:
-                raise QuotaExhausted("daily limit", retry_after=900)
+            if retry_after is not None:
+                raise RateLimited("HTTP 429: daily limit", retry_after=retry_after)
             raise ProviderError("HTTP 401: rejected")
 
     provider = Provider()
@@ -430,9 +434,9 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         clock=lambda: now,
     )
     runner = HostedEvaluation(service.engine, provider, per_level=1)
-    if quota:
+    if wait_for_quota:
         assert "paused for quota" in service.status(run_id)["comment_md"]
-        now += timedelta(seconds=890)
+        now += timedelta(seconds=retry_after - 10)
         provider.recovered = True
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
@@ -451,3 +455,183 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         assert "without new results from the model provider" in status["comment_md"]
         assert provider.called == MAX_STALLED_PASSES
         assert service.work_one(evaluation_runner=runner) is None
+    with Session(service.engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+        assert run.started_at == datetime(2026, 12, 1, 23, 45, tzinfo=UTC)
+        assert run.finished_at == now
+        assert run.evaluation_retry_at is None
+
+
+def test_hosted_l2_generates_outside_a_transaction_and_resumes(
+    service, identity, tmp_path, monkeypatch
+):
+    """Claims of the run → L2 items (fake FIIT and NLI) → none and gold, across a restart."""
+    from shutil import copytree
+
+    from sqlalchemy import event
+
+    from notinspec.adapters.canonical import canonical_json
+    from notinspec.claims import ExtractedClaim, GroundedClaim
+    from notinspec.db.hosted import EVALUATOR_RETRY_DELAY, MAX_STALLED_PASSES
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.hosted_l2 import HostedL2
+    from notinspec.db.results import DbResultStore
+    from notinspec.nli import NliScores
+    from notinspec.runner import Completion, ModelClient
+
+    root = tmp_path / "l2-input"
+    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+    config = root / "notinspec.yaml"
+    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+    target = tmp_path / "l2-input.tar.gz"
+    pack_inputs(config, target)
+    now = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    service = HostedService(
+        service.engine,
+        service.uploads_dir,
+        service.runs_dir,
+        service.public_url,
+        clock=lambda: now,
+    )
+    accepted, _ = service.accept(identity, target.read_bytes(), META)
+    run_id = accepted["run_id"]
+    text = "fixturelib.Connection.close() closes the connection."
+
+    def claims(ingestion, out, run_id, allowed):
+        symbol = next(
+            s for s in ingestion.inventory.symbols if s.path == "fixturelib.Connection.close"
+        )
+        chunk = next(c for c in ingestion.chunks if c.section_id == symbol.sources[0].section_id)
+        extracted = ExtractedClaim(
+            chunk.id, "qwen", "c1", text, text, "fact", run_id, "hash", "qwen"
+        )
+        grounded = GroundedClaim(extracted, 1, "kept", (0, 5), 1, 1, text, (0, 5), None, ())
+        doc = {"schema_version": 1, "versions": {}, "claims": [grounded]}
+        (out / "claims.json").write_bytes(canonical_json(doc))
+        return None
+
+    transactions = 0  # open in this process
+
+    def begin(connection):
+        nonlocal transactions
+        transactions += 1
+
+    def end(connection):
+        nonlocal transactions
+        transactions -= 1
+
+    event.listen(service.engine, "begin", begin)
+    event.listen(service.engine, "commit", end)
+    event.listen(service.engine, "rollback", end)
+    # saving the claims is tested with HostedClaims; here they are only the input of L2
+    monkeypatch.setattr(save, "claims", lambda *args: None)
+
+    class Fiit:
+        calls = 0
+
+        def complete(self, request):
+            self.calls += 1
+            assert transactions == 0, "the writer was called inside a transaction"
+            content = json.dumps(
+                {
+                    "question": "What happens?",
+                    "answer": text,
+                    "paraphrases": ["What does it do?", "Which effect does it have?"],
+                    "other_answers": [],
+                }
+            )
+            raw = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+            return Completion(content, None, "stop", request.model, raw)
+
+    class Nli:
+        model_id = "fake/nli"
+        revision = "0" * 40
+
+        def score(self, pairs):
+            assert transactions == 0, "NLI ran inside a transaction"
+            return [
+                NliScores(0.1, 0.8, 0.1) if p.endswith("A: yes") else NliScores(0.9, 0.05, 0.05)
+                for p, _ in pairs
+            ]
+
+    class Groq:
+        def complete(self, request):
+            gold = "Reference documentation:" in request.messages[1].content
+            content = "it closes the connection" if gold else "yes"
+            raw = {
+                "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
+                # without it Groq's limiter keeps all of max_tokens and waits a minute per answer
+                "usage": {"prompt_tokens": 300, "completion_tokens": 5},
+            }
+            return Completion(content, None, "stop", request.model, raw)
+
+    fiit = Fiit()
+
+    def worker(with_l2=True):
+        l2 = HostedL2(ModelClient(fiit), Nli()) if with_l2 else None
+        return HostedEvaluation(service.engine, Groq(), per_level=1, l2=l2)
+
+    original = DbResultStore.add
+
+    def interrupt(self, results):
+        rows = tuple(results)
+        if any(r.level == "L2" for r in rows):
+            raise SystemExit("interrupted before saving the L2 result")
+        return original(self, rows)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(DbResultStore, "add", interrupt)
+        with pytest.raises(SystemExit, match="interrupted"):
+            service.work_one(claims, worker())
+    assert fiit.calls == 1
+
+    # Claims/NLI are off across several retry deadlines. The run stays resumable.
+    paused_worker = worker(with_l2=False)
+    for _ in range(MAX_STALLED_PASSES + 1):
+        assert service.work_one(claims, paused_worker) is None
+        status = service.status(run_id)
+        assert status["status"] == "running"
+        assert status["error_kind"] is None
+        assert "waiting for the NLI evaluator" in status["comment_md"]
+        with Session(service.engine) as session:
+            run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+            assert run.evaluation_stalled_passes == 0
+            assert run.evaluation_retry_at == now + EVALUATOR_RETRY_DELAY
+        now += EVALUATOR_RETRY_DELAY
+    paused = DbResultStore(service.engine, run_id).load()
+    assert (paused.models[0].state, paused.models[0].reason) == (
+        "stopped",
+        "L2 needs the NLI model, and it is off on this server",
+    )
+    assert "L2" in {i.level for i in paused.items}
+    assert "L2" not in {r.level for r in paused.results}
+
+    # The item is frozen, so a new worker resumes without asking the writer again.
+    assert service.work_one(claims, worker()) == run_id
+    assert service.status(run_id)["status"] == "done"
+    assert fiit.calls == 1
+    results = DbResultStore(service.engine, run_id).load()
+    l2 = {r.mode: r for r in results.results if r.level == "L2"}
+    assert {mode: r.category for mode, r in l2.items()} == {"none": "unclear", "gold": "success"}
+    assert l2["gold"].detail["nli"]["model_id"] == "fake/nli"
+    with Session(service.engine) as session:
+        roles = session.scalars(select(models.LlmCall.role)).all()
+    assert roles.count("task-writer") == 1
+
+
+def test_hosted_l2_is_skipped_with_a_reason_when_claims_are_off(service, identity, archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+
+    class Unused:
+        def complete(self, request):
+            raise AssertionError("these docs have no items")
+
+    accepted, _ = service.accept(identity, archive, META)
+    run_id = accepted["run_id"]
+    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, Unused())) == run_id
+    states = {s.level: s for s in DbResultStore(service.engine, run_id).load().levels}
+    assert (states["L2"].availability, states["L2"].reason) == (
+        "skipped",
+        "Claims are off on this server",
+    )

@@ -36,12 +36,14 @@ MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
 MAX_STALLED_PASSES = 3
 PROVIDER_RETRY_DELAY = timedelta(minutes=1)
+EVALUATOR_RETRY_DELAY = timedelta(minutes=1)
 
 
 @dataclass(frozen=True)
 class EvaluationPass:
     results: RunResults
     quota_delay: float | None = None  # seconds until the provider or local limiter can retry
+    waiting_for_evaluator: bool = False
 
 
 EvaluationRunner = Callable[[str, Path], EvaluationPass | None]
@@ -292,7 +294,7 @@ class HostedService:
             archive = self.uploads_dir / f"{upload.archive_sha256}.tar.gz"
             run.status = "running"
             if run.started_at is None:
-                run.started_at = datetime.now(UTC)
+                run.started_at = self._clock()
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         folder = self.runs_dir / public_id
         if not (folder / "run.json").is_file():
@@ -374,7 +376,7 @@ class HostedService:
             run.comment_md = comment
             run.evaluation_retry_at = None
             run.evaluation_stalled_passes = 0
-            run.status, run.finished_at = "done", datetime.now(UTC)
+            run.status, run.finished_at = "done", self._clock()
             # The regression gate is separate from evaluating the answers.
             run.verdict = None
         return public_id
@@ -385,7 +387,13 @@ class HostedService:
         now = self._clock()
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
-            if outcome.quota_delay is not None:
+            made_progress = len(outcome.results.results) > before
+            if outcome.waiting_for_evaluator:
+                if made_progress:
+                    run.evaluation_stalled_passes = 0
+                run.evaluation_retry_at = now + EVALUATOR_RETRY_DELAY
+                message = "Evaluation paused while waiting for the NLI evaluator."
+            elif outcome.quota_delay is not None:
                 run.evaluation_stalled_passes = 0
                 run.evaluation_retry_at = now + timedelta(seconds=max(30, outcome.quota_delay))
                 message = (
@@ -393,9 +401,7 @@ class HostedService:
                 )
             else:
                 run.evaluation_stalled_passes = (
-                    0
-                    if len(outcome.results.results) > before
-                    else run.evaluation_stalled_passes + 1
+                    0 if made_progress else run.evaluation_stalled_passes + 1
                 )
                 if run.evaluation_stalled_passes >= MAX_STALLED_PASSES:
                     message = (

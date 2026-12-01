@@ -1,4 +1,4 @@
-import type { DemoRun, RunSummary } from './types'
+import { RESULTS_SCHEMA, RESULTS_SCHEMA_VERSION, type DemoRun, type RunResults, type RunSummary } from './types'
 
 // Data for the demo screens. Real runs come from the API (GET /api/demo/runs[/<id>]).
 // If the API is unreachable, or the URL has ?fixture, the committed sample run is used and the
@@ -60,6 +60,50 @@ export async function getRun(id: string): Promise<Loaded<DemoRun>> {
   } catch (e) {
     const fallback = await loadSample()
     if (fallback.id === id) return { data: fallback, sample: true }
+    throw e
+  }
+}
+
+let sampleResults: Promise<RunResults> | null = null
+
+function loadSampleResults(): Promise<RunResults> {
+  sampleResults ??= import('./fixtures/run-results.sample.json').then((m) => m.default as unknown as RunResults)
+  return sampleResults
+}
+
+/** The id of the committed sample results, for a link when a run has none yet. */
+export async function sampleResultsId(): Promise<string> {
+  return (await loadSampleResults()).run_id
+}
+
+export class SchemaError extends Error {}
+
+/** A payload of another schema or version fails loudly instead of rendering half right. */
+function checkSchema(data: RunResults): RunResults {
+  const { schema, schema_version } = data as { schema?: unknown; schema_version?: unknown }
+  if (schema !== RESULTS_SCHEMA || schema_version !== RESULTS_SCHEMA_VERSION) {
+    throw new SchemaError(
+      `expected ${RESULTS_SCHEMA} v${RESULTS_SCHEMA_VERSION}, got ${String(schema)} v${String(schema_version)}`,
+    )
+  }
+  return data
+}
+
+// Results come from GET /api/runs/<id>/results (DbResultStore.load). The sample is used with
+// ?fixture, or when the API is unreachable and the id is the sample's.
+export async function getResults(id: string): Promise<Loaded<RunResults>> {
+  if (fixtureForced()) {
+    const sample = await loadSampleResults()
+    if (sample.run_id !== id) throw new NotFoundError(id)
+    return { data: sample, sample: true }
+  }
+  try {
+    const data = await getJson<RunResults>(`/api/runs/${encodeURIComponent(id)}/results`)
+    return { data: checkSchema(data), sample: false }
+  } catch (e) {
+    if (e instanceof SchemaError) throw e
+    const fallback = await loadSampleResults()
+    if (fallback.run_id === id) return { data: fallback, sample: true }
     throw e
   }
 }

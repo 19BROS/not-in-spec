@@ -1,5 +1,6 @@
 """Execute a frozen run through the runner and append results as each answer is received."""
 
+import logging
 import math
 import random
 from collections.abc import Callable, MutableMapping, Sequence
@@ -22,6 +23,8 @@ from notinspec.runner.provider import (
 from notinspec.runner.ratelimit import TokenBudgetExceeded, completion_tokens
 from notinspec.timing import measure
 
+log = logging.getLogger(__name__)
+
 CALL_ROLE = "model-under-test"
 _GOLD_CONTEXT_RULE = (
     "Answer in the requested format. Use the documentation if supplied, "
@@ -40,13 +43,26 @@ class Evaluation:
     deprecated_kind: Literal["deprecated", "removed"] | None = None
 
 
+type Prompt = Callable[[int, tuple[str, ...] | None], str]
+type Evaluate = Callable[[Completion, tuple[str, ...] | None], Evaluation]
+
+
+class EvaluatorUnavailable(Exception):
+    """An item cannot be evaluated now, but a later pass can (the NLI model is off). Raised by
+    `prompt`, so the model is not asked, or by `evaluate`. The model is `stopped`, as for a quota
+    pause, and no result is stored; the text is the reason and is shown on the web."""
+
+
+type StopReason = ProviderError | EvaluatorUnavailable
+
+
 @dataclass(frozen=True)
 class ExecutionItem:
     """An item's presentation and evaluation. The loop is independent of its level."""
 
     info: ItemInfo
-    prompt: Callable[[int, tuple[str, ...] | None], str]
-    evaluate: Callable[[Completion, tuple[str, ...] | None], Evaluation] | None
+    prompt: Prompt
+    evaluate: Evaluate | None
     gold: str
 
     def option_order(self, paraphrase: int) -> tuple[str, ...] | None:
@@ -94,7 +110,7 @@ def execute(
     store: ResultStore,
     calls: CallLog,
     include_paraphrases: bool = False,
-    on_stop: Callable[[ProviderError], None] | None = None,
+    on_stop: Callable[[StopReason], None] | None = None,
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
 ) -> RunResults:
@@ -146,9 +162,8 @@ def execute(
                         )
         except ModelUnavailable as error:
             store.update_model(replace(model, state="unavailable", reason=str(error)))
-        except ProviderError as error:
-            # Keep provider-wide failures out of the append-only results. A later pass
-            # can ask the same item again after the provider or credentials recover.
+        except (ProviderError, EvaluatorUnavailable) as error:
+            # Keep unfinished items out of the append-only results so a later pass can resume.
             reason = str(error) or type(error).__name__
             store.update_model(replace(model, state="stopped", reason=reason))
             if on_stop is not None:
@@ -205,8 +220,16 @@ def _answer(
     )
     if item.evaluate is None:
         return answered
-    with measure(timings, "evaluation"):
-        grade = item.evaluate(completion, result.option_order)
+    try:
+        with measure(timings, "evaluation"):
+            grade = item.evaluate(completion, result.option_order)
+    except EvaluatorUnavailable:
+        raise
+    except Exception as error:
+        # One bad item must not fail the run (NLI can run out of memory). The reason is public:
+        # the error's text stays in the log.
+        log.exception("evaluation of item %s failed", item.info.id)
+        return replace(answered, reason=f"evaluation failed: {type(error).__name__}")
     return replace(
         answered,
         status="evaluated",
