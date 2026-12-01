@@ -95,6 +95,7 @@ def test_api_worker_roundtrip(service, identity, archive):
             assert client.post("/pr-closed").status_code == 202
         assert count(service.engine, models.Upload) == count(service.engine, models.Run) == 1
         assert count(service.engine, models.PrClosed) == 1
+        assert count(service.engine, models.ReviewDecision) == 0  # the run stored no items
         assert count(service.engine, models.Chunk) > 0
         assert count(service.engine, models.RunArtifact) >= 5
         with Session(service.engine) as session:
@@ -102,6 +103,39 @@ def test_api_worker_roundtrip(service, identity, archive):
             assert run.commit_sha == identity.sha != META["head_sha"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_pr_closed_rejects_the_candidates_of_that_pr(service, identity):
+    with Session(service.engine) as session, session.begin():
+        project = session.scalar(select(models.Project))
+        snapshot = models.InputSnapshot(project_id=project.id, input_hash="ih")
+        run = models.Run(
+            public_id="pr-run", project_id=project.id, trigger="pull_request", status="done",
+            pr_number=identity.pr_number, tool_version="0",
+        )  # fmt: skip
+        session.add_all([snapshot, run])
+        session.flush()
+        session.add(
+            models.TestItem(
+                project_id=project.id,
+                identity_key="k",
+                level="L0",
+                operator_version=1,
+                format="python",
+                difficulty="explicit-single-step",
+                chunk_key="c",
+                reference={},
+                wording={},
+                generator_version=1,
+                input_snapshot_id=snapshot.id,
+                origin_run_id=run.id,
+            )  # fmt: skip
+        )
+    service.close_pr(identity)
+    service.close_pr(identity)  # the event again: still one decision
+    with Session(service.engine) as session:
+        decision = session.scalars(select(models.ReviewDecision)).one()
+        assert (decision.decision, decision.reviewer) == ("rejected", "pr-closed")
 
 
 def test_rejected_upload_never_queues(service, identity, archive):
