@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -37,7 +38,24 @@ def test_results_are_the_contract_json(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/json"
     assert asked == [sample.run_id]
-    assert response.content == SAMPLE.read_bytes()  # what the web's fixture is
+    delivered = results.loads(response.content)
+    assert delivered.cells == sample.cells
+    assert delivered.sections == sample.sections
+    assert [r.key for r in delivered.results] == [r.key for r in sample.results]
+    for stored, shown in zip(sample.results, delivered.results, strict=True):
+        if stored.passed is False and stored.category != "unclear":
+            diagnosis = shown.detail["diagnosis"]
+            assert diagnosis["code"] and diagnosis["explanation"]
+            remaining = {key: value for key, value in shown.detail.items() if key != "diagnosis"}
+            assert replace(shown, detail=remaining) == stored
+        else:
+            assert shown == stored
+
+    invalid = next(r for r in delivered.results if r.category == "invalid-format")
+    assert invalid.detail["diagnosis"] == {
+        "code": "invalid-answer-format",
+        "explanation": "The answer could not be read in the expected format.",
+    }
 
 
 def test_unknown_run_is_404(client: TestClient) -> None:

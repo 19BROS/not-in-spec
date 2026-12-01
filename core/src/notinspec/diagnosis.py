@@ -1,7 +1,7 @@
 """Explain comparable outcomes for the same item, model and question variant."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from notinspec.results import Mode, Result, RunResults
 
@@ -24,7 +24,7 @@ def diagnose(run: RunResults) -> tuple[Diagnosis, ...]:
         paired[(row.item_id, row.model, row.paraphrase, row.repeat)][row.mode] = row
     diagnoses = []
     for row in run.results:
-        if row.passed is not False:
+        if row.passed is not False or row.category == "unclear":
             continue
         modes = paired[(row.item_id, row.model, row.paraphrase, row.repeat)]
         gold = modes.get("gold")
@@ -40,6 +40,9 @@ def diagnose(run: RunResults) -> tuple[Diagnosis, ...]:
         elif row.mode == "gold" and row.category == "deprecated-api":
             code = "deprecated-with-gold"
             explanation = "The model used an outdated API even with the reference section."
+        elif row.category == "invalid-format":
+            code = "invalid-answer-format"
+            explanation = "The answer could not be read in the expected format."
         else:
             code = "unclassified"
             explanation = "The available results do not isolate the cause of this failure."
@@ -49,3 +52,25 @@ def diagnose(run: RunResults) -> tuple[Diagnosis, ...]:
             )
         )
     return tuple(diagnoses)
+
+
+def with_diagnoses(run: RunResults) -> RunResults:
+    """Add read-time explanations to result details, keeping stored evaluations unchanged."""
+    by_key = {
+        (d.item_id, d.model, d.mode, d.paraphrase, d.repeat): {
+            "code": d.code,
+            "explanation": d.explanation,
+        }
+        for d in diagnose(run)
+    }
+    if not by_key:
+        return run
+    return replace(
+        run,
+        results=tuple(
+            replace(row, detail={**row.detail, "diagnosis": by_key[row.key]})
+            if row.key in by_key
+            else row
+            for row in run.results
+        ),
+    )
