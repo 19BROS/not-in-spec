@@ -506,6 +506,84 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         assert run.evaluation_retry_at is None
 
 
+@pytest.mark.parametrize(
+    ("waiting_for_nli", "error_kind", "waiting_for"),
+    [(False, "provider", "the model provider"), (True, "internal", "the NLI evaluator")],
+    ids=["repeated-quota", "nli-off"],
+)
+def test_evaluation_retry_deadline(
+    service, identity, archive, monkeypatch, waiting_for_nli, error_kind, waiting_for
+):
+    from notinspec.db import progress
+    from notinspec.db.hosted import MAX_EVALUATION_RETRY_AGE, EvaluationPass
+    from notinspec.results import LEVELS, LevelState, ModelRun, RunResults
+
+    start = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    now = start
+    monkeypatch.setattr(service, "_clock", lambda: now)
+    accepted, _ = service.accept(identity, archive, META)
+    run_id = accepted["run_id"]
+    passes = 0
+
+    def stopped(public_id, folder):
+        nonlocal now, passes
+        with Session(service.engine) as session:
+            row_id = session.scalar(select(models.Run.id).where(models.Run.public_id == public_id))
+        progress.finish(service.engine, row_id, "tests", None)
+        progress.start(service.engine, row_id, "models")
+        passes += 1
+        if passes == 1:
+            # Exercise a run that has already spent nearly its entire retry window.
+            now = start + MAX_EVALUATION_RETRY_AGE - timedelta(seconds=30)
+        results = RunResults(
+            run_id=public_id,
+            project="test",
+            created_at=start.isoformat(),
+            tool_version="test",
+            modes=("none",),
+            models=(ModelRun("test-model", "groq", {}, "stopped", waiting_for),),
+            levels=tuple(LevelState(level, "no-items", "test") for level in LEVELS),
+            items=(),
+            results=(),
+        )
+        return EvaluationPass(
+            results,
+            quota_delay=None if waiting_for_nli else 900,
+            waiting_for_evaluator=waiting_for_nli,
+        )
+
+    deadline = start + MAX_EVALUATION_RETRY_AGE
+    assert service.work_one(evaluation_runner=stopped) is None
+    status = service.status(run_id)
+    assert status["status"] == "running"
+    with Session(service.engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+        assert run.evaluation_retry_at == deadline
+
+    now = deadline - timedelta(seconds=1)
+    assert service.work_one(evaluation_runner=stopped) is None
+    assert passes == 1
+    now = deadline
+    assert service.work_one(evaluation_runner=stopped) == run_id
+
+    status = service.status(run_id)
+    assert (status["status"], status["error_kind"], status["verdict"]) == (
+        "error",
+        error_kind,
+        None,
+    )
+    assert "retry deadline" in status["error"]
+    assert waiting_for in status["comment_md"]
+    assert status["finished_at"] == deadline.isoformat()
+    models_step = next(step for step in status["steps"] if step["id"] == "models")
+    assert models_step["status"] == "failed"
+    with Session(service.engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+        assert run.evaluation_retry_at is None
+    assert service.work_one(evaluation_runner=stopped) is None
+    assert passes == 2
+
+
 def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     service, identity, tmp_path, monkeypatch
 ):
