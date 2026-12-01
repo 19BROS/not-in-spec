@@ -21,7 +21,13 @@ from typing import Any
 
 import pytest
 
-from notinspec.adapters.python import AnswerCalls, ApiIndex, hallucinations, read_answer
+from notinspec.adapters.python import (
+    AnswerCalls,
+    ApiIndex,
+    CallRecord,
+    hallucinations,
+    read_answer,
+)
 from notinspec.runner import ChatRequest, FakeProvider
 
 HERE = Path(__file__).parent
@@ -200,6 +206,27 @@ def test_shape_has_a_real_answer(shape: str, urllib3_api: ApiIndex) -> None:
                 assert answer.status == "ok"
             case "invalid-format":
                 assert answer.status == "invalid-format"
+
+
+@pytest.mark.parametrize("key", sorted(CALLS))
+def test_recorded_block_lines(key: tuple[str, str], urllib3_api: ApiIndex) -> None:
+    """The blocks cover `code` in order, and every record lies in exactly one block."""
+    answer = read_answer(ANSWERS[key], urllib3_api)
+    lines = answer.code.count("\n")
+    edges = [line for block in answer.block_lines for line in block]
+    assert edges == sorted(edges)
+    assert all(1 <= first <= last <= lines for first, last in answer.block_lines)
+    for record in (*answer.calls, *answer.unresolved):
+        end = record.end_line if isinstance(record, CallRecord) else record.line
+        assert sum(first <= record.line and end <= last for first, last in answer.block_lines) == 1
+
+
+def test_alternatives_are_separate_blocks(urllib3_api: ApiIndex) -> None:
+    """`headers-basic-auth/plain` gives three alternatives, each with its own pool: the L3
+    evaluator credits the required calls only within one block (review of #90)."""
+    answer = read_answer(ANSWERS[("headers-basic-auth", "plain")], urllib3_api)
+    assert answer.block_lines == ((1, 14), (15, 23), (24, 32))
+    assert [(c.symbol, c.line) for c in answer.calls] == [(POOL, 4), (SPOOL, 17), (POOL, 26)]
 
 
 def _same_records(a: AnswerCalls, b: AnswerCalls) -> bool:
