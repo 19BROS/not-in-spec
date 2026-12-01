@@ -14,7 +14,6 @@ from starlette.datastructures import UploadFile
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from notinspec.config import ConfigError
-from notinspec.db import database_url, make_engine
 from notinspec.db.hosted import (
     MAX_UPLOAD_BYTES,
     HostedService,
@@ -30,6 +29,7 @@ from notinspec.oidc import (
     WorkflowIdentity,
 )
 from notinspec.upload import ArchiveError
+from notinspec_api.database import shared_engine
 
 router = APIRouter()
 
@@ -39,7 +39,7 @@ def service() -> HostedService:
     if os.environ.get("NOTINSPEC_UPLOADS_ENABLED") != "1":
         raise HTTPException(503, "uploads are disabled")
     return HostedService(
-        make_engine(database_url()),
+        shared_engine(),  # one pool for uploads and the read API
         Path(os.environ.get("NOTINSPEC_UPLOADS_DIR", "tmp/uploads")),
         Path(os.environ.get("NOTINSPEC_RUNS_DIR", "tmp/runs")),
         os.environ.get("NOTINSPEC_PUBLIC_URL", "https://147-175-151-17.sslip.io"),

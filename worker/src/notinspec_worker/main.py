@@ -13,8 +13,10 @@ def hosted_worker():
     from notinspec.db import database_url, make_engine
     from notinspec.db.hosted import HostedService
     from notinspec.db.hosted_claims import HostedClaims
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.hosted_l2 import HostedL2
     from notinspec.nli import TransformersNli
-    from notinspec.runner import FIIT, ModelClient, OpenAICompatProvider
+    from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
 
     engine = make_engine(database_url())
     service = HostedService(
@@ -23,25 +25,31 @@ def hosted_worker():
         Path(os.environ.get("NOTINSPEC_RUNS_DIR", "tmp/runs")),
         os.environ.get("NOTINSPEC_PUBLIC_URL", "https://147-175-151-17.sslip.io"),
     )
-    claims = None
+    claims = l2 = None
     if os.environ.get("NOTINSPEC_HOSTED_CLAIMS") == "1":
         nli = TransformersNli()
         nli.load()
-        claims = HostedClaims(
+        fiit = ModelClient(OpenAICompatProvider.from_env(FIIT), limits=FIIT.limiters())
+        claims = HostedClaims(engine, fiit, nli, service.uploads_dir / "calls")
+        l2 = HostedL2(fiit, nli)  # the same client and NLI model as the claims
+    evaluation = None
+    if os.environ.get("NOTINSPEC_HOSTED_EVALUATION") == "1":
+        cap = os.environ.get("NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL")
+        evaluation = HostedEvaluation(
             engine,
-            ModelClient(OpenAICompatProvider.from_env(FIIT), limits=FIIT.limiters()),
-            nli,
-            service.uploads_dir / "calls",
+            OpenAICompatProvider.from_env(GROQ),
+            per_level=int(cap) if cap else None,
+            l2=l2,
         )
-    return service, claims
+    return service, claims, evaluation
 
 
 def queued_runs() -> None:
     if os.environ.get("NOTINSPEC_UPLOADS_ENABLED") != "1":
         return
     try:
-        service, claims = hosted_worker()
-        run_id = service.work_one(claims)
+        service, claims, evaluation = hosted_worker()
+        run_id = service.work_one(claims, evaluation)
         if run_id:
             log.info("hosted run finished: %s", run_id)
     except Exception:

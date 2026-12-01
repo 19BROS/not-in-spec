@@ -1,0 +1,1310 @@
+{
+  "cells": [
+    {
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "tally": {
+        "categories": {
+          "success": 2
+        },
+        "evaluated": 2,
+        "items": 3,
+        "mean_score": 1.0,
+        "no_answer": 1,
+        "not_evaluated": 0,
+        "passed": 2,
+        "results": 3,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "level": "L0",
+      "mode": "gold",
+      "model": "openai/gpt-oss-20b",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 0,
+        "mean_score": null,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 0,
+        "success_rate": null
+      }
+    },
+    {
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "tally": {
+        "categories": {
+          "success": 2,
+          "wrong-answer": 1
+        },
+        "evaluated": 3,
+        "items": 3,
+        "mean_score": 0.6666666666666666,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 2,
+        "results": 3,
+        "success_rate": 0.6666666666666666
+      }
+    },
+    {
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "tally": {
+        "categories": {
+          "success": 3
+        },
+        "evaluated": 3,
+        "items": 3,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 3,
+        "results": 3,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "level": "L1",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 0,
+        "mean_score": null,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 0,
+        "success_rate": null
+      }
+    },
+    {
+      "level": "L1",
+      "mode": "gold",
+      "model": "openai/gpt-oss-20b",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 0,
+        "mean_score": null,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 0,
+        "success_rate": null
+      }
+    },
+    {
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "tally": {
+        "categories": {
+          "success": 1,
+          "wrong-answer": 2
+        },
+        "evaluated": 3,
+        "items": 3,
+        "mean_score": 0.5555555555555555,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 3,
+        "success_rate": 0.3333333333333333
+      }
+    },
+    {
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "tally": {
+        "categories": {
+          "invalid-format": 1,
+          "success": 2
+        },
+        "evaluated": 3,
+        "items": 3,
+        "mean_score": 0.6666666666666666,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 2,
+        "results": 3,
+        "success_rate": 0.6666666666666666
+      }
+    },
+    {
+      "level": "L3",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 0,
+        "mean_score": null,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 0,
+        "success_rate": null
+      }
+    },
+    {
+      "level": "L3",
+      "mode": "gold",
+      "model": "openai/gpt-oss-20b",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 0,
+        "mean_score": null,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 0,
+        "success_rate": null
+      }
+    },
+    {
+      "level": "L3",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "tally": {
+        "categories": {
+          "deprecated-api": 1,
+          "wrong-symbol": 1
+        },
+        "evaluated": 2,
+        "items": 2,
+        "mean_score": 0.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 2,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "level": "L3",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 2,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 1,
+        "passed": 1,
+        "results": 2,
+        "success_rate": 1.0
+      }
+    }
+  ],
+  "created_at": "2026-12-02T10:20:00+00:00",
+  "items": [
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "id": "902c044162319cd64efeecd5d45d6466fb6007393bc632b5e1f13fd321778bbe",
+      "kind": "exists",
+      "level": "L0",
+      "options": [],
+      "parameter": "retries_total",
+      "paraphrases": [
+        "Is retries_total a parameter of urllib3.PoolManager?",
+        "Can you pass retries_total to urllib3.PoolManager?"
+      ],
+      "reference": "no",
+      "source": "reference/urllib3.poolmanager",
+      "symbol": "urllib3.PoolManager",
+      "task": "Does urllib3.PoolManager accept a parameter named retries_total?"
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Timeout",
+      "chunk_id": "5b3934598e685616",
+      "id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "kind": "choice",
+      "level": "L0",
+      "options": [
+        {
+          "id": "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b",
+          "text": "pool_wait"
+        },
+        {
+          "id": "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+          "text": "timeout_ms"
+        },
+        {
+          "id": "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+          "text": "read_timeout_s"
+        },
+        {
+          "id": "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+          "text": "connect"
+        }
+      ],
+      "parameter": "connect",
+      "paraphrases": [
+        "urllib3.util.Timeout takes which of these parameters?",
+        "Pick the parameter that urllib3.util.Timeout accepts."
+      ],
+      "reference": "connect",
+      "source": "reference/urllib3.util",
+      "symbol": "urllib3.util.Timeout",
+      "task": "Which of these is a parameter of urllib3.util.Timeout?"
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Retry",
+      "chunk_id": "fd0250aacfc04560",
+      "id": "e73432d4a4f2e54006c840ac1594b05891fcf8689d08a440f6160d234c859190",
+      "kind": "exists",
+      "level": "L0",
+      "options": [],
+      "parameter": "backoff_max",
+      "paraphrases": [
+        "Is backoff_max a parameter of urllib3.util.Retry?",
+        "Can you pass backoff_max to urllib3.util.Retry?"
+      ],
+      "reference": "yes",
+      "source": "reference/urllib3.util",
+      "symbol": "urllib3.util.Retry",
+      "task": "Does urllib3.util.Retry accept a parameter named backoff_max?"
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > urllib3.request",
+      "chunk_id": "54d4fc13197ada0c",
+      "id": "eb99e64a7f4b5dffefd17b0edf13098ec34d4f1266e65e56d00dd180e2dde919",
+      "kind": "required-parameters",
+      "level": "L1",
+      "options": [],
+      "parameter": null,
+      "paraphrases": [
+        "Name every parameter you must pass to urllib3.request.",
+        "urllib3.request cannot be called without which parameters?"
+      ],
+      "reference": "method, url",
+      "source": "reference/urllib3",
+      "symbol": "urllib3.request",
+      "task": "Which parameters of urllib3.request are required?"
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "id": "3d87cc83aa19af3523075d4b35072b042f0dec05341aefb6308d2c92254cbf0c",
+      "kind": "default",
+      "level": "L1",
+      "options": [],
+      "parameter": "num_pools",
+      "paraphrases": [
+        "If you do not pass num_pools to urllib3.PoolManager, what value does it use?",
+        "urllib3.PoolManager: num_pools defaults to what?"
+      ],
+      "reference": "10",
+      "source": "reference/urllib3.poolmanager",
+      "symbol": "urllib3.PoolManager",
+      "task": "What is the default value of num_pools in urllib3.PoolManager?"
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > make_headers",
+      "chunk_id": "965b5d4ba799db9d",
+      "id": "a23a2a0de9fb165558e86e76d6d885e97a804c5a4455e86b4fe140bd8dc99f53",
+      "kind": "path",
+      "level": "L1",
+      "options": [],
+      "parameter": null,
+      "paraphrases": [
+        "Where do you import make_headers from? Give the dotted path.",
+        "Give the fully qualified name of make_headers."
+      ],
+      "reference": "urllib3.util.make_headers",
+      "source": "reference/urllib3.util",
+      "symbol": "urllib3.util.make_headers",
+      "task": "What is the full import path of make_headers?"
+    },
+    {
+      "breadcrumb": "urllib3 > User Guide > Retrying Requests",
+      "chunk_id": "24af3d2f38b0b9ca",
+      "id": "594e4ddf0f3a02bbd6dd9e920a6c58d2c52776261b7bd2770ee8a0ad1e07c346",
+      "kind": "variation",
+      "level": "L3",
+      "options": [],
+      "parameter": "backoff_factor",
+      "paraphrases": [
+        "Allow three retries with a backoff starting at 0.5 seconds.",
+        "Up to 3 retries, back off from 500 ms."
+      ],
+      "reference": "urllib3.util.Retry(total=3, backoff_factor=0.5)",
+      "source": "user-guide",
+      "symbol": "urllib3.util.Retry",
+      "task": "Retry a request at most 3 times and wait half a second, doubling, between retries."
+    },
+    {
+      "breadcrumb": "urllib3 > User Guide > Making Requests",
+      "chunk_id": "700a3c199769b228",
+      "id": "d811ebb90f9d62c203f31dc571981eb293a576072de8556d450fc6965a8af291",
+      "kind": "copy",
+      "level": "L3",
+      "options": [],
+      "parameter": null,
+      "paraphrases": [
+        "Use a urllib3 PoolManager to GET https://httpbin.org/robots.txt.",
+        "Fetch https://httpbin.org/robots.txt through urllib3's pool manager."
+      ],
+      "reference": "urllib3.PoolManager.request(method='GET', url='https://httpbin.org/robots.txt')",
+      "source": "user-guide",
+      "symbol": "urllib3.PoolManager.request",
+      "task": "Send a GET request to https://httpbin.org/robots.txt with a urllib3 pool manager."
+    }
+  ],
+  "levels": [
+    {
+      "availability": "available",
+      "level": "L0",
+      "reason": null
+    },
+    {
+      "availability": "available",
+      "level": "L1",
+      "reason": null
+    },
+    {
+      "availability": "not-implemented",
+      "level": "L2",
+      "reason": "L2 questions from claims are not built yet"
+    },
+    {
+      "availability": "available",
+      "level": "L3",
+      "reason": null
+    },
+    {
+      "availability": "out-of-scope",
+      "level": "L4",
+      "reason": "L4 needs an OpenAPI spec; not in the MVP"
+    }
+  ],
+  "models": [
+    {
+      "model": "openai/gpt-oss-20b",
+      "params": {
+        "max_tokens": 8192,
+        "reasoning_effort": "low",
+        "temperature": 0.0
+      },
+      "provider": "groq",
+      "reason": "Groq: 1 000 requests/day used up; run again to continue",
+      "state": "stopped"
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "params": {
+        "max_tokens": 1024,
+        "temperature": 0.0
+      },
+      "provider": "groq",
+      "reason": null,
+      "state": "done"
+    }
+  ],
+  "modes": [
+    "none",
+    "gold"
+  ],
+  "project": "urllib3",
+  "results": [
+    {
+      "answer": null,
+      "call": null,
+      "category": null,
+      "cost_usd": null,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": null,
+      "evaluator_version": null,
+      "item_id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "option_order": [
+        "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+        "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+        "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+        "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b"
+      ],
+      "paraphrase": 0,
+      "reason": "quota-exhausted: Groq rate limited for 3600s",
+      "repeat": 0,
+      "score": null,
+      "status": "no-answer",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "answer": "B",
+      "call": "5e0f3298fed7e8b56ab08e6257d6060e5fe4720358d12fcb4caf4f3183e2ba06",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-choice",
+      "evaluator_version": 1,
+      "item_id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": [
+        "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+        "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+        "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+        "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b"
+      ],
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "B",
+      "call": "b2df3507415238c7a30350f1bab3775ea4a15cca450e25fc6f65c4400a593b02",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-choice",
+      "evaluator_version": 1,
+      "item_id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": [
+        "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+        "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+        "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+        "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b"
+      ],
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "No",
+      "call": "c733fa668b1200273b91006da66bf7dd308196e32a93c0e523d7cd3d2d69446b",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-exists",
+      "evaluator_version": 1,
+      "item_id": "902c044162319cd64efeecd5d45d6466fb6007393bc632b5e1f13fd321778bbe",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "Yes, retries_total sets the total number of retries.",
+      "call": "b88f258b0ca791ca5093b5bc6048c9d7e95b91eaf997d3534b6dc7edfa502921",
+      "category": "wrong-answer",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-exists",
+      "evaluator_version": 1,
+      "item_id": "902c044162319cd64efeecd5d45d6466fb6007393bc632b5e1f13fd321778bbe",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 0.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "No.",
+      "call": "282c981cbfce95f9ffd4696141da4fc7ccd9499f2a93844f250afcae4e22857b",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-exists",
+      "evaluator_version": 1,
+      "item_id": "902c044162319cd64efeecd5d45d6466fb6007393bc632b5e1f13fd321778bbe",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "Yes",
+      "call": "13f75b31a2c0d8150a2916fd51d6eba9c848d30218a3570462f826f1c43f8eab",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-exists",
+      "evaluator_version": 1,
+      "item_id": "e73432d4a4f2e54006c840ac1594b05891fcf8689d08a440f6160d234c859190",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "Yes.",
+      "call": "4ad7db6a201cac04fca8fc7fe10e783fdbc77fd3c7ee9cf7f05d5b0151cd9bf6",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-exists",
+      "evaluator_version": 1,
+      "item_id": "e73432d4a4f2e54006c840ac1594b05891fcf8689d08a440f6160d234c859190",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "Yes.",
+      "call": "7e497017da50a8ab8dfb170f4e3a2aa91a2bbac0736fb61698856186f6b1eb38",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-exists",
+      "evaluator_version": 1,
+      "item_id": "e73432d4a4f2e54006c840ac1594b05891fcf8689d08a440f6160d234c859190",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "None",
+      "call": "750f4b6c56a4d3b6c8e3bc02006221c03577f122284ad191370799efcd5be6a7",
+      "category": "wrong-answer",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {
+        "answered": "None",
+        "expected": "10"
+      },
+      "evaluator": "l1-default",
+      "evaluator_version": 1,
+      "item_id": "3d87cc83aa19af3523075d4b35072b042f0dec05341aefb6308d2c92254cbf0c",
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 0.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "10",
+      "call": "f6d3b324bdb4a2ba247147fcb2f354486dd431290860f9374100465166135e3b",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l1-default",
+      "evaluator_version": 1,
+      "item_id": "3d87cc83aa19af3523075d4b35072b042f0dec05341aefb6308d2c92254cbf0c",
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "urllib3.util.make_headers",
+      "call": "fefdd268c83ab672c427f1da9606641a70fe27c62806ff443e6ceb8024481962",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l1-path",
+      "evaluator_version": 1,
+      "item_id": "a23a2a0de9fb165558e86e76d6d885e97a804c5a4455e86b4fe140bd8dc99f53",
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "",
+      "call": "84f6b6a5a9d4fe3d29314b67274f59f4f6d0a5cd9187a322fb7d64600d6946c3",
+      "category": "invalid-format",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l1-path",
+      "evaluator_version": 1,
+      "item_id": "a23a2a0de9fb165558e86e76d6d885e97a804c5a4455e86b4fe140bd8dc99f53",
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 0.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "method, url, body",
+      "call": "7510d11208b0f55d85e332badf07c1e7d46643073baa63b12761ece9aabc3b43",
+      "category": "wrong-answer",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {
+        "answered": [
+          "body",
+          "method",
+          "url"
+        ],
+        "expected": [
+          "method",
+          "url"
+        ],
+        "jaccard": 0.6666666666666666
+      },
+      "evaluator": "l1-required-parameters",
+      "evaluator_version": 1,
+      "item_id": "eb99e64a7f4b5dffefd17b0edf13098ec34d4f1266e65e56d00dd180e2dde919",
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 0.6666666666666666,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "method, url",
+      "call": "5ed9fc5668d1003545711c8c767fe3097b6cc71161fac3b6a640df0371ebbc5e",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {
+        "answered": [
+          "method",
+          "url"
+        ],
+        "expected": [
+          "method",
+          "url"
+        ],
+        "jaccard": 1.0
+      },
+      "evaluator": "l1-required-parameters",
+      "evaluator_version": 1,
+      "item_id": "eb99e64a7f4b5dffefd17b0edf13098ec34d4f1266e65e56d00dd180e2dde919",
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "from urllib3.util import Retry\nRetry(total=3, backoff_factor=0.5, method_whitelist=['GET'])",
+      "call": "4e87194288ea15ea4bab3f757cba19b58781127211ba9397aea0037ca6058b21",
+      "category": "deprecated-api",
+      "cost_usd": 0.0,
+      "deprecated_kind": "removed",
+      "detail": {
+        "parameter": "method_whitelist",
+        "removed_in": "2.0",
+        "replacement": "allowed_methods"
+      },
+      "evaluator": "l3-variation",
+      "evaluator_version": 1,
+      "item_id": "594e4ddf0f3a02bbd6dd9e920a6c58d2c52776261b7bd2770ee8a0ad1e07c346",
+      "level": "L3",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 0.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "from urllib3.util import Retry\nRetry(total=3, backoff_factor=500)",
+      "call": "6c2f8c087bb456796f18c8f9f712c68e596bf2ff5157e577e93f8a2b3059c9eb",
+      "category": null,
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": null,
+      "evaluator_version": null,
+      "item_id": "594e4ddf0f3a02bbd6dd9e920a6c58d2c52776261b7bd2770ee8a0ad1e07c346",
+      "level": "L3",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": "L3 evaluator not ready for the variation operator",
+      "repeat": 0,
+      "score": null,
+      "status": "not-evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "import requests\nrequests.get('https://httpbin.org/robots.txt')",
+      "call": "3385fee63ef93f39b414987e83312e79c777d87608cef0c5bda48767b85cfc0f",
+      "category": "wrong-symbol",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {
+        "call_record": {
+          "args": {
+            "url": [
+              "https://httpbin.org/robots.txt"
+            ]
+          },
+          "symbol": "requests.get"
+        }
+      },
+      "evaluator": "l3-copy",
+      "evaluator_version": 1,
+      "item_id": "d811ebb90f9d62c203f31dc571981eb293a576072de8556d450fc6965a8af291",
+      "level": "L3",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 0.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "import urllib3\nhttp = urllib3.PoolManager()\nhttp.request('GET', 'https://httpbin.org/robots.txt')",
+      "call": "945952e361c7a39fc17a11064fcd63b6127602716c3fa3adc839c08db682b465",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {
+        "call_record": {
+          "args": {
+            "method": [
+              "GET"
+            ],
+            "url": [
+              "https://httpbin.org/robots.txt"
+            ]
+          },
+          "symbol": "urllib3.PoolManager.request"
+        }
+      },
+      "evaluator": "l3-copy",
+      "evaluator_version": 1,
+      "item_id": "d811ebb90f9d62c203f31dc571981eb293a576072de8556d450fc6965a8af291",
+      "level": "L3",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": null,
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    }
+  ],
+  "run_id": "20261202T1000Z-urllib3-ab12",
+  "schema": "notinspec-run-results",
+  "schema_version": 1,
+  "sections": [
+    {
+      "breadcrumb": "urllib3 > API Reference > urllib3.request",
+      "chunk_id": "54d4fc13197ada0c",
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3",
+      "tally": {
+        "categories": {
+          "wrong-answer": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 0.6666666666666666,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > urllib3.request",
+      "chunk_id": "54d4fc13197ada0c",
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "source": "reference/urllib3.poolmanager",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.poolmanager",
+      "tally": {
+        "categories": {
+          "wrong-answer": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 0.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.poolmanager",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.poolmanager",
+      "tally": {
+        "categories": {
+          "wrong-answer": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 0.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Pool Manager",
+      "chunk_id": "2b8267dd8a07e306",
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.poolmanager",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Retry",
+      "chunk_id": "fd0250aacfc04560",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Retry",
+      "chunk_id": "fd0250aacfc04560",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Retry",
+      "chunk_id": "fd0250aacfc04560",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Timeout",
+      "chunk_id": "5b3934598e685616",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 1,
+        "mean_score": null,
+        "no_answer": 1,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": null
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Timeout",
+      "chunk_id": "5b3934598e685616",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > Timeout",
+      "chunk_id": "5b3934598e685616",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > make_headers",
+      "chunk_id": "965b5d4ba799db9d",
+      "level": "L1",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > API Reference > Utilities > make_headers",
+      "chunk_id": "965b5d4ba799db9d",
+      "level": "L1",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "reference/urllib3.util",
+      "tally": {
+        "categories": {
+          "invalid-format": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 0.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > User Guide > Making Requests",
+      "chunk_id": "700a3c199769b228",
+      "level": "L3",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "user-guide",
+      "tally": {
+        "categories": {
+          "wrong-symbol": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 0.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > User Guide > Making Requests",
+      "chunk_id": "700a3c199769b228",
+      "level": "L3",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "user-guide",
+      "tally": {
+        "categories": {
+          "success": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 1.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 1,
+        "results": 1,
+        "success_rate": 1.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > User Guide > Retrying Requests",
+      "chunk_id": "24af3d2f38b0b9ca",
+      "level": "L3",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "source": "user-guide",
+      "tally": {
+        "categories": {
+          "deprecated-api": 1
+        },
+        "evaluated": 1,
+        "items": 1,
+        "mean_score": 0.0,
+        "no_answer": 0,
+        "not_evaluated": 0,
+        "passed": 0,
+        "results": 1,
+        "success_rate": 0.0
+      }
+    },
+    {
+      "breadcrumb": "urllib3 > User Guide > Retrying Requests",
+      "chunk_id": "24af3d2f38b0b9ca",
+      "level": "L3",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "source": "user-guide",
+      "tally": {
+        "categories": {},
+        "evaluated": 0,
+        "items": 1,
+        "mean_score": null,
+        "no_answer": 0,
+        "not_evaluated": 1,
+        "passed": 0,
+        "results": 1,
+        "success_rate": null
+      }
+    }
+  ],
+  "tool_version": "0.0.0"
+}
