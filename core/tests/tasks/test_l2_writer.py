@@ -9,10 +9,19 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from notinspec.claims import MemoryCallLog
 from notinspec.runner import ModelClient
 from notinspec.runner.fake import FakeProvider
-from notinspec.runner.provider import ChatRequest, Completion, ProviderError
+from notinspec.runner.provider import (
+    ChatRequest,
+    Completion,
+    ModelUnavailable,
+    ProviderError,
+    QuotaExhausted,
+    RateLimited,
+)
 from notinspec.tasks.l2 import ClaimPrompt, WriterSkip, check_question
 from notinspec.tasks.l2_writer import L2_WRITER_MODEL, LlmClaimQuestionWriter
 
@@ -112,6 +121,33 @@ def test_writer_provider_error() -> None:
     assert writer.write(PROMPT) == WriterSkip("provider-error")
     (call,) = calls.calls
     assert call.response is None and call.error is not None and "boom" in call.error
+
+
+class Unavailable:
+    def __init__(self, error: ProviderError) -> None:
+        self.error = error
+        self.calls = 0
+
+    def complete(self, request: ChatRequest) -> Completion:
+        self.calls += 1
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    ("error", "stopped"),
+    [
+        (QuotaExhausted("daily budget used"), "quota-exhausted"),
+        (RateLimited("busy", retry_after=600), "quota-exhausted"),  # the client pauses the model
+        (ModelUnavailable("gone"), "model-unavailable"),
+    ],
+)
+def test_writer_says_when_to_stop(error: ProviderError, stopped: str) -> None:
+    """The same errors as for the claim extractors: no later call can work."""
+    calls = MemoryCallLog()
+    client = ModelClient(Unavailable(error))
+    writer = LlmClaimQuestionWriter(client, run_id="r", calls=calls)
+    assert writer.write(PROMPT) == WriterSkip("provider-error", stopped)
+    assert len(calls.calls) == 1 and calls.calls[0].error is not None
 
 
 def test_writer_replay() -> None:

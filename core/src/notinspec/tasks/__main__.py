@@ -5,6 +5,7 @@ the FIIT proxy for the question writer (FIIT_API_KEY) and the NLI model (notinsp
 """
 
 import argparse
+import sys
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -111,7 +112,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(result.items)} candidates, {len(result.skipped)} skipped; {args.out}")
     for warning in (*xml.warnings, *built.warnings):
         print(f"warning: {warning}")
-    return 0
+    stopped = [r.stopped for r in results if r.stopped]
+    for cause in stopped:
+        print(
+            f"stopped: L2 writer: {cause}; run again with --reuse {args.out} and a new --out "
+            "to continue",
+            file=sys.stderr,
+        )
+    return 2 if stopped else 0
 
 
 if __name__ == "__main__":

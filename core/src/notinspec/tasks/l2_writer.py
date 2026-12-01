@@ -13,7 +13,13 @@ from typing import Any
 from notinspec.claims import CallLog, LlmCall
 from notinspec.runner import ModelClient
 from notinspec.runner.fence import strip_code_fence
-from notinspec.runner.provider import ChatRequest, Message, ProviderError
+from notinspec.runner.provider import (
+    ChatRequest,
+    Message,
+    ModelUnavailable,
+    ProviderError,
+    QuotaExhausted,
+)
 from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
 
 # bump when the prompt text or the answer schema change; part of the prompt hash
@@ -92,6 +98,11 @@ class LlmClaimQuestionWriter:
             completion = self.client.ask(self.run_id, request)
         except ProviderError as e:
             self._log(prompt, request, None, f"{type(e).__name__}: {e}")
+            # the causes the claim extractors stop on (`claims/extract.py`), by the same names
+            if isinstance(e, QuotaExhausted):
+                return WriterSkip("provider-error", "quota-exhausted")
+            if isinstance(e, ModelUnavailable):
+                return WriterSkip("provider-error", "model-unavailable")
             return WriterSkip("provider-error")
         self._log(prompt, request, completion.raw, None)
         if completion.refusal:

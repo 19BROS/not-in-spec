@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+import pytest
+
 from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import Document, chunk_document
 from notinspec.claims import ExtractedClaim, GroundedClaim
@@ -170,10 +172,63 @@ def test_identifiers_map_to_inventory() -> None:
     # "Retry", "total" and "urllib3": the section's own symbol is named first
     (call,), _ = select(claim("`Retry(total=3)` retries; urllib3 2.0 changed it.", RETRY.id))
     assert call.reference.subject == Subject("urllib3.util.Retry")
-    # a dotted `Class.parameter` stays one name and is never split by guessing
-    items, skipped = select(claim("`Retry.total` limits the attempts.", RETRY.id))
-    assert items == ()
-    assert [s.reason for s in skipped] == ["no-inventory-name"]
+    # a dotted `Class.parameter` is looked up as exactly that
+    (dotted,), _ = select(claim("`Retry.total` limits the attempts.", RETRY.id))
+    assert dotted.reference.subject == Subject("urllib3.util.Retry", "total")
+
+
+DOTTED = Inventory(
+    (
+        Symbol("urllib3.util.Retry", "class", (SIG,), (Signature((param("total"),), (SIG,)),)),
+        Symbol("urllib3.util.Retry.increment", "method", (SIG,)),
+        Symbol("urllib3.HTTPConnectionPool", "class", (SIG,)),
+        Symbol("urllib3.HTTPConnectionPool.urlopen", "method", (SIG,)),
+        Symbol("urllib3.PoolManager", "class", (SIG,)),
+        Symbol("urllib3.PoolManager.urlopen", "method", (SIG,)),
+        Symbol("urllib3.response.HTTPResponse", "class", (SIG,)),
+        Symbol("urllib3.response.HTTPResponse.connection", "property", (SIG,)),
+        Symbol("urllib3.request", "function", (SIG,), (Signature((param("headers"),), (SIG,)),)),
+        # two classes with the same name and a member of the same name
+        Symbol("urllib3.a.Pool", "class", (SIG,)),
+        Symbol("urllib3.a.Pool.close", "method", (SIG,)),
+        Symbol("urllib3.b.Pool", "class", (SIG,)),
+        Symbol("urllib3.b.Pool.close", "method", (SIG,)),
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "subject"),
+    [
+        ("`Retry.total` defaults to 10.", Subject("urllib3.util.Retry", "total")),
+        ("`util.Retry.total` defaults to 10.", Subject("urllib3.util.Retry", "total")),
+        ("`urllib3.Retry.total` defaults to 10.", Subject("urllib3.util.Retry", "total")),
+        ("`Retry.increment()` returns a new object.", Subject("urllib3.util.Retry.increment")),
+        # the documented path has a module that the claim leaves out
+        ("`urllib3.HTTPResponse` is a file.", Subject("urllib3.response.HTTPResponse")),
+        # the first name is the subject, not the only undotted one
+        (
+            "`HTTPConnectionPool.urlopen` is lower level than `PoolManager`.",
+            Subject("urllib3.HTTPConnectionPool.urlopen"),
+        ),
+        ("`Pool.close` closes all connections.", "ambiguous-subject"),
+        ("`b.Pool.close` closes all connections.", Subject("urllib3.b.Pool.close")),
+        # a module of the project is not a property or a parameter with the same name
+        ("`urllib3.connection` holds the connections.", "no-inventory-name"),
+        ("`urllib3.headers` holds the headers.", "no-inventory-name"),
+        # an attribute of some object is not a parameter of the function with its name
+        ("`request.headers` holds the headers.", "no-inventory-name"),
+        # other packages
+        ("`ssl.SSLContext` and `http.client` are used.", "no-inventory-name"),
+    ],
+)
+def test_dotted_names(text: str, subject: Subject | str) -> None:
+    """Exact lookups of the name's parts, never a guess (review of #101)."""
+    found, skipped = select_claims([claim(text, GUIDE.id)], DOTTED, CHUNKS, project="urllib3")
+    if isinstance(subject, str):
+        assert [s.reason for s in skipped] == [subject]
+    else:
+        assert [c.reference.subject for c in found] == [subject]
 
 
 def test_no_candidates() -> None:

@@ -347,6 +347,51 @@ def test_operator_version_is_checked_before_anything_else() -> None:
         )
 
 
+class StoppingWriter(Writer):
+    """Like `Writer`, until the provider is out of quota at the given call."""
+
+    def __init__(self, stop_at: int) -> None:
+        super().__init__()
+        self.stop_at = stop_at
+
+    def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip:
+        if len(self.calls) + 1 == self.stop_at:
+            self.calls.append(prompt)
+            return WriterSkip("provider-error", "quota-exhausted")
+        assert len(self.calls) < self.stop_at, "asked again after the stop"
+        return super().write(prompt)
+
+
+@pytest.mark.parametrize("stop_at", [1, 3])
+def test_writer_stop_ends_the_run_and_keeps_what_is_written(stop_at: int) -> None:
+    writer = StoppingWriter(stop_at)
+    result = generate(writer, Nli())
+    assert len(writer.calls) == stop_at
+    assert len(result.items) == stop_at - 1  # the questions before it are checked and kept
+    assert result.stopped == "quota-exhausted"
+    assert [s.reason for s in result.skipped] == ["writer-skip: provider-error"]
+
+    # the next run goes on: the same items, and the sections that are left
+    rest = Writer()
+    again = generate(rest, Nli(), existing=result.items)
+    assert again.stopped is None
+    assert len(again.items) == len(SECTIONS)
+    assert len(rest.calls) == len(SECTIONS) - len(result.items)
+    assert {i.id for i in result.items} <= {i.id for i in again.items}
+
+
+def test_writer_stop_in_a_replacement_round() -> None:
+    """The second round stops: the items of the first one stay."""
+    candidates, _ = select_claims(CLAIMS, INVENTORY, CHUNKS, project="pkg")
+    first = [section[0].reference.claim for section in sample(candidates)]
+    writer = StoppingWriter(len(SECTIONS) + 1)
+    writer.bad = set(first[:2])
+    result = generate(writer, Nli())
+    assert len(writer.calls) == len(SECTIONS) + 1
+    assert len(result.items) == len(SECTIONS) - 2
+    assert result.stopped == "quota-exhausted"
+
+
 class VariantNli(Nli):
     """Neutral for one wording of the claims in `bad`, entailment for the rest."""
 
