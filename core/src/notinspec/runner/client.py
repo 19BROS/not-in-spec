@@ -99,7 +99,6 @@ class ModelClient:
                     raise QuotaExhausted(reason, retry_after=wait) from e
                 if attempt == self._max_attempts:
                     self._paused[request.model] = self._clock() + wait, str(e)
-                    e.retry_after = wait
                     raise
             except RequestTimeout:
                 timeouts += 1

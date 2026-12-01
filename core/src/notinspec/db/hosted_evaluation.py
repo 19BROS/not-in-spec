@@ -1,6 +1,7 @@
 """Bridge the hosted worker's prepared snapshot to the core evaluation pipeline."""
 
 import json
+import math
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -89,7 +90,12 @@ class HostedEvaluation:
         # can need an operator (e.g. rejected billing credentials).
         quota_delay = (
             min(delay for delay in delays if delay is not None)
-            if delays and len(delays) == len(stops) and all(delay is not None for delay in delays)
+            if delays
+            and len(delays) == len(stops)
+            and all(
+                delay is not None and math.isfinite(delay) and 0 <= delay <= 31_536_000
+                for delay in delays
+            )
             else None
         )
         return EvaluationPass(results, quota_delay)

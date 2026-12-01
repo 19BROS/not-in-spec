@@ -387,7 +387,7 @@ class HostedService:
             run = session.get_one(models.Run, run_id)
             if outcome.quota_delay is not None:
                 run.evaluation_stalled_passes = 0
-                run.evaluation_retry_at = now + timedelta(seconds=max(1, outcome.quota_delay))
+                run.evaluation_retry_at = now + timedelta(seconds=max(30, outcome.quota_delay))
                 message = (
                     f"Evaluation paused for quota until {run.evaluation_retry_at.isoformat()}."
                 )

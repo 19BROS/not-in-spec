@@ -86,3 +86,12 @@ def test_project_defaults_to_repo_name_in_ci(
 def test_missing_config_is_explained(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="cannot read config"):
         load_config(tmp_path / "missing.yaml")
+
+
+def test_reads_pr_models_from_yaml(tmp_path):
+    path = tmp_path / "notinspec.yaml"
+    path.write_text(
+        "docs: {paths: [README.md]}\nmodels: {pr: [first, second, first]}\n",
+        encoding="utf-8",
+    )
+    assert load_config(path).pr_models == ("first", "second")
