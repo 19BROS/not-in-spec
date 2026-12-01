@@ -701,9 +701,20 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
   "comment_md": "…" | null,            // the whole PR comment without our marker; set when done or error
   "error": "…" | null,                 // set when status = error
   "error_kind": "input" | "internal" | "provider" | null, // classification when status = error
-  "web_url": "https://…/#/runs/<run_id>" }
+  "web_url": "https://…/#/runs/<run_id>",
+  "started_at": "<ISO 8601, UTC>" | null, // null while queued
+  "finished_at": "<ISO 8601, UTC>" | null, // set when done or error
+  "steps": [                            // [] until a worker picks the run up
+    { "id": "read" | "claims" | "tests" | "models",
+      "label": "…",
+      "status": "pending" | "running" | "done" | "failed" | "skipped",
+      "detail": "…" | null,              // counts when done, the reason when skipped or failed, the retry time while paused
+      "done": 0 | null, "total": 0 | null, // `models` only: answers so far of items × models × modes
+      "started_at": "…" | null, "finished_at": "…" | null } ] }
 ```
 `404` for an unknown run.
+
+The steps are what the web shows while a run is going (run progress, docs/design screen 2). The worker writes them to `run_step` as it goes, each in its own short transaction (`notinspec.db.progress`). `read` is reading, chunking and the inventory; `claims` is extraction and grounding; `tests` is generating and freezing the items of each level (its detail gives the items per level, or why a level has none); `models` is asking the models and evaluating each answer, which the executor does together. `done` of a running `models` step is counted from the stored results on every read, so it grows while the step runs. A run paused for a quota keeps `models` running and says until when. The Action reads only `status` and the fields above `web_url`.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 

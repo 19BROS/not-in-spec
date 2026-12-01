@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from notinspec import __version__
 from notinspec.config import ConfigError, load_config
-from notinspec.db import models, save
+from notinspec.db import models, progress, save
 from notinspec.db.importer import _artifacts
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
@@ -233,6 +233,9 @@ class HostedService:
                 "error": run.error,
                 "error_kind": run.error_kind,
                 "web_url": f"{self.public_url}/#/runs/{public_id}",
+                "started_at": _utc(run.started_at),
+                "finished_at": _utc(run.finished_at),
+                "steps": progress.steps(session, run.id),
             }
 
     def work_one(
@@ -295,9 +298,20 @@ class HostedService:
             run.status = "running"
             if run.started_at is None:
                 run.started_at = self._clock()
+        progress.plan(self.engine, run_id, skipped=_skipped(claims_runner, evaluation_runner))
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         folder = self.runs_dir / public_id
         if not (folder / "run.json").is_file():
+
+            def claims(ingestion: Ingestion, out: Path) -> dict[str, Any]:
+                assert claims_runner is not None
+                progress.finish(self.engine, run_id, "read", _read_detail(ingestion))
+                progress.start(self.engine, run_id, "claims")
+                doc = claims_runner(ingestion, out, public_id, allowed_models)
+                progress.finish(self.engine, run_id, "claims", _claims_detail(doc))
+                return doc
+
+            progress.start(self.engine, run_id, "read")
             with tempfile.TemporaryDirectory(prefix=".work-", dir=self.runs_dir) as temporary:
                 result = process_upload(
                     archive,
@@ -306,13 +320,7 @@ class HostedService:
                     project=slug,
                     commit=sha,
                     web_url=f"{self.public_url}/#/runs/{public_id}",
-                    claims_runner=(
-                        lambda ingestion, out: claims_runner(
-                            ingestion, out, public_id, allowed_models
-                        )
-                    )
-                    if claims_runner is not None
-                    else None,
+                    claims_runner=claims if claims_runner is not None else None,
                 )
                 if result.status == "error":
                     self._fail_run(run_id, result.error, result.error_kind, result.comment_md)
@@ -321,6 +329,9 @@ class HostedService:
                     result.comment_md, encoding="utf-8"
                 )
                 os.replace(Path(temporary) / public_id, folder)
+            if claims_runner is None:
+                ingested = json.loads((folder / "ingestion.json").read_bytes())
+                progress.finish(self.engine, run_id, "read", _read_detail_json(ingested))
         # Commit ingestion before the first evaluation call; it and its artifacts already exist
         # when the worker resumes after a quota pause or a process restart.
         with Session(self.engine) as session, session.begin():
@@ -355,6 +366,9 @@ class HostedService:
                     )
                     or 0
                 )
+        if evaluation_runner is not None:
+            # HostedEvaluation finishes it and starts `models`; a resumed run is past it
+            progress.start(self.engine, run_id, "tests", unless_done=True)
         try:
             outcome = (
                 evaluation_runner(public_id, folder) if evaluation_runner is not None else None
@@ -364,9 +378,16 @@ class HostedService:
             message = f"Evaluation failed because of an internal error (run {public_id})."
             self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
             return public_id
+        if outcome is None and evaluation_runner is not None:
+            for step in ("tests", "models"):
+                progress.finish(
+                    self.engine, run_id, step, "No model under test ran", status="skipped"
+                )
         if outcome is not None:
             if any(model.state == "stopped" for model in outcome.results.models):
-                return self._pause_evaluation(run_id, public_id, comment, before, outcome)
+                finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
+                self._paused_step(run_id)
+                return finished
             comment = comment.replace(
                 NOT_EVALUATED,
                 "Evaluation completed. The results page shows each level, model and mode.",
@@ -379,6 +400,7 @@ class HostedService:
             run.status, run.finished_at = "done", self._clock()
             # The regression gate is separate from evaluating the answers.
             run.verdict = None
+        progress.close(self.engine, run_id)
         return public_id
 
     def _pause_evaluation(
@@ -419,9 +441,56 @@ class HostedService:
             )
         return None
 
+    def _paused_step(self, run_id: int) -> None:
+        """After `_pause_evaluation`: the `models` step says until when, or failed with the run."""
+        with Session(self.engine) as session:
+            run = session.get_one(models.Run, run_id)
+            status, error, retry_at = run.status, run.error, run.evaluation_retry_at
+        if status == "error":
+            progress.fail_running(self.engine, run_id, error)
+        elif retry_at is not None:
+            until = retry_at.astimezone(UTC).strftime("%H:%M UTC")
+            progress.note(self.engine, run_id, "models", f"Paused, the worker retries at {until}")
+
     def _fail_run(self, run_id: int, error: str | None, kind: str | None, comment: str) -> None:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.status, run.error, run.error_kind = "error", error, kind
             run.comment_md, run.finished_at = comment, self._clock()
             run.evaluation_retry_at = None
+        progress.fail_running(self.engine, run_id, error)
+
+
+def _skipped(
+    claims: ClaimsRunner | None, evaluation: EvaluationRunner | None
+) -> dict[progress.StepId, str]:
+    skipped: dict[progress.StepId, str] = {}
+    if claims is None:
+        skipped["claims"] = "Claims are off on this server"
+    if evaluation is None:
+        skipped["tests"] = skipped["models"] = "Evaluation is off on this server"
+    return skipped
+
+
+def _read_detail(ingestion: Ingestion) -> str:
+    files, chunks = len(ingestion.files), len(ingestion.chunks)
+    return f"{files} files · {chunks} chunks · {len(ingestion.inventory.symbols)} symbols"
+
+
+def _read_detail_json(doc: dict[str, Any]) -> str:
+    symbols = len(doc["inventory"]["symbols"])
+    return f"{len(doc['files'])} files · {len(doc['chunks'])} chunks · {symbols} symbols"
+
+
+def _claims_detail(doc: dict[str, Any] | None) -> str | None:
+    """From claims.json's `counts`: claims per extractor and grounding status."""
+    counts = (doc or {}).get("counts")
+    if not isinstance(counts, dict):
+        return None
+    total = sum(n for row in counts.values() for n in row.values())
+    kept = sum(row.get("kept", 0) for row in counts.values())
+    return f"{total} claims · {kept} kept"
+
+
+def _utc(value: datetime | None) -> str | None:
+    return None if value is None else value.astimezone(UTC).isoformat()

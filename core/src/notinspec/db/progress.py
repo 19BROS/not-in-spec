@@ -1,0 +1,183 @@
+"""Pipeline steps of a hosted run as the worker goes (`run_step`), for the run progress.
+
+The Action's status and the web's run progress (SPEC §11.1, docs/design screen 2) read them.
+Every write is its own short transaction: the web sees a step as soon as it starts, and the long
+steps (claims, models) never run inside a transaction. The worker writes the steps; `steps`
+reads them back and counts the answers of a running `models` step live from `result`, so the
+executor needs no progress hook.
+"""
+
+from datetime import UTC, datetime
+from typing import Literal, TypedDict
+
+from sqlalchemy import Engine, func, select
+from sqlalchemy.orm import Session
+
+from notinspec.db import models
+
+type StepId = Literal["read", "claims", "tests", "models"]
+
+# ids as in run.json where the step is the same (web/src/types.ts StepId)
+STEPS: tuple[tuple[StepId, str], ...] = (
+    ("read", "Read & chunk, build inventory"),
+    ("claims", "Extract & ground claims"),
+    ("tests", "Generate tests"),
+    ("models", "Run models & evaluate"),
+)
+_POSITION = {step: position for position, (step, _) in enumerate(STEPS)}
+_LABEL = dict(STEPS)
+
+
+class StepView(TypedDict):
+    id: str
+    label: str
+    status: str  # pending | running | done | failed | skipped
+    detail: str | None
+    done: int | None  # with `total`: answers so far of the `models` step
+    total: int | None
+    started_at: str | None  # ISO 8601, UTC
+    finished_at: str | None
+
+
+def plan(engine: Engine, run_id: int, *, skipped: dict[StepId, str]) -> None:
+    """All steps of the run as `pending`, once; `skipped` maps a step this worker does not run
+    to the reason the web shows. A resumed run keeps the steps it has."""
+    with Session(engine) as session, session.begin():
+        run = session.get_one(models.Run, run_id, with_for_update=True)  # one plan per run
+        if session.scalar(select(models.RunStep.id).where(models.RunStep.run_id == run.id)):
+            return
+        session.add_all(
+            models.RunStep(
+                run_id=run_id,
+                position=_POSITION[step],
+                step=step,
+                label=label,
+                status="skipped" if step in skipped else "pending",
+                detail=skipped.get(step),
+            )
+            for step, label in STEPS
+        )
+
+
+def start(
+    engine: Engine,
+    run_id: int,
+    step: StepId,
+    *,
+    total: int | None = None,
+    unless_done: bool = False,
+) -> None:
+    """The step is running. `total`: the answers the `models` step will ask for.
+    `unless_done`: a resumed run does not restart a step it finished before."""
+    with Session(engine) as session, session.begin():
+        row = _row(session, run_id, step)
+        if unless_done and row.status == "done":
+            return
+        row.status, row.detail, row.finished_at = "running", None, None
+        row.progress_done, row.progress_total = (None, None) if total is None else (0, total)
+        row.started_at = row.started_at or _now()
+
+
+def note(engine: Engine, run_id: int, step: StepId, detail: str) -> None:
+    """A running step says what it waits for (a quota, the NLI model); it stays running."""
+    with Session(engine) as session, session.begin():
+        _row(session, run_id, step).detail = detail
+
+
+def finish(
+    engine: Engine,
+    run_id: int,
+    step: StepId,
+    detail: str | None = None,
+    *,
+    status: Literal["done", "failed", "skipped"] = "done",
+) -> None:
+    with Session(engine) as session, session.begin():
+        row = _row(session, run_id, step)
+        row.status, row.detail = status, detail
+        if row.progress_total is not None:
+            row.progress_done = _answers(session, run_id)
+        row.finished_at = _now()
+
+
+def close(engine: Engine, run_id: int) -> None:
+    """The run is done: a step still running is done too (a worker that writes no steps)."""
+    _end_running(engine, run_id, "done", None)
+
+
+def fail_running(engine: Engine, run_id: int, detail: str | None) -> None:
+    """The run stopped with an error: its running step failed."""
+    _end_running(engine, run_id, "failed", detail)
+
+
+def _end_running(engine: Engine, run_id: int, status: str, detail: str | None) -> None:
+    with Session(engine) as session, session.begin():
+        rows = session.scalars(
+            select(models.RunStep)
+            .where(models.RunStep.run_id == run_id, models.RunStep.status == "running")
+            .with_for_update()
+        ).all()
+        for row in rows:
+            row.status, row.finished_at = status, _now()
+            if detail is not None:
+                row.detail = detail
+            if row.progress_total is not None:
+                row.progress_done = _answers(session, run_id)
+
+
+def steps(session: Session, run_id: int) -> list[StepView]:
+    """The run's steps in order; empty for a run no worker has picked yet."""
+    rows = session.scalars(
+        select(models.RunStep)
+        .where(models.RunStep.run_id == run_id)
+        .order_by(models.RunStep.position)
+    ).all()
+    out: list[StepView] = []
+    for row in rows:
+        done = row.progress_done
+        if row.status == "running" and row.progress_total is not None:
+            done = _answers(session, run_id)
+        out.append(
+            {
+                "id": row.step,
+                "label": row.label,
+                "status": row.status,
+                "detail": row.detail,
+                "done": done,
+                "total": row.progress_total,
+                "started_at": _utc(row.started_at),
+                "finished_at": _utc(row.finished_at),
+            }
+        )
+    return out
+
+
+def _row(session: Session, run_id: int, step: StepId) -> models.RunStep:
+    row = session.scalar(
+        select(models.RunStep)
+        .where(models.RunStep.run_id == run_id, models.RunStep.step == step)
+        .with_for_update()
+    )
+    if row is None:  # a run planned before this step existed
+        row = models.RunStep(
+            run_id=run_id,
+            position=_POSITION[step],
+            step=step,
+            label=_LABEL[step],
+            status="pending",
+        )
+        session.add(row)
+    return row
+
+
+def _answers(session: Session, run_id: int) -> int:
+    count = select(func.count()).select_from(models.Result).where(models.Result.run_id == run_id)
+    return session.scalar(count) or 0
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _utc(value: datetime | None) -> str | None:
+    return None if value is None else value.astimezone(UTC).isoformat()
