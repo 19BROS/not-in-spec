@@ -44,7 +44,7 @@ export function RunDashboard(props: { run: DemoRun }) {
         <ClaimsByStatus run={run} />
       </div>
 
-      <div className="grid-2 wide-left">
+      <div className="grid-2 docs-row">
         <Documents run={run} />
         <div className="stack">
           <Changes run={run} />
