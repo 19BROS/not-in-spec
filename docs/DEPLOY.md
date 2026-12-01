@@ -108,6 +108,18 @@ sudo docker exec notinspec-postgres-1 pg_dump -U notinspec -Fc -f /tmp/before-mi
 sudo docker cp notinspec-postgres-1:/tmp/before-migration.dump /data/backups/
 ```
 
+## What the worker does with an upload
+
+Three switches in `/opt/notinspec/.env`, all off by default. Change one and redeploy (or `docker compose up -d worker`):
+
+| Variable | `1` means |
+|---|---|
+| `NOTINSPEC_UPLOADS_ENABLED` | `api` takes uploads and `worker` ingests them ([hosted-ci.md](hosted-ci.md)) |
+| `NOTINSPEC_HOSTED_CLAIMS` | claims with the FIIT extractors and NLI after ingestion (needs `FIIT_API_KEY`); L2 needs it |
+| `NOTINSPEC_HOSTED_EVALUATION` | the models under test answer the test items and the answers are evaluated (needs `GROQ_API_KEY`) |
+
+`NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL` caps the items per level in hosted evaluation; empty means all. Keep it small on the Groq free tier (SPEC §8).
+
 ## Demo runs (docs/plans/demo-cli-web.md)
 
 The site's run list (`/api/demo/runs`) reads folders on the volume `demo-runs`: read-only in `api`, writable at `/runs` in `worker`. Shortcut: files, not Postgres, until the DB models are settled (SPEC §18).
