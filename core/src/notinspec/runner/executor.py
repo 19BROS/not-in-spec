@@ -1,5 +1,6 @@
 """Execute a frozen run through the runner and append results as each answer is received."""
 
+import logging
 import math
 import random
 from collections.abc import Callable, Sequence
@@ -21,6 +22,8 @@ from notinspec.runner.provider import (
 )
 from notinspec.runner.ratelimit import TokenBudgetExceeded, completion_tokens
 
+log = logging.getLogger(__name__)
+
 CALL_ROLE = "model-under-test"
 _GOLD_CONTEXT_RULE = (
     "Answer in the requested format. Use the documentation if supplied, "
@@ -39,13 +42,23 @@ class Evaluation:
     deprecated_kind: Literal["deprecated", "removed"] | None = None
 
 
+type Prompt = Callable[[int, tuple[str, ...] | None], str]
+type Evaluate = Callable[[Completion, tuple[str, ...] | None], Evaluation]
+
+
+class EvaluatorUnavailable(Exception):
+    """An item cannot be evaluated now, but a later pass can (the NLI model is off). Raised by
+    `prompt`, so the model is not asked, or by `evaluate`. The model is `stopped`, as for a quota
+    pause, and no result is stored; the text is the reason and is shown on the web."""
+
+
 @dataclass(frozen=True)
 class ExecutionItem:
     """An item's presentation and evaluation. The loop is independent of its level."""
 
     info: ItemInfo
-    prompt: Callable[[int, tuple[str, ...] | None], str]
-    evaluate: Callable[[Completion, tuple[str, ...] | None], Evaluation] | None
+    prompt: Prompt
+    evaluate: Evaluate | None
     gold: str
 
     def option_order(self, paraphrase: int) -> tuple[str, ...] | None:
@@ -125,7 +138,7 @@ def execute(
                         store.add((_answer(run.run_id, item, result, request, client, calls),))
         except ModelUnavailable as error:
             store.update_model(replace(model, state="unavailable", reason=str(error)))
-        except ProviderError as error:
+        except (ProviderError, EvaluatorUnavailable) as error:
             # Keep provider-wide failures out of the append-only results. A later pass
             # can ask the same item again after the provider or credentials recover.
             reason = str(error) or type(error).__name__
@@ -180,7 +193,15 @@ def _answer(
     )
     if item.evaluate is None:
         return answered
-    grade = item.evaluate(completion, result.option_order)
+    try:
+        grade = item.evaluate(completion, result.option_order)
+    except EvaluatorUnavailable:
+        raise
+    except Exception as error:
+        # One bad item must not fail the run (NLI can run out of memory). The reason is public:
+        # the error's text stays in the log.
+        log.exception("evaluation of item %s failed", item.info.id)
+        return replace(answered, reason=f"evaluation failed: {type(error).__name__}")
     return replace(
         answered,
         status="evaluated",

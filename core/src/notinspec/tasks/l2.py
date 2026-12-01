@@ -56,6 +56,10 @@ class ClaimQuestion:
     other_answers: tuple[str, ...] = ()
 
 
+# the reason of a `WriterSkip` when no answer came: about the provider, not about the claim
+PROVIDER_ERROR = "provider-error"
+
+
 @dataclass(frozen=True)
 class WriterSkip:
     reason: str

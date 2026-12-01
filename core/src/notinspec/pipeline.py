@@ -14,10 +14,12 @@ from dataclasses import dataclass
 from functools import partial
 
 from notinspec.chunking import Chunk
+from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
 from notinspec.examples import Example
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Conflict, Inventory
+from notinspec.nli import NliModel
 from notinspec.results import (
     LEVELS,
     Level,
@@ -29,9 +31,24 @@ from notinspec.results import (
     item_info,
 )
 from notinspec.runner import ModelClient
-from notinspec.runner.executor import ExecutionItem, execute
+from notinspec.runner.executor import (
+    Evaluate,
+    EvaluatorUnavailable,
+    ExecutionItem,
+    Prompt,
+    execute,
+)
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
+from notinspec.tasks.l2 import (
+    PROVIDER_ERROR,
+    ClaimPrompt,
+    ClaimQuestion,
+    ClaimQuestionWriter,
+    WriterSkip,
+    generate_l2,
+)
 from notinspec.tasks.models import GenerationResult, TestItem
+from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
 
 log = logging.getLogger(__name__)
@@ -68,6 +85,10 @@ class GenerationInput:
     chunks: Sequence[Chunk]
     context: GenerationContext
     existing: Sequence[TestItem] = ()
+
+
+class LevelSkipped(Exception):
+    """Raised by a generator whose input this run does not have; the text is the reason."""
 
 
 type Generator = Callable[[GenerationInput], GenerationResult]
@@ -108,20 +129,38 @@ def _without_example(chunk: Chunk, example: Example | None) -> str:
     return "\n".join(lines[:start] + lines[end:])
 
 
-def recall_items(items: Sequence[TestItem], chunks: Sequence[Chunk]) -> tuple[ExecutionItem, ...]:
+def _execution_items(
+    items: Sequence[TestItem],
+    chunks: Sequence[Chunk],
+    ask: Callable[[TestItem], tuple[Prompt, Evaluate | None]],
+) -> tuple[ExecutionItem, ...]:
     context = GoldContext(chunks)
-    return tuple(
-        ExecutionItem(
-            info=item_info(
-                item,
-                breadcrumb=context.chunks[item.chunk_id].breadcrumb,
-                source=context.chunks[item.chunk_id].source,
-            ),
-            prompt=partial(recall_prompt, item),
-            evaluate=partial(evaluate_recall, item),
-            gold=context.render(item.chunk_ids),
-        )
-        for item in items
+    out = []
+    for item in items:
+        chunk = context.chunks[item.chunk_id]
+        prompt, evaluate_answer = ask(item)
+        info = item_info(item, breadcrumb=chunk.breadcrumb, source=chunk.source)
+        out.append(ExecutionItem(info, prompt, evaluate_answer, context.render(item.chunk_ids)))
+    return tuple(out)
+
+
+def recall_items(items: Sequence[TestItem], chunks: Sequence[Chunk]) -> tuple[ExecutionItem, ...]:
+    return _execution_items(
+        items, chunks, lambda item: (partial(recall_prompt, item), partial(evaluate_recall, item))
+    )
+
+
+def comprehension_items(
+    items: Sequence[TestItem], chunks: Sequence[Chunk], nli: NliModel
+) -> tuple[ExecutionItem, ...]:
+    """L2 items, evaluated by NLI. `recall_items` is for L0 and L1."""
+    return _execution_items(
+        items,
+        chunks,
+        lambda item: (
+            partial(comprehension_prompt, item),
+            partial(evaluate_comprehension, item, nli),
+        ),
     )
 
 
@@ -138,7 +177,103 @@ def _l0_l1(generate: Callable[..., GenerationResult]) -> Generator:
     return run
 
 
-# A level without a generator is `not-implemented`; L2 and L3 join when theirs are merged.
+# after this many provider errors in a row the writer is not asked any more in this run
+MAX_WRITER_ERRORS = 3
+
+
+class _WriterGuard:
+    """Stops asking a provider that is down: otherwise L2 would try the claims of every section,
+    each with its own retries and timeouts."""
+
+    def __init__(self, writer: ClaimQuestionWriter) -> None:
+        self.writer = writer
+        self.name = writer.name
+        self.errors = 0  # in a row
+        self.failed = False
+
+    def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip:
+        if self.errors >= MAX_WRITER_ERRORS:
+            return WriterSkip(PROVIDER_ERROR)
+        answer = self.writer.write(prompt)
+        if isinstance(answer, WriterSkip) and answer.reason == PROVIDER_ERROR:
+            self.errors += 1
+            self.failed = True
+        else:
+            self.errors = 0
+        return answer
+
+
+def l2_generator(
+    claims: Sequence[GroundedClaim] | None,
+    writer: ClaimQuestionWriter,
+    nli: NliModel,
+    *,
+    cap: int | None,
+) -> Generator:
+    """L2 needs the run's claims, so it is built per run: `{**GENERATORS, "L2": l2_generator(…)}`.
+
+    `claims`: None when the run has none (claims are off). `cap`: the profile's `per_level`. The
+    generator must get it too: `plan_items` cuts the list only after every question was written
+    by the LLM. It can take minutes, so never call it inside a database transaction.
+    """
+
+    def run(given: GenerationInput) -> GenerationResult:
+        if claims is None:
+            raise LevelSkipped("This run has no grounded claims")
+        guard = _WriterGuard(writer)
+        result = generate_l2(
+            claims,
+            given.inventory,
+            given.chunks,
+            context=given.context,
+            writer=guard,
+            nli=nli,
+            cap=len(claims) if cap is None else cap,  # at most one item per section anyway
+            existing=given.existing,
+        )
+        if guard.failed:
+            # in the log: an `available` level has no reason
+            if result.stopped is not None:  # `skipped` does not have the claims left
+                log.warning(
+                    "L2: the question writer stopped (%s), the claims left were not asked, "
+                    "%d items",
+                    result.stopped,
+                    len(result.items),
+                )
+            else:
+                lost = sum(s.reason == f"writer-skip: {PROVIDER_ERROR}" for s in result.skipped)
+                log.warning(
+                    "L2: the question writer did not answer, %d claims skipped, %d items",
+                    lost,
+                    len(result.items),
+                )
+            if not result.items:  # not "the docs give no question"
+                raise RuntimeError("the question writer did not answer")
+        return result
+
+    return run
+
+
+def l2_presenter(nli: NliModel | None) -> Presenter:
+    """None: a started run has L2 items, but NLI is off now. The items stay in the run. At the
+    first one without a result the run pauses, before the model is asked, and goes on when NLI
+    is back."""
+    if nli is None:
+        return _paused_l2_items
+    return partial(comprehension_items, nli=nli)
+
+
+def _paused_l2_items(
+    items: Sequence[TestItem], chunks: Sequence[Chunk]
+) -> tuple[ExecutionItem, ...]:
+    def prompt(paraphrase: int, option_order: tuple[str, ...] | None) -> str:
+        raise EvaluatorUnavailable("L2 needs the NLI model, and it is off on this server")
+
+    return _execution_items(items, chunks, lambda item: (prompt, None))
+
+
+# A level without a generator is `not-implemented`; L3 joins when its generator is merged.
+# L2 needs inputs of the run: add it with `l2_generator` and `l2_presenter`.
 GENERATORS: Mapping[Level, Generator] = {"L0": _l0_l1(generate_l0), "L1": _l0_l1(generate_l1)}
 # How the executor asks and evaluates the items of a level.
 PRESENTERS: Mapping[Level, Presenter] = {"L0": recall_items, "L1": recall_items}
@@ -168,10 +303,13 @@ def plan_items(
             continue
         generate = generators.get(level)
         if generate is None:
-            states.append(LevelState(level, "not-implemented", f"No {level} generator yet"))
+            states.append(LevelState(level, "not-implemented", _no_generator(level)))
             continue
         try:
             batch = generate(given).items[: profile.per_level]
+        except LevelSkipped as reason:
+            states.append(LevelState(level, "skipped", str(reason)))
+            continue
         except Exception as error:
             log.exception("%s generation failed", level)
             states.append(LevelState(level, "failed", _one_line(f"{level} generation", error)))
@@ -315,9 +453,17 @@ def _level_state(level: Level, *, available: bool) -> LevelState:
     return LevelState(level, "not-implemented", "This stage has no enabled evaluator for the level")
 
 
+def _no_generator(level: Level) -> str:
+    if level == "L2":  # needs the claims of the run; `notinspec run` has none yet (SCRUM-65)
+        return "L2 runs only in the hosted worker for now"
+    return f"No {level} generator yet"
+
+
 def _no_items(level: Level) -> str:
     if level in ("L1", "L3"):
         return "The documentation has no API signatures to ask about"
+    if level == "L2":
+        return "No claim of this documentation gives a question"
     return "No eligible tasks in this documentation"
 
 
