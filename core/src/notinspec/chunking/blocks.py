@@ -69,7 +69,9 @@ class Block:
     nested: bool = False
     # field: "timeout", "RuntimeError"; None for an unnamed return value. signature: see objtype
     name: str | None = None
-    field: str | None = None  # field, signature: "param" | "returns" | "raises" | "return-type"
+    # field: "param" | "attribute" (not a parameter) | "returns" | "raises"; signature:
+    # "return-type" | "type". Any other field name: in lower case, with a reader warning
+    field: str | None = None
     # field: "float | None"; signature: return annotation ("-> X") or attribute type (": X")
     type: str | None = None
     # signature of an API description: domain and object type ("py:function", "py:method");

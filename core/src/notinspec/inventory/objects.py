@@ -31,8 +31,10 @@ from typing import Any, Literal
 from notinspec.adapters.canonical import canonical_json
 
 # who wrote the fact (SPEC §6.3 table): A spec parser, B signature / version directive,
-# C example normalization, D *change* claim
-type SourceType = Literal["spec", "signature", "example", "changelog"]
+# C example normalization, D *change* claim; "claim" = a grounded fact claim from prose, the source
+# of an L2 test item. It never describes an inventory fact: it is not in SOURCE_PRIORITY, and
+# inventory objects reject it (`source_order`)
+type SourceType = Literal["spec", "signature", "example", "changelog", "claim"]
 type Confidence = Literal["high", "medium", "low"]
 
 SOURCE_CONFIDENCE: dict[SourceType, Confidence] = {
@@ -40,6 +42,7 @@ SOURCE_CONFIDENCE: dict[SourceType, Confidence] = {
     "signature": "high",
     "example": "medium",
     "changelog": "low",  # → review by our team (SPEC §2.5)
+    "claim": "low",  # extracted by an LLM, kept by NLI
 }
 # merge priority: spec > signature > example > changelog
 SOURCE_PRIORITY: tuple[SourceType, ...] = ("spec", "signature", "example", "changelog")
@@ -71,7 +74,9 @@ class Source:
     # `Chunk.section_id`: always the whole section, never one part (SPEC §6.1).
     # None only for a formal spec fact outside any chunk (then `pointer` is set).
     section_id: str | None = None
-    pointer: str | None = None  # formal spec: JSON pointer ("/paths/~1orders/post")
+    # formal spec: JSON pointer ("/paths/~1orders/post"); claim: the claim's
+    # `crosscheck.k5a.claim_ref` (chunk_id/extractor/local_id)
+    pointer: str | None = None
 
     def __post_init__(self) -> None:
         if self.section_id is None and (self.type != "spec" or self.pointer is None):
@@ -217,6 +222,8 @@ def _change_order(change: Change) -> tuple[str, str, str, str, bytes]:
 
 def source_order(source: Source) -> tuple[int, str, str]:
     """Merge priority first, then location: the one order of sources (also used by `merge`)."""
+    if source.type not in SOURCE_PRIORITY:
+        raise ValueError(f"a {source.type} source cannot describe an inventory object")
     return (SOURCE_PRIORITY.index(source.type), source.section_id or "", source.pointer or "")
 
 

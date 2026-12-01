@@ -33,8 +33,10 @@ FIELDS: dict[str, str] = {
     "arguments": "param",  # JavaScript domain
     "keyword arguments": "param",
     "other parameters": "param",
-    "attributes": "param",
-    "variables": "param",  # :ivar: / :var: / :cvar:, napoleon_use_ivar
+    # not parameters: the inventory and K2 skip them, so an `__init__` parameter of the same
+    # name keeps its own type and a version directive in the entry is no parameter Change
+    "attributes": "attribute",
+    "variables": "attribute",  # :ivar: / :var: / :cvar:, napoleon_use_ivar
     "returns": "returns",
     "return values": "returns",  # C++ `:retval:`
     "yields": "returns",

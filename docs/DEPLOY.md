@@ -28,8 +28,9 @@ Host notinspec
 Nobody deploys by hand. Merging a PR into `main` does it:
 
 1. `CI` runs on the push to `main`: lint, tests, Compose smoke test, then pushes `api`, `worker`, `web`, `cli` images to GHCR tagged with the commit SHA.
-2. When CI succeeds, `Deploy` runs on the **self-hosted runner on the VM** (label `notinspec-deploy`, environment `production`).
+2. When CI succeeds, `Deploy` runs on the **self-hosted runner on the VM** (label `notinspec-deploy`, environment `production`), but only if that commit is still the tip of `main`. Otherwise its deploy is skipped (a notice in the run), so a manual re-run of CI on an older commit never rolls production back. When PRs are merged in a row, only the last one deploys.
 3. It checks out that commit, pulls the images for that SHA, makes sure the NLI model is on its volume (see *NLI model* below) and runs `docker compose up -d --remove-orphans` with `/opt/notinspec/.env`: every service of that commit's compose file starts (plus the `backup` profile), and services it no longer has are stopped.
+4. Before that `up`, the deploy runs the one-shot `migrate` service, and `api` and `worker` start only after it exits 0 (see *Database* below).
 
 Pull requests, forks included, never run on the VM.
 
@@ -39,7 +40,7 @@ Pull requests, forks included, never run on the VM.
 |---|---|
 | `/data` | 60 GB data volume (`vdb`, label `notinspec-data`), mounted via `/etc/fstab` |
 | `/data/docker` | Docker root: images, containers, **the Postgres volume** |
-| `/data/backups` | daily database dumps (see below) |
+| `/data/backups` | daily database dumps and a copy of the `uploads` volume in `uploads/` (see below) |
 | `/opt/notinspec/.env` | production secrets (Postgres password, API keys), owned by `deploy`, mode 600. **Never in git.** |
 | `/home/deploy/actions-runner` | GitHub Actions runner, systemd service `actions.runner.19BROS-not-in-spec.notinspec-vm` |
 
@@ -58,8 +59,9 @@ df -h / /data                                     # disk space
 ## Rollback / redeploy
 
 - **Redeploy the current version:** GitHub → Actions → *Deploy* → latest run → *Re-run jobs*.
-- **Roll back:** GitHub → Actions → *Deploy* → open an older **successful** run → *Re-run jobs*. It redeploys that run's commit and images.
+- **Roll back:** GitHub → Actions → *Deploy* → open an older **successful** run → *Re-run all jobs*. It redeploys that run's commit and images. A re-run always deploys: it skips the tip-of-`main` check, also for a run whose deploy was skipped. Not *Re-run* of the `deploy` job alone: it reuses the first attempt's check and is skipped again.
 - Better long-term: revert the bad PR on `main`. That deploys automatically.
+- **Not across a migration.** An older commit's `migrate` doesn't know the newer revision and fails, so that deploy changes nothing (old containers keep running). Fix forward with a PR instead.
 
 ## NLI model (SPEC §6.4, §12)
 
@@ -84,6 +86,39 @@ Old revisions stay on the volume after a bump. Free the space with `sudo docker 
 sudo docker exec notinspec-mock-1 wget -qO- http://127.0.0.1:4011/health   # {"serving": …}
 sudo docker logs notinspec-mock-1   # Prism's output, also why a spec failed to load
 ```
+
+## Database (SPEC §10)
+
+Postgres holds everything (queue, results, raw LLM calls). Two roles:
+
+- `notinspec`: the owner (`POSTGRES_PASSWORD`). Only `migrate` and `backup` connect as it.
+- `notinspec_app` (`NOTINSPEC_APP_PASSWORD`): what `api` and `worker` connect as. It reads and inserts everywhere, updates and deletes only mutable tables, and cannot change the schema or UPDATE/DELETE append-only tables such as `llm_call` (privileges from [grants.py](../core/src/notinspec/db/grants.py), plus a trigger from migration 0001).
+
+**Every deploy** runs the one-shot `migrate` service before `up` (and `up` waits for it again before `api` and `worker`): it creates `notinspec_app` if it is missing and sets its password from `.env`, then runs `notinspec db upgrade` as the owner, which migrates to the newest revision and refreshes the role's privileges. With nothing to migrate it is a no-op. To rotate the app password, change `NOTINSPEC_APP_PASSWORD` in `/opt/notinspec/.env` and redeploy.
+
+```sh
+sudo docker logs notinspec-migrate-1     # expect "role notinspec_app is ready", "the database is at the latest migration", "privileges ... up to date"
+sudo docker compose -f deploy/docker-compose.yml --env-file /opt/notinspec/.env run --rm --entrypoint notinspec migrate db current   # which revision (as the owner)
+```
+
+**When `migrate` fails**, the deploy stops before `up`: the previous `api` and `worker` keep running. Postgres runs DDL in a transaction, so a failed migration leaves the schema as it was. (A bare `docker compose up` behaves differently: it removes the old `api` and `worker` first and leaves them stopped when `migrate` fails, so on the VM run `migrate` on its own first, as the deploy does.) Read `sudo docker logs notinspec-migrate-1`, fix it in a PR, and merge. Before merging a PR with a migration, take a dump by hand (see *Backups*):
+
+```sh
+sudo docker exec notinspec-postgres-1 pg_dump -U notinspec -Fc -f /tmp/before-migration.dump notinspec
+sudo docker cp notinspec-postgres-1:/tmp/before-migration.dump /data/backups/
+```
+
+## What the worker does with an upload
+
+Three switches in `/opt/notinspec/.env`, all off by default. Change one, then *Re-run all jobs* on the Deploy run of the version that is running now ([Rollback / redeploy](#rollback--redeploy): the same commit and images). Not `docker compose up -d worker` by hand: without `TAG` it pulls `:latest`, not the deployed version.
+
+| Variable | `1` means |
+|---|---|
+| `NOTINSPEC_UPLOADS_ENABLED` | `api` takes uploads and `worker` ingests them ([hosted-ci.md](hosted-ci.md)) |
+| `NOTINSPEC_HOSTED_CLAIMS` | claims with the FIIT extractors and NLI after ingestion (needs `FIIT_API_KEY`); L2 needs it |
+| `NOTINSPEC_HOSTED_EVALUATION` | the models under test answer the test items and the answers are evaluated (needs `GROQ_API_KEY`) |
+
+`NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL` caps the items per level in hosted evaluation; empty means all. Keep it small on the Groq free tier (SPEC §8).
 
 ## Demo runs (docs/plans/demo-cli-web.md)
 
@@ -119,17 +154,45 @@ Get-ChildItem tmp/runs -Directory | ForEach-Object { ssh notinspec "mkdir -p /tm
 sudo docker cp /tmp/demo-runs/. notinspec-worker-1:/runs/ && rm -rf /tmp/demo-runs
 ```
 
+**Import the runs into the database** (once after the database went live, and after copying more runs; already imported run IDs are skipped):
+
+```sh
+sudo docker exec notinspec-worker-1 notinspec db import-runs /runs
+```
+
 **List or delete runs:** `sudo docker exec notinspec-worker-1 ls /runs`, `sudo docker exec -u root notinspec-worker-1 rm -rf /runs/<run id>`. `-u root` because `docker cp` writes as root. Every deploy runs `chown -R app /runs`, so copied runs belong to `app` again after the next one.
+
+## Sphinx XML of any project (live demo)
+
+GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repository (`owner/name`) and optionally a ref and the docs folder ([build-xml.yml](../.github/workflows/build-xml.yml)). The build runs the project's code, so it never runs on the VM (SPEC §1.1). On the GitHub-hosted runner it runs only in a `python` container (3.12 by default, so Sphinx 9.1 like the pilots): non-root, no capabilities, no env, no token and no Docker socket. On the runner host it could read the runner's Actions token and poison `main`'s cache, which the production images are built from. Symlinks and special files the container leaves in `out/` are deleted before the upload.
+
+- [build_sphinx_xml.py](../.github/scripts/build_sphinx_xml.py) finds the docs and their dependencies: `.readthedocs.yaml` first, then a `docs` extra or group and the usual requirements files.
+- **Sphinx is always 9.x.** A project that pins an older Sphinx is built with 9.x anyway. When one of its pinned extensions needs the old Sphinx, that extension is unpinned. The job summary says what was changed.
+- The artifact `sphinx-xml` holds `xml/` with `build-env.txt`, `notinspec.yaml`, `build-warnings.txt` and `build.log`. With that folder, `notinspec demo --config <it>/notinspec.yaml` works as is.
+- The `check` job reads the result with our reader and writes the number of chunks, symbols and reader warnings to the summary.
+- A PR that changes the builder builds `pytest-dev/pluggy` as a smoke test.
+
+Tried on 2026-11-30 (default branches, Sphinx 9.1.1): attrs, click, marshmallow, more-itertools, rich, structlog, requests, flask, arrow and pluggy all build and read. Five of them pin Sphinx < 9.
+
+### A project through the hosted path (live demo, #106)
+
+```sh
+sh deploy/demo-project.sh owner/name [docs-dir]
+```
+
+From a laptop with `gh` (member of 19BROS, scopes `repo` and `workflow`) and `ssh notinspec`. It forks the project into 19BROS as `demo-<name>`, turns its own workflows off, adds [demo/notinspec.yml](../deploy/demo/notinspec.yml) as the only workflow, registers the fork with `notinspec db add-project` on the VM and starts the run. That workflow calls the builder above (`workflow_call`), then a separate job, the only one with `id-token: write`, uploads the XML with the Action, so the project's code never sees the OIDC token. Uploads must be on (`NOTINSPEC_UPLOADS_ENABLED=1`). Running it again for the same project reuses the fork and the registration. Delete a demo fork with `gh repo delete 19BROS/demo-<name>` (its project row and runs stay in the DB).
 
 ## Backups (SPEC §6)
 
 The `backup` service (in [deploy/docker-compose.yml](../deploy/docker-compose.yml)) runs `pg_dump` on start and every 24 h after that. It writes to `/data/backups/notinspec-<UTC time>.dump` and deletes dumps older than 14 days.
 
+In the same pass it copies the `uploads` volume to `/data/backups/uploads/`: the uploaded input archives (`<sha256>.tar.gz`, which the database points to) and the JSONL journal of raw LLM calls (`calls/`, the fallback copy when a database write fails). Only new and grown files are copied and nothing is pruned, because archives never change and journals are append-only. So this folder grows with every upload (at most 25 MiB each); watch `df -h /data`.
+
 **Check it works:**
 
 ```sh
-ls -lh /data/backups
-sudo docker logs notinspec-backup-1     # expect "backup ok: ..."
+ls -lh /data/backups /data/backups/uploads
+sudo docker logs notinspec-backup-1     # expect "backup ok: ..." and "uploads backup ok"
 ```
 
 **Off-machine copy (manual for now).** The dumps are on the same VM as the database. If the VM is lost, they are lost too. Until an automatic off-site target is chosen, pull the newest dump to your PC regularly, **at least weekly once real runs start**:
@@ -144,6 +207,12 @@ scp "notinspec:$f" .
 ```sh
 sudo docker cp /data/backups/<file>.dump notinspec-postgres-1:/tmp/restore.dump
 sudo docker exec notinspec-postgres-1 pg_restore -U notinspec -d notinspec --clean --if-exists /tmp/restore.dump
+```
+
+Restore the uploads too (adds the backed-up files to the volume, overwrites none that are newer):
+
+```sh
+sudo docker run --rm -v notinspec_uploads:/uploads -v /data/backups/uploads:/src:ro postgres:17 cp -a -u /src/. /uploads/
 ```
 
 Test a restore once before real data exists. A backup that was never restored is a guess.
@@ -163,6 +232,7 @@ echo 'ssh-ed25519 AAAA... name@team' >> ~/.ssh/authorized_keys
 - **`cd /home/deploy/...` says Permission denied** as `ubuntu`. Home folders are private on Ubuntu 24.04. Use `sudo bash -c 'cd /home/deploy/actions-runner && ...'`.
 - **sudo asks for a password**: you are logged in as `deploy` (which has none). `exit` back to `ubuntu`.
 - **Deploy queued forever**: the runner is offline. Check its service (above). GitHub cancels queued jobs after 24 h, so re-run *Deploy* afterwards.
+- **Uploads get `429`**: nginx allows `POST /api/uploads` and `/api/pr-closed` 10 times a minute per client IP, with a burst of 10 ([deploy/nginx.conf](../deploy/nginx.conf)). `sudo docker logs notinspec-web-1 2>&1 | grep limiting` shows who hit it.
 - **Never publish Postgres's port** in Compose. 5432 is open on the FIIT firewall, so publishing it exposes the database to the network.
 - **Never run `mkfs` on `/dev/vdb` again.** It holds all data.
 
@@ -185,6 +255,7 @@ Only if the instance is lost. Then restore the database from your off-machine du
    sudo mkdir -p /opt/notinspec
    sudo tee /opt/notinspec/.env > /dev/null <<EOF
    POSTGRES_PASSWORD=$(openssl rand -hex 24)
+   NOTINSPEC_APP_PASSWORD=$(openssl rand -hex 24)
    IMAGE_OWNER=19bros
    WEB_PORT=80
    HTTPS_PORT=443

@@ -2,10 +2,11 @@
 
 import os
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC
 from email.utils import parsedate_to_datetime
+from functools import partial
 from typing import Any, NoReturn
 
 import httpx2
@@ -13,14 +14,16 @@ import httpx2
 from notinspec.runner.provider import (
     ChatRequest,
     Completion,
+    MalformedResponse,
     ModelUnavailable,
+    PromptRejected,
     ProviderError,
     QuotaExhausted,
     RateLimited,
     RequestTimeout,
     TransientError,
 )
-from notinspec.runner.ratelimit import Limiters, RateLimiter
+from notinspec.runner.ratelimit import Limiters, RateLimiter, TokenBudget
 
 # 498: Groq flex tier over capacity
 _TRANSIENT_STATUS = frozenset({408, 498, 500, 502, 503, 504, 520, 522, 524, 529})
@@ -53,10 +56,19 @@ class ProviderConfig:
     # before it is sent
     allowed_models: frozenset[str] | None = None
 
-    def limiters(self) -> Limiters:
+    token_budgets: Mapping[str, TokenBudget] = field(default_factory=dict)
+
+    def limiters(
+        self, *, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep
+    ) -> Limiters:
         """Fresh limiters, keyed the way this provider counts. Share one per API account."""
+        new = partial(RateLimiter, self.per_minute, self.per_day, clock=clock, sleep=sleep)
         return Limiters(
-            lambda: RateLimiter(self.per_minute, self.per_day), per_model=self.per_model_limits
+            new,
+            per_model=self.per_model_limits,
+            model_limiters={
+                model: partial(new, tokens=budget) for model, budget in self.token_budgets.items()
+            },
         )
 
 
@@ -65,7 +77,6 @@ GROQ = ProviderConfig(
     base_url="https://api.groq.com/openai/v1",
     api_key_env="GROQ_API_KEY",
     # 1000/day measured from x-ratelimit-* headers (2026-11-17); 30/min from Groq's docs.
-    # Groq also allows only 8000 tokens/min per model, which this limiter doesn't count.
     per_minute=30,
     per_day=1000,
     per_model_limits=True,
@@ -81,6 +92,9 @@ GROQ = ProviderConfig(
         }
     ),
     default_model="qwen/qwen3.8-27b",  # the only model under test for now (SPEC §8)
+    token_budgets={
+        "qwen/qwen3.8-27b": TokenBudget(8000, output_per_minute=1000, per_day=200_000),
+    },
 )
 
 OPENROUTER = ProviderConfig(
@@ -156,7 +170,11 @@ class OpenAICompatProvider:
                 f"{', '.join(sorted(allowed))} (paid models share the team's budget, SPEC §8)"
             )
         body = self._send("POST", "/chat/completions", json=chat_payload(request))
-        return parse_completion(body, request.model)
+        try:
+            return parse_completion(body, request.model)
+        except ProviderError as error:
+            error.raw = body
+            raise
 
     def list_models(self) -> list[ModelInfo]:
         """Active models. OpenRouter reports structured-output support; for Groq the config does."""
@@ -197,12 +215,18 @@ class OpenAICompatProvider:
         if not isinstance(body, dict):
             # e.g. an HTML 429 from a proxy in front of the API: its Retry-After still counts
             headers = {k.lower(): v for k, v in response.headers.items()}
+            if 200 <= status < 300:
+                raise MalformedResponse("response is not a JSON object")
             _raise_for(status if status >= 400 else 502, "response is not a JSON object", headers)
         error = body.get("error")
         if _schema_failed(error):
             return body  # the model answered, just not in the schema: a result, not a failure
         if status >= 400 or error:
-            _raise_error(status, error, response.headers)
+            try:
+                _raise_error(status, error, response.headers)
+            except ProviderError as failure:
+                failure.raw = body
+                raise
         return body
 
 
@@ -245,7 +269,7 @@ def parse_completion(body: dict[str, Any], requested_model: str) -> Completion:
         )
     choices = body.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-        raise TransientError("response has no choices")
+        raise MalformedResponse("response has no choices")
     choice = choices[0]
     if error := choice.get("error"):
         _raise_error(502, error, {})
@@ -303,6 +327,8 @@ def _raise_for(status: int, message: str, headers: Mapping[str, str]) -> NoRetur
         raise RequestTimeout(detail)
     if status in _TRANSIENT_STATUS:
         raise TransientError(detail)
+    if status in {400, 413, 422}:
+        raise PromptRejected(detail)
     raise ProviderError(detail)
 
 

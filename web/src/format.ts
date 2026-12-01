@@ -82,3 +82,8 @@ export function claimTotals(block: ClaimsBlock): number {
     0,
   )
 }
+
+/** A rate in [0, 1] as a whole percent; "–" when nothing was evaluated. */
+export function pct(rate: number | null | undefined): string {
+  return rate == null ? '–' : `${Math.round(rate * 100)} %`
+}

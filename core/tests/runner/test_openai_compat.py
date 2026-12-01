@@ -22,6 +22,7 @@ from notinspec.runner import (
     TransientError,
 )
 from notinspec.runner.openai_compat import SCHEMA_FAILED
+from notinspec.runner.provider import MalformedResponse, PromptRejected
 from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
 type Handler = Callable[[httpx2.Request], httpx2.Response]
@@ -209,10 +210,12 @@ def test_429_without_hint(request_: ChatRequest) -> None:
         (502, "upstream error", TransientError),
         (503, "overloaded", TransientError),
         (401, "No auth credentials found", ProviderError),
+        (403, "Access denied", ProviderError),
         (402, "Insufficient credits", ProviderError),
         (404, "Unknown request URL: POST /openai/v1/chat", ProviderError),
-        (400, "messages is required", ProviderError),
-        (413, "Request Entity Too Large", ProviderError),
+        (400, "messages is required", PromptRejected),
+        (413, "Request Entity Too Large", PromptRejected),
+        (422, "Invalid request contents", PromptRejected),
         (498, "Flex Tier Capacity Exceeded", TransientError),
     ],
 )
@@ -257,7 +260,7 @@ def test_error_inside_choice(request_: ChatRequest, body: dict[str, Any]) -> Non
 
 
 def test_no_choices_is_transient(request_: ChatRequest) -> None:
-    with pytest.raises(TransientError, match="no choices"):
+    with pytest.raises(MalformedResponse, match="no choices"):
         provider(reply(200, {"id": "gen-1", "choices": []})).complete(request_)
 
 

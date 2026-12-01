@@ -416,11 +416,17 @@ def _path(sig: Element) -> str | None:
 
 
 def _parts(sig: Element) -> list[Element]:
-    """Children of a `desc_signature`, with C/C++ `desc_signature_line`s opened."""
-    out: list[Element] = []
-    for child in sig:
-        out += list(child) if child.tag == "desc_signature_line" else [child]
-    return out
+    """Children of a `desc_signature`; for C/C++ those of its main `desc_signature_line`.
+
+    A C++ template's first line has a `desc_name` too (`template<typename T>`: `T`). The main
+    line has the permalink; a redeclaration has none, then it is the last line with a
+    `desc_name` (a trailing `requires` clause comes after it).
+    """
+    lines = sig.findall("desc_signature_line")
+    if not lines:
+        return list(sig)
+    named = [line for line in lines if line.find("desc_name") is not None] or lines
+    return list(next((line for line in lines if line.get("add_permalink") == "1"), named[-1]))
 
 
 def _find(sig: Element, tag: str) -> Element | None:
@@ -503,16 +509,10 @@ def _signature(sig: Element) -> str:
 
 
 def _productions(el: Element) -> str:
-    """`productionlist` → `name ::= rule` lines; a continuation line has no token name."""
-    lines = []
-    for production in el.findall("production"):
-        rule = "".join(production.itertext()).strip()
-        name = production.get("tokenname", "")
-        if name and not rule.startswith("::="):
-            lines.append(f"{name} ::= {rule}")
-        else:
-            lines.append(f"{name} {rule}".strip() if name else f"    {rule}")
-    return "\n".join(lines)
+    """`productionlist` → one line per production, as Sphinx ≥ 8.2 writes it: the name
+    (`literal_strong`), `::=` padded so the rules line up, the rule; a continuation line is
+    indented to the rules."""
+    return "\n".join("".join(p.itertext()).rstrip() for p in el.findall("production"))
 
 
 def _is_inline(el: Element) -> bool:
