@@ -6,6 +6,11 @@ const CLI = `uv run notinspec demo --config core/examples/sphinx/trio/notinspec.
 
 const STATUS_TONE: Record<RunStatus, Tone> = { queued: 'muted', running: 'info', done: 'ok', error: 'bad' }
 
+/** Runs from the demo folders always have a run.json; from the database only once the worker wrote it. */
+function hasDocument(r: RunSummary): boolean {
+  return r.document ?? true
+}
+
 export function Runs(props: { runs: RunSummary[] }) {
   const fromDb = props.runs.some((r) => r.status !== undefined)
   return (
@@ -52,18 +57,33 @@ export function Runs(props: { runs: RunSummary[] }) {
               {props.runs.map((r) => {
                 const href = runHref(r.id)
                 const c = r.counts
+                const open = hasDocument(r)
                 return (
-                  <tr key={r.id} className="clickable" onClick={() => (window.location.hash = href.slice(1))}>
+                  <tr
+                    key={r.id}
+                    className={open ? 'clickable' : undefined}
+                    onClick={open ? () => (window.location.hash = href.slice(1)) : undefined}
+                  >
                     <td>
-                      <a href={href} className="strong">
-                        {r.project}
-                      </a>
+                      {open ? (
+                        <a href={href} className="strong">
+                          {r.project}
+                        </a>
+                      ) : (
+                        <span className="strong">{r.project}</span>
+                      )}
                       <div className="mono small muted">{r.id}</div>
                     </td>
                     <td>{formatDate(r.created_at)}</td>
                     {fromDb && (
                       <td>
                         {r.status && <Pill tone={STATUS_TONE[r.status]}>{r.status}</Pill>}
+                        {r.verdict && (
+                          <>
+                            {' '}
+                            <Pill tone={r.verdict === 'pass' ? 'ok' : 'bad'}>gate: {r.verdict}</Pill>
+                          </>
+                        )}
                         {r.trigger && <div className="small muted">{r.trigger}</div>}
                         {r.status === 'error' && r.error && (
                           <div className="small muted" title={r.error}>
@@ -80,13 +100,10 @@ export function Runs(props: { runs: RunSummary[] }) {
                       {c?.claims == null ? '–' : `${num(c.claims_kept)} / ${num(c.claims)}`}
                     </td>
                     <td className="num nowrap" onClick={(e) => e.stopPropagation()}>
-                      <a href={href}>Open</a>
-                      {r.results && (
-                        <>
-                          {' · '}
-                          <a href={runHref(r.id, 'results')}>Results</a>
-                        </>
-                      )}
+                      {open && <a href={href}>Open</a>}
+                      {open && r.results && ' · '}
+                      {r.results && <a href={runHref(r.id, 'results')}>Results</a>}
+                      {!open && !r.results && <span className="muted">–</span>}
                     </td>
                   </tr>
                 )

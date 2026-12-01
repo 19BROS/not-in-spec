@@ -3,11 +3,11 @@
 Each function opens its own read-only session. The API only calls these.
 """
 
-import json
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, TypedDict
 
-from sqlalchemy import Engine, exists, select
+from sqlalchemy import Engine, cast, exists, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from notinspec.db import models
@@ -16,31 +16,37 @@ RUN_DOCUMENT = "run.json"  # the dashboard's document, stored as a run artifact
 MAX_RUNS = 200
 
 
+class RunSummary(TypedDict):
+    """One row of the run list; the web's `RunSummary` (web/src/types.ts) mirrors it."""
+
+    id: str
+    project: str
+    created_at: str  # ISO 8601, UTC
+    commit: str  # "" when the run has no commit (a CLI run)
+    trigger: str
+    status: str
+    verdict: str | None
+    error: str | None
+    document: bool  # the run has a run.json, so the dashboard can open it
+    results: bool  # the run has results, so the list can link to the results screen
+    counts: dict[str, Any] | None  # `counts` of the run.json; None until it has one
+
+
 def _utc(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
 
-def _counts(document: bytes | None) -> Any:
-    """`counts` of a stored run.json; None while the run has none (queued, failed input)."""
-    if document is None:
-        return None
-    try:
-        data = json.loads(document)
-    except ValueError:
-        return None
-    return data.get("counts") if isinstance(data, dict) else None
+def runs(engine: Engine, *, limit: int = MAX_RUNS) -> list[RunSummary]:
+    """The newest runs, newest first: what the run list shows.
 
-
-def runs(engine: Engine, *, limit: int = MAX_RUNS) -> list[dict[str, Any]]:
-    """The newest runs, newest first: what the run list shows, in the web's RunSummary shape.
-
-    `counts` come from the run's run.json (None until it has one); `results` says whether the
-    run has any result row, so the list can link to the results screen.
+    Postgres picks `counts` out of each run.json, so the list never loads whole documents
+    (they are up to ~1 MB each).
     """
     r, a = models.Run, models.RunArtifact
     has_results = exists().where(models.Result.run_id == r.id)
+    counts = cast(func.convert_from(a.content, "UTF8"), JSONB)["counts"]
     query = (
-        select(r, models.Project.slug, a.content, has_results)
+        select(r, models.Project.slug, counts, a.id.is_not(None), has_results)
         .join(models.Project, models.Project.id == r.project_id)
         .outerjoin(a, (a.run_id == r.id) & (a.name == RUN_DOCUMENT))
         .order_by(r.created_at.desc(), r.id.desc())
@@ -57,10 +63,11 @@ def runs(engine: Engine, *, limit: int = MAX_RUNS) -> list[dict[str, Any]]:
                 "status": run.status,
                 "verdict": run.verdict,
                 "error": run.error,
+                "document": bool(document),
                 "results": bool(results),
-                "counts": _counts(document),
+                "counts": found if isinstance(found, dict) else None,
             }
-            for run, slug, document, results in session.execute(query)
+            for run, slug, found, document, results in session.execute(query)
         ]
 
 

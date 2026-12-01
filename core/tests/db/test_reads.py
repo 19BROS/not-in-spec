@@ -1,6 +1,7 @@
 """What the web reads about runs (notinspec.db.reads), against a real Postgres."""
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -36,7 +37,7 @@ def test_imported_run_is_listed_with_its_counts_and_document(
     )
     assert listed["counts"] == run_json["counts"]
     assert listed["created_at"].endswith("+00:00")  # UTC whatever the session's time zone
-    assert listed["results"] is False
+    assert (listed["document"], listed["results"]) == (True, False)
     assert reads.run_document(engine, run_json["id"]) == (demo_run / "run.json").read_bytes()
     assert reads.run_document(engine, "no-such-run") is None
 
@@ -77,6 +78,7 @@ def test_queued_run_without_document_and_results_flag(engine: Engine) -> None:
 
     by_id = {r["id"]: r for r in reads.runs(engine)}
     assert by_id["r-queued"]["counts"] is None  # no run.json until the worker is done
+    assert by_id["r-queued"]["document"] is False  # so the list does not link the dashboard
     assert (by_id["r-queued"]["commit"], by_id["r-queued"]["trigger"]) == ("a" * 40, "push")
     assert by_id["r-queued"]["results"] is False
     assert by_id["r-answered"]["results"] is True
@@ -84,3 +86,23 @@ def test_queued_run_without_document_and_results_flag(engine: Engine) -> None:
     with Session(engine) as session:
         newest = session.scalars(select(models.Run.public_id).order_by(models.Run.id.desc()))
         assert [r["id"] for r in reads.runs(engine, limit=1)] == [newest.first()]
+
+
+def test_newest_first_by_creation_time_not_by_id(engine: Engine) -> None:
+    """An old run imported after a new upload has a higher ID but is listed after it."""
+    with Session(engine) as session, session.begin():
+        project = save.project(session, "lib")
+        session.add(
+            models.Run(
+                public_id="r-upload", project_id=project.id, trigger="push", status="done",
+                tool_version="0", created_at=datetime(2026, 12, 1, tzinfo=UTC),
+            )
+        )  # fmt: skip
+        session.flush()
+        session.add(
+            models.Run(
+                public_id="r-imported", project_id=project.id, trigger="cli", status="done",
+                tool_version="0", created_at=datetime(2026, 11, 20, tzinfo=UTC),
+            )
+        )  # fmt: skip
+    assert [r["id"] for r in reads.runs(engine)] == ["r-upload", "r-imported"]

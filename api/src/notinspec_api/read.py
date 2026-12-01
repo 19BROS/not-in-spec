@@ -48,7 +48,7 @@ def _unavailable() -> HTTPException:
 
 
 @router.get("/runs", responses={**_DOWN})
-def run_list(db: Annotated[Engine, Depends(engine)]) -> list[dict[str, Any]]:
+def run_list(db: Annotated[Engine, Depends(engine)]) -> list[reads.RunSummary]:
     """The newest runs in the database, newest first (`notinspec.db.reads.runs`)."""
     try:
         return reads.runs(db)

@@ -113,11 +113,14 @@ export interface RunSummary {
   commit: string
   /** null while the run has no run.json yet (queued, running, failed input) */
   counts: RunCounts | null
-  // only runs from the database (GET /api/runs) have these
+  // only runs from the database (GET /api/runs, notinspec.db.reads.RunSummary) have these
   trigger?: string
   status?: RunStatus
-  verdict?: string | null
+  /** the regression gate's verdict; null while not gated */
+  verdict?: 'pass' | 'fail' | null
   error?: string | null
+  /** the run has a run.json: link to the dashboard (queued runs and failed inputs have none) */
+  document?: boolean
   /** the run has results: link to the results screen */
   results?: boolean
 }

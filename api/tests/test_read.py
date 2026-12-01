@@ -108,7 +108,13 @@ def db(client: TestClient) -> object:
 
 
 def test_run_list(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
-    listed = [{"id": "r1", "project": "lib", "status": "done", "results": True, "counts": None}]
+    listed = [
+        {
+            "id": "r1", "project": "lib", "created_at": "2026-12-01T10:00:00+00:00",
+            "commit": "", "trigger": "cli", "status": "done", "verdict": None, "error": None,
+            "document": True, "results": True, "counts": {"files": 3},
+        }
+    ]  # fmt: skip
     monkeypatch.setattr(read.reads, "runs", lambda engine: listed if engine is db else [])
     assert client.get("/runs").json() == listed
 
