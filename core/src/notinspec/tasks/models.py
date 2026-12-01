@@ -365,3 +365,6 @@ class SkippedTask:
 class GenerationResult:
     items: tuple[TestItem, ...]
     skipped: tuple[SkippedTask, ...]
+    # why an LLM writer stopped before the end ("quota-exhausted", "model-unavailable"): the
+    # items are fine, but there can be more. About this run only, so not in the export.
+    stopped: str | None = None
