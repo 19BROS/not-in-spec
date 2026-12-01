@@ -193,6 +193,14 @@ def _has_phrase(text: str, phrase: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
 
 
+def _gives_away(text: str, answer: str) -> bool:
+    """`answer` is in `text` (both normalized) as whole words, or their simple plural. Unlike
+    in `_has_phrase`, `_` ends a word: `sslobject_class` gives "SSLObject" away, but "pointer"
+    does not give "int" away."""
+    pattern = rf"(?<![^\W_]){re.escape(answer)}(?:e?s)?(?![^\W_])"
+    return re.search(pattern, text) is not None
+
+
 def check_question(q: ClaimQuestion, claim: str, citation: str, premise: str) -> str | None:
     """None when the question passes; otherwise why it is dropped (design §4).
 
@@ -202,7 +210,7 @@ def check_question(q: ClaimQuestion, claim: str, citation: str, premise: str) ->
     texts = [_norm(t) for t in (q.question, *q.paraphrases)]
     if not answer or answer not in _norm(claim):
         return "writer-answer-not-in-claim"
-    if any(answer in t for t in texts):
+    if any(_gives_away(t, answer) for t in texts):
         return "writer-leak-answer"
     cited = _norm(citation)
     if cited and any(cited in t for t in texts):
@@ -214,18 +222,19 @@ def check_question(q: ClaimQuestion, claim: str, citation: str, premise: str) ->
     return None
 
 
-def sample(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:
-    """Per section, its first candidate and the replacements, in a fixed order (design §2).
-
-    Sections are ordered by the hash of their ID, a section's candidates by item ID.
-    """
+def _by_section(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:
+    """Sections ordered by the hash of their ID, a section's candidates by item ID."""
     by_section: dict[str, list[L2Candidate]] = defaultdict(list)
     for c in candidates:
         by_section[c.chunks[0].section_id].append(c)
     return [
-        sorted(by_section[s], key=lambda c: c.item_id)[: 1 + REPLACEMENTS]
-        for s in sorted(by_section, key=content_hash)
+        sorted(by_section[s], key=lambda c: c.item_id) for s in sorted(by_section, key=content_hash)
     ]
+
+
+def sample(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:
+    """Per section, its first candidate and the replacements, in a fixed order (design §2)."""
+    return [section[: 1 + REPLACEMENTS] for section in _by_section(candidates)]
 
 
 def generate_l2(
@@ -240,24 +249,33 @@ def generate_l2(
     existing: Iterable[TestItem] = (),
     k5a: K5aResult | None = None,
 ) -> GenerationResult:
-    """At most `cap` L2 items, one per section; frozen items are reused before any writer call."""
+    """At most `cap` L2 items, one per section.
+
+    Frozen items come first, before any writer call: every section that has one keeps it (the
+    first by item ID), whatever its place among the candidates, and the writer only fills the
+    places that are left. The writer is not deterministic, so otherwise a claim it skipped
+    before could now replace a frozen item, of its own section or of one behind the cap.
+    """
     candidates, selection_skips = select_claims(
         claims, inventory, chunks, project=context.project, k5a=k5a
     )
     frozen = {item.id: item for item in existing}
     skipped = list(selection_skips)
-    items: list[TestItem] = []
-    queues = sample(candidates)
+    reused: list[TestItem] = []
+    queues: list[list[L2Candidate]] = []  # of the sections without a frozen item
+    for section in _by_section(candidates):
+        kept = next((c for c in section if c.item_id in frozen), None)
+        if kept is not None:
+            reused.append(frozen[kept.item_id])
+        else:
+            queues.append(section[: 1 + REPLACEMENTS])
+    items = reused[:cap]
     while queues and len(items) < cap:
         # one round: the next candidate of every section that has no item yet
         round_ = [q.pop(0) for q in queues[: cap - len(items)]]
         written: list[tuple[L2Candidate, ClaimQuestion]] = []
         done: set[str] = set()
         for c in round_:
-            if c.item_id in frozen:
-                items.append(frozen[c.item_id])
-                done.add(c.chunks[0].section_id)
-                continue
             q, reason = _write(writer, c)
             if q is None:
                 skipped.append(SkippedTask(claim_ref(c.claim), "claim", reason))
