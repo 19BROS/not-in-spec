@@ -1,7 +1,8 @@
 // Contract: run.json v0 (docs/plans/demo-cli-web.md). Field names are binding for core and web.
 
 export type StepId = 'read' | 'inventory' | 'claims' | 'grounding' | 'tests' | 'models' | 'evaluate'
-export type StepStatus = 'done' | 'skipped' | 'failed' | 'not_implemented'
+// running: evaluation paused (quota) and the worker will retry; the detail says until when
+export type StepStatus = 'done' | 'running' | 'skipped' | 'failed' | 'not_implemented'
 
 export interface Step {
   id: StepId
