@@ -10,6 +10,9 @@ from sqlalchemy.orm import Session
 from notinspec.claims.model import RawClaim
 from notinspec.claims.store import LlmCall, ReuseKey, StoredAnswer
 from notinspec.db import models, rows
+from notinspec.runner import CacheKey, Completion
+from notinspec.runner.executor import CALL_ROLE
+from notinspec.runner.openai_compat import parse_completion
 
 
 class DbCallLog:
@@ -32,6 +35,35 @@ class DbCallLog:
             if run_id is None and self.require_run:
                 raise LookupError(f"run {call.run_id} is not in the database")
             session.add(rows.llm_call(rows.plain(call), run_id))
+
+
+class DbResponseCache:
+    """Replay the raw answer if the process stopped after logging it but before scoring it."""
+
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    def get(self, key: CacheKey) -> Completion | None:
+        call = models.LlmCall
+        with Session(self.engine) as session:
+            raw = session.scalar(
+                select(call.response)
+                .where(
+                    call.run_ref == key.run_id,
+                    call.model == key.model,
+                    call.prompt_hash == key.prompt_hash,
+                    call.role == CALL_ROLE,
+                    call.error.is_(None),
+                    call.response.is_not(None),
+                )
+                .order_by(call.id.desc())
+                .limit(1)
+            )
+        return parse_completion(raw, key.model) if raw is not None else None
+
+    def put(self, key: CacheKey, completion: Completion) -> None:
+        # The executor's per-attempt observer has already appended this response.
+        return None
 
 
 class DbClaimStore:
