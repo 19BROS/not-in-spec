@@ -88,6 +88,34 @@ def test_recall_exact_jaccard_and_wrong_formats() -> None:
         assert grade.detail["raw_answer"] == text
 
 
+@pytest.mark.parametrize(
+    ("expected", "answer", "category"),
+    [
+        ("'class'", '"class"', "success"),  # Sphinx AutoAPI, class_content
+        ("()", "( )", "success"),  # NetworkX, edge_attributes
+        ("0.0", "0e0", "success"),  # NetworkX, nonedge
+        ("0.0", "0", "wrong-answer"),
+        ("True", "1", "wrong-answer"),  # nox, log
+        ("(1, 2)", "(1,2)", "success"),
+        ('{"a": 1, "b": [True]}', '{"b": [True], "a": 1}', "success"),
+        ('{"b": [True]}', '{"b": [1]}', "wrong-answer"),
+        ("{1, 2}", "{2, 1}", "success"),
+        ("(1, 2)", "[1, 2]", "wrong-answer"),
+        ("sentinel.MISSING", "sentinel.MISSING", "success"),
+        ("sentinel.MISSING", "sentinel.OTHER", "wrong-answer"),
+        ("1", "0 + 1", "wrong-answer"),
+    ],
+)
+def test_recall_compares_default_literals(expected: str, answer: str, category: str) -> None:
+    chunk = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")[0]
+    reference = DefaultReference(Subject("sample.Api", "default"), expected)
+    completion = Completion(answer, None, "stop", "sample/qwen", {})
+    grade = evaluate_recall(item(chunk, reference), completion, None)
+    assert grade.category == category
+    assert grade.version == 3
+    assert grade.detail == {"expected": expected, "actual": answer, "raw_answer": answer}
+
+
 def test_matrix_replays_answers_and_can_resume_after_quota() -> None:
     chunks = chunk_document(
         Document("api.md", "# API\n\nfirst part\n\nsecond part\n\n# Other\n\nunrelated"),
