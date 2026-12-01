@@ -31,7 +31,13 @@ from notinspec.results import (
     item_info,
 )
 from notinspec.runner import ModelClient
-from notinspec.runner.executor import ExecutionItem, execute
+from notinspec.runner.executor import (
+    Evaluate,
+    EvaluatorUnavailable,
+    ExecutionItem,
+    Prompt,
+    execute,
+)
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
 from notinspec.tasks.l2 import (
     PROVIDER_ERROR,
@@ -123,20 +129,24 @@ def _without_example(chunk: Chunk, example: Example | None) -> str:
     return "\n".join(lines[:start] + lines[end:])
 
 
-def recall_items(items: Sequence[TestItem], chunks: Sequence[Chunk]) -> tuple[ExecutionItem, ...]:
+def _execution_items(
+    items: Sequence[TestItem],
+    chunks: Sequence[Chunk],
+    ask: Callable[[TestItem], tuple[Prompt, Evaluate | None]],
+) -> tuple[ExecutionItem, ...]:
     context = GoldContext(chunks)
-    return tuple(
-        ExecutionItem(
-            info=item_info(
-                item,
-                breadcrumb=context.chunks[item.chunk_id].breadcrumb,
-                source=context.chunks[item.chunk_id].source,
-            ),
-            prompt=partial(recall_prompt, item),
-            evaluate=partial(evaluate_recall, item),
-            gold=context.render(item.chunk_ids),
-        )
-        for item in items
+    out = []
+    for item in items:
+        chunk = context.chunks[item.chunk_id]
+        prompt, evaluate_answer = ask(item)
+        info = item_info(item, breadcrumb=chunk.breadcrumb, source=chunk.source)
+        out.append(ExecutionItem(info, prompt, evaluate_answer, context.render(item.chunk_ids)))
+    return tuple(out)
+
+
+def recall_items(items: Sequence[TestItem], chunks: Sequence[Chunk]) -> tuple[ExecutionItem, ...]:
+    return _execution_items(
+        items, chunks, lambda item: (partial(recall_prompt, item), partial(evaluate_recall, item))
     )
 
 
@@ -144,19 +154,13 @@ def comprehension_items(
     items: Sequence[TestItem], chunks: Sequence[Chunk], nli: NliModel
 ) -> tuple[ExecutionItem, ...]:
     """L2 items, evaluated by NLI. `recall_items` is for L0 and L1."""
-    context = GoldContext(chunks)
-    return tuple(
-        ExecutionItem(
-            info=item_info(
-                item,
-                breadcrumb=context.chunks[item.chunk_id].breadcrumb,
-                source=context.chunks[item.chunk_id].source,
-            ),
-            prompt=partial(comprehension_prompt, item),
-            evaluate=partial(evaluate_comprehension, item, nli),
-            gold=context.render(item.chunk_ids),
-        )
-        for item in items
+    return _execution_items(
+        items,
+        chunks,
+        lambda item: (
+            partial(comprehension_prompt, item),
+            partial(evaluate_comprehension, item, nli),
+        ),
     )
 
 
@@ -227,16 +231,37 @@ def l2_generator(
             cap=len(claims) if cap is None else cap,  # at most one item per section anyway
             existing=given.existing,
         )
-        if not result.items and guard.failed:  # not "the docs give no question"
-            raise RuntimeError("the question writer did not answer")
+        if guard.failed:
+            # in the log: an `available` level has no reason
+            lost = sum(s.reason == f"writer-skip: {PROVIDER_ERROR}" for s in result.skipped)
+            log.warning(
+                "L2: the question writer did not answer, %d claims skipped, %d items",
+                lost,
+                len(result.items),
+            )
+            if not result.items:  # not "the docs give no question"
+                raise RuntimeError("the question writer did not answer")
         return result
 
     return run
 
 
-def l2_presenter(nli: NliModel) -> Presenter:
-    """Also needed when a paused run goes on: its answers are evaluated by NLI."""
+def l2_presenter(nli: NliModel | None) -> Presenter:
+    """None: a started run has L2 items, but NLI is off now. The items stay in the run. At the
+    first one without a result the run pauses, before the model is asked, and goes on when NLI
+    is back."""
+    if nli is None:
+        return _paused_l2_items
     return partial(comprehension_items, nli=nli)
+
+
+def _paused_l2_items(
+    items: Sequence[TestItem], chunks: Sequence[Chunk]
+) -> tuple[ExecutionItem, ...]:
+    def prompt(paraphrase: int, option_order: tuple[str, ...] | None) -> str:
+        raise EvaluatorUnavailable("L2 needs the NLI model, and it is off on this server")
+
+    return _execution_items(items, chunks, lambda item: (prompt, None))
 
 
 # A level without a generator is `not-implemented`; L3 joins when its generator is merged.
@@ -270,7 +295,7 @@ def plan_items(
             continue
         generate = generators.get(level)
         if generate is None:
-            states.append(LevelState(level, "not-implemented", f"No {level} generator yet"))
+            states.append(LevelState(level, "not-implemented", _no_generator(level)))
             continue
         try:
             batch = generate(given).items[: profile.per_level]
@@ -418,6 +443,12 @@ def _level_state(level: Level, *, available: bool) -> LevelState:
     if level == "L4":
         return LevelState(level, "out-of-scope", "L4 needs an OpenAPI mock")
     return LevelState(level, "not-implemented", "This stage has no enabled evaluator for the level")
+
+
+def _no_generator(level: Level) -> str:
+    if level == "L2":  # needs the claims of the run; `notinspec run` has none yet (SCRUM-65)
+        return "L2 runs only in the hosted worker for now"
+    return f"No {level} generator yet"
 
 
 def _no_items(level: Level) -> str:

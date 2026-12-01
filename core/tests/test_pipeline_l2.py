@@ -16,13 +16,15 @@ from notinspec.pipeline import (
     PRESENTERS,
     GenerationInput,
     Profile,
+    evaluate,
+    execution_items,
     generation_input,
     l2_generator,
     l2_presenter,
     plan_items,
     run_pipeline,
 )
-from notinspec.results import MemoryResultStore, ModelRun
+from notinspec.results import MemoryResultStore, ModelRun, RunResults
 from notinspec.runner import ChatRequest, Completion, ModelClient
 from notinspec.tasks.l2 import PROVIDER_ERROR, ClaimPrompt, ClaimQuestion, WriterSkip
 
@@ -218,3 +220,70 @@ def test_writer_outage_keeps_the_items_written_before_it(
     assert len(plan.items) == 2
     assert next(s for s in plan.levels if s.level == "L2").availability == "available"
     assert writer.calls == 2 + 3
+
+
+def test_run_without_nli_pauses_before_l2_and_goes_on_later(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    """Claims were turned off after the run had L2 items (review of #105)."""
+    profile = Profile(levels=("L0", "L2"), per_level=2)
+    generators = {**GENERATORS, "L2": l2_generator(claims, Writer(), Nli(), cap=2)}
+    plan = plan_items(given(urllib3), profile, generators=generators)
+    store, asked = MemoryResultStore(), []
+
+    class Counting(Model):
+        def complete(self, request: ChatRequest) -> Completion:
+            asked.append(request)
+            return super().complete(request)
+
+    def run(nli: Nli | None) -> RunResults:
+        items, levels = execution_items(
+            plan, urllib3.chunks, presenters={**PRESENTERS, "L2": l2_presenter(nli)}
+        )
+        return evaluate(
+            "run",
+            "urllib3",
+            "2026-12-01T10:00:00+00:00",
+            "0.0.0",
+            items,
+            (ModelRun("sample/qwen", "groq", {}),),
+            clients={"groq": ModelClient(Counting())},
+            results=store,
+            calls=MemoryCallLog(),
+            levels=levels,
+        )
+
+    paused = run(None)
+    assert {r.level for r in paused.results} == {"L0"}  # the levels before L2 are finished
+    assert len(paused.results) == len(asked) == 4
+    assert paused.models[0].state == "stopped"
+    assert paused.models[0].reason == "L2 needs the NLI model, and it is off on this server"
+    assert {i.level for i in paused.items} == {"L0", "L2"}  # nothing is dropped
+
+    done = run(Nli())
+    assert done.models[0].state == "done"
+    assert len([r for r in done.results if r.level == "L2"]) == 4
+    hashes = [request.prompt_hash() for request in asked]
+    assert len(hashes) > 4 and len(hashes) == len(set(hashes))  # nothing was asked twice
+
+    # every answer is stored: the run can finish without NLI
+    assert run(None).models[0].state == "done"
+
+
+def test_partial_writer_outage_is_in_the_log(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...], caplog: pytest.LogCaptureFixture
+) -> None:
+    generate = l2_generator(claims, FlakyWriter(good=2), Nli(), cap=5)
+    result = generate(given(urllib3))
+    skipped = sum(s.reason == f"writer-skip: {PROVIDER_ERROR}" for s in result.skipped)
+    assert len(result.items) == 2 and skipped > 3  # also the claims it did not ask any more
+    assert f"{skipped} claims skipped, 2 items" in caplog.text
+
+
+def test_without_the_run_inputs_l2_says_where_it_runs(urllib3: Ingestion) -> None:
+    plan = plan_items(given(urllib3), Profile(levels=("L2",)))
+    state = next(s for s in plan.levels if s.level == "L2")
+    assert (state.availability, state.reason) == (
+        "not-implemented",
+        "L2 runs only in the hosted worker for now",
+    )

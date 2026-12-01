@@ -29,6 +29,7 @@ from notinspec.pipeline import (
     evaluate,
     execution_items,
     generation_input,
+    l2_presenter,
     plan_items,
 )
 from notinspec.results import Level, ModelRun, RunResults
@@ -89,12 +90,9 @@ class HostedEvaluation:
                 )
             plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
             plan = self._store(run_id, plan)
-        presenters: dict[Level, Presenter] = dict(PRESENTERS)
-        if self.l2 is not None:
-            presenters["L2"] = self.l2.presenter()
-        elif any(item.level == "L2" for item in plan.items):
-            # without this the started run would lose its L2 items and results
-            raise RuntimeError(f"run {run_id} has L2 items, but claims and NLI are off")
+        # without NLI a started run with L2 items pauses there, it neither fails nor loses them
+        nli = self.l2.nli if self.l2 is not None else None
+        presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
         return evaluate(
             run_id,

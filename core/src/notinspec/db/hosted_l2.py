@@ -9,9 +9,7 @@ from notinspec.pipeline import (
     GenerationInput,
     Generator,
     LevelSkipped,
-    Presenter,
     l2_generator,
-    l2_presenter,
 )
 from notinspec.runner import ModelClient
 from notinspec.tasks.l2_writer import L2_WRITER_MODEL, LlmClaimQuestionWriter
@@ -44,9 +42,6 @@ class HostedL2:
             return l2_generator(_claims(folder), writer, self.nli, cap=cap)(given)
 
         return run
-
-    def presenter(self) -> Presenter:
-        return l2_presenter(self.nli)
 
 
 def l2_off(given: GenerationInput) -> GenerationResult:

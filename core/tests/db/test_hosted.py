@@ -469,6 +469,17 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
             service.work_one(claims, worker())
     assert fiit.calls == 1
 
+    # claims were turned off: the run pauses, it does not fail and loses nothing
+    assert service.work_one(claims, worker(with_l2=False)) is None
+    assert service.status(run_id)["status"] == "running"
+    paused = DbResultStore(service.engine, run_id).load()
+    assert (paused.models[0].state, paused.models[0].reason) == (
+        "stopped",
+        "L2 needs the NLI model, and it is off on this server",
+    )
+    assert "L2" in {i.level for i in paused.items}
+    assert "L2" not in {r.level for r in paused.results}
+
     # a new worker goes on: the item is frozen, so the writer is not asked again
     assert service.work_one(claims, worker()) == run_id
     assert service.status(run_id)["status"] == "done"
@@ -480,10 +491,6 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     with Session(service.engine) as session:
         roles = session.scalars(select(models.LlmCall.role)).all()
     assert roles.count("task-writer") == 1
-
-    # started with L2 items, then claims were turned off: never continue without them
-    with pytest.raises(RuntimeError, match="has L2 items"):
-        worker(with_l2=False)(run_id, service.runs_dir / run_id)
 
 
 def test_hosted_l2_is_skipped_with_a_reason_when_claims_are_off(service, identity, archive):
