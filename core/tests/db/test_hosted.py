@@ -239,6 +239,15 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     assert status["status"] == "done", status
     assert count(service.engine, models.Claim) == 140
     assert count(service.engine, models.LlmCall) == 4  # 2 requests (pages) per extractor
+    with Session(service.engine) as session:
+        batches = session.execute(select(models.LlmCall.chunk_key, models.LlmCall.chunk_keys))
+        # every chunk of a batch links to its raw call, in docs order; the first is chunk_key
+        assert sorted((key, tuple(keys)) for key, keys in batches) == [
+            ("00fb7285ec99b133", ("00fb7285ec99b133",)),
+            ("00fb7285ec99b133", ("00fb7285ec99b133",)),
+            ("dab80b5788c33002", ("dab80b5788c33002", "567cff0c95e2e342", "0f1fe6bd0dcdec3d")),
+            ("dab80b5788c33002", ("dab80b5788c33002", "567cff0c95e2e342", "0f1fe6bd0dcdec3d")),
+        ]
     assert count(service.engine, models.ClaimAnswer) == 8
     journal = service.uploads_dir / "calls" / f"{accepted['run_id']}.jsonl"
     assert len(journal.read_text(encoding="utf-8").splitlines()) == 4

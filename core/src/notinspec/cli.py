@@ -581,24 +581,26 @@ def _stopped(results: Sequence[ExtractionResult]) -> int:
 def _extract_claims(args: argparse.Namespace) -> int:
     run = _ClaimsInput(args)
     print(f"Extracting claims from {len(run.chunks)} chunks with {len(run.specs)} extractors.")
+    cancel = threading.Event()  # one extractor failing stops the others, as in `claims run`
+
+    def extract(spec: ExtractorSpec) -> ExtractionResult:
+        try:
+            return extract_claims(
+                run.chunks, spec, run.client, run.run_id, run.calls, store=run.store,
+                reuse=run.reuse, workers=run.workers, cancel=cancel,
+            )  # fmt: skip
+        except BaseException:
+            cancel.set()
+            raise
+
     try:
         # the extractors at the same time, as in `claims run`
         with ThreadPoolExecutor(len(run.specs) or 1) as pool:
-            futures = [
-                pool.submit(
-                    extract_claims,
-                    run.chunks,
-                    spec,
-                    run.client,
-                    run.run_id,
-                    run.calls,
-                    store=run.store,
-                    reuse=run.reuse,
-                    workers=run.workers,
-                )  # fmt: skip
-                for spec in run.specs
-            ]
-            results = [f.result() for f in futures]
+            futures = [pool.submit(extract, spec) for spec in run.specs]
+            try:
+                results = [f.result() for f in futures]
+            finally:  # Ctrl+C here too
+                cancel.set()
         for result in results:
             _print_extraction(result)
     finally:  # a recording of the answers so far is worth keeping when a later step fails

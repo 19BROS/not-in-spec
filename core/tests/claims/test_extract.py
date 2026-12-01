@@ -23,6 +23,7 @@ from notinspec.claims import (
     plan_batches,
 )
 from notinspec.claims.extract import reuse_key
+from notinspec.claims.prompt import build_request
 from notinspec.runner import (
     ChatRequest,
     Completion,
@@ -143,9 +144,11 @@ def test_claims_point_at_their_call(guide_chunks: list[Chunk]) -> None:
 
 
 def _chunk(guide: Chunk, n: int, tokens: int, source: str = "a") -> Chunk:
+    # IDs sort the other way than the lines, so a test sees which of them orders the chunks
     return replace(
-        guide, id=f"{source}{n}", source=source, tokens=tokens, content_hash=f"h{source}{n}",
-        text=f"## Part {n}\n\nLine {source}{n}.",
+        guide, id=f"{source}{9 - n}", source=source, tokens=tokens,
+        content_hash=f"h{source}{n}", text=f"## Part {n}\n\nLine {source}{n}.",
+        start_line=10 * n + 1, end_line=10 * n + 9,
     )  # fmt: skip
 
 
@@ -155,12 +158,23 @@ def test_batches_pack_consecutive_chunks_of_one_page(guide_chunks: list[Chunk]) 
     b = [_chunk(g, i, 50, "b") for i in range(3)]
     batches = plan_batches([a[0], b[0], a[1], a[2], b[1], a[3], a[4], b[2], a[5]], budget=2000)
     assert [[c.id for c in batch] for batch in batches] == [
-        ["a0", "a1"],  # 600 + 900; a2 would pass 2000
-        ["a2"],  # before a chunk that has to go alone
-        ["a3"],  # 2000 tokens: alone
-        ["a4", "a5"],
-        ["b0", "b1", "b2"],  # pages in first-seen order, each page in input order
+        ["a9", "a8"],  # 600 + 900; the next one would pass 2000
+        ["a7"],  # before a chunk that has to go alone
+        ["a6"],  # 2000 tokens: alone
+        ["a5", "a4"],
+        ["b9", "b8", "b7"],  # pages in first-seen order
     ]
+
+
+def test_batches_follow_the_docs_not_the_input_order(guide_chunks: list[Chunk]) -> None:
+    """The same chunks make the same requests (and prompt hashes) in any input order."""
+    chunks = [_chunk(guide_chunks[0], i, 100) for i in range(6)]
+    in_order = plan_batches(chunks)
+    assert [[c.start_line for c in b] for b in in_order] == [[1, 11, 21, 31], [41, 51]]
+    for shuffled in (chunks[::-1], [*chunks[3:], *chunks[:3]]):
+        assert plan_batches(shuffled) == in_order
+    hashes = {build_request(b, SPEC).prompt_hash() for b in plan_batches(chunks[::-1])}
+    assert hashes == {build_request(b, SPEC).prompt_hash() for b in in_order}
 
 
 def test_batches_have_at_most_max_sections(guide_chunks: list[Chunk]) -> None:
@@ -465,3 +479,65 @@ def test_cancel_leaves_the_batches_not_started_unasked(guide_chunks: list[Chunk]
         guide_chunks, client=_client(provider), run_id="r", calls=MemoryCallLog(), cancel=cancel
     )
     assert provider.requests == [] and {f.detail for f in result.failures} == {"not asked"}
+
+
+class _FirstFails:
+    """Scripted answers; the first request raises a bug (not a ProviderError) once `in_flight`
+    requests have started, so the others are in flight when it fails."""
+
+    def __init__(self, in_flight: int) -> None:
+        self.scripted = Scripted()
+        self.started = threading.Barrier(in_flight, timeout=5)
+        self.in_flight = in_flight
+        self.calls = 0
+        self._lock = threading.Lock()
+
+    def complete(self, request: ChatRequest) -> Completion:
+        with self._lock:
+            self.calls += 1
+            n = self.calls
+        if n <= self.in_flight:
+            self.started.wait()
+        if n == 1:
+            raise RuntimeError("bug in a provider")
+        time.sleep(0.05)  # the failure is seen before these finish
+        return self.scripted.complete(request)
+
+
+def _pages(guide: Chunk, n: int) -> list[Chunk]:
+    """`n` chunks on `n` pages: one request each."""
+    return [
+        replace(guide, id=f"c{i}", source=f"p{i}", breadcrumb=f"Page {i}", content_hash=f"h{i}")
+        for i in range(n)
+    ]
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_an_exception_stops_the_batches_not_started(
+    guide_chunks: list[Chunk], workers: int
+) -> None:
+    provider = _FirstFails(in_flight=workers)
+    log = MemoryCallLog()
+    with pytest.raises(RuntimeError, match="bug in a provider"):
+        extract_claims(
+            _pages(guide_chunks[0], 16), SPEC, _client(provider), "r", log, workers=workers
+        )
+    # only the requests already in flight were sent, not 16
+    assert provider.calls == workers
+    assert len(log.calls) == workers - 1  # the bug raised before its call was logged
+
+
+def test_cancel_skips_asking_a_cut_off_batch_again(guide_chunks: list[Chunk]) -> None:
+    cancel = threading.Event()
+
+    class CutOffThenCancel(Scripted):
+        def complete(self, request: ChatRequest) -> Completion:
+            cancel.set()  # the caller gives up while this request is in flight
+            return super().complete(request)
+
+    provider = CutOffThenCancel(fits=1)
+    result = extract_claims(
+        guide_chunks[:4], SPEC, _client(provider), "r", MemoryCallLog(), cancel=cancel
+    )
+    assert len(provider.requests) == 1  # not again chunk by chunk
+    assert [f.cause for f in result.failures] == ["truncated"] * 4

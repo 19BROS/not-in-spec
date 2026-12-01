@@ -1,8 +1,11 @@
 """`notinspec claims run` end to end: recorded FIIT answers and recorded NLI scores (SPEC §13)."""
 
 import json
+import re
 import threading
+from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NoReturn
 
@@ -12,6 +15,7 @@ from notinspec import cli
 from notinspec.chunking import Chunk
 from notinspec.claims import (
     DEFAULT_EXTRACTORS,
+    ExtractorSpec,
     MemoryCallLog,
     extract_claims,
     ground_claims,
@@ -258,3 +262,46 @@ def test_a_failing_extractor_stops_the_run_and_the_other_extractor(urllib3: Inge
             MemoryCallLog(), sections=urllib3.chunks, inventory=urllib3.inventory,
             project=urllib3.project,
         )  # fmt: skip
+
+
+class _Gated:
+    """One claim per section. Each model's first request answers at once; later ones wait for
+    `gate`, so the test decides when they come back."""
+
+    def __init__(self) -> None:
+        self.gate = threading.Event()
+        self.calls: Counter[str] = Counter()
+        self._lock = threading.Lock()
+
+    def complete(self, request: ChatRequest) -> Completion:
+        with self._lock:
+            self.calls[request.model] += 1
+            first = self.calls[request.model] == 1
+        if not first:
+            self.gate.wait(5)
+        ids = re.findall(r'<section id="(s\d+)"', request.messages[1].content)
+        claim = {"claim": "It works.", "citation": "works", "type": "fact"}
+        content = json.dumps({"sections": [{"id": s, "claims": [claim]} for s in ids]})
+        return Completion(content, None, "stop", request.model, {"model": request.model})
+
+
+def test_an_error_while_grounding_stops_the_extractors(
+    fixture_project: Path, tmp_path: Path
+) -> None:
+    ingestion = ingest(load_config(fixture_project), output=tmp_path / "out")
+    guide = [c for c in ingestion.chunks if c.source == "guide"]
+    chunks = [replace(c, source=f"page{i}") for i, c in enumerate(guide)]  # a request each
+    specs = (ExtractorSpec("a", "acme/a"), ExtractorSpec("b", "acme/b"))
+    provider = _Gated()
+    with pytest.raises(ValueError, match="not in `sections`"):  # grounding fails on claim 1
+        run_claims(
+            chunks, specs, ModelClient(provider, max_attempts=1), RecordedNli({}), "r",
+            MemoryCallLog(), sections=(), inventory=ingestion.inventory,
+            project=ingestion.project,
+        )  # fmt: skip
+    provider.gate.set()  # the requests in flight come back...
+    for thread in threading.enumerate():
+        if thread.name.startswith("claims-"):
+            thread.join(5)
+    # ...and nothing more is sent: at most the first request and one in flight, not 8
+    assert all(n <= 2 for n in provider.calls.values()), provider.calls

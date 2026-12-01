@@ -1,6 +1,8 @@
 """`notinspec claims extract` with the recorded fake provider; CI never calls an LLM."""
 
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -232,3 +234,30 @@ def test_sample_chunks(
 
 def test_claims_without_subcommand_prints_help() -> None:
     assert main(["claims"]) == 0
+
+
+def test_a_failing_extractor_stops_the_other(
+    fixture_project: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    failed = threading.Event()
+    calls: list[str] = []
+
+    class GemmaBreaks:
+        fake = FakeProvider.load(GUIDE_RECORDING)
+
+        def complete(self, request: ChatRequest) -> Completion:
+            calls.append(request.model)
+            if request.model != QWEN:
+                failed.set()
+                raise RuntimeError("bug in a provider")
+            failed.wait(5)  # qwen's first request is in flight when gemma fails
+            time.sleep(0.2)
+            return self.fake.complete(request)
+
+    monkeypatch.setattr(cli, "_live_provider", lambda _: GemmaBreaks())
+    assert _extract(fixture_project, tmp_path / "out", "--source", "guide", "--workers", "1") == 2
+    assert "RuntimeError: bug in a provider" in capsys.readouterr().err
+    assert sorted(calls) == ["gemma4-26b-a4b-hpc", QWEN]  # qwen's second request not sent

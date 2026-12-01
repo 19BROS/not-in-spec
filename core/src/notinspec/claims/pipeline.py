@@ -157,35 +157,40 @@ def run_claims(
         threading.Thread(target=extract, args=(i, s), name=f"claims-{s.name}", daemon=True)
         for i, s in enumerate(specs)
     ]
-    for thread in threads:
-        thread.start()
     results: dict[int, ExtractionResult] = {}
     error: BaseException | None = None
-    running = len(threads)
-    while running:
-        try:
-            event = events.get_nowait() if grounder.waiting else events.get()
-        except queue.Empty:
-            grounder.score(limit=NLI_STEP)  # nothing new: NLI works while the extractors wait
-            continue
-        kind, first, second = event
-        if kind == "claims":
-            assert isinstance(first, int) and isinstance(second, tuple)
-            for claim in second:
-                grounder.add(claim, first)
-        elif kind == "done":
-            assert isinstance(first, int) and isinstance(second, ExtractionResult)
-            running -= 1
-            results[first] = second
-            if on_extracted is not None:
-                on_extracted(second)
-        else:
-            assert isinstance(second, BaseException)
-            running -= 1
-            cancel.set()  # the other extractors start no new request
-            error = error or second
-    for thread in threads:
-        thread.join()
+    try:
+        for thread in threads:
+            thread.start()
+        running = len(threads)
+        while running:
+            try:
+                event = events.get_nowait() if grounder.waiting else events.get()
+            except queue.Empty:
+                grounder.score(limit=NLI_STEP)  # nothing new: NLI works while the extractors wait
+                continue
+            kind, first, second = event
+            if kind == "claims":
+                assert isinstance(first, int) and isinstance(second, tuple)
+                for claim in second:
+                    grounder.add(claim, first)
+            elif kind == "done":
+                assert isinstance(first, int) and isinstance(second, ExtractionResult)
+                running -= 1
+                results[first] = second
+                if on_extracted is not None:
+                    on_extracted(second)
+            else:
+                assert isinstance(second, BaseException)
+                running -= 1
+                cancel.set()  # the other extractors start no new request
+                error = error or second
+        for thread in threads:
+            thread.join()
+    finally:
+        # also when this thread raises (grounding, NLI, `on_extracted`, Ctrl+C): the extractors
+        # start no new request; the ones in flight finish in their daemon threads
+        cancel.set()
     if error is not None:
         raise error
     grounder.score()

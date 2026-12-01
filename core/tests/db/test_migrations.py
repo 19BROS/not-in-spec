@@ -128,6 +128,26 @@ def test_category_check_lists_the_categories_of_the_models(engine: Engine) -> No
     assert set(re.findall(r"'([^']+)'", check)) == set(models.ERROR_CATEGORIES)
 
 
+def test_llm_call_chunk_keys_are_backfilled_from_chunk_key(bare: Engine) -> None:
+    """0004: rows logged before batching get `[chunk_key]`; the table stays append-only."""
+    with bare.begin() as conn:
+        migrate.upgrade(migrate.alembic_config(connection=conn), "0003")
+        for chunk_key in ("k1", None):
+            conn.execute(
+                text(
+                    "INSERT INTO llm_call (run_ref, role, chunk_key, model, prompt_hash, "
+                    "request, created_at) VALUES ('r', 'claim-extractor', :chunk_key, 'm', "
+                    "'ph', '{}', now())"
+                ),
+                {"chunk_key": chunk_key},
+            )
+        migrate.upgrade(migrate.alembic_config(connection=conn))
+        keys = conn.execute(text("SELECT chunk_key, chunk_keys FROM llm_call ORDER BY id")).all()
+    assert [tuple(k) for k in keys] == [("k1", ["k1"]), (None, [])]
+    with pytest.raises(DBAPIError, match="append-only"), bare.begin() as conn:
+        conn.execute(text("UPDATE llm_call SET chunk_keys = '{}'"))
+
+
 def test_downgrade_removes_everything(bare: Engine) -> None:
     with bare.begin() as conn:
         config = migrate.alembic_config(connection=conn)

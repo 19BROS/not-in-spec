@@ -3,6 +3,8 @@
 A chunk without prose has nothing to claim and is not sent. The others are sent in **batches**:
 consecutive chunks of one page (`Chunk.source`) in one request, while their tokens fit
 `BATCH_TOKENS`, at most `MAX_SECTIONS` of them; a chunk of `BATCH_TOKENS` or more goes alone.
+A page's chunks are taken in their order in the docs, not in the caller's order, so the same
+chunks always make the same requests (and prompt hashes, so the same recordings replay).
 Each chunk is still read whole, as its own section (`claims.prompt`), and its claims are stored
 on their own (`claims.store`), so a later run asks only for the chunks that changed.
 
@@ -14,7 +16,9 @@ chunks not asked yet are recorded as not asked, and a later run continues where 
 (the store has the finished chunks).
 
 `workers` requests may be in flight at once. Results never depend on it: claims come out in
-chunk order, whatever order the answers arrive in.
+chunk order, whatever order the answers arrive in. An unexpected exception (a bug, Ctrl+C) or a
+set `cancel` stops every request not started yet, retries included; the requests already in
+flight finish and are logged.
 """
 
 import threading
@@ -72,7 +76,8 @@ def _now() -> str:
 def plan_batches(
     chunks: Sequence[Chunk], *, budget: int = BATCH_TOKENS, max_sections: int = MAX_SECTIONS
 ) -> list[tuple[Chunk, ...]]:
-    """Requests for `chunks`: per page in first-seen order, consecutive chunks while they fit."""
+    """Requests for `chunks`: pages in first-seen order, each page's chunks in docs order,
+    consecutive chunks while they fit."""
     if budget < 1 or max_sections < 1:
         raise ValueError("budget and max_sections must be positive")
     pages: dict[str, list[Chunk]] = {}
@@ -82,7 +87,7 @@ def plan_batches(
     for page in pages.values():
         current: list[Chunk] = []
         tokens = 0
-        for chunk in page:
+        for chunk in sorted(page, key=_position):
             alone = chunk.tokens >= budget
             full = tokens + chunk.tokens > budget or len(current) >= max_sections
             if current and (alone or full):
@@ -96,6 +101,11 @@ def plan_batches(
         if current:
             batches.append(tuple(current))
     return batches
+
+
+def _position(chunk: Chunk) -> tuple[int, int, str]:
+    # chunks of one page never overlap, so the start line orders them; the rest only breaks ties
+    return chunk.start_line, chunk.end_line, chunk.id
 
 
 def reuse_key(chunk: Chunk, spec: ExtractorSpec) -> ReuseKey:
@@ -147,7 +157,8 @@ def extract_claims(
 
     `on_chunk` gets each chunk's claims as soon as they are known (from a worker thread when
     `workers` > 1), stored ones first; the pipeline grounds them while the rest is asked. A set
-    `cancel` leaves the batches not started yet unasked (the caller is giving up).
+    `cancel` leaves the batches not started yet unasked (the caller is giving up); so does an
+    exception in any batch, which is then raised.
     """
     if workers < 1:
         raise ValueError("workers must be at least 1")
@@ -178,6 +189,10 @@ def extract_claims(
 
     state = _State()
     lock = threading.Lock()
+    failed = threading.Event()  # a batch raised: the run raises too, so ask nothing more
+
+    def halted() -> bool:
+        return failed.is_set() or (cancel is not None and cancel.is_set())
 
     def finish(chunk: Chunk, outcome: _Outcome) -> None:
         key = keys[chunk.id]
@@ -194,17 +209,29 @@ def extract_claims(
     def run(batch: tuple[Chunk, ...]) -> None:
         with state.lock:
             stopped = state.stopped
-        if stopped is not None or (cancel is not None and cancel.is_set()):
-            # a cancelled run raises anyway, so its cause is never read
+        if stopped is not None or halted():
+            # a cancelled or failed run raises anyway, so its cause is never read
             for chunk in batch:
                 finish(chunk, _Outcome(cause=stopped or "provider-error", detail="not asked"))
             return
         results = _ask(batch, spec, client, run_id, calls, clock, state)
         for chunk in batch:
             outcome = results[chunk.id]
-            if len(batch) > 1 and outcome.cause in _ASK_ALONE and state.stopped is None:
+            if (
+                len(batch) > 1
+                and outcome.cause in _ASK_ALONE
+                and state.stopped is None
+                and not halted()
+            ):
                 outcome = _ask((chunk,), spec, client, run_id, calls, clock, state)[chunk.id]
             finish(chunk, outcome)
+
+    def guarded(batch: tuple[Chunk, ...]) -> None:
+        try:
+            run(batch)
+        except BaseException:
+            failed.set()
+            raise
 
     batches = plan_batches(to_ask, budget=batch_tokens, max_sections=max_sections)
     if workers == 1:
@@ -212,8 +239,14 @@ def extract_claims(
             run(batch)
     else:
         with ThreadPoolExecutor(workers, thread_name_prefix=f"extract-{spec.name}") as pool:
-            for future in [pool.submit(run, b) for b in batches]:
-                future.result()  # re-raises a worker's exception
+            futures = [pool.submit(guarded, b) for b in batches]
+            try:
+                for future in futures:
+                    future.result()  # re-raises a worker's exception
+            except BaseException:  # also Ctrl+C while waiting here
+                failed.set()
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
 
     claims: list[ExtractedClaim] = []
     failures: list[ExtractionFailure] = []
