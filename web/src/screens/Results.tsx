@@ -50,6 +50,17 @@ function rate(t: Tally): string {
   return `${unclear(t) > 0 && t.success_rate != null ? '≥ ' : ''}${pct(t.success_rate)}`
 }
 
+/** The rate if every unclear result were right: the upper bound. Equal to the rate without unclear. */
+function upperRate(t: Tally): number | null {
+  return t.evaluated > 0 ? (t.passed + unclear(t)) / t.evaluated : t.success_rate
+}
+
+/** The rate's color, neutral while the unclear results could still move it to another color. */
+function tallyTone(t: Tally): Tone {
+  const low = rateTone(t.success_rate)
+  return low === rateTone(upperRate(t)) ? low : 'muted'
+}
+
 const UNCLEAR_NOTE = 'counted as not passed until there is an LLM judge, so the rate is a lower bound'
 
 /** The most common failure category of a group, or null when nothing failed. Unclear is not a failure. */
@@ -182,7 +193,7 @@ function LevelTiles(props: { run: RunResults; model: string; mode: Mode }) {
         return (
           <div key={lv} className="card level-tile">
             <div className="label">{lv}</div>
-            <div className={`stat-value tone-text-${rateTone(t.success_rate)}`}>{rate(t)}</div>
+            <div className={`stat-value tone-text-${tallyTone(t)}`}>{rate(t)}</div>
             <div className="small muted">
               {num(t.passed)} of {num(t.evaluated)} evaluated passed
             </div>
@@ -191,7 +202,7 @@ function LevelTiles(props: { run: RunResults; model: string; mode: Mode }) {
                 {num(unclear(t))} unclear (no LLM judge yet)
               </div>
             )}
-            <Bar value={t.passed} max={t.evaluated} tone={rateTone(t.success_rate)} />
+            <Bar value={t.passed} max={t.evaluated} tone={tallyTone(t)} />
             {t.mean_score != null && t.mean_score !== t.success_rate && (
               <div className="small muted">mean score {t.mean_score.toFixed(2)} (partial credit)</div>
             )}
@@ -216,7 +227,7 @@ function CellValue(props: { cell: Cell | undefined }) {
     <span
       title={`${t.passed} of ${t.evaluated} evaluated passed; ${unclear(t) > 0 ? `${unclear(t)} unclear, ${UNCLEAR_NOTE}; ` : ''}${t.no_answer} no answer; ${t.not_evaluated} not evaluated`}
     >
-      <span className={`strong tone-text-${rateTone(t.success_rate)}`}>{rate(t)}</span>{' '}
+      <span className={`strong tone-text-${tallyTone(t)}`}>{rate(t)}</span>{' '}
       <span className="muted small">
         {num(t.passed)}/{num(t.evaluated)}
       </span>
@@ -298,10 +309,12 @@ function Sections(props: { run: RunResults; model: string; mode: Mode }) {
   const rows = run.sections
     .filter((s) => s.model === model && s.mode === mode && s.tally.evaluated > 0)
     // ranked within a level, never across: L0 yes/no at 50 % is chance, L3 at 50 % is not.
-    // Highest level first, as the design ranks by L3.
+    // Highest level first, as the design ranks by L3. Within a level by the upper bound first,
+    // so a section with only unclear results does not rank above one that surely failed.
     .sort(
       (a, b) =>
         LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) ||
+        (upperRate(a.tally) ?? 2) - (upperRate(b.tally) ?? 2) ||
         (a.tally.success_rate ?? 2) - (b.tally.success_rate ?? 2) ||
         a.breadcrumb.localeCompare(b.breadcrumb),
     )
@@ -329,7 +342,7 @@ function Sections(props: { run: RunResults; model: string; mode: Mode }) {
                 </td>
                 <td>{s.level}</td>
                 <td className="num">
-                  <span className={`strong tone-text-${rateTone(s.tally.success_rate)}`}>{rate(s.tally)}</span>
+                  <span className={`strong tone-text-${tallyTone(s.tally)}`}>{rate(s.tally)}</span>
                 </td>
                 <td className="num">
                   {num(s.tally.passed)}/{num(s.tally.evaluated)}
