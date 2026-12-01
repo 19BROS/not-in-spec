@@ -51,6 +51,7 @@ from notinspec.runner import (
     PROVIDERS,
     ChatRequest,
     Completion,
+    FakeProvider,
     Message,
     ModelClient,
     ModelUnavailable,
@@ -202,6 +203,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--level", action="append", choices=LEVELS[:4], help="repeatable")
     run.add_argument("--mode", action="append", choices=MODES, help="repeatable")
     run.add_argument("--model", help="model under test (default: the provider's)")
+    capture = run.add_mutually_exclusive_group()
+    capture.add_argument("--record", type=Path, help="save raw model replies for offline replay")
+    capture.add_argument("--replay", type=Path, help="use a recording without a live provider")
     _provider_option(run)
 
     db = commands.add_parser(
@@ -691,20 +695,31 @@ def _run(args: argparse.Namespace) -> int:
     ingestion = ingest(config, output=args.out)
     run_id = new_run_id(config.project)
     created_at = datetime.now(UTC).isoformat(timespec="seconds")
-    client = ModelClient(
-        _LazyProvider(lambda: _live_provider(args.provider)), limits=spec.limiters()
-    )
-    plan, results = run_pipeline(
-        ingestion,
-        run_id,
-        created_at,
-        __version__,
-        (ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0}),),
-        clients={spec.name: client},
-        results=MemoryResultStore(),
-        calls=JsonlCallLog(args.out / "calls.jsonl"),
-        profile=profile,
-    )
+    provider: Provider
+    recorder = None
+    if args.replay is not None:
+        provider = FakeProvider.load(args.replay)
+    else:
+        provider = _LazyProvider(lambda: _live_provider(args.provider))
+        if args.record is not None:
+            recorder = RecordingProvider(provider)
+            provider = recorder
+    client = ModelClient(provider, limits=spec.limiters() if args.replay is None else None)
+    try:
+        plan, results = run_pipeline(
+            ingestion,
+            run_id,
+            created_at,
+            __version__,
+            (ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0}),),
+            clients={spec.name: client},
+            results=MemoryResultStore(),
+            calls=JsonlCallLog(args.out / "calls.jsonl"),
+            profile=profile,
+        )
+    finally:
+        if recorder is not None:
+            recorder.save(args.record)
     save_results(args.out, results)
     print(f"Run {run_id}: {len(plan.items)} items, {len(results.results)} results")
     for state in results.levels:

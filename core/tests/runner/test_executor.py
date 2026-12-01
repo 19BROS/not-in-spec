@@ -53,10 +53,15 @@ def test_recall_exact_jaccard_and_wrong_formats() -> None:
     symbol = Subject("sample.Api")
     case = [
         (ExistsReference(symbol, True), "Yes", 1.0, "success"),
+        (ExistsReference(symbol, True), "Yes.", 1.0, "success"),
+        (ExistsReference(symbol, True), "**Yes**", 1.0, "success"),
+        (ExistsReference(symbol, True), "**Yes.**", 1.0, "success"),
+        (ExistsReference(symbol, True), "Yes..", 0.0, "invalid-format"),
         (ExistsReference(symbol, False), "Yes", 0.0, "wrong-answer"),
         (ExistsReference(symbol, True), "Yes, probably", 0.0, "invalid-format"),
         (PathReference(symbol, "sample.Api"), "sample.API", 0.0, "wrong-answer"),
         (PathReference(symbol, "sample.Api"), "sample.Api", 1.0, "success"),
+        (PathReference(symbol, "sample.Api"), "sample.Api.", 1.0, "success"),
         (DefaultReference(Subject("sample.Api", "timeout"), "None"), "None", 1.0, "success"),
         (DefaultReference(Subject("sample.Api", "timeout"), "None"), "null", 0.0, "wrong-answer"),
         (
@@ -72,6 +77,14 @@ def test_recall_exact_jaccard_and_wrong_formats() -> None:
         completion = Completion(text, None, "stop", "sample/qwen", {})
         grade = evaluate_recall(item(chunk, reference), completion, None)
         assert (grade.score, grade.category) == (score, category)
+        assert grade.detail["raw_answer"] == text
+
+    options = tuple(Option(key, key) for key in ("a", "b", "c", "d"))
+    choice = item(chunk, ChoiceReference(symbol, options, "b"))
+    for text in ("B.", "(B)", "**(B)**"):
+        grade = evaluate_recall(choice, Completion(text, None, "stop", "sample/qwen", {}), None)
+        assert grade.category == "success"
+        assert grade.detail["raw_answer"] == text
 
 
 def test_matrix_replays_answers_and_can_resume_after_quota() -> None:

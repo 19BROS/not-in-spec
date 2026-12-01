@@ -136,3 +136,24 @@ def test_run_command_end_to_end(
     assert results.modes == ("none",)
     # every raw response is logged (append-only)
     assert len((tmp_path / "calls.jsonl").read_text("utf-8").splitlines()) == 2
+
+
+def test_run_records_then_replays_both_context_modes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    provider = _Recorded()
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    recording = str(tmp_path / "replay.json")
+    original, replay = tmp_path / "original", tmp_path / "replayed"
+    args = ["run", "--config", config, "--level", "L0", "--level", "L1", "--per-level", "1"]
+    assert cli.main([*args, "--out", str(original), "--record", recording]) == 0
+    assert provider.calls == 4
+
+    def unexpected_provider(name):
+        pytest.fail(f"replay requested the live provider {name}")
+
+    monkeypatch.setattr(cli, "_live_provider", unexpected_provider)
+    assert cli.main([*args, "--out", str(replay), "--replay", recording]) == 0
+    assert load(original).results == load(replay).results
+    assert provider.calls == 4
