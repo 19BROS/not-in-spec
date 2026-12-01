@@ -45,26 +45,27 @@ arrow-nanoarrow (<7.2), CPython 3.15.x (<9).
   (`'str' object has no attribute '__name__'`) with the dependencies that resolve today on
   Python 3.12 (their Read the Docs build uses 3.14).
 
-## Results (2026-11-28)
+## Results (2026-12-01)
 
-Reader 5 (this branch), 10 projects built. **No crash** in reader, chunker, inventory or
-examples; `notinspec ci` finishes on all 10 (`notinspec demo --no-claims` tried on
-packaging-guide and sphinx: fine).
+Reader 5 (this branch, with the fixes from the review of #86), 10 projects built. **No crash**
+in reader, chunker, inventory or examples; `notinspec ci` finishes on all 10 (`notinspec demo
+--no-claims` tried on packaging-guide and sphinx on 2026-11-28: fine). The counts below are the
+same as on 2026-11-28: the #86 fixes change text and field values, not counts.
 
 | Case | Sphinx | Docs | Chunks | Symbols | Signatures | Examples | Unavailable |
 |---|---|---|---|---|---|---|---|
-| packaging-guide | 9.2.0 | 83 | 733 | 0 | 0 | 460 | L1, L3: no Python signature |
-| capi-compat | 9.1.1 | 6 | 186 | 0 | 0 | 3 | L1, L3: no Python signature; domain c not in the inventory |
+| packaging-guide | 9.2.0 | 83 | 733 | 0 | 0 | 460 | L0, L1, L3: no Python symbol |
+| capi-compat | 9.1.1 | 6 | 186 | 0 | 0 | 3 | L0, L1, L3: no Python symbol; domain c not in the inventory |
 | sphinx | 9.1.1 | 155 | 2,169 | 470 | 265 | 630 | domains c, cpp, js, rst, std, describe not in the inventory (MVP: py) |
 | telegram | 9.1.0 | 408 | 4,993 | 4,570 | 1,642 | 463 | — |
 | networkx | 9.1.1 | 1,567 | 2,469 | 1,326 | 1,271 | 2,172 | — |
 | pydicom | 9.1.1 | 625 | 1,719 | 1,265 | 765 | 435 | — |
 | myst | 9.1.1 | 58 | 781 | 448 | 277 | 273 | — |
-| sphinx-design | 9.1.1 | 16 | 145 | 0 | 0 | 87 | L1, L3: no Python signature |
+| sphinx-design | 9.1.1 | 16 | 145 | 0 | 0 | 87 | L0, L1, L3: no Python symbol |
 | autoapi | 9.1.1 | 10 | 141 | 86 | 20 | 30 | domains rst, std not in the inventory |
 | nox | 9.1.1 | 7 | 144 | 33 | 22 | 167 | — |
 
-Reading all 10 takes under 15 s on a laptop (telegram, the largest, 3 s).
+Reading all 10 takes under 40 s on a laptop (telegram, the largest, 14 s).
 
 ### Unknown nodes and fields
 
@@ -93,3 +94,27 @@ transparent; `transition` and `mermaid` ignored; sphinx-design `sd_icon` / `font
 dropped, `sd_badge` / `sd_line_break` inline, `steps_list` a list; `manpage` inline; fields
 `Arguments` → param, `Throws` → raises, `Return values` → returns, `Default` → a `signature`
 block like `Type`.
+
+### The rendered text, read by eye
+
+Counts of warnings and crashes do not show text that is wrong. Read on 2026-12-01 (reader 5
+with the #86 fixes):
+
+- **C++** (`corpus-sphinx`, `usage/domains/cpp`, 65 headings): every API heading is the
+  object's own name (`MyContainer`, `Iterator`, `advance()`, `Wrapper` > `Outer` > `Inner`);
+  before the fix, 10 template headings were the template parameter (`T`, `It()`, `TOuter`,
+  `TInner`). Signatures keep the template line: `template<typename T> using MyContainer =
+  std::vector<T>`, `std::Iterator{It} void advance(It &it)`, `template<> class Outer<int>`.
+  Still odd, not wrong: a `.. cpp:alias::` has no name of its own, so its heading is its first
+  signature (`#### void f(double d) const`); the literal `template\<typename TOuter>` keeps its
+  backslash, as the page's source and HTML do.
+- **C** (`corpus-sphinx` `usage/domains/c`, `corpus-capi-compat` `api`): headings `f()`,
+  `PyDict_AsFrozenDictAndClear()`; signatures `int f(int i)`,
+  `PyObject *PyDict_AsFrozenDictAndClear(PyObject *dict)`.
+- **Grammar** (`productionlist`): no built project has one. CPython's reference is the only
+  candidate and does not build as XML (above). The test uses the node shape Sphinx 9.1 writes
+  (`ProductionList.make_production`: the name as `literal_strong`, ` ::= ` right-aligned to the
+  longest name, a continuation line indented to the rules); not yet checked on a real build.
+- **`:ivar:` / Attributes fields**: no `Variables` or `Attributes` field in any of the 10
+  projects (field names counted over all XML), so the new `attribute` value changes nothing
+  here.

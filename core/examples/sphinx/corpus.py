@@ -55,7 +55,9 @@ def survey(root: Path) -> dict[str, Any]:
     symbols = built.inventory.symbols
     signatures = sum(len(s.signatures) for s in symbols)
     unavailable = []
-    if not signatures:
+    if not symbols:
+        unavailable.append("L0, L1, L3: no Python symbol in the API reference")
+    elif not signatures:
         unavailable.append("L1, L3: no Python signature in the API reference")
     if not examples:
         unavailable.append("examples: no code block")
