@@ -121,10 +121,11 @@ export type Mode = 'none' | 'retrieved' | 'gold'
 export type Availability = 'available' | 'not-implemented' | 'no-items' | 'skipped' | 'failed' | 'out-of-scope'
 export type ModelState = 'done' | 'stopped' | 'unavailable'
 export type ResultStatus = 'evaluated' | 'not-evaluated' | 'no-answer'
-/** notinspec.results.Category: L0–L2 use the first four, L3 (and L4) the SPEC §6.10 table */
+/** notinspec.results.Category: L0–L2 use the first five, L3 (and L4) the SPEC §6.10 table */
 export type Category =
   | 'success'
   | 'wrong-answer'
+  | 'unclear' // L2: NLI neutral, evaluated but not passed (#100)
   | 'invalid-format'
   | 'invented'
   | 'wrong-symbol'

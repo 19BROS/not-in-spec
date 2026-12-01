@@ -260,7 +260,7 @@ function Categories(props: { run: RunResults; model: string; mode: Mode }) {
             {Object.entries(c.tally.categories).map(([cat, n]) => (
               <div key={cat} className="bar-row static">
                 <span className="bar-label">{cat}</span>
-                <Bar value={n} max={c.tally.evaluated} tone={cat === 'success' ? 'ok' : 'bad'} />
+                <Bar value={n ?? 0} max={c.tally.evaluated} tone={cat === 'success' ? 'ok' : cat === 'unclear' ? 'warn' : 'bad'} />
                 <span className="bar-count">{num(n)}</span>
               </div>
             ))}
@@ -326,7 +326,9 @@ function outcome(r: Result | undefined): { tone: Tone; label: string } {
   if (!r) return { tone: 'muted', label: 'not asked' }
   if (r.status === 'no-answer') return { tone: 'warn', label: 'no answer' }
   if (r.status === 'not-evaluated') return { tone: 'muted', label: 'not evaluated' }
-  return r.category === 'success' ? { tone: 'ok', label: 'passed' } : { tone: 'bad', label: r.category ?? 'failed' }
+  if (r.category === 'success') return { tone: 'ok', label: 'passed' }
+  if (r.category === 'unclear') return { tone: 'warn', label: 'unclear' } // L2: NLI neutral, not a failure
+  return { tone: 'bad', label: r.category ?? 'failed' }
 }
 
 function resultsOf(run: RunResults, item: ItemInfo, model: string, mode: Mode): Result[] {
