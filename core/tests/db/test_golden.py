@@ -223,11 +223,14 @@ def test_a_closed_pr_rejects_only_its_own_open_candidates(engine: Engine) -> Non
         )
         own, kept_by_main, in_golden = candidate("pkg.a"), candidate("pkg.b"), candidate("pkg.c")
         other_pr = candidate("pkg.d")
+        # review of #96: the main run answered it (a result row, no run_test_item) ...
+        answered_by_main = candidate("pkg.e")
+        # ... and an open PR 8 reuses an item PR 7 generated first
+        shared_with_pr8 = candidate("pkg.f")
+        mine = [*trusted, own, kept_by_main, in_golden, answered_by_main, shared_with_pr8]
         stored = {
             s.identity_key: s.test_item_id
-            for s in golden.store_items(
-                session, project, [*trusted, own, kept_by_main, in_golden], run=pr7
-            )
+            for s in golden.store_items(session, project, mine, run=pr7)
         }
         golden.store_items(session, project, [other_pr], run=pr8)
         session.add(
@@ -235,6 +238,19 @@ def test_a_closed_pr_rejects_only_its_own_open_candidates(engine: Engine) -> Non
                 run_id=main.id, test_item_id=stored[kept_by_main.id], role="candidate"
             )
         )
+        for asking, item in ((main, answered_by_main), (pr8, shared_with_pr8)):
+            session.add(
+                models.Result(
+                    run_id=asking.id,
+                    test_item_id=stored[item.id],
+                    model="m",
+                    mode="gold",
+                    status="evaluated",
+                    score=1.0,
+                    passed=True,
+                    error_category="success",
+                )  # fmt: skip
+            )
         snapshot_id = session.scalars(select(models.InputSnapshot.id)).one()
         version = models.GoldenSetVersion(
             project_id=project.id, input_snapshot_id=snapshot_id, generator_version=2
@@ -248,9 +264,34 @@ def test_a_closed_pr_rejects_only_its_own_open_candidates(engine: Engine) -> Non
         assert golden.reject_pr_candidates(session, project, 7) == 0  # nothing more the second time
         state = golden.states(session, project)
         assert state[own.id] == "rejected"
-        assert {state[i.id] for i in (kept_by_main, in_golden, other_pr)} == {"candidate"}
+        kept = (kept_by_main, in_golden, other_pr, answered_by_main, shared_with_pr8)
+        assert {state[i.id] for i in kept} == {"candidate"}
         assert {state[i.id] for i in trusted} == {"approved"}  # a decision already stands
         decision = session.scalars(
             select(models.ReviewDecision).where(models.ReviewDecision.reviewer == golden.PR_CLOSED)
         ).one()
         assert decision.reason == "PR #7 closed without merging"
+
+
+def test_closing_the_other_pr_keeps_an_item_this_pr_still_asks(engine: Engine) -> None:
+    """PR 8 generated it first, PR 7 asks it too (run_test_item): closing PR 8 keeps it."""
+    *_, pending = generate()
+    with Session(engine) as session, session.begin():
+        project = setup(session)
+        runs = {}
+        for public_id, pr in (("pr7", 7), ("pr8", 8)):
+            runs[pr] = models.Run(
+                public_id=public_id, project_id=project.id, trigger="pull_request",
+                status="done", pr_number=pr, tool_version="0",
+            )  # fmt: skip
+            session.add(runs[pr])
+        session.flush()
+        (stored,) = golden.store_items(session, project, [pending], run=runs[8])
+        session.add(
+            models.RunTestItem(
+                run_id=runs[7].id, test_item_id=stored.test_item_id, role="candidate"
+            )
+        )
+        session.flush()
+        assert golden.reject_pr_candidates(session, project, 8) == 0
+        assert golden.states(session, project)[pending.id] == "candidate"

@@ -190,7 +190,8 @@ class HostedService:
                         claims=identity.claims,
                     )
                 )
-            # also on a repeated event: idempotent, and it catches items a late run stored
+            # idempotent, so a repeated event is harmless. Items a PR run still running at
+            # this point stores later stay candidates (stale, SPEC §10): a follow-up.
             golden.reject_pr_candidates(session, project, identity.pr_number)
 
     def status(self, public_id: str) -> dict[str, Any] | None:
