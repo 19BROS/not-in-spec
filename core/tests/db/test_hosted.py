@@ -364,13 +364,23 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
 
 @pytest.mark.parametrize("quota", [True, False], ids=["quota-reset", "provider-outage"])
 def test_worker_persists_retry_schedule_and_limits_stalled_passes(
-    service, identity, sphinx_archive, quota
+    service, identity, sphinx_archive, quota, monkeypatch
 ):
     from notinspec.db.hosted import MAX_STALLED_PASSES, PROVIDER_RETRY_DELAY
     from notinspec.db.hosted_evaluation import HostedEvaluation
-    from notinspec.runner import Completion, ProviderError, QuotaExhausted
+    from notinspec.runner import Completion, ProviderConfig, ProviderError, QuotaExhausted
 
     now = datetime(2026, 12, 1, 23, 45, tzinfo=UTC)
+    make_limiters = ProviderConfig.limiters
+
+    def unexpected_sleep(seconds):
+        pytest.fail(f"the scheduled retry unexpectedly waited {seconds}s inside the limiter")
+
+    monkeypatch.setattr(
+        ProviderConfig,
+        "limiters",
+        lambda config: make_limiters(config, clock=lambda: now.timestamp(), sleep=unexpected_sleep),
+    )
     service = HostedService(
         service.engine,
         service.uploads_dir,
