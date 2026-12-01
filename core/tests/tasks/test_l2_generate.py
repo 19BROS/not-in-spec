@@ -11,6 +11,7 @@ from notinspec.claims import ExtractedClaim, GroundedClaim
 from notinspec.inventory import Inventory, Source, Symbol
 from notinspec.nli import NliScores
 from notinspec.tasks import GenerationContext
+from notinspec.tasks.generation import OPERATOR_VERSIONS
 from notinspec.tasks.l2 import (
     ClaimPrompt,
     ClaimQuestion,
@@ -203,7 +204,7 @@ def test_section_exhausted() -> None:
 def test_self_check_batched_per_round() -> None:
     nli = Nli()
     generate(Writer(), nli, cap=4)
-    assert nli.batches == [4]
+    assert nli.batches == [4 * 3]  # each question and its two paraphrases
 
 
 def test_reuse_skips_writer() -> None:
@@ -312,3 +313,76 @@ def test_writer_gets_the_docs_text_of_the_claim() -> None:
     writer = Writer()
     generate(writer, Nli())
     assert {p.premise for p in writer.calls} == {"p"}
+
+
+def test_operator_version_of_the_context() -> None:
+    """A new operator version makes new items; the old ones are not reused (SPEC §10)."""
+    v1 = generate(Writer(), Nli())
+    assert {i.operator_version for i in v1.items} == {OPERATOR_VERSIONS["L2"]}
+
+    def run(version: int, writer: Writer, existing=()):  # type: ignore[no-untyped-def]
+        return generate_l2(
+            CLAIMS, INVENTORY, CHUNKS, context=replace(CONTEXT, operator_version=version),
+            writer=writer, nli=Nli(), cap=10, existing=existing,
+        )  # fmt: skip
+
+    writer = Writer()
+    newer = OPERATOR_VERSIONS["L2"] + 1
+    v2 = run(newer, writer, v1.items)
+    assert {i.operator_version for i in v2.items} == {newer}
+    assert not {i.id for i in v1.items} & {i.id for i in v2.items}
+    assert len(writer.calls) == len(v2.items) == 4
+    # the same version again: reused, also by its explicit number
+    assert run(newer, Writer(fail=True), (*v1.items, *v2.items)).items == v2.items
+    same = run(OPERATOR_VERSIONS["L2"], Writer(fail=True), v1.items)
+    assert same.items == v1.items
+
+
+def test_operator_version_is_checked_before_anything_else() -> None:
+    context = replace(CONTEXT, operator_version=1)
+    object.__setattr__(context, "operator_version", 0)  # below the minimum of every level
+    with pytest.raises(ValueError, match="L2 operator_version"):
+        generate_l2(
+            (), INVENTORY, CHUNKS, context=context, writer=Writer(fail=True), nli=Nli(), cap=1
+        )
+
+
+class VariantNli(Nli):
+    """Neutral for one wording of the claims in `bad`, entailment for the rest."""
+
+    def __init__(self, wording: str, bad: Sequence[str]) -> None:
+        super().__init__()
+        self.wording = wording
+        self.bad = set(bad)
+        self.pairs: list[tuple[str, str]] = []
+
+    def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+        self.pairs += pairs
+        return [
+            NliScores(0.1, 0.8, 0.1)
+            if claim in self.bad and text.startswith(f"Q: {self.wording} A: ")
+            else NliScores(0.9, 0.05, 0.05)
+            for text, claim in pairs
+        ]
+
+
+@pytest.mark.parametrize(
+    "wording", ["How many are kept?", "What is the number of kept connections?"]
+)
+def test_self_check_covers_every_paraphrase(wording: str) -> None:
+    """The evaluator can get an answer to a paraphrase: the writer's own answer must entail the
+    claim with each wording, or the next claim of the section is used (review of #101)."""
+    candidates, _ = select_claims(CLAIMS, INVENTORY, CHUNKS, project="pkg")
+    queue = next(q for q in sample(candidates) if q[0].chunks[0] == CHUNKS[0])
+    first, second = (c.reference.claim for c in queue[:2])
+    nli = VariantNli(wording, [first])
+    result = generate(Writer(), nli)
+    claims = {i.reference.claim for i in result.items}  # type: ignore[union-attr]
+    assert first not in claims and second in claims and len(result.items) == 4
+    assert [s.reason for s in result.skipped].count("writer-self-check-paraphrase-neutral") == 1
+    # every wording of every written question was checked against its claim
+    assert len(nli.pairs) == 3 * 5
+    for item in result.items:
+        texts = (item.wording.text, *item.wording.paraphrases)
+        claim_text = item.reference.claim  # type: ignore[union-attr]
+        assert all((premise(t, item.wording.answer or ""), claim_text) in nli.pairs for t in texts)

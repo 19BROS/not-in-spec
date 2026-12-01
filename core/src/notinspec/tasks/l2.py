@@ -88,6 +88,7 @@ def select_claims(
     *,
     project: str,
     k5a: K5aResult | None = None,
+    operator_version: int = L2_OPERATOR_VERSION,
 ) -> tuple[tuple[L2Candidate, ...], tuple[SkippedTask, ...]]:
     by_id = {c.id: c for c in chunks}
     sections: dict[str, list[Chunk]] = defaultdict(list)
@@ -124,7 +125,7 @@ def select_claims(
         section = tuple(sorted(sections[home.section_id], key=lambda c: (c.part, c.id)))
         reference = ClaimReference(subject, grounded.claim.text)
         item_id = content_hash(
-            identity_key(project, section[0].id, "L2", L2_OPERATOR_VERSION, reference)
+            identity_key(project, section[0].id, "L2", operator_version, reference)
         )
         if item_id in seen:
             skip("duplicate-claim")
@@ -256,8 +257,14 @@ def generate_l2(
     places that are left. The writer is not deterministic, so otherwise a claim it skipped
     before could now replace a frozen item, of its own section or of one behind the cap.
     """
+    operator_version = context.version_for("L2")  # fail before reuse or writer calls
     candidates, selection_skips = select_claims(
-        claims, inventory, chunks, project=context.project, k5a=k5a
+        claims,
+        inventory,
+        chunks,
+        project=context.project,
+        k5a=k5a,
+        operator_version=operator_version,
     )
     frozen = {item.id: item for item in existing}
     skipped = list(selection_skips)
@@ -281,16 +288,9 @@ def generate_l2(
                 skipped.append(SkippedTask(claim_ref(c.claim), "claim", reason))
             else:
                 written.append((c, q))
-        scores = (
-            nli.score([(premise(q.question, q.answer), c.reference.claim) for c, q in written])
-            if written
-            else []
-        )
-        for (c, q), s in zip(written, scores, strict=True):
-            if s.label != "entailment":
-                skipped.append(
-                    SkippedTask(claim_ref(c.claim), "claim", f"writer-self-check-{s.label}")
-                )
+        for (c, q), failed in zip(written, _self_check(nli, written), strict=True):
+            if failed is not None:
+                skipped.append(SkippedTask(claim_ref(c.claim), "claim", failed))
                 continue
             items.append(_item(context, c, q, writer.name))
             done.add(c.chunks[0].section_id)
@@ -299,6 +299,31 @@ def generate_l2(
         tuple(sorted(items, key=lambda i: i.id)),
         tuple(sorted(set(skipped), key=canonical_json)),
     )
+
+
+def _self_check(
+    nli: NliModel, written: Sequence[tuple[L2Candidate, ClaimQuestion]]
+) -> list[str | None]:
+    """Per question, why it is dropped, or None. The writer's own answer must entail the claim
+    with the main question and with every paraphrase: the model can be asked any of them, and
+    the text is frozen. One NLI batch for all of them."""
+    pairs = [
+        (premise(text, q.answer), c.reference.claim)
+        for c, q in written
+        for text in (q.question, *q.paraphrases)
+    ]
+    scores = iter(nli.score(pairs) if pairs else [])
+    failed: list[str | None] = []
+    for _, q in written:
+        main, *others = (next(scores).label for _ in (q.question, *q.paraphrases))
+        bad = next((label for label in others if label != "entailment"), None)
+        if main != "entailment":
+            failed.append(f"writer-self-check-{main}")
+        elif bad is not None:
+            failed.append(f"writer-self-check-paraphrase-{bad}")
+        else:
+            failed.append(None)
+    return failed
 
 
 def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> tuple[ClaimQuestion | None, str]:
@@ -339,5 +364,5 @@ def _item(context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: 
         input_snapshot_hash=context.input_snapshot_hash,
         docs_version=context.docs_version,
         generator_version=context.generator_version,
-        operator_version=L2_OPERATOR_VERSION,
+        operator_version=context.version_for("L2"),
     )
