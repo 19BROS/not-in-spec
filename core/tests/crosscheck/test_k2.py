@@ -242,7 +242,7 @@ def test_range_unit_format_and_dict_defaults() -> None:
             "The seconds parameter of sleep() must be at least 0 and less than 60."
         ),
         "acme.sleep(delay).range": "The delay parameter of sleep() must be greater than 1.",
-        "acme.sleep(delay).unit": "The delay parameter of sleep() is given in seconds.",
+        "acme.sleep(delay).unit": "The unit of the delay parameter of sleep() is seconds.",
         "acme.sleep(until).range": "The until parameter of sleep() must be at most 9.",
         "acme.sleep(until).format": "The until parameter of sleep() has the format date-time.",
         "acme.sleep(headers).default": (

@@ -13,7 +13,7 @@ FIIT extractors `qwen3.8-flash-next` and `gemma4-26b-a4b-hpc` on three urllib3 p
   threads, 2026-11-21) of every claim pair K5a compares in those chunks, both directions. They
   were cut out of a recording of all 13 548 pairs of run 009 (`RecordingNli`). Re-record after
   changing the prefilter or the claims.
-- `fixtures/run009-k2-claims.json`: every grounded claim of 6 API descriptions, for K2:
+- `fixtures/run009-k2-claims.json`: the grounded claims of 8 API descriptions, for K2:
   - `e1726e8f38d96ea4` Utilities > is_connection_dropped() (prose `HTTPConnection`, parameter
     entry `BaseHTTPConnection`: an error in the docs, issue #42);
   - `aa0b73129092fb4b` Utilities > Timeout > connect_timeout and `0f1fe6bd0dcdec3d`
@@ -21,10 +21,14 @@ FIIT extractors `qwen3.8-flash-next` and `gemma4-26b-a4b-hpc` on three urllib3 p
   - `acea3ace92f50446` Utilities > Timeout > get_connect_duration();
   - `7a897b7b860d7108` Utilities > create_urllib3_context() (defaults `None` in the signature,
     the effective defaults in the prose);
-  - `eefc47cfde210dc9` Utilities > ssl_wrap_socket() (two overloads).
+  - `eefc47cfde210dc9` Utilities > ssl_wrap_socket() (two overloads);
+  - `315936be29621cc3` Utilities > Timeout (units of `connect` and `read`; added 2026-12-02);
+  - `dab80b5788c33002` Utilities > Retry: only the claims that K2 pairs with a unit fact
+    (`backoff_max`, `backoff_jitter`, `retry_after_max`; added 2026-12-02).
 - `fixtures/nli-k2-run009.json`: the real NLI scores (same model, revision and machine,
-  2026-11-22) of every fact-claim pair K2 compares in those chunks, both directions, cut out
-  of a recording of all 432 pairs of run 009. Re-record after changing the facts, their
+  2026-11-22, and for the two sections added 2026-12-02) of every fact-claim pair K2 compares
+  in those chunks, both directions, cut out of a recording of all pairs of run 009 (432, and
+  462 with the units of inventory builder 2). Re-record after changing the facts, their
   sentences, the prefilter or the claims.
 """
 
