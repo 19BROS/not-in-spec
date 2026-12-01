@@ -233,12 +233,20 @@ def l2_generator(
         )
         if guard.failed:
             # in the log: an `available` level has no reason
-            lost = sum(s.reason == f"writer-skip: {PROVIDER_ERROR}" for s in result.skipped)
-            log.warning(
-                "L2: the question writer did not answer, %d claims skipped, %d items",
-                lost,
-                len(result.items),
-            )
+            if result.stopped is not None:  # `skipped` does not have the claims left
+                log.warning(
+                    "L2: the question writer stopped (%s), the claims left were not asked, "
+                    "%d items",
+                    result.stopped,
+                    len(result.items),
+                )
+            else:
+                lost = sum(s.reason == f"writer-skip: {PROVIDER_ERROR}" for s in result.skipped)
+                log.warning(
+                    "L2: the question writer did not answer, %d claims skipped, %d items",
+                    lost,
+                    len(result.items),
+                )
             if not result.items:  # not "the docs give no question"
                 raise RuntimeError("the question writer did not answer")
         return result

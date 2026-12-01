@@ -280,6 +280,25 @@ def test_partial_writer_outage_is_in_the_log(
     assert f"{skipped} claims skipped, 2 items" in caplog.text
 
 
+def test_writer_stop_is_in_the_log(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Out of quota, the claims that are left are not asked and not in `skipped` (#101)."""
+
+    class Stopping(FlakyWriter):
+        def write(self, prompt: ClaimPrompt) -> ClaimQuestion | WriterSkip:
+            answer = super().write(prompt)
+            if isinstance(answer, WriterSkip):
+                return WriterSkip(answer.reason, "quota-exhausted")
+            return answer
+
+    writer = Stopping(good=2)
+    result = l2_generator(claims, writer, Nli(), cap=5)(given(urllib3))
+    assert (len(result.items), writer.calls) == (2, 3)
+    assert "stopped (quota-exhausted), the claims left were not asked, 2 items" in caplog.text
+    assert "claims skipped" not in caplog.text  # it would be 1, however many are left
+
+
 def test_without_the_run_inputs_l2_says_where_it_runs(urllib3: Ingestion) -> None:
     plan = plan_items(given(urllib3), Profile(levels=("L2",)))
     state = next(s for s in plan.levels if s.level == "L2")
