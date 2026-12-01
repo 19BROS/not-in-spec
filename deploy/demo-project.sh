@@ -37,6 +37,10 @@ until gh api "repos/$fork" > /dev/null 2>&1; do
   [ "$tries" -le 30 ] || die "the fork $fork did not appear"
   sleep 2
 done
+# another owner/<same name> maps to the same demo-<name>: never push our workflow into it
+parent=$(gh api "repos/$fork" --jq 'if .fork then .parent.full_name else "" end')
+[ "$(printf '%s' "$parent" | tr 'A-Z' 'a-z')" = "$(printf '%s' "$src" | tr 'A-Z' 'a-z')" ] ||
+  die "$fork exists but is not a fork of $src (parent: ${parent:-none})"
 id=$(gh api "repos/$fork" --jq .id)
 branch=$(gh api "repos/$fork" --jq .default_branch)
 [ "$(gh api "repos/$fork" --jq .private)" = false ] || die "$fork is private; the server takes public repos only"
@@ -57,11 +61,12 @@ until gh api -X PUT "repos/$fork/actions/workflows/$workflow/enable" > /dev/null
   sleep 2
 done
 # and every other workflow off for good: their schedules and pushes are not ours to run
-gh api "repos/$fork/actions/workflows" --paginate \
-  --jq ".workflows[] | select(.path != \".github/workflows/$workflow\" and .state == \"active\") | .id" |
-  while read -r other; do
-    gh api -X PUT "repos/$fork/actions/workflows/$other/disable" > /dev/null
-  done
+# (listed first, so a failed listing stops the script under set -e; a pipe would hide it)
+others=$(gh api "repos/$fork/actions/workflows" --paginate \
+  --jq ".workflows[] | select(.path != \".github/workflows/$workflow\" and .state == \"active\") | .id")
+for other in $others; do
+  gh api -X PUT "repos/$fork/actions/workflows/$other/disable" > /dev/null
+done
 
 # 3. register (or update) the fork: uploads only from its id, this workflow and its default branch
 ssh notinspec sudo docker exec notinspec-worker-1 notinspec db add-project "$name" \

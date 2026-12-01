@@ -14,7 +14,9 @@ permissions: {}
 
 jobs:
   build:
-    uses: 19BROS/not-in-spec/.github/workflows/build-xml.yml@main
+    # @main on purpose: the demo runs the builder that is on main, so a fix reaches every fork
+    # at once. The Action below stays pinned to a SHA, as it holds the OIDC token.
+    uses:19BROS/not-in-spec/.github/workflows/build-xml.yml@main
     permissions: { contents: read }
     with:
       repository: ${{ github.repository }}
