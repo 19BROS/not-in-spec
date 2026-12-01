@@ -336,6 +336,7 @@ Source  – attached to every object above
 | D · *change* claim | `Change` | changelog, low confidence → review by our team ([§2.5](#25-golden-set-review)) |
 
 - **Merge:** objects of the same symbol from several sources are merged with priority **spec > signature > example > changelog**. A disagreement between sources is a `Finding`.
+- **`Constraint` from Sphinx** (component B, deterministic, `notinspec.inventory.constraints`): a `Literal[...]` annotation gives an enum; a parameter entry gives constraints only in a few fixed shapes. Enum: numpydoc's type `{'C', 'F'}` / `str in {…}`, or text "One of …", "…, one of …", "must be one of …", "either … or …", "Supported values / options: …", and only when every value is a Python literal (`PRIVATE` or `{sum, min, max}` give none). Range: "Must be (a) positive / non-negative …", "A non-negative integer …", "Must be greater than zero / at least 2", "Must be between 1 and 360", "must be in the interval [0, 1]"; only "must", only about the parameter itself, and only when the rule ends the sentence ("Must be a positive integer or None" gives none). Unit: "(in seconds)", "in bytes" in the first two sentences, "Number of seconds …", "How many seconds …"; a fixed list of units. Precision before recall: a wrong constraint is a false K2 contradiction and a wrong L3 value. Coverage is low: of the parameter entries, urllib3 gets 8 units (`Timeout(connect)`, `Retry(backoff_max)`, …) and no enum or range, trio 6 units and 2 ranges, hydra-zen none, networkx 19 enums, 4 ranges and 3 units of 2 821 entries. `format`, rules between parameters, lengths and ranges with a name as bound are not read ([§18](#18-open-items)).
 
 **`Change`:**
 
@@ -409,7 +410,7 @@ Every contradiction is a `Finding`. A deterministic check (K1, K4, K7) gives `hi
 
 **K2** (`notinspec.crosscheck.check_claims_against_signatures`, `check_documented_types`):
 
-- **Facts.** Each fact of a signature is one sentence, the NLI premise: "The default value of the total parameter of Retry is 10.", "The conn parameter of is_connection_dropped() has type BaseHTTPConnection.", "Retry.increment() returns Retry." (`Self` → the class), the type of an attribute or property, and enum / range / unit / format constraints. Three kinds of fact are left out because on run 009 they gave only false contradictions:
+- **Facts.** Each fact of a signature is one sentence, the NLI premise: "The default value of the total parameter of Retry is 10.", "The conn parameter of is_connection_dropped() has type BaseHTTPConnection.", "Retry.increment() returns Retry." (`Self` → the class), the type of an attribute or property, and enum / range / unit / format constraints. A unit is "The unit of the connect parameter of Timeout is seconds.": as "… is given in seconds." it contradicted "… accepts an int, float, or None" on run 009 (3 false contradictions of 30 pairs, none with the new sentence). Three kinds of fact are left out because on run 009 they gave only false contradictions:
   - a default of `None` or `...`, or one that is not a literal (`_TYPE_DEFAULT.token`): `None` means "computed inside", so "defaults to `ssl.CERT_REQUIRED`" in the prose is no contradiction;
   - "is required";
   - a value that differs between overloads.
@@ -869,6 +870,7 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] `deprecated-api` for a **deprecated** symbol or parameter (it still works, but the docs say to use the new one): may it fail the CI gate, or only warn ([§6.10](#610-evaluation))?
 - [x] Backup of the uploaded-inputs volume: the `backup` service copies new and grown files of `uploads` (archives, raw-call journals) next to the daily `pg_dump`, never pruned ([docs/DEPLOY.md](DEPLOY.md#backups-spec-6))
 - [ ] Action when our service is down or the run times out: fail the check or skip it. Proposal in [§11.1](#111-upload-api): a warning and a "no result" comment, and the job passes
+- [ ] Constraints not read yet ([§6.3](#63-inventory)): rules between parameters ("Exactly one of this and `min_degree` must be specified", "must not exceed `max_tip_amount`"), lengths ("1-4096 characters"), ranges with a dash ("0-`1500`") or a name as bound ("[0, n]"), enums of constants (`telegram.constants.StickerFormat.STATIC`), "should" rules and `format`. Needed if L3 adaptation lacks values on the demo projects
 - [ ] Export format of the golden set and results for the published dataset
 - [ ] Candidates' absolute floor: its default value, and whether it may fail the build after the MVP ([§7](#7-ci-behaviour-and-repeated-runs))
 - [ ] Canonical serialization of a reference for the identity key (key order, numbers, units)
