@@ -9,8 +9,8 @@ import pytest
 from notinspec.claims import MemoryCallLog
 from notinspec.nli import NliScores
 from notinspec.runner.openai_compat import FIIT
+from notinspec.tasks import GenerationResult, load
 from notinspec.tasks import __main__ as cli
-from notinspec.tasks import load
 from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
 from notinspec.tasks.l2_writer import LlmClaimQuestionWriter
 
@@ -81,6 +81,27 @@ def test_cli_l2_needs_claims(tmp_path: Path, fakes: None) -> None:
             [str(XML), "--project", "fixturelib", "--docs-version", "2.0", "--level", "L2",
              "--out", str(tmp_path / "tasks.json")]
         )  # fmt: skip
+
+
+def test_cli_l2_stop_saves_and_fails(
+    tmp_path: Path, fakes: None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Like `claims run`: what is there is saved, and the exit code says it is not complete."""
+    stopped = GenerationResult((), (), "quota-exhausted")
+    monkeypatch.setattr(cli, "generate_l2", lambda *args, **kwargs: stopped)
+    claims = tmp_path / "claims.json"
+    claims.write_text(
+        json.dumps({"schema_version": 1, "versions": {}, "claims": []}), encoding="utf-8"
+    )
+    out = tmp_path / "tasks.json"
+    code = cli.main(
+        [str(XML), "--project", "fixturelib", "--docs-version", "2.0", "--level", "L0",
+         "--level", "L2", "--claims", str(claims), "--out", str(out)]
+    )  # fmt: skip
+    assert code == 2
+    assert {i.level for i in load(out).items} == {"L0"}
+    err = capsys.readouterr().err
+    assert "quota-exhausted" in err and f"--reuse {out}" in err
 
 
 def test_cli_default_levels_unchanged(tmp_path: Path, fakes: None) -> None:

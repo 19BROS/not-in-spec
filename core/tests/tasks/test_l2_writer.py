@@ -9,12 +9,21 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from notinspec.claims import MemoryCallLog
 from notinspec.runner import ModelClient
 from notinspec.runner.fake import FakeProvider
-from notinspec.runner.provider import ChatRequest, Completion, ProviderError
+from notinspec.runner.provider import (
+    ChatRequest,
+    Completion,
+    ModelUnavailable,
+    ProviderError,
+    QuotaExhausted,
+    RateLimited,
+)
 from notinspec.tasks.l2 import ClaimPrompt, WriterSkip, check_question
-from notinspec.tasks.l2_writer import L2_WRITER_MODEL, LlmClaimQuestionWriter
+from notinspec.tasks.l2_writer import L2_WRITER_MODEL, SCHEMA, LlmClaimQuestionWriter
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -54,6 +63,19 @@ def test_request_shape() -> None:
     assert PROMPT.claim in text and PROMPT.citation in text and PROMPT.breadcrumb in text
     assert PROMPT.premise in text  # the docs text around the claim, to see what the claim omits
     assert PROMPT.chunk_id not in text
+
+
+def test_schema_is_a_whole_question_or_a_skip() -> None:
+    """A schema-guided answer can't leave out what `parse_question` needs (review of #101)."""
+    assert list(SCHEMA) == ["anyOf"]
+    shapes = SCHEMA["anyOf"]
+    assert [set(s["required"]) for s in shapes] == [
+        {"question", "answer", "paraphrases", "other_answers"},
+        {"skip"},
+    ]
+    for shape in shapes:
+        assert set(shape["properties"]) == set(shape["required"])
+        assert shape["additionalProperties"] is False
 
 
 def test_parses_question() -> None:
@@ -114,6 +136,33 @@ def test_writer_provider_error() -> None:
     assert call.response is None and call.error is not None and "boom" in call.error
 
 
+class Unavailable:
+    def __init__(self, error: ProviderError) -> None:
+        self.error = error
+        self.calls = 0
+
+    def complete(self, request: ChatRequest) -> Completion:
+        self.calls += 1
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    ("error", "stopped"),
+    [
+        (QuotaExhausted("daily budget used"), "quota-exhausted"),
+        (RateLimited("busy", retry_after=600), "quota-exhausted"),  # the client pauses the model
+        (ModelUnavailable("gone"), "model-unavailable"),
+    ],
+)
+def test_writer_says_when_to_stop(error: ProviderError, stopped: str) -> None:
+    """The same errors as for the claim extractors: no later call can work."""
+    calls = MemoryCallLog()
+    client = ModelClient(Unavailable(error))
+    writer = LlmClaimQuestionWriter(client, run_id="r", calls=calls)
+    assert writer.write(PROMPT) == WriterSkip("provider-error", stopped)
+    assert len(calls.calls) == 1 and calls.calls[0].error is not None
+
+
 def test_writer_replay() -> None:
     """30 real answers of qwen on FIIT (`fixtures/README.md`)."""
     rows = json.loads((FIXTURES / "l2-writer-prompts.json").read_text(encoding="utf-8"))
@@ -135,10 +184,11 @@ def test_writer_replay() -> None:
 
     assert {k: v for k, v in results.items() if k != "ok"} == {
         "writer-leak-answer": [4, 27],  # `SSLObject` in `sslobject_class`, and the same for sockets
-        # `from_float` also takes integer, float, None; HTTPResponse also has data, headers
-        "writer-other-answers": [10, 17],
+        # `from_float` also takes integer, float, None; `is_retry` also uses control variables;
+        # HTTPResponse also has data, headers
+        "writer-other-answers": [10, 16, 17],
     }
-    assert len(results["ok"]) == 26
+    assert len(results["ok"]) == 25
     assert Counter(c.role for c in calls.calls) == {"task-writer": 30}
     assert [c.chunk_id for c in calls.calls] == [p.chunk_id for p in prompts]
     assert all(c.response is not None and c.error is None for c in calls.calls)

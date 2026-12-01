@@ -7,7 +7,7 @@ given) and names one inventory symbol or parameter that can be resolved without 
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from notinspec.adapters.canonical import canonical_json, content_hash
@@ -63,6 +63,8 @@ PROVIDER_ERROR = "provider-error"
 @dataclass(frozen=True)
 class WriterSkip:
     reason: str
+    # set when no later call can work either (quota, model gone): `generate_l2` stops asking
+    stopped: str | None = None
 
 
 class ClaimQuestionWriter(Protocol):
@@ -92,13 +94,14 @@ def select_claims(
     *,
     project: str,
     k5a: K5aResult | None = None,
+    operator_version: int = L2_OPERATOR_VERSION,
 ) -> tuple[tuple[L2Candidate, ...], tuple[SkippedTask, ...]]:
     by_id = {c.id: c for c in chunks}
     sections: dict[str, list[Chunk]] = defaultdict(list)
     for chunk in chunks:
         sections[chunk.section_id].append(chunk)
     k5a_status = {c.ref: c.status for c in k5a.claims} if k5a is not None else None
-    resolver = _Resolver(inventory)
+    resolver = _Resolver(inventory, project)
     candidates: list[L2Candidate] = []
     skipped: list[SkippedTask] = []
     seen: set[str] = set()  # item IDs; the first claim_ref of the same claim wins
@@ -128,7 +131,7 @@ def select_claims(
         section = tuple(sorted(sections[home.section_id], key=lambda c: (c.part, c.id)))
         reference = ClaimReference(subject, grounded.claim.text)
         item_id = content_hash(
-            identity_key(project, section[0].id, "L2", L2_OPERATOR_VERSION, reference)
+            identity_key(project, section[0].id, "L2", operator_version, reference)
         )
         if item_id in seen:
             skip("duplicate-claim")
@@ -146,17 +149,26 @@ def select_claims(
     return tuple(candidates), tuple(skipped)
 
 
+# Sphinx object types (`Symbol.kind`)
+_CLASSES = frozenset({"class", "exception"})
+_MEMBERS = frozenset({"method", "attribute", "property"})
+
+
 class _Resolver:
     """Which inventory symbol (and parameter) a claim is about, or why it can't be told."""
 
-    def __init__(self, inventory: Inventory) -> None:
+    def __init__(self, inventory: Inventory, project: str) -> None:
         self.names = inventory_names(inventory)
-        self.symbols: dict[str, list[Symbol]] = defaultdict(list)  # short name or path → symbols
+        self.prefix = f"{project}."
+        # every dotted end of a path, the short name and the path included:
+        # `increment`, `Retry.increment`, … → symbols
+        self.symbols: dict[str, list[Symbol]] = defaultdict(list)
         self.parameters: dict[str, list[Symbol]] = defaultdict(list)  # parameter → symbols
         self.in_section: dict[str, list[Symbol]] = defaultdict(list)
         for symbol in inventory.symbols:
-            for name in {symbol.path, symbol.path.rsplit(".", 1)[-1]}:
-                self.symbols[name].append(symbol)
+            parts = symbol.path.split(".")
+            for start in range(len(parts)):
+                self.symbols[".".join(parts[start:])].append(symbol)
             params = {p.name for sig in symbol.signatures for p in sig.parameters}
             for name in params:
                 self.parameters[name].append(symbol)
@@ -164,12 +176,33 @@ class _Resolver:
                 self.in_section[section].append(symbol)
 
     def matches(self, name: str, among: Sequence[Symbol] | None = None) -> list[Subject]:
-        found = [Subject(s.path) for s in self.symbols.get(name, ())]
-        found += [Subject(s.path, name) for s in self.parameters.get(name, ())]
+        found = self._lookup(name)
         if among is not None:
             paths = {s.path for s in among}
             found = [f for f in found if f.symbol in paths]
         return list(dict.fromkeys(found))
+
+    def _lookup(self, name: str) -> list[Subject]:
+        found = [Subject(s.path) for s in self.symbols.get(name, ())]
+        found += [Subject(s.path, name) for s in self.parameters.get(name, ())]
+        if found or "." not in name:
+            return found
+        # `Class.parameter`; only classes: `request.headers` is an attribute of some object
+        owner, _, parameter = name.rpartition(".")
+        owners = {s.path for s in self.symbols.get(owner, ()) if s.kind in _CLASSES}
+        found = [
+            Subject(s.path, parameter)
+            for s in self.parameters.get(parameter, ())
+            if s.path in owners
+        ]
+        if found or not name.startswith(self.prefix):
+            return found
+        # the claim leaves out a module of the path: `urllib3.Retry` for `urllib3.util.Retry`
+        rest = name.removeprefix(self.prefix)
+        if "." in rest:
+            return self._lookup(rest)
+        # a name right under the project is not a member or a parameter: `urllib3.connection`
+        return [Subject(s.path) for s in self.symbols.get(rest, ()) if s.kind not in _MEMBERS]
 
     def subject(self, text: str, section_id: str) -> Subject | str:
         names = identifiers_in(text, self.names)
@@ -259,9 +292,18 @@ def generate_l2(
     first by item ID), whatever its place among the candidates, and the writer only fills the
     places that are left. The writer is not deterministic, so otherwise a claim it skipped
     before could now replace a frozen item, of its own section or of one behind the cap.
+
+    When the writer says that no later call can work, it is not asked again. The questions it
+    has written so far are still checked and kept, and the result says why it `stopped`.
     """
+    operator_version = context.version_for("L2")  # fail before reuse or writer calls
     candidates, selection_skips = select_claims(
-        claims, inventory, chunks, project=context.project, k5a=k5a
+        claims,
+        inventory,
+        chunks,
+        project=context.project,
+        k5a=k5a,
+        operator_version=operator_version,
     )
     frozen = {item.id: item for item in existing}
     skipped = list(selection_skips)
@@ -274,27 +316,24 @@ def generate_l2(
         else:
             queues.append(section[: 1 + REPLACEMENTS])
     items = reused[:cap]
-    while queues and len(items) < cap:
+    stopped: str | None = None
+    while queues and len(items) < cap and stopped is None:
         # one round: the next candidate of every section that has no item yet
         round_ = [q.pop(0) for q in queues[: cap - len(items)]]
         written: list[tuple[L2Candidate, ClaimQuestion]] = []
         done: set[str] = set()
         for c in round_:
-            q, reason = _write(writer, c)
-            if q is None:
-                skipped.append(SkippedTask(claim_ref(c.claim), "claim", reason))
+            q = _write(writer, c)
+            if isinstance(q, WriterSkip):
+                skipped.append(SkippedTask(claim_ref(c.claim), "claim", q.reason))
+                if q.stopped is not None:
+                    stopped = q.stopped
+                    break
             else:
                 written.append((c, q))
-        scores = (
-            nli.score([(premise(q.question, q.answer), c.reference.claim) for c, q in written])
-            if written
-            else []
-        )
-        for (c, q), s in zip(written, scores, strict=True):
-            if s.label != "entailment":
-                skipped.append(
-                    SkippedTask(claim_ref(c.claim), "claim", f"writer-self-check-{s.label}")
-                )
+        for (c, q), failed in zip(written, _self_check(nli, written), strict=True):
+            if failed is not None:
+                skipped.append(SkippedTask(claim_ref(c.claim), "claim", failed))
                 continue
             items.append(_item(context, c, q, writer.name))
             done.add(c.chunks[0].section_id)
@@ -302,10 +341,37 @@ def generate_l2(
     return GenerationResult(
         tuple(sorted(items, key=lambda i: i.id)),
         tuple(sorted(set(skipped), key=canonical_json)),
+        stopped,
     )
 
 
-def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> tuple[ClaimQuestion | None, str]:
+def _self_check(
+    nli: NliModel, written: Sequence[tuple[L2Candidate, ClaimQuestion]]
+) -> list[str | None]:
+    """Per question, why it is dropped, or None. The writer's own answer must entail the claim
+    with the main question and with every paraphrase: the model can be asked any of them, and
+    the text is frozen. One NLI batch for all of them."""
+    pairs = [
+        (premise(text, q.answer), c.reference.claim)
+        for c, q in written
+        for text in (q.question, *q.paraphrases)
+    ]
+    scores = iter(nli.score(pairs) if pairs else [])
+    failed: list[str | None] = []
+    for _, q in written:
+        main, *others = (next(scores).label for _ in (q.question, *q.paraphrases))
+        bad = next((label for label in others if label != "entailment"), None)
+        if main != "entailment":
+            failed.append(f"writer-self-check-{main}")
+        elif bad is not None:
+            failed.append(f"writer-self-check-paraphrase-{bad}")
+        else:
+            failed.append(None)
+    return failed
+
+
+def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> ClaimQuestion | WriterSkip:
+    """A question that passes the text checks, or the reason of its `SkippedTask`."""
     home = next(ch for ch in c.chunks if ch.id == c.claim.claim.chunk_id)
     answer = writer.write(
         ClaimPrompt(
@@ -317,17 +383,17 @@ def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> tuple[ClaimQuestion |
         )
     )
     if isinstance(answer, WriterSkip):
-        return None, f"writer-skip: {answer.reason}"
+        return replace(answer, reason=f"writer-skip: {answer.reason}")
     reason = check_question(
         answer, c.reference.claim, c.claim.claim.citation, c.claim.premise or ""
     )
     if reason is not None:
-        return None, reason
+        return WriterSkip(reason)
     try:
         TaskText(answer.question, answer.paraphrases, "check", answer=answer.answer)
     except ValueError:
-        return None, "writer-invalid"
-    return answer, ""
+        return WriterSkip("writer-invalid")
+    return answer
 
 
 def _item(context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: str) -> TestItem:
@@ -343,5 +409,5 @@ def _item(context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: 
         input_snapshot_hash=context.input_snapshot_hash,
         docs_version=context.docs_version,
         generator_version=context.generator_version,
-        operator_version=L2_OPERATOR_VERSION,
+        operator_version=context.version_for("L2"),
     )

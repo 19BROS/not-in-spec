@@ -13,29 +13,48 @@ from typing import Any
 from notinspec.claims import CallLog, LlmCall
 from notinspec.runner import ModelClient
 from notinspec.runner.fence import strip_code_fence
-from notinspec.runner.provider import ChatRequest, Message, ProviderError
+from notinspec.runner.provider import (
+    ChatRequest,
+    Message,
+    ModelUnavailable,
+    ProviderError,
+    QuotaExhausted,
+)
 from notinspec.tasks.l2 import PROVIDER_ERROR, ClaimPrompt, ClaimQuestion, WriterSkip
 
 # bump when the prompt text or the answer schema change; part of the prompt hash
-L2_WRITER_PROMPT_VERSION = 4  # 2 and 3 skipped 22 of 30 claims (experiments/l2/llm-calls.jsonl)
+# 2 and 3 skipped 22 of 30 claims (experiments/l2/llm-calls.jsonl); 5 is 4 with a stricter schema
+L2_WRITER_PROMPT_VERSION = 5
 L2_WRITER_MODEL = "qwen3.8-flash-next"
 ROLE = "task-writer"  # SPEC §8 LLM roles
 
+# two whole shapes: `parse_question` needs every field of a question. `properties` stay inside
+# `anyOf`, because not every schema-guided decoder reads the ones next to it
 SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "question": {"type": "string"},
-        "answer": {"type": "string"},
-        "paraphrases": {
-            "type": "array",
-            "items": {"type": "string"},
-            "minItems": 2,
-            "maxItems": 2,
+    "anyOf": [
+        {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string"},
+                "answer": {"type": "string"},
+                "paraphrases": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
+                "other_answers": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["question", "answer", "paraphrases", "other_answers"],
+            "additionalProperties": False,
         },
-        "other_answers": {"type": "array", "items": {"type": "string"}},
-        "skip": {"type": "string"},
-    },
-    "additionalProperties": False,
+        {
+            "type": "object",
+            "properties": {"skip": {"type": "string"}},
+            "required": ["skip"],
+            "additionalProperties": False,
+        },
+    ]
 }
 
 SYSTEM = f"""You write quiz questions about software documentation.
@@ -92,6 +111,11 @@ class LlmClaimQuestionWriter:
             completion = self.client.ask(self.run_id, request)
         except ProviderError as e:
             self._log(prompt, request, None, f"{type(e).__name__}: {e}")
+            # the causes the claim extractors stop on (`claims/extract.py`), by the same names
+            if isinstance(e, QuotaExhausted):
+                return WriterSkip(PROVIDER_ERROR, "quota-exhausted")
+            if isinstance(e, ModelUnavailable):
+                return WriterSkip(PROVIDER_ERROR, "model-unavailable")
             return WriterSkip(PROVIDER_ERROR)
         self._log(prompt, request, completion.raw, None)
         if completion.refusal:
