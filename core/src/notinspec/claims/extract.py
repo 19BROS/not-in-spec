@@ -9,8 +9,10 @@ Each chunk is still read whole, as its own section (`claims.prompt`), and its cl
 on their own (`claims.store`), so a later run asks only for the chunks that changed.
 
 A request that fails as a whole (cut off, malformed, refused) is asked again chunk by chunk, so
-one hard chunk does not cost its neighbours their claims; a chunk the answer left out is asked
-again alone too. A failure of one chunk is recorded and the run goes on, except when the model
+one hard chunk does not cost its neighbours their claims; a chunk the answer left out or left
+empty is asked again alone too (run 011: models leave some sections of a batch empty, and a
+stored answer is reused until the chunk changes, so only an empty answer to the chunk alone is
+stored). A failure of one chunk is recorded and the run goes on, except when the model
 is gone, the budget is used up or `TIMEOUTS_TO_STOP` requests in a row timed out: then the
 chunks not asked yet are recorded as not asked, and a later run continues where this one stopped
 (the store has the finished chunks).
@@ -219,7 +221,7 @@ def extract_claims(
             outcome = results[chunk.id]
             if (
                 len(batch) > 1
-                and outcome.cause in _ASK_ALONE
+                and (outcome.cause in _ASK_ALONE or _empty(outcome))
                 and state.stopped is None
                 and not halted()
             ):
@@ -314,6 +316,12 @@ def _ask(
         c.id: _outcome(parsed[sid], run_id, request, completion.model)
         for sid, c in zip(ids, batch, strict=True)
     }
+
+
+def _empty(outcome: _Outcome) -> bool:
+    """An answer without claims and without skipped ones: the section was left empty."""
+    answer = outcome.answer
+    return answer is not None and not answer.claims and not answer.problems
 
 
 def _outcome(parsed: ParsedClaims, run_id: str, request: ChatRequest, model: str) -> _Outcome:

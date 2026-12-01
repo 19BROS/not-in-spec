@@ -16,8 +16,11 @@ so the two checks can be measured separately.
 A citation that is in the prose more than once (a docstring repeats sentences across parameter
 entries) has one premise per match. Matches inside a parameter entry whose name the claim uses
 come first; among the rest, NLI decides: a premise that entails the claim (argmax) wins over one
-that does not, then the highest entailment (on a tie, the earlier one in the chunk). Pairs are
-scored in one batch.
+that does not, then the highest entailment (on a tie, the earlier one in the chunk).
+
+Pairs are scored in groups of `NLI_STEP` as claims arrive, so which pairs share a padded NLI
+batch depends on timing. A score can then differ in its last float bits between two runs of the
+same input, and a decision only where two labels are that close (SPEC §18).
 """
 
 import queue

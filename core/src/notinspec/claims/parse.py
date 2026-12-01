@@ -92,6 +92,8 @@ def parse_answer(
         else:
             out[sid] = ParsedClaims((), cause="malformed-output", detail="missing from the answer")
     if stray:
+        # problems of no section of the request: kept with the first one (stored and reused
+        # with it), so they are reported once and never lost
         first = out[ids[0]]
         out[ids[0]] = replace(first, problems=first.problems + tuple(stray))
     return out

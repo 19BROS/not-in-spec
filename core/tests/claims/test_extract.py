@@ -193,8 +193,29 @@ def test_one_answer_is_split_by_section(guide_chunks: list[Chunk]) -> None:
 
 def test_a_section_with_no_claims_is_a_result_not_a_failure(guide_chunks: list[Chunk]) -> None:
     provider = Scripted(lambda ss: [{"id": s, "claims": []} for s, _ in ss])
-    result = extract_claims(guide_chunks[:4], SPEC, _client(provider), "r", MemoryCallLog())
+    store = MemoryClaimStore()
+    chunk = guide_chunks[0]
+    result = extract_claims([chunk], SPEC, _client(provider), "r", MemoryCallLog(), store=store)
     assert result.claims == () and result.failures == () and len(provider.requests) == 1
+    stored = store.get(reuse_key(chunk, SPEC))
+    assert stored is not None and stored.claims == ()  # asked alone: a real "no claims"
+
+
+def test_an_empty_section_of_a_batch_is_asked_again_alone(guide_chunks: list[Chunk]) -> None:
+    # the model leaves the second section empty in the batch, answers it alone
+    second = guide_chunks[1].text.strip()
+
+    def answer(sections: list[tuple[str, str]]) -> list[Any]:
+        batch = len(sections) > 1
+        return [
+            {"id": s, "claims": [] if batch and t == second else _claims_of(t)} for s, t in sections
+        ]
+
+    provider = Scripted(answer)
+    result = extract_claims(guide_chunks[:4], SPEC, _client(provider), "r", MemoryCallLog())
+    assert [len(r) for r in provider.requests] == [4, 1] and provider.requests[1] == [second]
+    assert [c.chunk_id for c in result.claims] == [c.id for c in guide_chunks[:4]]
+    assert result.requests == 2 and result.failures == ()
 
 
 def test_a_section_missing_from_the_answer_is_asked_alone_and_fails_if_still_missing(
