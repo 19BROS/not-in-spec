@@ -204,8 +204,8 @@ def test_run_claims_on_urllib3_demo_chunks(
     """Docstrings and a guide section of urllib3: real answers, real NLI scores (replayed)."""
     result = _urllib3_run(urllib3, RecordedNli.load(NLI_RECORDING))
     statuses = [c.status for c in result.claims]
-    assert len(statuses) == 140
-    assert statuses.count("kept") == 136 and statuses.count("not_checkable") == 1
+    assert len(statuses) == 168
+    assert statuses.count("kept") == 147 and statuses.count("not_checkable") == 18
     golden("urllib3-demo-grounded", result.claims)
 
 

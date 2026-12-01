@@ -237,7 +237,7 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     assert service.work_one(recorded_chunks) == accepted["run_id"]
     status = service.status(accepted["run_id"])
     assert status["status"] == "done", status
-    assert count(service.engine, models.Claim) == 140
+    assert count(service.engine, models.Claim) == 168
     assert count(service.engine, models.LlmCall) == 4  # 2 requests (pages) per extractor
     with Session(service.engine) as session:
         batches = session.execute(select(models.LlmCall.chunk_key, models.LlmCall.chunk_keys))

@@ -5,11 +5,15 @@ The recordings in fixtures/ are real answers of the default extractors on the FI
 recorded with `RecordingProvider` on 2026-11-28:
 
 - `fiit-fixturelib-guide.json`: the `guide` page of the Sphinx fixture project
-  (`core/tests/fixtures/sphinx/xml-napoleon`, project `fixturelib`), 8 prose chunks in one
-  request per extractor.
-- `fiit-urllib3-demo.json`: 4 chunks of the urllib3 demo pages (`Retry.sleep()`,
-  `Timeout.read_timeout`, User Guide > Using Timeouts, and `Utilities > Retry`, the chunk Groq's
-  qwen cut off at 2048 tokens in run 008, #42), in 2 requests per extractor.
+  (`core/tests/fixtures/sphinx/xml-napoleon`, project `fixturelib`), 8 prose chunks in two
+  requests of 4 per extractor.
+- `fiit-urllib3-demo.json`: 4 chunks of the urllib3 demo pages (`Utilities > Retry`, the chunk
+  Groq's qwen cut off at 2048 tokens in run 008, #42; `Retry.sleep()`, `Timeout.read_timeout`
+  and User Guide > Using Timeouts), in 2 requests per extractor. The request of the reference
+  page was recorded again on 2026-12-02, when batches started to follow the docs order.
+
+`URLLIB3_CHUNKS` and `fiit_chunks` list the chunks in another order on purpose: the batches
+(and so the recordings) do not depend on it.
 
 The Groq recordings (prompt v1, until 2026-11-21) were removed with prompt v2: a recording
 replays only the prompt it was made with.

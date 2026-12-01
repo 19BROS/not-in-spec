@@ -122,8 +122,8 @@ def test_recorded_urllib3_chunks(
     retry = fiit_chunks[-1]
     assert retry.breadcrumb == "urllib3 > Utilities > Retry"
     per_chunk = [Counter(c.chunk_id for c in r.claims) for r in results]
-    assert [c[retry.id] for c in per_chunk] == [57, 53]  # Groq's qwen stopped at 2048 tokens
-    assert [sum(c.values()) for c in per_chunk] == [73, 67]
+    assert [c[retry.id] for c in per_chunk] == [79, 57]  # Groq's qwen stopped at 2048 tokens
+    assert [sum(c.values()) for c in per_chunk] == [97, 71]
     assert any("retry_after_max" in c.text for c in results[0].claims)
     golden("urllib3-demo-claims", [c for r in results for c in r.claims])
 

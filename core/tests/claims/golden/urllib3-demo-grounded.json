@@ -5,17 +5,17 @@
       "extractor": "qwen3.8-flash-next",
       "local_id": "#1",
       "text": "The sleep() method of urllib3.util.Retry sleeps between retry attempts.",
-      "citation": "Sleep between retry attempts.",
+      "citation": "Sleep between retry attempts",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       37,
-      66
+      65
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -37,18 +37,18 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#2",
-      "text": "The sleep() method of urllib3.util.Retry respects a server’s `Retry-After` response header and sleeps for the duration of the time requested.",
-      "citation": "This method will respect a server’s `Retry-After` response header and sleep the duration of the time requested.",
+      "text": "The sleep() method of urllib3.util.Retry respects a server’s Retry-After response header and sleeps the duration of the time requested.",
+      "citation": "This method will respect a server’s `Retry-After` response header and sleep the duration of the time requested",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       68,
-      179
+      178
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -58,9 +58,9 @@
       239
     ],
     "nli": {
-      "entailment": 0.9980454444885254,
-      "neutral": 0.0015644412487745285,
-      "contradiction": 0.0003901525342371315,
+      "entailment": 0.9979211688041687,
+      "neutral": 0.0015805261209607124,
+      "contradiction": 0.0004982881364412606,
       "truncated": false
     },
     "missing": []
@@ -70,18 +70,18 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#3",
-      "text": "If the `Retry-After` header is not present, the sleep() method of urllib3.util.Retry uses an exponential backoff.",
-      "citation": "If that is not present, it will use an exponential backoff.",
+      "text": "If the Retry-After response header is not present, the sleep() method of urllib3.util.Retry uses an exponential backoff.",
+      "citation": "If that is not present, it will use an exponential backoff",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       180,
-      239
+      238
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -91,9 +91,9 @@
       316
     ],
     "nli": {
-      "entailment": 0.9990087151527405,
-      "neutral": 0.0005326371756382287,
-      "contradiction": 0.00045862977276556194,
+      "entailment": 0.9988480806350708,
+      "neutral": 0.0005592909874394536,
+      "contradiction": 0.000592629483435303,
       "truncated": false
     },
     "missing": []
@@ -103,11 +103,11 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#4",
-      "text": "The default backoff factor for the sleep() method of urllib3.util.Retry is 0.",
+      "text": "By default, the backoff factor for the sleep() method of urllib3.util.Retry is 0.",
       "citation": "By default, the backoff factor is 0",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -124,9 +124,9 @@
       316
     ],
     "nli": {
-      "entailment": 0.9988201260566711,
-      "neutral": 0.0007153772749006748,
-      "contradiction": 0.0004644344444386661,
+      "entailment": 0.9979948997497559,
+      "neutral": 0.0012578647583723068,
+      "contradiction": 0.000747215875890106,
       "truncated": false
     },
     "missing": []
@@ -136,18 +136,18 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#5",
-      "text": "When the backoff factor is 0, the sleep() method of urllib3.util.Retry returns immediately.",
-      "citation": "and this method will return immediately.",
+      "text": "If the backoff factor is 0, the sleep() method of urllib3.util.Retry returns immediately.",
+      "citation": "and this method will return immediately",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       276,
-      316
+      315
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -157,9 +157,9 @@
       316
     ],
     "nli": {
-      "entailment": 0.9973468780517578,
-      "neutral": 0.0019495896995067596,
-      "contradiction": 0.0007035124581307173,
+      "entailment": 0.997165858745575,
+      "neutral": 0.0020577963441610336,
+      "contradiction": 0.0007763387402519584,
       "truncated": false
     },
     "missing": []
@@ -170,17 +170,17 @@
       "extractor": "qwen3.8-flash-next",
       "local_id": "#1",
       "text": "The read_timeout property of urllib3.util.Timeout gets the value for the read timeout.",
-      "citation": "Get the value for the read timeout.",
+      "citation": "Get the value for the read timeout",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       57,
-      92
+      91
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -202,18 +202,18 @@
       "chunk_id": "0f1fe6bd0dcdec3d",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#2",
-      "text": "The read_timeout property of urllib3.util.Timeout assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
-      "citation": "This assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
+      "text": "The read_timeout property of urllib3.util.Timeout assumes some time has elapsed in the connection timeout.",
+      "citation": "This assumes some time has elapsed in the connection timeout",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       94,
-      199
+      154
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -223,9 +223,9 @@
       199
     ],
     "nli": {
-      "entailment": 0.9445256590843201,
-      "neutral": 0.054299838840961456,
-      "contradiction": 0.001174438395537436,
+      "entailment": 0.9770615696907043,
+      "neutral": 0.021983427926898003,
+      "contradiction": 0.0009550133254379034,
       "truncated": false
     },
     "missing": []
@@ -235,30 +235,30 @@
       "chunk_id": "0f1fe6bd0dcdec3d",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#3",
-      "text": "If self.total is set, the read timeout computed by the read_timeout property of urllib3.util.Timeout is dependent on the amount of time taken by the connect timeout.",
-      "citation": "If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout.",
+      "text": "The read_timeout property of urllib3.util.Timeout computes the read timeout appropriately.",
+      "citation": "and computes the read timeout appropriately",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
-      201,
-      304
+      155,
+      198
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
-    "premise": "urllib3 > Utilities > Timeout > read_timeout: If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout. If the connection time has not been established, a TimeoutStateError will be raised.",
+    "premise": "urllib3 > Utilities > Timeout > read_timeout: This assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
     "premise_span": [
-      201,
-      391
+      94,
+      199
     ],
     "nli": {
-      "entailment": 0.9953807592391968,
-      "neutral": 0.0037930409889668226,
-      "contradiction": 0.0008262748597189784,
+      "entailment": 0.8574213981628418,
+      "neutral": 0.13953469693660736,
+      "contradiction": 0.0030439216643571854,
       "truncated": false
     },
     "missing": []
@@ -268,18 +268,18 @@
       "chunk_id": "0f1fe6bd0dcdec3d",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#4",
-      "text": "If the connection time has not been established, the read_timeout property of urllib3.util.Timeout raises a `TimeoutStateError`.",
-      "citation": "If the connection time has not been established, a `TimeoutStateError` will be raised.",
+      "text": "If self.total is set in urllib3.util.Timeout, the read timeout is dependent on the amount of time taken by the connect timeout.",
+      "citation": "If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
-      305,
-      391
+      201,
+      303
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -289,9 +289,9 @@
       391
     ],
     "nli": {
-      "entailment": 0.9959176182746887,
-      "neutral": 0.003502535168081522,
-      "contradiction": 0.0005798328784294426,
+      "entailment": 0.9871485829353333,
+      "neutral": 0.01032343227416277,
+      "contradiction": 0.0025279305409640074,
       "truncated": false
     },
     "missing": []
@@ -301,18 +301,84 @@
       "chunk_id": "0f1fe6bd0dcdec3d",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#5",
-      "text": "The read_timeout property of urllib3.util.Timeout raises `urllib3.exceptions.TimeoutStateError` if `start_connect()` has not yet been called on the object.",
-      "citation": "`urllib3.exceptions.TimeoutStateError` – If `start_connect()` has not yet been called on this object.",
+      "text": "If the connection time has not been established, accessing the read_timeout property of urllib3.util.Timeout raises a TimeoutStateError.",
+      "citation": "If the connection time has not been established, a `TimeoutStateError` will be raised",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
-      495,
-      596
+      305,
+      390
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read_timeout: If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout. If the connection time has not been established, a TimeoutStateError will be raised.",
+    "premise_span": [
+      201,
+      391
+    ],
+    "nli": {
+      "entailment": 0.9950332641601562,
+      "neutral": 0.004313766956329346,
+      "contradiction": 0.0006530293030664325,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "0f1fe6bd0dcdec3d",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#6",
+      "text": "The read_timeout property of urllib3.util.Timeout returns the value to use for the read timeout.",
+      "citation": "Value to use for the read timeout",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      409,
+      442
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read_timeout: Value to use for the read timeout.",
+    "premise_span": [
+      407,
+      443
+    ],
+    "nli": {
+      "entailment": 0.9921693205833435,
+      "neutral": 0.007205137982964516,
+      "contradiction": 0.0006256172200664878,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "0f1fe6bd0dcdec3d",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#7",
+      "text": "The read_timeout property of urllib3.util.Timeout raises urllib3.exceptions.TimeoutStateError if start_connect() has not yet been called on this object.",
+      "citation": "If `start_connect()` has not yet been called on this object",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      536,
+      595
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -322,9 +388,9 @@
       596
     ],
     "nli": {
-      "entailment": 0.9963356256484985,
-      "neutral": 0.003368812846019864,
-      "contradiction": 0.00029545146389864385,
+      "entailment": 0.9954166412353516,
+      "neutral": 0.004194560926407576,
+      "contradiction": 0.00038870429852977395,
       "truncated": false
     },
     "missing": []
@@ -532,32 +598,24 @@
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#1",
-      "text": "The urllib3.util.Retry class is a retry configuration.",
-      "citation": "Retry configuration.",
+      "text": "The default value of the total parameter of urllib3.util.Retry is 10.",
+      "citation": "total=10",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
-    "status": "kept",
+    "status": "not_checkable",
     "citation_span": [
-      495,
-      515
+      36,
+      44
     ],
     "citation_matches": 1,
-    "premise_candidates": 1,
-    "premise": "urllib3 > Utilities > Retry: Retry configuration.",
-    "premise_span": [
-      495,
-      515
-    ],
-    "nli": {
-      "entailment": 0.9642898440361023,
-      "neutral": 0.03521262854337692,
-      "contradiction": 0.0004974580951966345,
-      "truncated": false
-    },
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
     "missing": []
   },
   {
@@ -565,11 +623,411 @@
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
       "local_id": "#2",
+      "text": "The default value of the connect parameter of urllib3.util.Retry is None.",
+      "citation": "connect=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      46,
+      58
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#3",
+      "text": "The default value of the read parameter of urllib3.util.Retry is None.",
+      "citation": "read=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      60,
+      69
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#4",
+      "text": "The default value of the redirect parameter of urllib3.util.Retry is None.",
+      "citation": "redirect=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      71,
+      84
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#5",
+      "text": "The default value of the status parameter of urllib3.util.Retry is None.",
+      "citation": "status=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      86,
+      97
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#6",
+      "text": "The default value of the other parameter of urllib3.util.Retry is None.",
+      "citation": "other=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      99,
+      109
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#7",
+      "text": "The default value of the allowed_methods parameter of urllib3.util.Retry is a frozenset containing 'DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', and 'TRACE'.",
+      "citation": "allowed_methods=frozenset({'DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'TRACE'})",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      111,
+      190
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#8",
+      "text": "The default value of the status_forcelist parameter of urllib3.util.Retry is None.",
+      "citation": "status_forcelist=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      192,
+      213
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#9",
+      "text": "The default value of the backoff_factor parameter of urllib3.util.Retry is 0.",
+      "citation": "backoff_factor=0",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      215,
+      231
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#10",
+      "text": "The default value of the backoff_max parameter of urllib3.util.Retry is 120.",
+      "citation": "backoff_max=120",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      233,
+      248
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#11",
+      "text": "The default value of the raise_on_redirect parameter of urllib3.util.Retry is True.",
+      "citation": "raise_on_redirect=True",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      250,
+      272
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#12",
+      "text": "The default value of the raise_on_status parameter of urllib3.util.Retry is True.",
+      "citation": "raise_on_status=True",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      274,
+      294
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#13",
+      "text": "The default value of the history parameter of urllib3.util.Retry is None.",
+      "citation": "history=None",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      296,
+      308
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#14",
+      "text": "The default value of the respect_retry_after_header parameter of urllib3.util.Retry is True.",
+      "citation": "respect_retry_after_header=True",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      310,
+      341
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#15",
+      "text": "The default value of the remove_headers_on_redirect parameter of urllib3.util.Retry is a frozenset containing 'Authorization', 'Cookie', and 'Proxy-Authorization'.",
+      "citation": "remove_headers_on_redirect=frozenset({'Authorization', 'Cookie', 'Proxy-Authorization'})",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      343,
+      431
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#16",
+      "text": "The default value of the backoff_jitter parameter of urllib3.util.Retry is 0.0.",
+      "citation": "backoff_jitter=0.0",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      433,
+      451
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#17",
+      "text": "The default value of the retry_after_max parameter of urllib3.util.Retry is 21600.",
+      "citation": "retry_after_max=21600",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "not_checkable",
+    "citation_span": [
+      453,
+      474
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#18",
       "text": "Each retry attempt creates a new urllib3.util.Retry object with updated values.",
       "citation": "Each retry attempt will create a new Retry object with updated values",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -597,19 +1055,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#3",
+      "local_id": "#19",
       "text": "urllib3.util.Retry objects can be safely reused.",
-      "citation": "so they can be safely reused.",
+      "citation": "so they can be safely reused",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       588,
-      617
+      616
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -630,19 +1088,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#4",
+      "local_id": "#20",
       "text": "Retries can be defined as a default for a pool in urllib3.",
-      "citation": "Retries can be defined as a default for a pool:",
+      "citation": "Retries can be defined as a default for a pool",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       619,
-      666
+      665
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -663,19 +1121,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#5",
-      "text": "Per-request retries in urllib3 override the default for the pool.",
-      "citation": "Or per-request (which overrides the default for the pool):",
+      "local_id": "#21",
+      "text": "Per-request retries in urllib3 override the default retries for the pool.",
+      "citation": "Or per-request (which overrides the default for the pool)",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       821,
-      879
+      878
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -685,9 +1143,9 @@
       879
     ],
     "nli": {
-      "entailment": 0.9959000945091248,
-      "neutral": 0.0038498470094054937,
-      "contradiction": 0.0002499772235751152,
+      "entailment": 0.9946065545082092,
+      "neutral": 0.005090262740850449,
+      "contradiction": 0.0003031844098586589,
       "truncated": false
     },
     "missing": []
@@ -696,19 +1154,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#6",
-      "text": "Retries can be disabled in urllib3 by passing `False`.",
-      "citation": "Retries can be disabled by passing `False`:",
+      "local_id": "#22",
+      "text": "Retries in urllib3 can be disabled by passing False.",
+      "citation": "Retries can be disabled by passing `False`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       970,
-      1013
+      1012
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -718,9 +1176,9 @@
       1013
     ],
     "nli": {
-      "entailment": 0.9984256029129028,
-      "neutral": 0.0014233662514016032,
-      "contradiction": 0.00015104858903214335,
+      "entailment": 0.9977250695228577,
+      "neutral": 0.0020528624299913645,
+      "contradiction": 0.0002220797905465588,
       "truncated": false
     },
     "missing": []
@@ -729,12 +1187,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#7",
-      "text": "In urllib3, errors will be wrapped in `MaxRetryError` unless retries are disabled.",
+      "local_id": "#23",
+      "text": "In urllib3, errors are wrapped in MaxRetryError unless retries are disabled.",
       "citation": "Errors will be wrapped in `MaxRetryError` unless retries are disabled",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -751,9 +1209,9 @@
       1222
     ],
     "nli": {
-      "entailment": 0.9980833530426025,
-      "neutral": 0.0016366650816053152,
-      "contradiction": 0.00027995085110887885,
+      "entailment": 0.9980692267417908,
+      "neutral": 0.0016264620935544372,
+      "contradiction": 0.00030430228798650205,
       "truncated": false
     },
     "missing": []
@@ -762,19 +1220,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#8",
-      "text": "In urllib3, if retries are disabled, the causing exception will be raised.",
-      "citation": "in which case the causing exception will be raised.",
+      "local_id": "#24",
+      "text": "In urllib3, if retries are disabled, the causing exception is raised instead of being wrapped in MaxRetryError.",
+      "citation": "in which case the causing exception will be raised",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1171,
-      1222
+      1221
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -784,9 +1242,9 @@
       1222
     ],
     "nli": {
-      "entailment": 0.9964321851730347,
-      "neutral": 0.0029592495411634445,
-      "contradiction": 0.0006085211643949151,
+      "entailment": 0.9988775849342346,
+      "neutral": 0.0009705997072160244,
+      "contradiction": 0.0001518095814390108,
       "truncated": false
     },
     "missing": []
@@ -795,19 +1253,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#9",
+      "local_id": "#25",
       "text": "The total parameter of urllib3.util.Retry specifies the total number of retries to allow.",
-      "citation": "Total number of retries to allow.",
+      "citation": "Total number of retries to allow",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1259,
-      1292
+      1291
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -828,19 +1286,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#10",
+      "local_id": "#26",
       "text": "The total parameter of urllib3.util.Retry takes precedence over other counts.",
-      "citation": "Takes precedence over other counts.",
+      "citation": "Takes precedence over other counts",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1293,
-      1328
+      1327
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -861,19 +1319,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#11",
-      "text": "Setting the total parameter of urllib3.util.Retry to `None` removes the constraint and falls back on other counts.",
-      "citation": "Set to `None` to remove this constraint and fall back on other counts.",
+      "local_id": "#27",
+      "text": "Setting the total parameter of urllib3.util.Retry to None removes the total retry constraint and falls back on other counts.",
+      "citation": "Set to `None` to remove this constraint and fall back on other counts",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1332,
-      1402
+      1401
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -883,9 +1341,9 @@
       1444
     ],
     "nli": {
-      "entailment": 0.9976415634155273,
-      "neutral": 0.0018589003011584282,
-      "contradiction": 0.0004996053176000714,
+      "entailment": 0.9935358762741089,
+      "neutral": 0.005721322726458311,
+      "contradiction": 0.0007428607204928994,
       "truncated": false
     },
     "missing": []
@@ -894,21 +1352,21 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#12",
-      "text": "Setting the total parameter of urllib3.util.Retry to `0` fails on the first retry.",
-      "citation": "Set to `0` to fail on the first retry.",
+      "local_id": "#28",
+      "text": "Setting the total parameter of urllib3.util.Retry to 0 causes it to fail on the first retry.",
+      "citation": "Set to `0` to fail on the first retry",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1406,
-      1444
+      1443
     ],
-    "citation_matches": 1,
+    "citation_matches": 6,
     "premise_candidates": 1,
     "premise": "urllib3 > Utilities > Retry > total: Set to None to remove this constraint and fall back on other counts. Set to 0 to fail on the first retry. Set to False to disable and imply raise_on_redirect=False.",
     "premise_span": [
@@ -916,9 +1374,9 @@
       1510
     ],
     "nli": {
-      "entailment": 0.9990431666374207,
-      "neutral": 0.0006822501309216022,
-      "contradiction": 0.00027446463354863226,
+      "entailment": 0.9992573857307434,
+      "neutral": 0.0005529093323275447,
+      "contradiction": 0.00018964940682053566,
       "truncated": false
     },
     "missing": []
@@ -927,19 +1385,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#13",
-      "text": "Setting the total parameter of urllib3.util.Retry to `False` disables retries and implies `raise_on_redirect=False`.",
-      "citation": "Set to `False` to disable and imply `raise_on_redirect=False`.",
+      "local_id": "#29",
+      "text": "Setting the total parameter of urllib3.util.Retry to False disables retries and implies raise_on_redirect=False.",
+      "citation": "Set to `False` to disable and imply `raise_on_redirect=False`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1448,
-      1510
+      1509
     ],
     "citation_matches": 2,
     "premise_candidates": 1,
@@ -949,9 +1407,9 @@
       1510
     ],
     "nli": {
-      "entailment": 0.9968262910842896,
-      "neutral": 0.002846389077603817,
-      "contradiction": 0.00032740793540142477,
+      "entailment": 0.9951438903808594,
+      "neutral": 0.00439587514847517,
+      "contradiction": 0.0004602814733516425,
       "truncated": false
     },
     "missing": []
@@ -960,19 +1418,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#14",
+      "local_id": "#30",
       "text": "The connect parameter of urllib3.util.Retry specifies how many connection-related errors to retry on.",
-      "citation": "How many connection-related errors to retry on.",
+      "citation": "How many connection-related errors to retry on",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1532,
-      1579
+      1578
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -993,12 +1451,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#15",
-      "text": "Connection-related errors for the connect parameter of urllib3.util.Retry are errors raised before the request is sent to the remote server.",
+      "local_id": "#31",
+      "text": "Connection-related errors in urllib3 are errors raised before the request is sent to the remote server.",
       "citation": "These are errors raised before the request is sent to the remote server",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -1015,9 +1473,9 @@
       1779
     ],
     "nli": {
-      "entailment": 0.9984801411628723,
-      "neutral": 0.0006584312068298459,
-      "contradiction": 0.0008614493999630213,
+      "entailment": 0.9990382194519043,
+      "neutral": 0.0005880117532797158,
+      "contradiction": 0.00037387924385257065,
       "truncated": false
     },
     "missing": []
@@ -1026,19 +1484,52 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#16",
-      "text": "Setting the connect parameter of urllib3.util.Retry to `0` fails on the first retry of this type.",
-      "citation": "Set to `0` to fail on the first retry of this type.",
+      "local_id": "#32",
+      "text": "urllib3 assumes that connection-related errors have not triggered the server to process the request.",
+      "citation": "which we assume has not triggered the server to process the request",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      1656,
+      1723
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > connect: connect (int) – How many connection-related errors to retry on. These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request. Set to 0 to fail on the first retry of this type.",
+    "premise_span": [
+      1512,
+      1779
+    ],
+    "nli": {
+      "entailment": 0.999311089515686,
+      "neutral": 0.0003979738976340741,
+      "contradiction": 0.0002909296890720725,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#33",
+      "text": "Setting the connect parameter of urllib3.util.Retry to 0 causes it to fail on the first retry of this type.",
+      "citation": "Set to `0` to fail on the first retry of this type",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1728,
-      1779
+      1778
     ],
     "citation_matches": 5,
     "premise_candidates": 1,
@@ -1048,9 +1539,9 @@
       1779
     ],
     "nli": {
-      "entailment": 0.9974020719528198,
-      "neutral": 0.0020589258056133986,
-      "contradiction": 0.0005389181897044182,
+      "entailment": 0.9983882904052734,
+      "neutral": 0.0013878131285309792,
+      "contradiction": 0.00022393021208699793,
       "truncated": false
     },
     "missing": []
@@ -1059,19 +1550,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#17",
+      "local_id": "#34",
       "text": "The read parameter of urllib3.util.Retry specifies how many times to retry on read errors.",
-      "citation": "How many times to retry on read errors.",
+      "citation": "How many times to retry on read errors",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1798,
-      1837
+      1836
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1092,12 +1583,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#18",
-      "text": "Read errors for the read parameter of urllib3.util.Retry are raised after the request was sent to the server.",
+      "local_id": "#35",
+      "text": "Read errors in urllib3 are raised after the request was sent to the server.",
       "citation": "These errors are raised after the request was sent to the server",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -1114,9 +1605,9 @@
       1999
     ],
     "nli": {
-      "entailment": 0.9992337226867676,
-      "neutral": 0.00039646538789384067,
-      "contradiction": 0.00036988541251048446,
+      "entailment": 0.99949049949646,
+      "neutral": 0.0003176374011673033,
+      "contradiction": 0.00019181093375664204,
       "truncated": false
     },
     "missing": []
@@ -1125,19 +1616,52 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#19",
-      "text": "Setting the read parameter of urllib3.util.Retry to `0` fails on the first retry of this type.",
-      "citation": "Set to `0` to fail on the first retry of this type.",
+      "local_id": "#36",
+      "text": "Read errors in urllib3 may have side-effects because the request was sent to the server.",
+      "citation": "so the request may have side-effects",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      1907,
+      1943
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > read: read (int) – How many times to retry on read errors. These errors are raised after the request was sent to the server, so the request may have side-effects. Set to 0 to fail on the first retry of this type.",
+    "premise_span": [
+      1781,
+      1999
+    ],
+    "nli": {
+      "entailment": 0.9995571970939636,
+      "neutral": 0.00028224027482792735,
+      "contradiction": 0.0001604882418178022,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#37",
+      "text": "Setting the read parameter of urllib3.util.Retry to 0 causes it to fail on the first retry of this type.",
+      "citation": "Set to `0` to fail on the first retry of this type",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       1948,
-      1999
+      1998
     ],
     "citation_matches": 5,
     "premise_candidates": 1,
@@ -1147,9 +1671,9 @@
       1999
     ],
     "nli": {
-      "entailment": 0.9964001178741455,
-      "neutral": 0.0028229958843439817,
-      "contradiction": 0.0007768393261358142,
+      "entailment": 0.9982307553291321,
+      "neutral": 0.0015336938668042421,
+      "contradiction": 0.00023560960835311562,
       "truncated": false
     },
     "missing": []
@@ -1158,19 +1682,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#20",
+      "local_id": "#38",
       "text": "The redirect parameter of urllib3.util.Retry specifies how many redirects to perform.",
-      "citation": "How many redirects to perform.",
+      "citation": "How many redirects to perform",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2022,
-      2052
+      2051
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1191,19 +1715,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#21",
+      "local_id": "#39",
       "text": "The redirect parameter of urllib3.util.Retry should be limited to avoid infinite redirect loops.",
-      "citation": "Limit this to avoid infinite redirect loops.",
+      "citation": "Limit this to avoid infinite redirect loops",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2053,
-      2097
+      2096
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1224,19 +1748,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#22",
-      "text": "A redirect in urllib3 is a HTTP response with a status code 301, 302, 303, 307 or 308.",
-      "citation": "A redirect is a HTTP response with a status code 301, 302, 303, 307 or 308.",
+      "local_id": "#40",
+      "text": "In urllib3, a redirect is a HTTP response with a status code 301, 302, 303, 307 or 308.",
+      "citation": "A redirect is a HTTP response with a status code 301, 302, 303, 307 or 308",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2101,
-      2176
+      2175
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1246,9 +1770,9 @@
       2231
     ],
     "nli": {
-      "entailment": 0.9982660412788391,
-      "neutral": 0.0011669426457956433,
-      "contradiction": 0.0005669883685186505,
+      "entailment": 0.9976155757904053,
+      "neutral": 0.001775053795427084,
+      "contradiction": 0.0006093740230426192,
       "truncated": false
     },
     "missing": []
@@ -1257,19 +1781,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#23",
-      "text": "Setting the redirect parameter of urllib3.util.Retry to `0` fails on the first retry of this type.",
-      "citation": "Set to `0` to fail on the first retry of this type.",
+      "local_id": "#41",
+      "text": "Setting the redirect parameter of urllib3.util.Retry to 0 causes it to fail on the first retry of this type.",
+      "citation": "Set to `0` to fail on the first retry of this type",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2180,
-      2231
+      2230
     ],
     "citation_matches": 5,
     "premise_candidates": 1,
@@ -1279,9 +1803,9 @@
       2297
     ],
     "nli": {
-      "entailment": 0.9991050362586975,
-      "neutral": 0.0006096126162447035,
-      "contradiction": 0.00028532155556604266,
+      "entailment": 0.9990636706352234,
+      "neutral": 0.0006886100745759904,
+      "contradiction": 0.00024771859170868993,
       "truncated": false
     },
     "missing": []
@@ -1290,19 +1814,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#24",
-      "text": "Setting the redirect parameter of urllib3.util.Retry to `False` disables retries and implies `raise_on_redirect=False`.",
-      "citation": "Set to `False` to disable and imply `raise_on_redirect=False`.",
+      "local_id": "#42",
+      "text": "Setting the redirect parameter of urllib3.util.Retry to False disables redirects and implies raise_on_redirect=False.",
+      "citation": "Set to `False` to disable and imply `raise_on_redirect=False`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2235,
-      2297
+      2296
     ],
     "citation_matches": 2,
     "premise_candidates": 1,
@@ -1312,9 +1836,9 @@
       2297
     ],
     "nli": {
-      "entailment": 0.9947724938392639,
-      "neutral": 0.0048124538734555244,
-      "contradiction": 0.0004150743188802153,
+      "entailment": 0.9807029962539673,
+      "neutral": 0.01859871670603752,
+      "contradiction": 0.0006983144558034837,
       "truncated": false
     },
     "missing": []
@@ -1323,19 +1847,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#25",
+      "local_id": "#43",
       "text": "The status parameter of urllib3.util.Retry specifies how many times to retry on bad status codes.",
-      "citation": "How many times to retry on bad status codes.",
+      "citation": "How many times to retry on bad status codes",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2318,
-      2362
+      2361
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1356,19 +1880,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#26",
-      "text": "Status retries for the status parameter of urllib3.util.Retry are made on responses where the status code matches `status_forcelist`.",
-      "citation": "These are retries made on responses, where status code matches `status_forcelist`.",
+      "local_id": "#44",
+      "text": "Status retries in urllib3 are made on responses where the status code matches status_forcelist.",
+      "citation": "These are retries made on responses, where status code matches `status_forcelist`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2366,
-      2448
+      2447
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1378,9 +1902,9 @@
       2503
     ],
     "nli": {
-      "entailment": 0.9990550875663757,
-      "neutral": 0.0006585197988897562,
-      "contradiction": 0.000286469585262239,
+      "entailment": 0.998968243598938,
+      "neutral": 0.0007792320684529841,
+      "contradiction": 0.0002525583258830011,
       "truncated": false
     },
     "missing": []
@@ -1389,19 +1913,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#27",
-      "text": "Setting the status parameter of urllib3.util.Retry to `0` fails on the first retry of this type.",
-      "citation": "Set to `0` to fail on the first retry of this type.",
+      "local_id": "#45",
+      "text": "Setting the status parameter of urllib3.util.Retry to 0 causes it to fail on the first retry of this type.",
+      "citation": "Set to `0` to fail on the first retry of this type",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2452,
-      2503
+      2502
     ],
     "citation_matches": 5,
     "premise_candidates": 1,
@@ -1411,9 +1935,9 @@
       2503
     ],
     "nli": {
-      "entailment": 0.9982659220695496,
-      "neutral": 0.0014001686358824372,
-      "contradiction": 0.0003339324612170458,
+      "entailment": 0.9985968470573425,
+      "neutral": 0.0011921238619834185,
+      "contradiction": 0.00021108542568981647,
       "truncated": false
     },
     "missing": []
@@ -1422,19 +1946,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#28",
+      "local_id": "#46",
       "text": "The other parameter of urllib3.util.Retry specifies how many times to retry on other errors.",
-      "citation": "How many times to retry on other errors.",
+      "citation": "How many times to retry on other errors",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2523,
-      2563
+      2562
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1455,19 +1979,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#29",
-      "text": "Other errors for the other parameter of urllib3.util.Retry are errors that are not connect, read, redirect or status errors.",
-      "citation": "Other errors are errors that are not connect, read, redirect or status errors.",
+      "local_id": "#47",
+      "text": "Other errors in urllib3 are errors that are not connect, read, redirect or status errors.",
+      "citation": "Other errors are errors that are not connect, read, redirect or status errors",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2567,
-      2645
+      2644
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1477,9 +2001,9 @@
       2756
     ],
     "nli": {
-      "entailment": 0.9967488050460815,
-      "neutral": 0.001199781196191907,
-      "contradiction": 0.002051417250186205,
+      "entailment": 0.9984486103057861,
+      "neutral": 0.0012088079238310456,
+      "contradiction": 0.0003425940521992743,
       "truncated": false
     },
     "missing": []
@@ -1488,12 +2012,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#30",
-      "text": "Other errors for the other parameter of urllib3.util.Retry might be raised after the request was sent to the server.",
+      "local_id": "#48",
+      "text": "Other errors in urllib3 might be raised after the request was sent to the server.",
       "citation": "These errors might be raised after the request was sent to the server",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -1510,9 +2034,9 @@
       2811
     ],
     "nli": {
-      "entailment": 0.9980066418647766,
-      "neutral": 0.001398732652887702,
-      "contradiction": 0.0005945884040556848,
+      "entailment": 0.9992095232009888,
+      "neutral": 0.0005364793469198048,
+      "contradiction": 0.00025393866235390306,
       "truncated": false
     },
     "missing": []
@@ -1521,19 +2045,52 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#31",
-      "text": "Setting the other parameter of urllib3.util.Retry to `0` fails on the first retry of this type.",
-      "citation": "Set to `0` to fail on the first retry of this type.",
+      "local_id": "#49",
+      "text": "Other errors in urllib3 might have side-effects because the request might have been sent to the server.",
+      "citation": "so the request might have side-effects",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      2717,
+      2755
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > other: Other errors are errors that are not connect, read, redirect or status errors. These errors might be raised after the request was sent to the server, so the request might have side-effects. Set to 0 to fail on the first retry of this type.",
+    "premise_span": [
+      2567,
+      2811
+    ],
+    "nli": {
+      "entailment": 0.9994358420372009,
+      "neutral": 0.00038570890319533646,
+      "contradiction": 0.00017845709226094186,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#50",
+      "text": "Setting the other parameter of urllib3.util.Retry to 0 causes it to fail on the first retry of this type.",
+      "citation": "Set to `0` to fail on the first retry of this type",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2760,
-      2811
+      2810
     ],
     "citation_matches": 5,
     "premise_candidates": 1,
@@ -1543,9 +2100,9 @@
       2940
     ],
     "nli": {
-      "entailment": 0.9982109069824219,
-      "neutral": 0.0010711726499721408,
-      "contradiction": 0.0007178708910942078,
+      "entailment": 0.9991253018379211,
+      "neutral": 0.0006095775752328336,
+      "contradiction": 0.00026509008603170514,
       "truncated": false
     },
     "missing": []
@@ -1554,19 +2111,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#32",
-      "text": "If `total` is not set in urllib3.util.Retry, it is a good idea to set the other parameter to 0 to account for unexpected edge cases and avoid infinite retry loops.",
-      "citation": "If `total` is not set, it’s a good idea to set this to 0 to account for unexpected edge cases and avoid infinite retry loops.",
+      "local_id": "#51",
+      "text": "If the total parameter of urllib3.util.Retry is not set, it is a good idea to set the other parameter to 0 to account for unexpected edge cases and avoid infinite retry loops.",
+      "citation": "If `total` is not set, it’s a good idea to set this to 0 to account for unexpected edge cases and avoid infinite retry loops",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2815,
-      2940
+      2939
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1576,9 +2133,9 @@
       2940
     ],
     "nli": {
-      "entailment": 0.8887670040130615,
-      "neutral": 0.11036238074302673,
-      "contradiction": 0.0008706041844561696,
+      "entailment": 0.9853039383888245,
+      "neutral": 0.01396153960376978,
+      "contradiction": 0.0007344189216382802,
       "truncated": false
     },
     "missing": []
@@ -1587,19 +2144,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#33",
+      "local_id": "#52",
       "text": "The allowed_methods parameter of urllib3.util.Retry is a set of uppercased HTTP method verbs that should be retried on.",
-      "citation": "Set of uppercased HTTP method verbs that we should retry on.",
+      "citation": "Set of uppercased HTTP method verbs that we should retry on",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       2977,
-      3037
+      3036
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1620,12 +2177,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#34",
+      "local_id": "#53",
       "text": "By default, urllib3.util.Retry only retries on methods which are considered to be idempotent.",
       "citation": "By default, we only retry on methods which are considered to be idempotent",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -1653,19 +2210,52 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#35",
-      "text": "Setting the allowed_methods parameter of urllib3.util.Retry to `None` retries on any verb.",
-      "citation": "Set to a `None` value to retry on any verb.",
+      "local_id": "#54",
+      "text": "Idempotent methods in urllib3.util.Retry are those where multiple requests with the same parameters end with the same state.",
+      "citation": "multiple requests with the same parameters end with the same state",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      3117,
+      3183
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > allowed_methods: allowed_methods (Collection) – Set of uppercased HTTP method verbs that we should retry on. By default, we only retry on methods which are considered to be idempotent (multiple requests with the same parameters end with the same state). See Retry.DEFAULT_ALLOWED_METHODS.",
+    "premise_span": [
+      2942,
+      3222
+    ],
+    "nli": {
+      "entailment": 0.9974462985992432,
+      "neutral": 0.0018824521685019135,
+      "contradiction": 0.0006712713511660695,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#55",
+      "text": "Setting the allowed_methods parameter of urllib3.util.Retry to None causes it to retry on any verb.",
+      "citation": "Set to a `None` value to retry on any verb",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       3226,
-      3269
+      3268
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1675,9 +2265,9 @@
       3269
     ],
     "nli": {
-      "entailment": 0.9978799819946289,
-      "neutral": 0.0017735832370817661,
-      "contradiction": 0.00034641800448298454,
+      "entailment": 0.9985950589179993,
+      "neutral": 0.0011655779089778662,
+      "contradiction": 0.00023938216327223927,
       "truncated": false
     },
     "missing": []
@@ -1686,19 +2276,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#36",
-      "text": "The status_forcelist parameter of urllib3.util.Retry is a set of integer HTTP status codes that should force a retry.",
-      "citation": "A set of integer HTTP status codes that we should force a retry on.",
+      "local_id": "#56",
+      "text": "The status_forcelist parameter of urllib3.util.Retry is a set of integer HTTP status codes that force a retry.",
+      "citation": "A set of integer HTTP status codes that we should force a retry on",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       3307,
-      3374
+      3373
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1708,9 +2298,9 @@
       3496
     ],
     "nli": {
-      "entailment": 0.9906354546546936,
-      "neutral": 0.008677284233272076,
-      "contradiction": 0.0006872746744193137,
+      "entailment": 0.9934052228927612,
+      "neutral": 0.006006245501339436,
+      "contradiction": 0.0005884293932467699,
       "truncated": false
     },
     "missing": []
@@ -1719,19 +2309,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#37",
-      "text": "A retry is initiated in urllib3.util.Retry if the request method is in `allowed_methods` and the response status code is in `status_forcelist`.",
-      "citation": "A retry is initiated if the request method is in `allowed_methods` and the response status code is in `status_forcelist`.",
+      "local_id": "#57",
+      "text": "In urllib3.util.Retry, a retry is initiated if the request method is in allowed_methods and the response status code is in status_forcelist.",
+      "citation": "A retry is initiated if the request method is in `allowed_methods` and the response status code is in `status_forcelist`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       3375,
-      3496
+      3495
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1741,9 +2331,9 @@
       3541
     ],
     "nli": {
-      "entailment": 0.9407622814178467,
-      "neutral": 0.05873652547597885,
-      "contradiction": 0.0005012206383980811,
+      "entailment": 0.9921625256538391,
+      "neutral": 0.007094128523021936,
+      "contradiction": 0.0007433891296386719,
       "truncated": false
     },
     "missing": []
@@ -1752,19 +2342,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#38",
-      "text": "By default, the status_forcelist parameter of urllib3.util.Retry is disabled with `None`.",
-      "citation": "By default, this is disabled with `None`.",
+      "local_id": "#58",
+      "text": "By default, the status_forcelist parameter of urllib3.util.Retry is disabled with None.",
+      "citation": "By default, this is disabled with `None`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       3500,
-      3541
+      3540
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1774,9 +2364,9 @@
       3541
     ],
     "nli": {
-      "entailment": 0.9947385191917419,
-      "neutral": 0.004801406525075436,
-      "contradiction": 0.0004600472457241267,
+      "entailment": 0.9912368059158325,
+      "neutral": 0.00819357018917799,
+      "contradiction": 0.0005696923471987247,
       "truncated": false
     },
     "missing": []
@@ -1785,12 +2375,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#39",
+      "local_id": "#59",
       "text": "The backoff_factor parameter of urllib3.util.Retry is a backoff factor to apply between attempts after the second try.",
       "citation": "A backoff factor to apply between attempts after the second try",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
@@ -1818,19 +2408,52 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#40",
-      "text": "urllib3 will sleep for `{backoff factor} * (2 ** ({number of previous retries}))` seconds based on the backoff_factor parameter.",
-      "citation": "urllib3 will sleep for:\n\n  ```default\n  {backoff factor} * (2 ** ({number of previous retries}))\n  ```\n\n  seconds.",
+      "local_id": "#60",
+      "text": "In urllib3.util.Retry, most errors are resolved immediately by a second try without a delay.",
+      "citation": "most errors are resolved immediately by a second try without a delay",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      3637,
+      3705
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: backoff_factor (float) – A backoff factor to apply between attempts after the second try (most errors are resolved immediately by a second try without a delay). urllib3 will sleep for: seconds.",
+    "premise_span": [
+      3543,
+      3822
+    ],
+    "nli": {
+      "entailment": 0.9844624996185303,
+      "neutral": 0.013563146814703941,
+      "contradiction": 0.001974324928596616,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#61",
+      "text": "urllib3.util.Retry sleeps for {backoff factor} * (2 ** ({number of previous retries})) seconds.",
+      "citation": "urllib3 will sleep for:\n\n  ```default\n  {backoff factor} * (2 ** ({number of previous retries}))\n  ```\n\n  seconds",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "nli_neutral",
     "citation_span": [
       3708,
-      3822
+      3821
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1840,9 +2463,9 @@
       3880
     ],
     "nli": {
-      "entailment": 0.3077118396759033,
-      "neutral": 0.6571882963180542,
-      "contradiction": 0.03509979695081711,
+      "entailment": 0.19225619733333588,
+      "neutral": 0.7754358649253845,
+      "contradiction": 0.0323079489171505,
       "truncated": false
     },
     "missing": [
@@ -1853,19 +2476,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#41",
-      "text": "If backoff_jitter is non-zero, the sleep duration calculated by backoff_factor in urllib3.util.Retry is extended by `random.uniform(0, {backoff jitter})` seconds.",
-      "citation": "If backoff_jitter is non-zero, this sleep is extended by:\n\n  ```default\n  random.uniform(0, {backoff jitter})\n  ```\n\n  seconds.",
+      "local_id": "#62",
+      "text": "If backoff_jitter is non-zero in urllib3.util.Retry, the sleep is extended by random.uniform(0, {backoff jitter}) seconds.",
+      "citation": "If backoff_jitter is non-zero, this sleep is extended by:\n\n  ```default\n  random.uniform(0, {backoff jitter})\n  ```\n\n  seconds",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "nli_neutral",
     "citation_span": [
       3823,
-      3950
+      3949
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1875,9 +2498,44 @@
       4074
     ],
     "nli": {
-      "entailment": 0.130528524518013,
-      "neutral": 0.8056329488754272,
-      "contradiction": 0.06383847445249557,
+      "entailment": 0.07848390936851501,
+      "neutral": 0.8122823238372803,
+      "contradiction": 0.10923371464014053,
+      "truncated": false
+    },
+    "missing": [
+      "random.uniform"
+    ]
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "#63",
+      "text": "If the backoff_factor of urllib3.util.Retry is 0.1, Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries.",
+      "citation": "if the backoff_factor is 0.1, then `Retry.sleep()` will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      3964,
+      4073
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: seconds. For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max.",
+    "premise_span": [
+      3942,
+      4123
+    ],
+    "nli": {
+      "entailment": 0.9627166986465454,
+      "neutral": 0.035270046442747116,
+      "contradiction": 0.0020131515339016914,
       "truncated": false
     },
     "missing": []
@@ -1886,19 +2544,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#42",
-      "text": "No backoff in urllib3.util.Retry will ever be longer than backoff_max.",
-      "citation": "No backoff will ever be longer than backoff_max.",
+      "local_id": "#64",
+      "text": "In urllib3.util.Retry, no backoff will ever be longer than backoff_max.",
+      "citation": "No backoff will ever be longer than backoff_max",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4075,
-      4123
+      4122
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1908,9 +2566,9 @@
       4177
     ],
     "nli": {
-      "entailment": 0.9970959424972534,
-      "neutral": 0.00253526633605361,
-      "contradiction": 0.0003688389260787517,
+      "entailment": 0.9984251260757446,
+      "neutral": 0.001237832591868937,
+      "contradiction": 0.00033709732815623283,
       "truncated": false
     },
     "missing": []
@@ -1919,19 +2577,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#43",
+      "local_id": "#65",
       "text": "By default, backoff is disabled in urllib3.util.Retry (factor set to 0).",
-      "citation": "By default, backoff is disabled (factor set to 0).",
+      "citation": "By default, backoff is disabled (factor set to 0)",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4127,
-      4177
+      4176
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1952,19 +2610,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#44",
-      "text": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time (in seconds) between retry attempts.",
-      "citation": "The maximum backoff time (in seconds) between retry attempts.",
+      "local_id": "#66",
+      "text": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+      "citation": "The maximum backoff time (in seconds) between retry attempts",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4205,
-      4266
+      4265
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -1974,9 +2632,9 @@
       4324
     ],
     "nli": {
-      "entailment": 0.9954256415367126,
-      "neutral": 0.003918646834790707,
-      "contradiction": 0.0006557214655913413,
+      "entailment": 0.9956018924713135,
+      "neutral": 0.0037617450580000877,
+      "contradiction": 0.0006364305736497045,
       "truncated": false
     },
     "missing": []
@@ -1985,19 +2643,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#45",
+      "local_id": "#67",
       "text": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
-      "citation": "This value caps the computed backoff from backoff_factor.",
+      "citation": "This value caps the computed backoff from backoff_factor",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4267,
-      4324
+      4323
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2018,19 +2676,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#46",
-      "text": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount (in seconds) added to the computed backoff.",
-      "citation": "Random jitter amount (in seconds) added to the computed backoff.",
+      "local_id": "#68",
+      "text": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+      "citation": "Random jitter amount (in seconds) added to the computed backoff",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4355,
-      4419
+      4418
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2040,9 +2698,9 @@
       4473
     ],
     "nli": {
-      "entailment": 0.9979169964790344,
-      "neutral": 0.0017477171495556831,
-      "contradiction": 0.0003351873019710183,
+      "entailment": 0.9981901049613953,
+      "neutral": 0.0015046877088025212,
+      "contradiction": 0.0003051686508115381,
       "truncated": false
     },
     "missing": []
@@ -2051,19 +2709,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#47",
-      "text": "Jitter for the backoff_jitter parameter of urllib3.util.Retry is sampled uniformly from 0 to backoff_jitter.",
-      "citation": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+      "local_id": "#69",
+      "text": "In urllib3.util.Retry, jitter is sampled uniformly from 0 to backoff_jitter.",
+      "citation": "Jitter is sampled uniformly from 0 to backoff_jitter",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4420,
-      4473
+      4472
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2073,9 +2731,9 @@
       4473
     ],
     "nli": {
-      "entailment": 0.9966049194335938,
-      "neutral": 0.0029167672619223595,
-      "contradiction": 0.0004782658361364156,
+      "entailment": 0.9855688214302063,
+      "neutral": 0.013517585583031178,
+      "contradiction": 0.0009135545697063208,
       "truncated": false
     },
     "missing": []
@@ -2084,19 +2742,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#48",
+      "local_id": "#70",
       "text": "The raise_on_redirect parameter of urllib3.util.Retry determines whether to raise a MaxRetryError or return a response with a 3xx status code if the number of redirects is exhausted.",
-      "citation": "Whether, if the number of redirects is exhausted, to raise a MaxRetryError, or to return a response with a response code in the 3xx range.",
+      "citation": "Whether, if the number of redirects is exhausted, to raise a MaxRetryError, or to return a response with a response code in the 3xx range",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4506,
-      4644
+      4643
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2117,19 +2775,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#49",
-      "text": "The raise_on_status parameter of urllib3.util.Retry determines whether to raise an exception or return a response if status falls in `status_forcelist` range and retries have been exhausted.",
-      "citation": "whether we should raise an exception, or return a response, if status falls in `status_forcelist` range and retries have been exhausted.",
+      "local_id": "#71",
+      "text": "The raise_on_status parameter of urllib3.util.Retry determines whether to raise an exception or return a response if status falls in status_forcelist range and retries have been exhausted.",
+      "citation": "whether we should raise an exception, or return a response, if status falls in `status_forcelist` range and retries have been exhausted",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4715,
-      4851
+      4850
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2139,9 +2797,9 @@
       4851
     ],
     "nli": {
-      "entailment": 0.9982889294624329,
-      "neutral": 0.0014644404873251915,
-      "contradiction": 0.00024661014322191477,
+      "entailment": 0.9983469247817993,
+      "neutral": 0.0013772278325632215,
+      "contradiction": 0.0002758417103905231,
       "truncated": false
     },
     "missing": []
@@ -2150,19 +2808,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#50",
-      "text": "The history parameter of urllib3.util.Retry is the history of the request encountered during each call to `increment()`.",
-      "citation": "The history of the request encountered during each call to `increment()`.",
+      "local_id": "#72",
+      "text": "The history parameter of urllib3.util.Retry is the history of the request encountered during each call to increment().",
+      "citation": "The history of the request encountered during each call to `increment()`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4875,
-      4948
+      4947
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2172,9 +2830,9 @@
       4996
     ],
     "nli": {
-      "entailment": 0.9897714257240295,
-      "neutral": 0.00964171253144741,
-      "contradiction": 0.0005868265288881958,
+      "entailment": 0.9876910448074341,
+      "neutral": 0.011597498320043087,
+      "contradiction": 0.0007115071639418602,
       "truncated": false
     },
     "missing": []
@@ -2183,19 +2841,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#51",
+      "local_id": "#73",
       "text": "The history list in urllib3.util.Retry is in the order the requests occurred.",
-      "citation": "The list is in the order the requests occurred.",
+      "citation": "The list is in the order the requests occurred",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4949,
-      4996
+      4995
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2216,19 +2874,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#52",
-      "text": "Each list item in the history parameter of urllib3.util.Retry is of class `RequestHistory`.",
-      "citation": "Each list item is of class `RequestHistory`.",
+      "local_id": "#74",
+      "text": "Each list item in the history parameter of urllib3.util.Retry is of class RequestHistory.",
+      "citation": "Each list item is of class `RequestHistory`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       4997,
-      5041
+      5040
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2238,9 +2896,9 @@
       5041
     ],
     "nli": {
-      "entailment": 0.9059335589408875,
-      "neutral": 0.09322933107614517,
-      "contradiction": 0.0008370428695343435,
+      "entailment": 0.5105290412902832,
+      "neutral": 0.4872594177722931,
+      "contradiction": 0.002211573300883174,
       "truncated": false
     },
     "missing": []
@@ -2249,19 +2907,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#53",
-      "text": "The respect_retry_after_header parameter of urllib3.util.Retry determines whether to respect Retry-After header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES`.",
-      "citation": "Whether to respect Retry-After header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES` or not.",
+      "local_id": "#75",
+      "text": "The respect_retry_after_header parameter of urllib3.util.Retry determines whether to respect the Retry-After header on status codes defined as Retry.RETRY_AFTER_STATUS_CODES.",
+      "citation": "Whether to respect Retry-After header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES` or not",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       5083,
-      5188
+      5187
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2271,9 +2929,9 @@
       5188
     ],
     "nli": {
-      "entailment": 0.9955345392227173,
-      "neutral": 0.00405172910541296,
-      "contradiction": 0.0004136761708650738,
+      "entailment": 0.9946025013923645,
+      "neutral": 0.0049394648522138596,
+      "contradiction": 0.00045805363333784044,
       "truncated": false
     },
     "missing": []
@@ -2282,19 +2940,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#54",
-      "text": "The remove_headers_on_redirect parameter of urllib3.util.Retry is a sequence of headers to remove from the request when a response indicating a redirect is returned.",
-      "citation": "Sequence of headers to remove from the request when a response indicating a redirect is returned",
+      "local_id": "#76",
+      "text": "The remove_headers_on_redirect parameter of urllib3.util.Retry is a sequence of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request.",
+      "citation": "Sequence of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       5236,
-      5332
+      5373
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2304,9 +2962,9 @@
       5374
     ],
     "nli": {
-      "entailment": 0.9873549342155457,
-      "neutral": 0.011911045759916306,
-      "contradiction": 0.0007339325966313481,
+      "entailment": 0.9749625325202942,
+      "neutral": 0.023866761475801468,
+      "contradiction": 0.001170713221654296,
       "truncated": false
     },
     "missing": []
@@ -2315,19 +2973,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#55",
+      "local_id": "#77",
       "text": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
-      "citation": "Number of seconds to allow as the maximum for Retry-After headers.",
+      "citation": "Number of seconds to allow as the maximum for Retry-After headers",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       5404,
-      5470
+      5469
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2348,19 +3006,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#56",
-      "text": "The retry_after_max parameter of urllib3.util.Retry defaults to `Retry.DEFAULT_RETRY_AFTER_MAX`.",
-      "citation": "Defaults to `Retry.DEFAULT_RETRY_AFTER_MAX`.",
+      "local_id": "#78",
+      "text": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+      "citation": "Defaults to `Retry.DEFAULT_RETRY_AFTER_MAX`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       5471,
-      5515
+      5514
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2370,9 +3028,9 @@
       5593
     ],
     "nli": {
-      "entailment": 0.9962873458862305,
-      "neutral": 0.0029646577313542366,
-      "contradiction": 0.000747960468288511,
+      "entailment": 0.9938833713531494,
+      "neutral": 0.00501488009467721,
+      "contradiction": 0.0011016986100003123,
       "truncated": false
     },
     "missing": []
@@ -2381,19 +3039,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "qwen3.8-flash-next",
-      "local_id": "#57",
-      "text": "Any Retry-After headers larger than the retry_after_max value in urllib3.util.Retry will be limited to this value.",
-      "citation": "Any Retry-After headers larger than this value will be limited to this value.",
+      "local_id": "#79",
+      "text": "In urllib3.util.Retry, any Retry-After headers larger than retry_after_max will be limited to this value.",
+      "citation": "Any Retry-After headers larger than this value will be limited to this value",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "9cfc3d246bee071d337c4fe42f961bbbc79b19af194b6387289d6ce5e11e0114",
+      "prompt_hash": "8985740c65f110db475425940eb69315e13932b314b6db680a7b5a389e1d4330",
       "model": "qwen3.8-flash-next"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       5516,
-      5593
+      5592
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -2403,9 +3061,9 @@
       5593
     ],
     "nli": {
-      "entailment": 0.7914487719535828,
-      "neutral": 0.20426689088344574,
-      "contradiction": 0.004284384194761515,
+      "entailment": 0.9786373376846313,
+      "neutral": 0.018826404586434364,
+      "contradiction": 0.002536195795983076,
       "truncated": false
     },
     "missing": []
@@ -2419,7 +3077,7 @@
       "citation": "Sleep between retry attempts.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2448,11 +3106,11 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "gemma4-26b-a4b-hpc",
       "local_id": "#2",
-      "text": "The sleep() method respects a server’s `Retry-After` response header and sleeps the duration of the time requested.",
+      "text": "The sleep() method respects a server’s Retry-After response header and sleeps for the requested duration.",
       "citation": "This method will respect a server’s `Retry-After` response header and sleep the duration of the time requested.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2469,9 +3127,9 @@
       239
     ],
     "nli": {
-      "entailment": 0.9978415966033936,
-      "neutral": 0.0016392628895118833,
-      "contradiction": 0.000519162742421031,
+      "entailment": 0.9990211725234985,
+      "neutral": 0.0007630509207956493,
+      "contradiction": 0.00021577064762823284,
       "truncated": false
     },
     "missing": []
@@ -2481,11 +3139,11 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "gemma4-26b-a4b-hpc",
       "local_id": "#3",
-      "text": "If the `Retry-After` header is not present, sleep() uses an exponential backoff.",
+      "text": "If the Retry-After header is not present, sleep() uses exponential backoff.",
       "citation": "If that is not present, it will use an exponential backoff.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2502,9 +3160,9 @@
       316
     ],
     "nli": {
-      "entailment": 0.9995346069335938,
-      "neutral": 0.00026626279577612877,
-      "contradiction": 0.00019910674018319696,
+      "entailment": 0.9995830655097961,
+      "neutral": 0.00026911223540082574,
+      "contradiction": 0.0001479063939768821,
       "truncated": false
     },
     "missing": []
@@ -2514,50 +3172,17 @@
       "chunk_id": "567cff0c95e2e342",
       "extractor": "gemma4-26b-a4b-hpc",
       "local_id": "#4",
-      "text": "By default, the backoff factor for sleep() is 0.",
-      "citation": "By default, the backoff factor is 0",
+      "text": "By default, the backoff factor is 0 and sleep() returns immediately.",
+      "citation": "By default, the backoff factor is 0 and this method will return immediately.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       240,
-      275
-    ],
-    "citation_matches": 1,
-    "premise_candidates": 1,
-    "premise": "urllib3 > Utilities > Retry > sleep(): If that is not present, it will use an exponential backoff. By default, the backoff factor is 0 and this method will return immediately.",
-    "premise_span": [
-      180,
-      316
-    ],
-    "nli": {
-      "entailment": 0.9986215829849243,
-      "neutral": 0.0010270229540765285,
-      "contradiction": 0.0003514596028253436,
-      "truncated": false
-    },
-    "missing": []
-  },
-  {
-    "claim": {
-      "chunk_id": "567cff0c95e2e342",
-      "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#5",
-      "text": "By default, the sleep() method returns immediately.",
-      "citation": "this method will return immediately.",
-      "type": "fact",
-      "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
-      "model": "gemma4-26b-a4b-hpc"
-    },
-    "prompt_version": 2,
-    "status": "kept",
-    "citation_span": [
-      280,
       316
     ],
     "citation_matches": 1,
@@ -2568,9 +3193,9 @@
       316
     ],
     "nli": {
-      "entailment": 0.9980738162994385,
-      "neutral": 0.0013984626857563853,
-      "contradiction": 0.0005276300944387913,
+      "entailment": 0.9985717535018921,
+      "neutral": 0.001073111197911203,
+      "contradiction": 0.00035509999725036323,
       "truncated": false
     },
     "missing": []
@@ -2580,11 +3205,11 @@
       "chunk_id": "0f1fe6bd0dcdec3d",
       "extractor": "gemma4-26b-a4b-hpc",
       "local_id": "#1",
-      "text": "The read_timeout property returns the value for the read timeout.",
+      "text": "The read_timeout property gets the value for the read timeout.",
       "citation": "Get the value for the read timeout.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2601,9 +3226,9 @@
       92
     ],
     "nli": {
-      "entailment": 0.988847017288208,
-      "neutral": 0.01048606913536787,
-      "contradiction": 0.0006669037975370884,
+      "entailment": 0.9724625945091248,
+      "neutral": 0.02636822871863842,
+      "contradiction": 0.0011692915577441454,
       "truncated": false
     },
     "missing": []
@@ -2617,7 +3242,7 @@
       "citation": "This assumes some time has elapsed in the connection timeout and computes the read timeout appropriately.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2650,7 +3275,7 @@
       "citation": "If self.total is set, the read timeout is dependent on the amount of time taken by the connect timeout.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2679,11 +3304,11 @@
       "chunk_id": "0f1fe6bd0dcdec3d",
       "extractor": "gemma4-26b-a4b-hpc",
       "local_id": "#4",
-      "text": "If the connection time has not been established, a `TimeoutStateError` will be raised when accessing read_timeout.",
+      "text": "If the connection time has not been established, a TimeoutStateError will be raised when accessing read_timeout.",
       "citation": "If the connection time has not been established, a `TimeoutStateError` will be raised.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2700,9 +3325,42 @@
       391
     ],
     "nli": {
-      "entailment": 0.9924919009208679,
-      "neutral": 0.0070178615860641,
-      "contradiction": 0.000490257516503334,
+      "entailment": 0.9873751401901245,
+      "neutral": 0.011864767409861088,
+      "contradiction": 0.000760120979975909,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "0f1fe6bd0dcdec3d",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "#5",
+      "text": "Accessing read_timeout raises urllib3.exceptions.TimeoutStateError if start_connect() has not yet been called on the object.",
+      "citation": "Raises: `urllib3.exceptions.TimeoutStateError` – If `start_connect()` has not yet been called on this object.",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      480,
+      596
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read_timeout: Raises: urllib3.exceptions.TimeoutStateError – If start_connect() has not yet been called on this object.",
+    "premise_span": [
+      480,
+      596
+    ],
+    "nli": {
+      "entailment": 0.9926109910011292,
+      "neutral": 0.007042123004794121,
+      "contradiction": 0.0003469419025350362,
       "truncated": false
     },
     "missing": []
@@ -2877,11 +3535,44 @@
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
       "local_id": "#1",
+      "text": "The urllib3.util.Retry class is used for retry configuration.",
+      "citation": "Retry configuration.",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      495,
+      515
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry: Retry configuration.",
+    "premise_span": [
+      495,
+      515
+    ],
+    "nli": {
+      "entailment": 0.8700646162033081,
+      "neutral": 0.12951025366783142,
+      "contradiction": 0.00042518461123108864,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "#2",
       "text": "Each retry attempt creates a new Retry object with updated values.",
       "citation": "Each retry attempt will create a new Retry object with updated values",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2909,12 +3600,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#2",
+      "local_id": "#3",
       "text": "Retry objects can be safely reused.",
       "citation": "so they can be safely reused.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2942,12 +3633,78 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#3",
-      "text": "Retries can be disabled by passing `False`.",
+      "local_id": "#4",
+      "text": "Retries can be defined as a default for a pool.",
+      "citation": "Retries can be defined as a default for a pool:",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      619,
+      666
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry: Retries can be defined as a default for a pool:",
+    "premise_span": [
+      619,
+      666
+    ],
+    "nli": {
+      "entailment": 0.9988130331039429,
+      "neutral": 0.0009874588577076793,
+      "contradiction": 0.00019961602811235934,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "#5",
+      "text": "Retries can be defined per-request, which overrides the default for the pool.",
+      "citation": "Or per-request (which overrides the default for the pool):",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      821,
+      879
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry: Or per-request (which overrides the default for the pool):",
+    "premise_span": [
+      821,
+      879
+    ],
+    "nli": {
+      "entailment": 0.9892222881317139,
+      "neutral": 0.01048599649220705,
+      "contradiction": 0.0002916903467848897,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "#6",
+      "text": "Retries can be disabled by passing False.",
       "citation": "Retries can be disabled by passing `False`:",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2964,9 +3721,9 @@
       1013
     ],
     "nli": {
-      "entailment": 0.9972127079963684,
-      "neutral": 0.0023505440913140774,
-      "contradiction": 0.00043676377390511334,
+      "entailment": 0.9981751441955566,
+      "neutral": 0.0013434059219434857,
+      "contradiction": 0.0004813925188500434,
       "truncated": false
     },
     "missing": []
@@ -2975,12 +3732,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#4",
-      "text": "If retries are not disabled, errors will be wrapped in `MaxRetryError`.",
+      "local_id": "#7",
+      "text": "Errors will be wrapped in MaxRetryError unless retries are disabled.",
       "citation": "Errors will be wrapped in `MaxRetryError` unless retries are disabled",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -2997,9 +3754,9 @@
       1222
     ],
     "nli": {
-      "entailment": 0.9990160465240479,
-      "neutral": 0.0007297346601262689,
-      "contradiction": 0.0002542388974688947,
+      "entailment": 0.9985800981521606,
+      "neutral": 0.001003654906526208,
+      "contradiction": 0.00041625538142398,
       "truncated": false
     },
     "missing": []
@@ -3008,12 +3765,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#5",
+      "local_id": "#8",
       "text": "If retries are disabled, the causing exception will be raised.",
       "citation": "in which case the causing exception will be raised.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3041,12 +3798,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#6",
-      "text": "The `total` parameter of Retry is the total number of retries to allow.",
+      "local_id": "#9",
+      "text": "The total parameter of urllib3.util.Retry specifies the total number of retries to allow.",
       "citation": "Total number of retries to allow.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3063,9 +3820,9 @@
       1328
     ],
     "nli": {
-      "entailment": 0.9979973435401917,
-      "neutral": 0.001773752854205668,
-      "contradiction": 0.00022886556689627469,
+      "entailment": 0.9964187145233154,
+      "neutral": 0.00315502448938787,
+      "contradiction": 0.00042634890996851027,
       "truncated": false
     },
     "missing": []
@@ -3074,12 +3831,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#7",
-      "text": "The `total` parameter of Retry takes precedence over other counts.",
+      "local_id": "#10",
+      "text": "The total parameter of urllib3.util.Retry takes precedence over other counts.",
       "citation": "Takes precedence over other counts.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3096,9 +3853,9 @@
       1402
     ],
     "nli": {
-      "entailment": 0.9993166923522949,
-      "neutral": 0.0005591735825873911,
-      "contradiction": 0.0001241744903381914,
+      "entailment": 0.999244213104248,
+      "neutral": 0.0005734606529586017,
+      "contradiction": 0.00018236928735859692,
       "truncated": false
     },
     "missing": []
@@ -3107,12 +3864,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#8",
-      "text": "Setting `total` to `None` removes this constraint and falls back on other counts.",
+      "local_id": "#11",
+      "text": "Setting the total parameter to None removes the constraint and falls back on other counts.",
       "citation": "Set to `None` to remove this constraint and fall back on other counts.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3129,9 +3886,9 @@
       1444
     ],
     "nli": {
-      "entailment": 0.9989438652992249,
-      "neutral": 0.0006358638638630509,
-      "contradiction": 0.00042029417818412185,
+      "entailment": 0.9985548853874207,
+      "neutral": 0.0010059403721243143,
+      "contradiction": 0.00043916344293393195,
       "truncated": false
     },
     "missing": []
@@ -3140,12 +3897,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#9",
-      "text": "Setting `total` to `0` causes failure on the first retry.",
+      "local_id": "#12",
+      "text": "Setting the total parameter to 0 causes failure on the first retry.",
       "citation": "Set to `0` to fail on the first retry.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3162,9 +3919,9 @@
       1510
     ],
     "nli": {
-      "entailment": 0.999283492565155,
-      "neutral": 0.0005090237245894969,
-      "contradiction": 0.0002075381053145975,
+      "entailment": 0.9993062019348145,
+      "neutral": 0.0005153170786798,
+      "contradiction": 0.00017839412612374872,
       "truncated": false
     },
     "missing": []
@@ -3173,12 +3930,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#10",
-      "text": "Setting `total` to `False` disables retries and implies `raise_on_redirect=False`.",
+      "local_id": "#13",
+      "text": "Setting the total parameter to False disables retries and implies raise_on_redirect=False.",
       "citation": "Set to `False` to disable and imply `raise_on_redirect=False`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3195,9 +3952,9 @@
       1510
     ],
     "nli": {
-      "entailment": 0.995845377445221,
-      "neutral": 0.0037302039563655853,
-      "contradiction": 0.0004243931907694787,
+      "entailment": 0.9968634843826294,
+      "neutral": 0.0028640669770538807,
+      "contradiction": 0.0002725035010371357,
       "truncated": false
     },
     "missing": []
@@ -3206,12 +3963,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#11",
-      "text": "The `connect` parameter of Retry is the number of connection-related errors to retry on.",
+      "local_id": "#14",
+      "text": "The connect parameter of urllib3.util.Retry specifies how many connection-related errors to retry on.",
       "citation": "How many connection-related errors to retry on.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3228,9 +3985,9 @@
       1724
     ],
     "nli": {
-      "entailment": 0.9992423057556152,
-      "neutral": 0.0005175481783226132,
-      "contradiction": 0.00024012809444684535,
+      "entailment": 0.9975875616073608,
+      "neutral": 0.0017481868853792548,
+      "contradiction": 0.0006643533706665039,
       "truncated": false
     },
     "missing": []
@@ -3239,12 +3996,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#12",
-      "text": "Connection-related errors are errors raised before the request is sent to the remote server, which are assumed to have not triggered the server to process the request.",
+      "local_id": "#15",
+      "text": "Connection-related errors are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request.",
       "citation": "These are errors raised before the request is sent to the remote server, which we assume has not triggered the server to process the request.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3261,9 +4018,9 @@
       1779
     ],
     "nli": {
-      "entailment": 0.9983031749725342,
-      "neutral": 0.0006342753767967224,
-      "contradiction": 0.0010624565184116364,
+      "entailment": 0.9975282549858093,
+      "neutral": 0.0007724927854724228,
+      "contradiction": 0.0016992435557767749,
       "truncated": false
     },
     "missing": []
@@ -3272,12 +4029,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#13",
-      "text": "Setting `connect` to `0` causes failure on the first retry of this type.",
+      "local_id": "#16",
+      "text": "Setting the connect parameter to 0 causes failure on the first retry of this type.",
       "citation": "Set to `0` to fail on the first retry of this type.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3294,9 +4051,9 @@
       1779
     ],
     "nli": {
-      "entailment": 0.9973752498626709,
-      "neutral": 0.0022377013228833675,
-      "contradiction": 0.0003870091459248215,
+      "entailment": 0.9979845285415649,
+      "neutral": 0.0017934218049049377,
+      "contradiction": 0.00022201343381311744,
       "truncated": false
     },
     "missing": []
@@ -3305,12 +4062,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#14",
-      "text": "The `read` parameter of Retry is the number of times to retry on read errors.",
+      "local_id": "#17",
+      "text": "The read parameter of urllib3.util.Retry specifies how many times to retry on read errors.",
       "citation": "How many times to retry on read errors.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3327,9 +4084,9 @@
       1944
     ],
     "nli": {
-      "entailment": 0.999467670917511,
-      "neutral": 0.00035214709350839257,
-      "contradiction": 0.0001801866019377485,
+      "entailment": 0.9982106685638428,
+      "neutral": 0.0014164490858092904,
+      "contradiction": 0.00037295566289685667,
       "truncated": false
     },
     "missing": []
@@ -3338,12 +4095,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#15",
+      "local_id": "#18",
       "text": "Read errors are errors raised after the request was sent to the server, so the request may have side-effects.",
       "citation": "These errors are raised after the request was sent to the server, so the request may have side-effects.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3371,12 +4128,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#16",
-      "text": "Setting `read` to `0` causes failure on the first retry of this type.",
+      "local_id": "#19",
+      "text": "Setting the read parameter to 0 causes failure on the first retry of this type.",
       "citation": "Set to `0` to fail on the first retry of this type.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3393,9 +4150,9 @@
       1999
     ],
     "nli": {
-      "entailment": 0.9965229034423828,
-      "neutral": 0.0029434270691126585,
-      "contradiction": 0.0005337648326531053,
+      "entailment": 0.99810791015625,
+      "neutral": 0.0016505384119227529,
+      "contradiction": 0.00024154865241143852,
       "truncated": false
     },
     "missing": []
@@ -3404,12 +4161,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#17",
-      "text": "The `redirect` parameter of Retry is the number of redirects to perform.",
+      "local_id": "#20",
+      "text": "The redirect parameter of urllib3.util.Retry specifies how many redirects to perform.",
       "citation": "How many redirects to perform.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3426,9 +4183,9 @@
       2097
     ],
     "nli": {
-      "entailment": 0.9991886019706726,
-      "neutral": 0.0006248622084967792,
-      "contradiction": 0.0001865871890913695,
+      "entailment": 0.9975773692131042,
+      "neutral": 0.002060795435681939,
+      "contradiction": 0.0003619087510742247,
       "truncated": false
     },
     "missing": []
@@ -3437,12 +4194,45 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#18",
+      "local_id": "#21",
+      "text": "Limiting redirects helps avoid infinite redirect loops.",
+      "citation": "Limit this to avoid infinite redirect loops.",
+      "type": "fact",
+      "run_id": "r",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 2,
+    "status": "kept",
+    "citation_span": [
+      2053,
+      2097
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > redirect: redirect (int) – How many redirects to perform. Limit this to avoid infinite redirect loops. A redirect is a HTTP response with a status code 301, 302, 303, 307 or 308.",
+    "premise_span": [
+      2001,
+      2176
+    ],
+    "nli": {
+      "entailment": 0.9987745881080627,
+      "neutral": 0.0010891238925978541,
+      "contradiction": 0.0001363264600513503,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "#22",
       "text": "A redirect is an HTTP response with a status code 301, 302, 303, 307 or 308.",
       "citation": "A redirect is a HTTP response with a status code 301, 302, 303, 307 or 308.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3470,12 +4260,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#19",
-      "text": "Setting `redirect` to `0` causes failure on the first retry of this type.",
+      "local_id": "#23",
+      "text": "Setting the redirect parameter to 0 causes failure on the first retry of this type.",
       "citation": "Set to `0` to fail on the first retry of this type.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3492,9 +4282,9 @@
       2297
     ],
     "nli": {
-      "entailment": 0.9990323781967163,
-      "neutral": 0.000685034494381398,
-      "contradiction": 0.0002826368436217308,
+      "entailment": 0.9991381168365479,
+      "neutral": 0.000670397188514471,
+      "contradiction": 0.00019146045087836683,
       "truncated": false
     },
     "missing": []
@@ -3503,12 +4293,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#20",
-      "text": "Setting `redirect` to `False` disables retries and implies `raise_on_redirect=False`.",
+      "local_id": "#24",
+      "text": "Setting the redirect parameter to False disables retries and implies raise_on_redirect=False.",
       "citation": "Set to `False` to disable and imply `raise_on_redirect=False`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3525,9 +4315,9 @@
       2297
     ],
     "nli": {
-      "entailment": 0.9959644079208374,
-      "neutral": 0.0036355911288410425,
-      "contradiction": 0.0004000275512225926,
+      "entailment": 0.9949323534965515,
+      "neutral": 0.004741457290947437,
+      "contradiction": 0.00032612713403068483,
       "truncated": false
     },
     "missing": []
@@ -3536,12 +4326,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#21",
-      "text": "The `status` parameter of Retry is the number of times to retry on bad status codes.",
+      "local_id": "#25",
+      "text": "The status parameter of urllib3.util.Retry specifies how many times to retry on bad status codes.",
       "citation": "How many times to retry on bad status codes.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3558,9 +4348,9 @@
       2448
     ],
     "nli": {
-      "entailment": 0.9991458654403687,
-      "neutral": 0.000645768828690052,
-      "contradiction": 0.000208283745450899,
+      "entailment": 0.9974378347396851,
+      "neutral": 0.0021097026765346527,
+      "contradiction": 0.00045247800881043077,
       "truncated": false
     },
     "missing": []
@@ -3569,12 +4359,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#22",
-      "text": "Status retries are made on responses where the status code matches `status_forcelist`.",
+      "local_id": "#26",
+      "text": "Status retries are made on responses where the status code matches status_forcelist.",
       "citation": "These are retries made on responses, where status code matches `status_forcelist`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3591,9 +4381,9 @@
       2503
     ],
     "nli": {
-      "entailment": 0.9988433122634888,
-      "neutral": 0.0007689855410717428,
-      "contradiction": 0.00038771299296058714,
+      "entailment": 0.9986588954925537,
+      "neutral": 0.000799131637904793,
+      "contradiction": 0.000541926478035748,
       "truncated": false
     },
     "missing": []
@@ -3602,12 +4392,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#23",
-      "text": "Setting `status` to `0` causes failure on the first retry of this type.",
+      "local_id": "#27",
+      "text": "Setting the status parameter to 0 causes failure on the first retry of this type.",
       "citation": "Set to `0` to fail on the first retry of this type.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3624,9 +4414,9 @@
       2503
     ],
     "nli": {
-      "entailment": 0.9986093044281006,
-      "neutral": 0.0011530107585713267,
-      "contradiction": 0.00023762053751852363,
+      "entailment": 0.9986756443977356,
+      "neutral": 0.001141010201536119,
+      "contradiction": 0.00018328032456338406,
       "truncated": false
     },
     "missing": []
@@ -3635,12 +4425,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#24",
-      "text": "The `other` parameter of Retry is the number of times to retry on other errors.",
+      "local_id": "#28",
+      "text": "The other parameter of urllib3.util.Retry specifies how many times to retry on other errors.",
       "citation": "How many times to retry on other errors.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3657,9 +4447,9 @@
       2645
     ],
     "nli": {
-      "entailment": 0.999362051486969,
-      "neutral": 0.00047068888670764863,
-      "contradiction": 0.0001672285725362599,
+      "entailment": 0.9970607161521912,
+      "neutral": 0.002496039029210806,
+      "contradiction": 0.0004431999404914677,
       "truncated": false
     },
     "missing": []
@@ -3668,12 +4458,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#25",
+      "local_id": "#29",
       "text": "Other errors are errors that are not connect, read, redirect or status errors.",
       "citation": "Other errors are errors that are not connect, read, redirect or status errors.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3701,12 +4491,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#26",
+      "local_id": "#30",
       "text": "Other errors might be raised after the request was sent to the server, so the request might have side-effects.",
       "citation": "These errors might be raised after the request was sent to the server, so the request might have side-effects.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3734,12 +4524,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#27",
-      "text": "Setting `other` to `0` causes failure on the first retry of this type.",
+      "local_id": "#31",
+      "text": "Setting the other parameter to 0 causes failure on the first retry of this type.",
       "citation": "Set to `0` to fail on the first retry of this type.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3756,9 +4546,9 @@
       2940
     ],
     "nli": {
-      "entailment": 0.999093770980835,
-      "neutral": 0.0005866139545105398,
-      "contradiction": 0.00031962551292963326,
+      "entailment": 0.9990940093994141,
+      "neutral": 0.0006731049506925046,
+      "contradiction": 0.00023279593733604997,
       "truncated": false
     },
     "missing": []
@@ -3767,12 +4557,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#28",
-      "text": "If `total` is not set, setting `other` to 0 is suggested to account for unexpected edge cases and avoid infinite retry loops.",
+      "local_id": "#32",
+      "text": "If total is not set, setting other to 0 is recommended to account for unexpected edge cases and avoid infinite retry loops.",
       "citation": "If `total` is not set, it’s a good idea to set this to 0 to account for unexpected edge cases and avoid infinite retry loops.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3789,9 +4579,9 @@
       2940
     ],
     "nli": {
-      "entailment": 0.9986681938171387,
-      "neutral": 0.0011475196806713939,
-      "contradiction": 0.00018429466581437737,
+      "entailment": 0.9985218644142151,
+      "neutral": 0.0013018212048336864,
+      "contradiction": 0.00017625518376007676,
       "truncated": false
     },
     "missing": []
@@ -3800,12 +4590,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#29",
-      "text": "The `allowed_methods` parameter of Retry is a set of uppercased HTTP method verbs to retry on.",
+      "local_id": "#33",
+      "text": "The allowed_methods parameter of urllib3.util.Retry is a set of uppercased HTTP method verbs to retry on.",
       "citation": "Set of uppercased HTTP method verbs that we should retry on.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3822,9 +4612,9 @@
       3185
     ],
     "nli": {
-      "entailment": 0.9987819790840149,
-      "neutral": 0.00104416161775589,
-      "contradiction": 0.00017385921091772616,
+      "entailment": 0.996532678604126,
+      "neutral": 0.0029413949232548475,
+      "contradiction": 0.0005258913151919842,
       "truncated": false
     },
     "missing": []
@@ -3833,19 +4623,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#30",
-      "text": "By default, Retry only retries on methods considered to be idempotent.",
-      "citation": "By default, we only retry on methods which are considered to be idempotent",
+      "local_id": "#34",
+      "text": "By default, urllib3.util.Retry only retries on methods considered to be idempotent.",
+      "citation": "By default, we only retry on methods which are considered to be idempotent (multiple requests with the same parameters end with the same state).",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       3041,
-      3115
+      3185
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -3855,9 +4645,9 @@
       3222
     ],
     "nli": {
-      "entailment": 0.9993869066238403,
-      "neutral": 0.0003656874177977443,
-      "contradiction": 0.0002474053471814841,
+      "entailment": 0.9979189038276672,
+      "neutral": 0.0013733605155721307,
+      "contradiction": 0.0007076527108438313,
       "truncated": false
     },
     "missing": []
@@ -3866,12 +4656,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#31",
-      "text": "Setting `allowed_methods` to `None` causes Retry to retry on any verb.",
+      "local_id": "#35",
+      "text": "Setting the allowed_methods parameter to None causes it to retry on any verb.",
       "citation": "Set to a `None` value to retry on any verb.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3888,9 +4678,9 @@
       3269
     ],
     "nli": {
-      "entailment": 0.998485267162323,
-      "neutral": 0.0013175298226997256,
-      "contradiction": 0.00019728401093743742,
+      "entailment": 0.9985578656196594,
+      "neutral": 0.0012954737758263946,
+      "contradiction": 0.0001466271060053259,
       "truncated": false
     },
     "missing": []
@@ -3899,12 +4689,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#32",
-      "text": "The `status_forcelist` parameter of Retry is a set of integer HTTP status codes to force a retry on.",
+      "local_id": "#36",
+      "text": "The status_forcelist parameter of urllib3.util.Retry is a set of integer HTTP status codes to force a retry on.",
       "citation": "A set of integer HTTP status codes that we should force a retry on.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3921,9 +4711,9 @@
       3496
     ],
     "nli": {
-      "entailment": 0.9975296854972839,
-      "neutral": 0.0022494292352348566,
-      "contradiction": 0.0002210007223766297,
+      "entailment": 0.9935455918312073,
+      "neutral": 0.00594839034602046,
+      "contradiction": 0.0005059457034803927,
       "truncated": false
     },
     "missing": []
@@ -3932,12 +4722,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#33",
-      "text": "A retry is initiated if the request method is in `allowed_methods` and the response status code is in `status_forcelist`.",
+      "local_id": "#37",
+      "text": "A retry is initiated if the request method is in allowed_methods and the response status code is in status_forcelist.",
       "citation": "A retry is initiated if the request method is in `allowed_methods` and the response status code is in `status_forcelist`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3954,9 +4744,9 @@
       3541
     ],
     "nli": {
-      "entailment": 0.9987517595291138,
-      "neutral": 0.0006590381963178515,
-      "contradiction": 0.0005892856861464679,
+      "entailment": 0.9988492727279663,
+      "neutral": 0.0005017380462959409,
+      "contradiction": 0.0006489353836514056,
       "truncated": false
     },
     "missing": []
@@ -3965,12 +4755,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#34",
-      "text": "By default, `status_forcelist` is disabled with `None`.",
+      "local_id": "#38",
+      "text": "By default, status_forcelist is disabled with None.",
       "citation": "By default, this is disabled with `None`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -3987,9 +4777,9 @@
       3541
     ],
     "nli": {
-      "entailment": 0.9893754720687866,
-      "neutral": 0.009512589313089848,
-      "contradiction": 0.0011119587579742074,
+      "entailment": 0.9707499146461487,
+      "neutral": 0.02758219838142395,
+      "contradiction": 0.0016678821993991733,
       "truncated": false
     },
     "missing": []
@@ -3998,19 +4788,19 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#35",
-      "text": "The `backoff_factor` parameter of Retry is a float applied between attempts after the second try.",
-      "citation": "A backoff factor to apply between attempts after the second try",
+      "local_id": "#39",
+      "text": "The backoff_factor parameter of urllib3.util.Retry is a float applied between attempts after the second try.",
+      "citation": "A backoff factor to apply between attempts after the second try (most errors are resolved immediately by a second try without a delay).",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
     "status": "kept",
     "citation_span": [
       3572,
-      3635
+      3707
     ],
     "citation_matches": 1,
     "premise_candidates": 1,
@@ -4020,9 +4810,9 @@
       3822
     ],
     "nli": {
-      "entailment": 0.9982947707176208,
-      "neutral": 0.0014025846030563116,
-      "contradiction": 0.00030259921913966537,
+      "entailment": 0.9975918531417847,
+      "neutral": 0.0019062873907387257,
+      "contradiction": 0.0005018237861804664,
       "truncated": false
     },
     "missing": []
@@ -4031,12 +4821,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#36",
-      "text": "urllib3 sleeps for `{backoff factor} * (2 ** ({number of previous retries}))` seconds.",
+      "local_id": "#40",
+      "text": "urllib3 sleeps for {backoff factor} * (2 ** ({number of previous retries})) seconds.",
       "citation": "`{backoff factor} * (2 ** ({number of previous retries}))`",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4056,12 +4846,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#37",
-      "text": "If `backoff_jitter` is non-zero, the sleep is extended by `random.uniform(0, {backoff jitter})` seconds.",
+      "local_id": "#41",
+      "text": "If backoff_jitter is non-zero, the sleep is extended by random.uniform(0, {backoff jitter}) seconds.",
       "citation": "If backoff_jitter is non-zero, this sleep is extended by: `random.uniform(0, {backoff jitter})` seconds.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4078,12 +4868,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#38",
-      "text": "No backoff will ever be longer than `backoff_max`.",
-      "citation": "No backoff will ever be longer than `backoff_max`.",
+      "local_id": "#42",
+      "text": "No backoff will ever be longer than backoff_max.",
+      "citation": "No backoff will ever be longer than backoff_max.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4100,9 +4890,9 @@
       4177
     ],
     "nli": {
-      "entailment": 0.992597222328186,
-      "neutral": 0.00643333001062274,
-      "contradiction": 0.0009694829932413995,
+      "entailment": 0.9963454604148865,
+      "neutral": 0.0031674497295171022,
+      "contradiction": 0.00048707594396546483,
       "truncated": false
     },
     "missing": []
@@ -4111,12 +4901,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#39",
+      "local_id": "#43",
       "text": "By default, backoff is disabled (factor set to 0).",
       "citation": "By default, backoff is disabled (factor set to 0).",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4144,12 +4934,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#40",
-      "text": "The `backoff_max` parameter of Retry is the maximum backoff time in seconds between retry attempts.",
+      "local_id": "#44",
+      "text": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
       "citation": "The maximum backoff time (in seconds) between retry attempts.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4166,9 +4956,9 @@
       4324
     ],
     "nli": {
-      "entailment": 0.9981606602668762,
-      "neutral": 0.001513199065811932,
-      "contradiction": 0.00032612800714559853,
+      "entailment": 0.9956018924713135,
+      "neutral": 0.0037617450580000877,
+      "contradiction": 0.0006364305736497045,
       "truncated": false
     },
     "missing": []
@@ -4177,12 +4967,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#41",
-      "text": "The `backoff_max` value caps the computed backoff from `backoff_factor`.",
+      "local_id": "#45",
+      "text": "The backoff_max value caps the computed backoff from backoff_factor.",
       "citation": "This value caps the computed backoff from backoff_factor.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4199,9 +4989,9 @@
       4324
     ],
     "nli": {
-      "entailment": 0.9986244440078735,
-      "neutral": 0.0011351013090461493,
-      "contradiction": 0.00024045430473051965,
+      "entailment": 0.9988418221473694,
+      "neutral": 0.000918041740078479,
+      "contradiction": 0.00024018895055633038,
       "truncated": false
     },
     "missing": []
@@ -4210,12 +5000,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#42",
-      "text": "The `backoff_jitter` parameter of Retry is a float representing the random jitter amount in seconds added to the computed backoff.",
+      "local_id": "#46",
+      "text": "The backoff_jitter parameter of urllib3.util.Retry is a float representing the random jitter amount in seconds added to the computed backoff.",
       "citation": "Random jitter amount (in seconds) added to the computed backoff.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4232,9 +5022,9 @@
       4473
     ],
     "nli": {
-      "entailment": 0.998796820640564,
-      "neutral": 0.001057088258676231,
-      "contradiction": 0.0001461345818825066,
+      "entailment": 0.9981006979942322,
+      "neutral": 0.0016086159739643335,
+      "contradiction": 0.0002906986919697374,
       "truncated": false
     },
     "missing": []
@@ -4243,12 +5033,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#43",
-      "text": "Jitter is sampled uniformly from 0 to `backoff_jitter`.",
+      "local_id": "#47",
+      "text": "Jitter is sampled uniformly from 0 to backoff_jitter.",
       "citation": "Jitter is sampled uniformly from 0 to `backoff_jitter`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4265,9 +5055,9 @@
       4473
     ],
     "nli": {
-      "entailment": 0.9954458475112915,
-      "neutral": 0.0038173056673258543,
-      "contradiction": 0.0007369531085714698,
+      "entailment": 0.9967693090438843,
+      "neutral": 0.002730799838900566,
+      "contradiction": 0.0004998673684895039,
       "truncated": false
     },
     "missing": []
@@ -4276,12 +5066,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#44",
-      "text": "The `raise_on_redirect` parameter of Retry is a boolean indicating whether to raise a `MaxRetryError` or return a response with a 3xx status code if the number of redirects is exhausted.",
+      "local_id": "#48",
+      "text": "The raise_on_redirect parameter of urllib3.util.Retry is a boolean determining whether to raise a MaxRetryError or return a response with a 3xx status code if the number of redirects is exhausted.",
       "citation": "Whether, if the number of redirects is exhausted, to raise a MaxRetryError, or to return a response with a response code in the 3xx range.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4298,9 +5088,9 @@
       4644
     ],
     "nli": {
-      "entailment": 0.9987359642982483,
-      "neutral": 0.0011110837804153562,
-      "contradiction": 0.00015303809777833521,
+      "entailment": 0.9967793822288513,
+      "neutral": 0.002881748368963599,
+      "contradiction": 0.00033883366268128157,
       "truncated": false
     },
     "missing": []
@@ -4309,12 +5099,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#45",
-      "text": "The `raise_on_status` parameter of Retry is a boolean indicating whether to raise an exception or return a response if status falls in `status_forcelist` range and retries have been exhausted.",
+      "local_id": "#49",
+      "text": "The raise_on_status parameter of urllib3.util.Retry determines whether to raise an exception or return a response if status falls in status_forcelist range and retries are exhausted.",
       "citation": "Similar meaning to `raise_on_redirect`: whether we should raise an exception, or return a response, if status falls in `status_forcelist` range and retries have been exhausted.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4331,9 +5121,9 @@
       4851
     ],
     "nli": {
-      "entailment": 0.9987201690673828,
-      "neutral": 0.0011233206605538726,
-      "contradiction": 0.0001566083519719541,
+      "entailment": 0.9985412359237671,
+      "neutral": 0.001224642270244658,
+      "contradiction": 0.00023409469577018172,
       "truncated": false
     },
     "missing": []
@@ -4342,12 +5132,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#46",
-      "text": "The `history` parameter of Retry is a tuple containing the history of the request encountered during each call to `increment()`.",
+      "local_id": "#50",
+      "text": "The history parameter of urllib3.util.Retry is a tuple containing the history of the request encountered during each call to increment().",
       "citation": "The history of the request encountered during each call to `increment()`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4364,9 +5154,9 @@
       4996
     ],
     "nli": {
-      "entailment": 0.9748337268829346,
-      "neutral": 0.024571062996983528,
-      "contradiction": 0.0005952038336545229,
+      "entailment": 0.9821601510047913,
+      "neutral": 0.017358820885419846,
+      "contradiction": 0.00048104231245815754,
       "truncated": false
     },
     "missing": []
@@ -4375,12 +5165,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#47",
-      "text": "The `history` list is in the order the requests occurred.",
+      "local_id": "#51",
+      "text": "The history list is in the order the requests occurred.",
       "citation": "The list is in the order the requests occurred.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4397,9 +5187,9 @@
       5041
     ],
     "nli": {
-      "entailment": 0.9989688396453857,
-      "neutral": 0.0006839243578724563,
-      "contradiction": 0.00034722985583357513,
+      "entailment": 0.9990891218185425,
+      "neutral": 0.000603343709371984,
+      "contradiction": 0.00030747294658795,
       "truncated": false
     },
     "missing": []
@@ -4408,12 +5198,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#48",
-      "text": "Each item in the `history` list is of class `RequestHistory`.",
+      "local_id": "#52",
+      "text": "Each item in the history list is of class RequestHistory.",
       "citation": "Each list item is of class `RequestHistory`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4430,9 +5220,9 @@
       5041
     ],
     "nli": {
-      "entailment": 0.9986924529075623,
-      "neutral": 0.001100284862332046,
-      "contradiction": 0.0002072150819003582,
+      "entailment": 0.9988152980804443,
+      "neutral": 0.0009586609085090458,
+      "contradiction": 0.00022614485351368785,
       "truncated": false
     },
     "missing": []
@@ -4441,12 +5231,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#49",
-      "text": "The `respect_retry_after_header` parameter of Retry is a boolean indicating whether to respect the `Retry-After` header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES`.",
+      "local_id": "#53",
+      "text": "The respect_retry_after_header parameter of urllib3.util.Retry is a boolean determining whether to respect the Retry-After header on status codes defined as Retry.RETRY_AFTER_STATUS_CODES.",
       "citation": "Whether to respect Retry-After header on status codes defined as `Retry.RETRY_AFTER_STATUS_CODES` or not.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4463,9 +5253,9 @@
       5188
     ],
     "nli": {
-      "entailment": 0.9986832737922668,
-      "neutral": 0.0011743372306227684,
-      "contradiction": 0.00014232781541068107,
+      "entailment": 0.9938289523124695,
+      "neutral": 0.005706203170120716,
+      "contradiction": 0.0004648558679036796,
       "truncated": false
     },
     "missing": []
@@ -4474,12 +5264,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#50",
-      "text": "The `remove_headers_on_redirect` parameter of Retry is a collection of headers to remove from the request when a redirect response is returned before firing off the redirected request.",
+      "local_id": "#54",
+      "text": "The remove_headers_on_redirect parameter of urllib3.util.Retry is a collection of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request.",
       "citation": "Sequence of headers to remove from the request when a response indicating a redirect is returned before firing off the redirected request.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4496,9 +5286,9 @@
       5374
     ],
     "nli": {
-      "entailment": 0.9933668971061707,
-      "neutral": 0.006324333604425192,
-      "contradiction": 0.00030871317721903324,
+      "entailment": 0.9835984110832214,
+      "neutral": 0.01538014691323042,
+      "contradiction": 0.0010215623769909143,
       "truncated": false
     },
     "missing": []
@@ -4507,12 +5297,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#51",
-      "text": "The `retry_after_max` parameter of Retry is the number of seconds to allow as the maximum for `Retry-After` headers.",
+      "local_id": "#55",
+      "text": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds allowed as the maximum for Retry-After headers.",
       "citation": "Number of seconds to allow as the maximum for Retry-After headers.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4529,9 +5319,9 @@
       5515
     ],
     "nli": {
-      "entailment": 0.9992673993110657,
-      "neutral": 0.0005849392618983984,
-      "contradiction": 0.00014770354027859867,
+      "entailment": 0.9974015951156616,
+      "neutral": 0.0021609668619930744,
+      "contradiction": 0.000437401351518929,
       "truncated": false
     },
     "missing": []
@@ -4540,12 +5330,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#52",
-      "text": "The default value of `retry_after_max` is `Retry.DEFAULT_RETRY_AFTER_MAX`.",
+      "local_id": "#56",
+      "text": "The default value of retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
       "citation": "Defaults to `Retry.DEFAULT_RETRY_AFTER_MAX`.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4562,9 +5352,9 @@
       5593
     ],
     "nli": {
-      "entailment": 0.9995043277740479,
-      "neutral": 0.00027639654581435025,
-      "contradiction": 0.00021925843611825258,
+      "entailment": 0.9994624257087708,
+      "neutral": 0.00031658270745538175,
+      "contradiction": 0.00022105209063738585,
       "truncated": false
     },
     "missing": []
@@ -4573,12 +5363,12 @@
     "claim": {
       "chunk_id": "dab80b5788c33002",
       "extractor": "gemma4-26b-a4b-hpc",
-      "local_id": "#53",
-      "text": "Any `Retry-After` headers larger than `retry_after_max` will be limited to this value.",
+      "local_id": "#57",
+      "text": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
       "citation": "Any Retry-After headers larger than this value will be limited to this value.",
       "type": "fact",
       "run_id": "r",
-      "prompt_hash": "8d86e88d471a4c66a5587094f10892171e269988431f8a2645c3b362b171965a",
+      "prompt_hash": "fe2331d47ca1f575abe7acd7625b5028380db6bb696910c9f80e828f9bd6c50d",
       "model": "gemma4-26b-a4b-hpc"
     },
     "prompt_version": 2,
@@ -4595,9 +5385,9 @@
       5593
     ],
     "nli": {
-      "entailment": 0.9943978786468506,
-      "neutral": 0.004333960823714733,
-      "contradiction": 0.0012681897496804595,
+      "entailment": 0.9978470802307129,
+      "neutral": 0.0015902071027085185,
+      "contradiction": 0.0005628160433843732,
       "truncated": false
     },
     "missing": []
