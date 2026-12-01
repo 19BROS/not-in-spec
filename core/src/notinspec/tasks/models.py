@@ -6,9 +6,9 @@ from typing import Literal, Protocol
 from packaging.utils import canonicalize_version
 
 from notinspec.inventory import Source, parse_version
-from notinspec.inventory.objects import sort_sources
+from notinspec.inventory.objects import SOURCE_PRIORITY, source_order
 
-type QuestionKind = Literal["exists", "choice", "required-parameters", "default", "path"]
+type QuestionKind = Literal["exists", "choice", "required-parameters", "default", "path", "claim"]
 
 
 def nonempty(value: str) -> None:
@@ -173,13 +173,39 @@ class PathReference:
             raise ValueError("path answer must identify the subject")
 
 
+@dataclass(frozen=True)
+class ClaimReference:
+    """L2: a grounded fact claim, built by code. The expected answer is the whole claim.
+
+    Which extracted claim it was (`claim_ref`) is in the item's source, outside the identity:
+    the same claim extracted again can get another `local_id`."""
+
+    subject: Subject
+    claim: str  # the claim text, as extracted
+    kind: Literal["claim"] = field(default="claim", init=False)
+
+    def __post_init__(self) -> None:
+        check_subject(self.subject)
+        nonempty(self.claim)
+
+
 type Reference = (
     ExistsReference
     | ChoiceReference
     | RequiredParametersReference
     | DefaultReference
     | PathReference
+    | ClaimReference
 )
+
+LEVEL_OF_KIND: dict[QuestionKind, Literal["L0", "L1", "L2"]] = {
+    "exists": "L0",
+    "choice": "L0",
+    "required-parameters": "L1",
+    "default": "L1",
+    "path": "L1",
+    "claim": "L2",
+}
 
 
 @dataclass(frozen=True)
@@ -187,10 +213,18 @@ class TaskText:
     text: str
     paraphrases: tuple[str, ...]
     writer: str = "template-v2"
+    # L2 only, required there: the phrase of the claim the question asks for, from the writer.
+    # Only the checks of the question before it is frozen use it: it must be in the claim and
+    # not in the question, and question + answer must entail the whole claim (NLI). It stays
+    # for review. It is not reference: it is outside the identity, and evaluation compares the
+    # model's answer with the whole claim, never with this phrase
+    answer: str | None = None
 
     def __post_init__(self) -> None:
         nonempty(self.text)
         nonempty(self.writer)
+        if self.answer is not None:
+            nonempty(self.answer)
         if not isinstance(self.paraphrases, tuple):
             raise ValueError("paraphrases must be an immutable tuple")
         if len(self.paraphrases) not in (2, 3):
@@ -223,12 +257,19 @@ class ModelPrompt:
     options: tuple[ModelOption, ...] = ()
 
 
+def _item_source_order(source: Source) -> tuple[int, str, str]:
+    """The inventory's order; claim sources, which only test items have, come last."""
+    if source.type == "claim":
+        return (len(SOURCE_PRIORITY), source.section_id or "", source.pointer or "")
+    return source_order(source)
+
+
 @dataclass(frozen=True)
 class TestItem:
     project: str
     chunk_id: str
     chunk_ids: tuple[str, ...]
-    level: Literal["L0", "L1"]
+    level: Literal["L0", "L1", "L2"]
     question_kind: QuestionKind
     reference: Reference
     sources: tuple[Source, ...]
@@ -269,14 +310,16 @@ class TestItem:
                 RequiredParametersReference,
                 DefaultReference,
                 PathReference,
+                ClaimReference,
             ),
         ):
             raise ValueError("unknown reference")
         if self.question_kind != self.reference.kind:
             raise ValueError("question kind and reference disagree")
-        expected = "L0" if self.question_kind in ("exists", "choice") else "L1"
-        if self.level != expected:
+        if self.level != LEVEL_OF_KIND[self.question_kind]:
             raise ValueError("level and question kind disagree")
+        if (self.level == "L2") != (self.wording.answer is not None):
+            raise ValueError("an L2 item needs the writer's answer, other levels have none")
         if self.operator is not None or self.source_example_id is not None:
             raise ValueError("inventory recall has no usage operator or source example")
         if (self.format, self.difficulty, self.status) != (
@@ -286,7 +329,9 @@ class TestItem:
         ):
             raise ValueError("only Python, explicit single-step candidates are supported")
         object.__setattr__(self, "chunk_ids", tuple(sorted(set(self.chunk_ids))))
-        sort_sources(self)
+        object.__setattr__(
+            self, "sources", tuple(sorted(set(self.sources), key=_item_source_order))
+        )
 
     @property
     def id(self) -> str:
@@ -320,3 +365,6 @@ class SkippedTask:
 class GenerationResult:
     items: tuple[TestItem, ...]
     skipped: tuple[SkippedTask, ...]
+    # why an LLM writer stopped before the end ("quota-exhausted", "model-unavailable"): the
+    # items are fine, but there can be more. About this run only, so not in the export.
+    stopped: str | None = None

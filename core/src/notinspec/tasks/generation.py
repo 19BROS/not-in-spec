@@ -11,6 +11,7 @@ from notinspec.chunking import Chunk
 from notinspec.inventory import Change, Conflict, Inventory, Source, parse_version
 from notinspec.tasks.identity import identity_key
 from notinspec.tasks.models import (
+    LEVEL_OF_KIND,
     ChoiceReference,
     GenerationResult,
     PathReference,
@@ -24,6 +25,9 @@ from notinspec.tasks.models import (
     positive,
 )
 from notinspec.tasks.text import TemplateWriter
+
+# per level, the default and the lowest version `GenerationContext` accepts
+OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2"], int] = {"L0": 4, "L1": 2, "L2": 1}
 
 
 @dataclass(frozen=True)
@@ -46,8 +50,8 @@ class GenerationContext:
         if self.operator_version is not None:
             positive(self.operator_version)
 
-    def version_for(self, level: Literal["L0", "L1"]) -> int:
-        minimum = 4 if level == "L0" else 2
+    def version_for(self, level: Literal["L0", "L1", "L2"]) -> int:
+        minimum = OPERATOR_VERSIONS[level]
         version = self.operator_version if self.operator_version is not None else minimum
         if version < minimum:
             raise ValueError(f"{level} operator_version must be at least {minimum}")
@@ -179,7 +183,7 @@ class Builder:
         if not matched:
             return
         s = reference.subject
-        level: Literal["L0", "L1"] = "L0" if reference.kind in ("exists", "choice") else "L1"
+        level = LEVEL_OF_KIND[reference.kind]
         ctx = self.context
         operator_version = ctx.version_for(level)
         key = content_hash(

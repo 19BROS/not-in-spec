@@ -1,0 +1,152 @@
+{
+  "chunks": 81,
+  "claims": [
+    {
+      "citation_matches": 1,
+      "citation_span": [
+        13,
+        58
+      ],
+      "claim": {
+        "chunk_id": "44f45c09c0c7587c",
+        "citation": "Useful methods for working with `http.client`",
+        "extractor": "qwen3.8-flash-next",
+        "local_id": "c1",
+        "model": "qwen3.8-flash-next",
+        "prompt_hash": "72370ba595d61111c49129a8fe5a48a9892cdfbda8907ce7b277208020d56b4d",
+        "run_id": "fiit-demo-1",
+        "text": "urllib3 provides useful methods for working with http.client.",
+        "type": "fact"
+      },
+      "missing": [],
+      "nli": {
+        "contradiction": 0.0011694602435454726,
+        "entailment": 0.9887145161628723,
+        "neutral": 0.010116009041666985,
+        "truncated": false
+      },
+      "premise": "urllib3 > Utilities: Useful methods for working with http.client, completely decoupled from code specific to urllib3.",
+      "premise_candidates": 1,
+      "premise_span": [
+        13,
+        111
+      ],
+      "prompt_version": 1,
+      "status": "kept"
+    },
+    {
+      "citation_matches": 1,
+      "citation_span": [
+        60,
+        110
+      ],
+      "claim": {
+        "chunk_id": "44f45c09c0c7587c",
+        "citation": "completely decoupled from code specific to urllib3",
+        "extractor": "qwen3.8-flash-next",
+        "local_id": "c2",
+        "model": "qwen3.8-flash-next",
+        "prompt_hash": "72370ba595d61111c49129a8fe5a48a9892cdfbda8907ce7b277208020d56b4d",
+        "run_id": "fiit-demo-1",
+        "text": "The utility methods in urllib3 are completely decoupled from code specific to urllib3.",
+        "type": "fact"
+      },
+      "missing": [],
+      "nli": {
+        "contradiction": 0.0002996388648170978,
+        "entailment": 0.9944836497306824,
+        "neutral": 0.005216705147176981,
+        "truncated": false
+      },
+      "premise": "urllib3 > Utilities: Useful methods for working with http.client, completely decoupled from code specific to urllib3.",
+      "premise_candidates": 1,
+      "premise_span": [
+        13,
+        111
+      ],
+      "prompt_version": 1,
+      "status": "kept"
+    },
+    {
+      "citation_matches": 1,
+      "citation_span": [
+        89,
+        109
+      ],
+      "claim": {
+        "chunk_id": "511b023cc3d26663",
+        "citation": "Return type: `float`",
+        "extractor": "qwen3.8-flash-next",
+        "local_id": "c2",
+        "model": "qwen3.8-flash-next",
+        "prompt_hash": "83ee16bc8750fc40cfb3e05f5acac93b71f8fdf1b191392c6143c2bf4fd5773a",
+        "run_id": "fiit-demo-1",
+        "text": "The get_backoff_time() method in urllib3's Retry utility returns a float.",
+        "type": "fact"
+      },
+      "missing": [],
+      "nli": null,
+      "premise": null,
+      "premise_candidates": 0,
+      "premise_span": null,
+      "prompt_version": 1,
+      "status": "not_checkable"
+    }
+  ],
+  "counts": {
+    "gemma4-26b-a4b-hpc": {
+      "citation_not_found": 7,
+      "id_missing": 1,
+      "kept": 404,
+      "nli_contradiction": 0,
+      "nli_neutral": 2,
+      "not_checkable": 7
+    },
+    "qwen3.8-flash-next": {
+      "citation_not_found": 5,
+      "id_missing": 0,
+      "kept": 449,
+      "nli_contradiction": 0,
+      "nli_neutral": 6,
+      "not_checkable": 10
+    }
+  },
+  "extractors": [
+    {
+      "max_tokens": 16384,
+      "model": "qwen3.8-flash-next",
+      "name": "qwen3.8-flash-next",
+      "prompt_version": 1,
+      "reasoning_effort": null,
+      "thinking": false
+    },
+    {
+      "max_tokens": 16384,
+      "model": "gemma4-26b-a4b-hpc",
+      "name": "gemma4-26b-a4b-hpc",
+      "prompt_version": 1,
+      "reasoning_effort": null,
+      "thinking": false
+    }
+  ],
+  "failures": [],
+  "input_hash": "485ca633dba6412693e547697b679df71f42019588eefce001c77aa85521d1a2",
+  "problems": [],
+  "project": "urllib3",
+  "prompt_version": 1,
+  "schema_version": 1,
+  "sources": [
+    "reference/urllib3.util",
+    "user-guide",
+    "v2-migration-guide"
+  ],
+  "versions": {
+    "chunker": 3,
+    "decision_rule": "argmax",
+    "grounding": 1,
+    "nli_model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "nli_revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "premise_rule": "cited±1-in-block+lead-in",
+    "windows": 1
+  }
+}
