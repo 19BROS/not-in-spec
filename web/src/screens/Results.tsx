@@ -38,9 +38,23 @@ function rateTone(rate: number | null): Tone {
   return rate >= 0.8 ? 'ok' : rate >= 0.5 ? 'warn' : 'bad'
 }
 
-/** The most common failure category of a group, or null when nothing failed. */
+// L2 has no LLM judge yet: a claim the NLI model finds neither supported nor contradicted is
+// `unclear` (#100), evaluated with score 0. Some of those may be right, so while any result is
+// unclear the success rate is a lower bound and says so.
+function unclear(t: Tally): number {
+  return t.categories.unclear ?? 0
+}
+
+/** The success rate, with "≥" when unclear results make it a lower bound. */
+function rate(t: Tally): string {
+  return `${unclear(t) > 0 && t.success_rate != null ? '≥ ' : ''}${pct(t.success_rate)}`
+}
+
+const UNCLEAR_NOTE = 'counted as not passed until there is an LLM judge, so the rate is a lower bound'
+
+/** The most common failure category of a group, or null when nothing failed. Unclear is not a failure. */
 function topFailure(t: Tally): string | null {
-  const failed = Object.entries(t.categories).filter(([c]) => c !== 'success')
+  const failed = Object.entries(t.categories).filter(([c]) => c !== 'success' && c !== 'unclear')
   if (failed.length === 0) return null
   return failed.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
 }
@@ -168,10 +182,15 @@ function LevelTiles(props: { run: RunResults; model: string; mode: Mode }) {
         return (
           <div key={lv} className="card level-tile">
             <div className="label">{lv}</div>
-            <div className={`stat-value tone-text-${rateTone(t.success_rate)}`}>{pct(t.success_rate)}</div>
+            <div className={`stat-value tone-text-${rateTone(t.success_rate)}`}>{rate(t)}</div>
             <div className="small muted">
               {num(t.passed)} of {num(t.evaluated)} evaluated passed
             </div>
+            {unclear(t) > 0 && (
+              <div className="small tone-text-warn" title={UNCLEAR_NOTE}>
+                {num(unclear(t))} unclear (no LLM judge yet)
+              </div>
+            )}
             <Bar value={t.passed} max={t.evaluated} tone={rateTone(t.success_rate)} />
             {t.mean_score != null && t.mean_score !== t.success_rate && (
               <div className="small muted">mean score {t.mean_score.toFixed(2)} (partial credit)</div>
@@ -194,11 +213,14 @@ function CellValue(props: { cell: Cell | undefined }) {
   const t = props.cell?.tally
   if (!t || t.results === 0) return <span className="muted">–</span>
   return (
-    <span title={`${t.passed} of ${t.evaluated} evaluated passed; ${t.no_answer} no answer; ${t.not_evaluated} not evaluated`}>
-      <span className={`strong tone-text-${rateTone(t.success_rate)}`}>{pct(t.success_rate)}</span>{' '}
+    <span
+      title={`${t.passed} of ${t.evaluated} evaluated passed; ${unclear(t) > 0 ? `${unclear(t)} unclear, ${UNCLEAR_NOTE}; ` : ''}${t.no_answer} no answer; ${t.not_evaluated} not evaluated`}
+    >
+      <span className={`strong tone-text-${rateTone(t.success_rate)}`}>{rate(t)}</span>{' '}
       <span className="muted small">
         {num(t.passed)}/{num(t.evaluated)}
       </span>
+      {unclear(t) > 0 && <div className="small tone-text-warn">{num(unclear(t))} unclear</div>}
       {t.no_answer > 0 && <div className="small tone-text-warn">+{num(t.no_answer)} no answer</div>}
     </span>
   )
@@ -307,10 +329,15 @@ function Sections(props: { run: RunResults; model: string; mode: Mode }) {
                 </td>
                 <td>{s.level}</td>
                 <td className="num">
-                  <span className={`strong tone-text-${rateTone(s.tally.success_rate)}`}>{pct(s.tally.success_rate)}</span>
+                  <span className={`strong tone-text-${rateTone(s.tally.success_rate)}`}>{rate(s.tally)}</span>
                 </td>
                 <td className="num">
                   {num(s.tally.passed)}/{num(s.tally.evaluated)}
+                  {unclear(s.tally) > 0 && (
+                    <div className="small tone-text-warn" title={UNCLEAR_NOTE}>
+                      {num(unclear(s.tally))} unclear
+                    </div>
+                  )}
                 </td>
                 <td>{topFailure(s.tally) ?? <span className="muted">–</span>}</td>
               </tr>
