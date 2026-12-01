@@ -606,7 +606,7 @@ The report says what a result pattern means. It does not recommend a fix: findin
 | Database | PostgreSQL, SQLAlchemy 2, Alembic |
 | Scheduler | APScheduler in a dedicated `worker` container, job state and the run queue in Postgres (no Redis/Celery) |
 | Auth | GitHub Actions OIDC tokens checked against GitHub's JWKS (PyJWT, *candidate*); no user accounts in the MVP |
-| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md) |
+| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md); results read through `GET /api/runs/{run_id}/results` ([§11.1](#111-upload-api)) |
 | Alerts | Slack incoming webhook |
 | Agent formats | `AGENTS.md` in our repo, our own `llms.txt`; MCP server (stretch) |
 
@@ -704,6 +704,8 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
   "web_url": "https://…/#/runs/<run_id>" }
 ```
 `404` for an unknown run.
+
+**`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `503` when the database is down.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 
