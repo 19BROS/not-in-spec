@@ -15,7 +15,7 @@ def hosted_worker():
     from notinspec.db.hosted_claims import HostedClaims
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.hosted_l2 import HostedL2
-    from notinspec.nli import TransformersNli
+    from notinspec.nli import load_nli
     from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
 
     engine = make_engine(database_url())
@@ -27,8 +27,7 @@ def hosted_worker():
     )
     claims = l2 = None
     if os.environ.get("NOTINSPEC_HOSTED_CLAIMS") == "1":
-        nli = TransformersNli()
-        nli.load()
+        nli = load_nli()  # the GPU server when NLI_BASE_URL is set, else the local CPU model
         fiit = ModelClient(OpenAICompatProvider.from_env(FIIT), limits=FIIT.limiters())
         claims = HostedClaims(engine, fiit, nli, service.uploads_dir / "calls")
         l2 = HostedL2(fiit, nli)  # the same client and NLI model as the claims

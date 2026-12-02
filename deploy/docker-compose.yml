@@ -78,6 +78,10 @@ services:
       NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL: ${NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL:-}
       FIIT_API_KEY: ${FIIT_API_KEY:-} # claim extractors, read by notinspec.runner (SPEC §8)
       GROQ_API_KEY: ${GROQ_API_KEY:-} # models under test, read by notinspec.runner (SPEC §8)
+      # NLI on the GPU server when set; empty = the local model on the hf-models volume (SPEC §6.4)
+      NLI_BASE_URL: ${NLI_BASE_URL:-}
+      NLI_API_KEY: ${NLI_API_KEY:-}
+      NLI_MODEL: ${NLI_MODEL:-}
       NOTINSPEC_MOCK_URL: http://mock:4011 # POST /serve {"spec": "<sha256>.yaml"}, deploy/mock
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       OMP_NUM_THREADS: "3" # torch ignores the cpus limit and would start 4 threads

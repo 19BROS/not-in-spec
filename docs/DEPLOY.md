@@ -65,7 +65,15 @@ df -h / /data                                     # disk space
 
 ## NLI model (SPEC §6.4, §12)
 
-The worker scores claims with a local cross-encoder (`MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` at the revision pinned in `core/src/notinspec/nli/local.py`, ~870 MB of weights, ~3 GB peak RAM in fp32). It is not in the image:
+**GPU server.** With `NLI_BASE_URL` and `NLI_API_KEY` in `/opt/notinspec/.env`, the worker sends the NLI pairs to the GPU server built from [19BROS/NLI-inference](https://github.com/19BROS/NLI-inference) (deployed by the faculty, not by our stack). It serves the same model and revision behind an OpenAI-compatible API; its README has the deployment and acceptance tests. Set `NLI_MODEL` only when a LiteLLM proxy in front of it renames the model. The worker scores one pair when it starts and processes no run until the server answers (it tries again every 10 s, the error is in its log). A server that fails during a run (after 3 attempts) or names another model fails that run: never a silent switch to the CPU. To check it by hand from the VM:
+
+```sh
+sudo docker compose -f deploy/docker-compose.yml --env-file /opt/notinspec/.env run --rm --no-deps   worker python -c "from notinspec.nli import load_nli; m = load_nli(); print(type(m).__name__, getattr(m, 'server', ''))"
+```
+
+To go back to the local model, empty `NLI_BASE_URL` and restart the worker (`up -d worker`).
+
+**Local model.** Without `NLI_BASE_URL`, the worker scores claims with a local cross-encoder (`MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` at the revision pinned in `core/src/notinspec/nli/local.py`, ~870 MB of weights, ~3 GB peak RAM in fp32). It is not in the image:
 
 - The weights live on the named volume `hf-models` (mounted at `/models`, `HF_HOME`), so under `/data/docker`.
 - The worker image runs with `HF_HUB_OFFLINE=1`: a run never downloads anything, and a missing model is an error that names the fix.

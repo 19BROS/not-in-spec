@@ -45,7 +45,7 @@ from notinspec.config import load_config
 from notinspec.demo import build_demo_run, new_run_id
 from notinspec.diagnosis import diagnose
 from notinspec.ingestion import ingest, plan_ingestion
-from notinspec.nli import NliModel, RecordingNli, TransformersNli
+from notinspec.nli import NliModel, RecordingNli, load_nli
 from notinspec.pack import pack_inputs
 from notinspec.pipeline import DEMO, Profile, run_pipeline
 from notinspec.report import build_results, claim_counts, render_claims, write_artifacts
@@ -151,9 +151,11 @@ def main(argv: list[str] | None = None) -> int:
     _claims_options(extract)
     run = claims_commands.add_parser(
         "run",
-        help="extract and ground claims (FIIT: needs FIIT_API_KEY; NLI: needs notinspec[nli])",
+        help="extract and ground claims (FIIT: needs FIIT_API_KEY; NLI: NLI_BASE_URL and "
+        "NLI_API_KEY for the GPU server, else notinspec[nli] locally)",
         description="Extracts claims like `claims extract`, then grounds each one: citation "
-        "check, NLI premise, NLI with the local model, identifier check. Writes claims.json "
+        "check, NLI premise, NLI (the GPU server when NLI_BASE_URL is set, else the local model), "
+        "identifier check. Writes claims.json "
         "(every claim with its status, dropped ones too) and claims.html.",
     )
     _claims_options(run)
@@ -175,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         help="ingest and (optionally) run claims into one run folder for the web demo",
         description="Runs `ci` and `claims run` into <runs-dir>/<run id>/ and writes run.json "
         "last (the API lists only folders with it). Claims need FIIT_API_KEY for chunks not "
-        "in the claims store and notinspec[nli].",
+        "in the claims store and the NLI model (NLI_BASE_URL or notinspec[nli]).",
     )
     demo.add_argument("--config", type=Path, default=Path("notinspec.yaml"))
     demo.add_argument("--runs-dir", type=Path, default=Path("tmp/runs"))
@@ -514,11 +516,10 @@ def _live_provider(name: str) -> Provider:
 
 
 def _nli_model() -> NliModel:
-    """The NLI model, already loaded, so a missing extra or model stops a run before any LLM
-    call. Seam for tests: CI replays recorded NLI scores and never loads the real model."""
-    model = TransformersNli()
-    model.load()
-    return model
+    """The NLI model (GPU server or local), already loaded, so a missing server, extra or model
+    stops a run before any LLM call. Seam for tests: CI replays recorded NLI scores and never
+    loads the real model."""
+    return load_nli()
 
 
 class _ClaimsInput:

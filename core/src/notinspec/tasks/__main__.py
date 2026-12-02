@@ -1,7 +1,8 @@
 """Local entry point: built Sphinx XML → inventory → unapproved task candidates.
 
 L2 also needs the grounded claims of the same docs (`claims.json` of `notinspec claims run`),
-the FIIT proxy for the question writer (FIIT_API_KEY) and the NLI model (notinspec[nli]).
+the FIIT proxy for the question writer (FIIT_API_KEY) and the NLI model (the GPU server at
+NLI_BASE_URL, else notinspec[nli] locally).
 """
 
 import argparse
@@ -14,7 +15,7 @@ from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import chunk_blocks
 from notinspec.claims import CallLog, JsonlCallLog, load_grounded_claims
 from notinspec.inventory import build_inventory
-from notinspec.nli import NliModel, TransformersNli
+from notinspec.nli import NliModel, load_nli
 from notinspec.runner import ModelClient
 from notinspec.runner.openai_compat import FIIT, OpenAICompatProvider
 from notinspec.sphinx import read_sphinx_xml
@@ -41,9 +42,7 @@ def _l2_writer(run_id: str, calls: CallLog) -> ClaimQuestionWriter:
 
 def _nli_model() -> NliModel:
     """Seam for tests: CI never loads the real model."""
-    model = TransformersNli()
-    model.load()
-    return model
+    return load_nli()
 
 
 def main(argv: list[str] | None = None) -> int:
