@@ -2,7 +2,8 @@
 
 `notinspec.tasks` consumes the existing `Inventory`, `Chunk`s and inventory `Conflict`s.
 It performs no network calls, database access, Sphinx builds or model evaluation.
-All output is **unapproved candidates**, not a golden set. SPEC takes precedence over this note.
+Generation returns candidates, not a golden set. On store, signature-backed variation is
+auto-approved under SPEC §2.5/§6.6; example-only copy still needs review. SPEC takes precedence.
 
 ## L3 prerequisites and value selection (review of #109)
 
@@ -65,6 +66,9 @@ the canonical symbol and sorted `(parameter or name, tuple[JsonValue, ...])` arg
 Value order is preserved. Missing arguments stay absent; explicit None stays JSON null;
 true and 1 retain different canonical JSON. Nested arrays are tuples and JSON objects
 are frozen copies, protecting identity from mutation of adapter input.
+Frozen objects are hashable with order-independent dict equality. Copy keeps one item per
+canonical reference, using the lowest usable example ID, then call index; other occurrences
+are recorded as `duplicate-reference`. Canonical keys preserve JSON type distinctions.
 
 Variation adds one parameter unused in all supplied examples, taking a bool flip or a
 documented non-default enum/range value. A signature-only base has no required arguments;
@@ -80,8 +84,10 @@ Existing references are recomputed before frozen wording is reused.
 
 Exports now use schema 4; schema 3 files must be regenerated with the current tool.
 No L0/L1/L2 identity fields changed. Generated task text and two paraphrases come from
-`TemplateWriter.write_call`, include required values and request code only. All items are
-unapproved explicit single-step candidates. Round-trip QC remains separate.
+`TemplateWriter.write_call`, include required values and request code only. Generated items
+are explicit single-step candidates; storage applies the approval rules above. The template
+names the call and arguments directly, so `none` and `gold` may score similarly in the demo.
+Goal-based LLM wording and round-trip QC remain separate.
 
 ```python
 from dataclasses import replace
@@ -106,8 +112,9 @@ save(Path("tmp/l3-items.json"), GenerationResult(plan.items, ()))
 ```
 
 Run `uv run pytest core/tests/tasks/test_l3.py` for contract/generation tests.
-On committed pilot XML: urllib3 yields 53 copy / 37 variation, trio 27 copy / 0 variation,
-hydra-zen 31 copy / 4 variation. These are counts before the demo cap and before human QC.
+On committed pilot XML after copy deduplication: urllib3 yields 47 copy / 37 variation,
+trio 9 copy / 0 variation, hydra-zen 16 copy / 4 variation. These are counts before the demo
+cap and before human QC; trio supplies only 9 distinct L3 tasks under the current MVP rule.
 Missing data yields skips; the pipeline shows `no-items` with a reason if L3 has no tasks.
 
 Role 7 owns the evaluator/presenter. Until it is registered, generation is available through

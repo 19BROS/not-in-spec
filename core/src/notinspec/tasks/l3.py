@@ -52,6 +52,7 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
             raise ValueError("different frozen items have the same identity")
         frozen[item.id] = item
     items: dict[str, TestItem] = {}
+    copy_references: set[bytes] = set()
     skipped: list[SkippedTask] = []
 
     def skip(symbol: str, operator: str, reason: str) -> None:
@@ -77,13 +78,22 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
         if not chunks or sections - {c.section_id for c in chunks}:
             skip(call.symbol, operator, "source-sections-missing")
             return
+        reference = CallsReference(Subject(call.symbol), (call,))
+        if operator == "copy":
+            key = canonical_json(reference)
+            if key in copy_references:
+                skip(call.symbol, operator, "duplicate-reference")
+                return
+            # Profiles sort calls by example ID, then call index. Keep the first
+            # usable source, independently of the input examples' order.
+            copy_references.add(key)
         item = TestItem(
             project=given.context.project,
             chunk_id=chunks[0].id,
             chunk_ids=tuple(c.id for c in chunks),
             level="L3",
             question_kind="calls",
-            reference=CallsReference(Subject(call.symbol), (call,)),
+            reference=reference,
             sources=sources,
             wording=TemplateWriter().write_call(call),
             input_snapshot_hash=given.context.input_snapshot_hash,

@@ -121,6 +121,44 @@ def test_reference_drops_positions_and_preserves_structured_literals():
     assert {i.id for i in generate_l3(g2).items} == {i.id for i in result.items}
 
 
+def test_nested_object_arguments_are_hashable_and_respect_equality():
+    one = ReferenceCall("pkg.f", (("x", ({"a": (True, {"b": 0}), "c": None},)),))
+    reordered = ReferenceCall("pkg.f", (("x", ({"c": None, "a": (1, {"b": 0.0})},)),))
+    # Hashing follows the existing Python equality, including numeric equality.
+    assert one == reordered and hash(one) == hash(reordered)
+    assert len({one, reordered}) == 1
+    result = generate_l3(given("import pkg\npkg.connect({'key': [True, {'nested': 1}]})"))
+    restored = loads(dumps(result))
+    assert set(result.items) == set(restored.items)
+    assert {i.reference for i in result.items} == {i.reference for i in restored.items}
+
+
+def test_copy_deduplicates_references_and_selects_source_deterministically():
+    g = given()
+    extra = chunk_document(
+        Document("other.md", "# Other\n```python\nimport pkg\npkg.connect('host')\n```"),
+        project="pkg",
+    )
+    g = generation_input(g.inventory, (), (*g.chunks, *extra), "pkg", "snapshot")
+    result = generate_l3(g)
+    copies = [i for i in result.items if i.operator == "copy"]
+    assert len(copies) == 1
+    assert copies[0].source_example_id == min(e.id for e, _ in g.examples)
+    assert any(
+        s.question_kind == "copy" and s.reason == "duplicate-reference" for s in result.skipped
+    )
+    assert generate_l3(replace(g, examples=tuple(reversed(g.examples)))) == result
+    frozen = replace(copies[0], wording=replace(copies[0].wording, writer="frozen-review"))
+    assert frozen in generate_l3(replace(g, existing=(frozen,))).items
+
+
+def test_copy_deduplication_preserves_json_types():
+    result = generate_l3(given("import pkg\npkg.connect(True)\npkg.connect(1)"))
+    copies = [i for i in result.items if i.operator == "copy"]
+    assert len(copies) == 2
+    assert len({canonical_json(i.reference) for i in copies}) == 2
+
+
 def test_sphinx_fixture_generates_l3_without_models():
     folder = Path(__file__).parents[1] / "fixtures/sphinx/xml-plain"
     xml = read_sphinx_xml(folder)

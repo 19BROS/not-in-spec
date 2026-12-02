@@ -196,6 +196,11 @@ class ClaimReference:
 class FrozenJsonObject(dict[str, JsonValue]):
     """JSON object compatible with canonical serialization and dataclasses.asdict."""
 
+    def __hash__(self) -> int:  # type: ignore[override]
+        # Match dict equality: key order is irrelevant and equal numeric leaves
+        # must hash alike. Nested objects/arrays have already been frozen.
+        return hash(frozenset(self.items()))
+
     def _immutable(self, *args: Any, **kwargs: Any) -> Any:
         raise TypeError("reference JSON objects are immutable")
 
