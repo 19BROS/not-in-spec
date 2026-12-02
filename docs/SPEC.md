@@ -606,7 +606,7 @@ The report says what a result pattern means. It does not recommend a fix: findin
 | Database | PostgreSQL, SQLAlchemy 2, Alembic |
 | Scheduler | APScheduler in a dedicated `worker` container, job state and the run queue in Postgres (no Redis/Celery) |
 | Auth | GitHub Actions OIDC tokens checked against GitHub's JWKS (PyJWT, *candidate*); no user accounts in the MVP |
-| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md) |
+| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md); results read through `GET /api/runs/{run_id}/results` ([§11.1](#111-upload-api)) |
 | Alerts | Slack incoming webhook |
 | Agent formats | `AGENTS.md` in our repo, our own `llms.txt`; MCP server (stretch) |
 
@@ -714,7 +714,9 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
 ```
 `404` for an unknown run.
 
-The steps are what the web shows while a run is going (run progress, docs/design screen 2). The worker writes them to `run_step` as it goes, each in its own short transaction (`notinspec.db.progress`). `read` is reading, chunking and the inventory; `claims` is extraction and grounding; `tests` is generating and freezing the items of each level (its detail gives the items per level, or why a level has none); `models` is asking the models and evaluating each answer, which the executor does together. `done` of a running `models` step is counted from the stored results on every read, so it grows while the step runs. A run paused for a quota keeps `models` running and says until when. The Action reads only `status` and the fields above `web_url`.
+The steps are what the web shows while a run is going (run progress, docs/design screen 2). The worker writes them to `run_step` as it goes, each in its own short transaction (`notinspec.db.progress`). `read` is reading, chunking and the inventory; `claims` is extraction and grounding; `tests` is generating and freezing the items of each level (its detail gives the items per level, or why a level has none); `models` is asking the models and evaluating each answer, which the executor does together. `done` of a running `models` step is counted from the stored results on every read, so it grows while the step runs. A run paused for a quota keeps `models` running and says until when. The dashboard's `run.json` gets its evaluation steps after each evaluation pass (`notinspec.demo.with_evaluation`), from the run's results, with the same pause time; `run_step` is the live record. The Action reads only `status` and the fields above `web_url`.
+
+**`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `503` when the database is down.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 

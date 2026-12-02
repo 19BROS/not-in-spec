@@ -90,6 +90,24 @@ def steps(service, run_id):
     }
 
 
+def evaluation_steps(service, public_id):
+    """The last three steps of the run.json stored in the database; the folder's must match."""
+    with Session(service.engine) as session:
+        stored = session.scalar(
+            select(models.RunArtifact.content)
+            .join(models.Run, models.Run.id == models.RunArtifact.run_id)
+            .where(models.Run.public_id == public_id, models.RunArtifact.name == "run.json")
+        )
+    assert stored == (service.runs_dir / public_id / "run.json").read_bytes()
+    return {s["id"]: s["status"] for s in json.loads(stored)["steps"][-3:]}
+
+
+def run_document_detail(service, public_id, step):
+    """The detail of one step of the run.json in the run folder."""
+    document = json.loads((service.runs_dir / public_id / "run.json").read_bytes())
+    return next(s["detail"] for s in document["steps"] if s["id"] == step)
+
+
 def test_api_worker_roundtrip(service, identity, archive):
     app.dependency_overrides[hosted.service] = lambda: service
     app.dependency_overrides[hosted.identity] = lambda: identity
@@ -121,11 +139,13 @@ def test_api_worker_roundtrip(service, identity, archive):
             read = result["steps"][0]
             assert read["started_at"] <= read["finished_at"] <= result["finished_at"]
             assert result["comment_md"] and client.get("/runs/missing").status_code == 404
+            assert set(evaluation_steps(service, public_id).values()) == {"skipped"}
             assert service.work_one() is None
             assert client.post("/pr-closed").status_code == 202
             assert client.post("/pr-closed").status_code == 202
         assert count(service.engine, models.Upload) == count(service.engine, models.Run) == 1
         assert count(service.engine, models.PrClosed) == 1
+        assert count(service.engine, models.ReviewDecision) == 0  # the run stored no items
         assert count(service.engine, models.Chunk) > 0
         assert count(service.engine, models.RunArtifact) >= 5
         with Session(service.engine) as session:
@@ -143,6 +163,39 @@ def test_a_run_that_fails_on_its_inputs_shows_the_failed_step(service, identity,
     status = service.status(accepted["run_id"])
     assert status["status"] == "error" and status["finished_at"] is not None
     assert steps(service, accepted["run_id"])["read"] == ("failed", status["error"], None, None)
+
+
+def test_pr_closed_rejects_the_candidates_of_that_pr(service, identity):
+    with Session(service.engine) as session, session.begin():
+        project = session.scalar(select(models.Project))
+        snapshot = models.InputSnapshot(project_id=project.id, input_hash="ih")
+        run = models.Run(
+            public_id="pr-run", project_id=project.id, trigger="pull_request", status="done",
+            pr_number=identity.pr_number, tool_version="0",
+        )  # fmt: skip
+        session.add_all([snapshot, run])
+        session.flush()
+        session.add(
+            models.TestItem(
+                project_id=project.id,
+                identity_key="k",
+                level="L0",
+                operator_version=1,
+                format="python",
+                difficulty="explicit-single-step",
+                chunk_key="c",
+                reference={},
+                wording={},
+                generator_version=1,
+                input_snapshot_id=snapshot.id,
+                origin_run_id=run.id,
+            )  # fmt: skip
+        )
+    service.close_pr(identity)
+    service.close_pr(identity)  # the event again: still one decision
+    with Session(service.engine) as session:
+        decision = session.scalars(select(models.ReviewDecision)).one()
+        assert (decision.decision, decision.reviewer) == ("rejected", "pr-closed")
 
 
 def test_rejected_upload_never_queues(service, identity, archive):
@@ -353,6 +406,9 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.status(run_id)["status"] == "done"
     assert service.status(run_id)["verdict"] is None
     assert steps(service, run_id)["models"] == ("done", None, 4, 4)
+    assert evaluation_steps(service, run_id) == dict.fromkeys(
+        ("tests", "models", "evaluate"), "done"
+    )
     assert len(provider.requests) == 4
     assert count(service.engine, models.LlmCall) == 4
     assert count(service.engine, models.Result) == 4
@@ -463,6 +519,12 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         now + timedelta(seconds=retry_after) if wait_for_quota else now + PROVIDER_RETRY_DELAY
     )
     assert paused == ("running", f"Paused, the worker retries at {retry_at:%H:%M} UTC", 0, 4)
+    assert evaluation_steps(service, run_id) == dict.fromkeys(
+        ("tests", "models", "evaluate"), "running"
+    ) | {"tests": "done"}
+    assert f"paused until {retry_at:%Y-%m-%d %H:%M} UTC" in run_document_detail(
+        service, run_id, "models"
+    )
     now += timedelta(seconds=10)
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
@@ -483,6 +545,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
         assert steps(service, run_id)["models"] == ("done", None, 4, 4)
+        assert set(evaluation_steps(service, run_id).values()) == {"done"}
         assert provider.called == 5
     else:
         for attempt in range(2, MAX_STALLED_PASSES + 1):
@@ -497,6 +560,12 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         )
         assert "without new results from the model provider" in status["comment_md"]
         assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 4)
+        assert evaluation_steps(service, run_id) == {
+            "tests": "done",
+            "models": "failed",
+            "evaluate": "failed",
+        }
+        assert run_document_detail(service, run_id, "models") == status["error"]
         assert provider.called == MAX_STALLED_PASSES
         assert service.work_one(evaluation_runner=runner) is None
     with Session(service.engine) as session:

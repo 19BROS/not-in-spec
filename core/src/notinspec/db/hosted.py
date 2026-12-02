@@ -21,9 +21,11 @@ from sqlalchemy import Engine, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from notinspec import __version__
+from notinspec.adapters.canonical import canonical_json
 from notinspec.config import ConfigError, load_config
-from notinspec.db import models, progress, save
+from notinspec.db import golden, models, progress, save
 from notinspec.db.importer import _artifacts
+from notinspec.demo import with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED
@@ -218,6 +220,9 @@ class HostedService:
                         claims=identity.claims,
                     )
                 )
+            # idempotent, so a repeated event is harmless. Items a PR run still running at
+            # this point stores later stay candidates (stale, SPEC §10): a follow-up.
+            golden.reject_pr_candidates(session, project, identity.pr_number)
 
     def status(self, public_id: str) -> dict[str, Any] | None:
         with Session(self.engine) as session:
@@ -378,7 +383,8 @@ class HostedService:
             message = f"Evaluation failed because of an internal error (run {public_id})."
             self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
             return public_id
-        if outcome is None and evaluation_runner is not None:
+        enabled = evaluation_runner is not None
+        if outcome is None and enabled:
             for step in ("tests", "models"):
                 progress.finish(
                     self.engine, run_id, step, "No model under test ran", status="skipped"
@@ -386,12 +392,15 @@ class HostedService:
         if outcome is not None:
             if any(model.state == "stopped" for model in outcome.results.models):
                 finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
+                self._publish_run_document(run_id, folder, outcome.results, enabled=True)
                 self._paused_step(run_id)
                 return finished
             comment = comment.replace(
                 NOT_EVALUATED,
                 "Evaluation completed. The results page shows each level, model and mode.",
             )
+        results = outcome.results if outcome is not None else None
+        self._publish_run_document(run_id, folder, results, enabled=enabled)
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.comment_md = comment
@@ -452,6 +461,32 @@ class HostedService:
             until = retry_at.astimezone(UTC).strftime("%H:%M UTC")
             progress.note(self.engine, run_id, "models", f"Paused, the worker retries at {until}")
 
+    def _publish_run_document(
+        self, run_id: int, folder: Path, results: RunResults | None, *, enabled: bool
+    ) -> None:
+        """Rewrites run.json with its evaluation steps set (#116), in the folder (the demo API
+        reads it there) and in `run_artifact`, before the run's final status is committed."""
+        with Session(self.engine) as session:
+            run = session.get_one(models.Run, run_id)
+            status, error, retry_at = run.status, run.error, run.evaluation_retry_at
+        path = folder / "run.json"
+        document = with_evaluation(
+            json.loads(path.read_bytes()), results, enabled=enabled, paused_until=retry_at
+        )
+        if status == "error":  # gave up after stalled passes: no step is still running
+            document["steps"] = [
+                {**step, "status": "failed", "detail": error}
+                if step["status"] == "running"
+                else step
+                for step in document["steps"]
+            ]
+        data = canonical_json(document, pretty=True)
+        partial = folder / "run.json.tmp"
+        partial.write_bytes(data)
+        os.replace(partial, path)  # atomic
+        with Session(self.engine) as session, session.begin():
+            _replace_artifact(session, run_id, "run.json", data)
+
     def _fail_run(self, run_id: int, error: str | None, kind: str | None, comment: str) -> None:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
@@ -494,3 +529,14 @@ def _claims_detail(doc: dict[str, Any] | None) -> str | None:
 
 def _utc(value: datetime | None) -> str | None:
     return None if value is None else value.astimezone(UTC).isoformat()
+
+
+def _replace_artifact(session: Session, run_id: int, name: str, data: bytes) -> None:
+    """New content for a stored artifact (`run_artifact` is not append-only)."""
+    artifact = session.scalars(
+        select(models.RunArtifact).where(
+            models.RunArtifact.run_id == run_id, models.RunArtifact.name == name
+        )
+    ).one_or_none()
+    if artifact is not None:
+        artifact.content, artifact.sha256 = data, hashlib.sha256(data).hexdigest()

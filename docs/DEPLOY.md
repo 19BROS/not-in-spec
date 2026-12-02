@@ -110,7 +110,7 @@ sudo docker cp notinspec-postgres-1:/tmp/before-migration.dump /data/backups/
 
 ## What the worker does with an upload
 
-Three switches in `/opt/notinspec/.env`, all off by default. Change one and redeploy (or `docker compose up -d worker`):
+Three switches in `/opt/notinspec/.env`, all off by default. Change one, then *Re-run all jobs* on the Deploy run of the version that is running now ([Rollback / redeploy](#rollback--redeploy): the same commit and images). Not `docker compose up -d worker` by hand: without `TAG` it pulls `:latest`, not the deployed version.
 
 | Variable | `1` means |
 |---|---|
@@ -173,6 +173,14 @@ GitHub → Actions → *Build Sphinx XML* → *Run workflow* with a public repos
 - A PR that changes the builder builds `pytest-dev/pluggy` as a smoke test.
 
 Tried on 2026-11-30 (default branches, Sphinx 9.1.1): attrs, click, marshmallow, more-itertools, rich, structlog, requests, flask, arrow and pluggy all build and read. Five of them pin Sphinx < 9.
+
+### A project through the hosted path (live demo, #106)
+
+```sh
+sh deploy/demo-project.sh owner/name [docs-dir]
+```
+
+From a laptop with `gh` (member of 19BROS, scopes `repo` and `workflow`) and `ssh notinspec`. It forks the project into 19BROS as `demo-<name>`, turns its own workflows off, adds [demo/notinspec.yml](../deploy/demo/notinspec.yml) as the only workflow, registers the fork with `notinspec db add-project` on the VM and starts the run. That workflow calls the builder above (`workflow_call`), then a separate job, the only one with `id-token: write`, uploads the XML with the Action, so the project's code never sees the OIDC token. Uploads must be on (`NOTINSPEC_UPLOADS_ENABLED=1`). Running it again for the same project reuses the fork and the registration. Delete a demo fork with `gh repo delete 19BROS/demo-<name>` (its project row and runs stay in the DB).
 
 ## Backups (SPEC §6)
 

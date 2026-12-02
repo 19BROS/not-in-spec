@@ -20,6 +20,7 @@ from notinspec.examples import (
     ExampleCallRecords,
     ExampleCalls,
     chunk_examples,
+    example_call_records,
     extract_examples,
     normalize_example,
     read_calls,
@@ -105,6 +106,14 @@ def test_read_calls_routes_by_language() -> None:
         "name", "acme.close", name="acme", attrs=("close",)
     )
     assert read_calls(bash) is None
+
+
+def test_example_call_records_keep_only_parsed_examples() -> None:
+    chunks = _chunks(GUIDE + "\n```python\nf(\n```\n")
+    python, nested, bash, invalid = extract_examples(chunks)
+    kept = example_call_records(chunks, Inventory(()))
+    assert [example for example, _ in kept] == [python, nested]
+    assert [records.example_id for _, records in kept] == [python.id, nested.id]
 
 
 def test_invalid_python_example_keeps_its_error() -> None:
