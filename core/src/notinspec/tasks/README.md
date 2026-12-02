@@ -53,9 +53,66 @@ assert selected.value.literal is False
 uv run pytest core/tests/tasks/test_profile.py core/tests/tasks/test_values.py
 ```
 
-The follow-up L3 PR adds CallsReference/TestItem schema 4, deterministic identity,
-copy and variation generation and pipeline registration, as agreed by roles 2 and 7
-in #109. Role 7 owns the evaluator. Adaptation/leave-one-out remain outside this task.
+## L3 copy and variation
+
+`generate_l3(given: pipeline.GenerationInput) -> GenerationResult` is registered in
+`pipeline.GENERATORS["L3"]`. `generation_input` supplies the parsed examples and records.
+`plan_items` applies the configured demo cap; the generator itself returns all candidates.
+
+Copy takes one clean exact/alias target call from a currently parsed example. Arguments
+must be literals: variables, call results and unpacking are skipped. The reference keeps
+the canonical symbol and sorted `(parameter or name, tuple[JsonValue, ...])` argument pairs.
+Value order is preserved. Missing arguments stay absent; explicit None stays JSON null;
+true and 1 retain different canonical JSON. Nested arrays are tuples and JSON objects
+are frozen copies, protecting identity from mutation of adapter input.
+
+Variation adds one parameter unused in all supplied examples, taking a bool flip or a
+documented non-default enum/range value. A signature-only base has no required arguments;
+otherwise a clean example call supplies them. The demo generator skips ambiguous overloads
+and positional-only added parameters. It does not manufacture required argument values.
+
+`CallsReference(subject, calls=(ReferenceCall(symbol, args),))` extends the existing reference
+union; L3 items have `question_kind="calls"`, `operator="copy"` or `"variation"` and an
+optional `source_example_id` (mandatory for copy). Operator/source example participate in
+identity. Adapter line/index/signature/resolution diagnostics do not. Operator version 1
+covers verification, value selection and template rules; bump it when these rules change.
+Existing references are recomputed before frozen wording is reused.
+
+Exports now use schema 4; schema 3 files must be regenerated with the current tool.
+No L0/L1/L2 identity fields changed. Generated task text and two paraphrases come from
+`TemplateWriter.write_call`, include required values and request code only. All items are
+unapproved explicit single-step candidates. Round-trip QC remains separate.
+
+```python
+from dataclasses import replace
+from notinspec.config import load_config
+from notinspec.ingestion import ingest
+from notinspec.pipeline import DEMO, generation_input, plan_items
+from notinspec.tasks import GenerationResult, save
+from pathlib import Path
+
+ingestion = ingest(
+    load_config(Path("core/examples/sphinx/urllib3/notinspec.yaml")), output=Path("tmp/l3-run")
+)
+given = generation_input(
+    ingestion.inventory,
+    ingestion.conflicts,
+    ingestion.chunks,
+    ingestion.project,
+    ingestion.input_hash,
+)
+plan = plan_items(given, replace(DEMO, levels=("L3",)))
+save(Path("tmp/l3-items.json"), GenerationResult(plan.items, ()))
+```
+
+Run `uv run pytest core/tests/tasks/test_l3.py` for contract/generation tests.
+On committed pilot XML: urllib3 yields 53 copy / 37 variation, trio 27 copy / 0 variation,
+hydra-zen 31 copy / 4 variation. These are counts before the demo cap and before human QC.
+Missing data yields skips; the pipeline shows `no-items` with a reason if L3 has no tasks.
+
+Role 7 owns the evaluator/presenter. Until it is registered, generation is available through
+`plan_items` but `execution_items` reports that no L3 evaluator is enabled. This PR therefore
+does not claim complete model evaluation. Adaptation/leave-one-out remain outside this task.
 
 ## L0/L1 generation
 

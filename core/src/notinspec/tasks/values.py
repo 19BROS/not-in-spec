@@ -134,6 +134,10 @@ def select_parameter_value(parameter: Parameter, *, variation: bool = True) -> V
     # them here instead of turning Literal[False] into an unrestricted bool.
     if parameter.type is not None:
         annotation = parameter.type.strip().removeprefix("typing.")
+        if "Literal[" in annotation and not (
+            annotation.startswith("Literal[") and annotation.endswith("]") and "|" not in annotation
+        ):
+            return skip("unsupported-parameter-type")
         try:
             if annotation.startswith("Literal[") and annotation.endswith("]"):
                 tree = ast.parse(annotation[8:-1], mode="eval").body

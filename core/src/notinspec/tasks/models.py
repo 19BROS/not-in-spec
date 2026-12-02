@@ -1,14 +1,18 @@
 """Frozen task candidates. Answers and model-facing prompts are separate types."""
 
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from packaging.utils import canonicalize_version
 
+from notinspec.adapters.canonical import canonical_json
+from notinspec.adapters.python.calls import JsonValue
 from notinspec.inventory import Source, parse_version
 from notinspec.inventory.objects import SOURCE_PRIORITY, source_order
 
-type QuestionKind = Literal["exists", "choice", "required-parameters", "default", "path", "claim"]
+type QuestionKind = Literal[
+    "exists", "choice", "required-parameters", "default", "path", "claim", "calls"
+]
 
 
 def nonempty(value: str) -> None:
@@ -189,6 +193,92 @@ class ClaimReference:
         nonempty(self.claim)
 
 
+class FrozenJsonObject(dict[str, JsonValue]):
+    """JSON object compatible with canonical serialization and dataclasses.asdict."""
+
+    def _immutable(self, *args: Any, **kwargs: Any) -> Any:
+        raise TypeError("reference JSON objects are immutable")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = __ior__ = _immutable
+
+
+def freeze_literal(value: JsonValue) -> JsonValue:
+    if isinstance(value, dict):
+        if not all(isinstance(k, str) for k in value):
+            raise ValueError("JSON object keys must be strings")
+        return FrozenJsonObject({k: freeze_literal(v) for k, v in value.items()})
+    if isinstance(value, tuple):
+        return tuple(freeze_literal(v) for v in value)
+    check_literal(value)
+    return value
+
+
+@dataclass(frozen=True)
+class ReferenceCall:
+    symbol: str
+    args: tuple[tuple[str, tuple[JsonValue, ...]], ...]
+
+    def __post_init__(self) -> None:
+        nonempty(self.symbol)
+        if not isinstance(self.args, tuple):
+            raise ValueError("call arguments must be immutable pairs")
+        names = []
+        for pair in self.args:
+            if not isinstance(pair, tuple) or len(pair) != 2:
+                raise ValueError("invalid argument pair")
+            name, values = pair
+            nonempty(name)
+            if not isinstance(values, tuple) or not values:
+                raise ValueError("argument values must be a nonempty tuple")
+            for value in values:
+                freeze_literal(value)
+            names.append(name)
+        if len(set(names)) != len(names):
+            raise ValueError("duplicate argument")
+        object.__setattr__(
+            self,
+            "args",
+            tuple(
+                sorted(
+                    (name, tuple(freeze_literal(v) for v in values)) for name, values in self.args
+                )
+            ),
+        )
+
+
+def check_literal(value: JsonValue) -> None:
+    """Validate scalar JSON leaves before freezing their containers."""
+    import math
+
+    if isinstance(value, tuple):
+        for child in value:
+            check_literal(child)
+    elif type(value) not in (str, int, float, bool, type(None)):
+        raise ValueError("unsupported mutable or non-JSON literal")
+    elif isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("non-finite literal")
+    elif type(value) is int and not -(2**63) <= value < 2**64:
+        raise ValueError("integer outside canonical JSON range")
+    canonical_json(value)
+
+
+@dataclass(frozen=True)
+class CallsReference:
+    subject: Subject
+    calls: tuple[ReferenceCall, ...]
+    kind: Literal["calls"] = field(default="calls", init=False)
+
+    def __post_init__(self) -> None:
+        check_subject(self.subject, whole_symbol=True)
+        if not isinstance(self.calls, tuple) or len(self.calls) != 1:
+            raise ValueError("demo reference requires one target call")
+        if (
+            not isinstance(self.calls[0], ReferenceCall)
+            or self.calls[0].symbol != self.subject.symbol
+        ):
+            raise ValueError("call must identify the target symbol")
+
+
 type Reference = (
     ExistsReference
     | ChoiceReference
@@ -196,15 +286,17 @@ type Reference = (
     | DefaultReference
     | PathReference
     | ClaimReference
+    | CallsReference
 )
 
-LEVEL_OF_KIND: dict[QuestionKind, Literal["L0", "L1", "L2"]] = {
+LEVEL_OF_KIND: dict[QuestionKind, Literal["L0", "L1", "L2", "L3"]] = {
     "exists": "L0",
     "choice": "L0",
     "required-parameters": "L1",
     "default": "L1",
     "path": "L1",
     "claim": "L2",
+    "calls": "L3",
 }
 
 
@@ -269,7 +361,7 @@ class TestItem:
     project: str
     chunk_id: str
     chunk_ids: tuple[str, ...]
-    level: Literal["L0", "L1", "L2"]
+    level: Literal["L0", "L1", "L2", "L3"]
     question_kind: QuestionKind
     reference: Reference
     sources: tuple[Source, ...]
@@ -279,10 +371,10 @@ class TestItem:
     generator_version: int = 2
     operator_version: int = 2
     # SPEC's named operators apply to usage/perturbation. Recall is not "copy".
-    operator: None = None
+    operator: Literal["copy", "variation"] | None = None
     format: Literal["python"] = "python"
     difficulty: Literal["explicit-single-step"] = "explicit-single-step"
-    source_example_id: None = None
+    source_example_id: str | None = None
     status: Literal["candidate"] = "candidate"
 
     def __post_init__(self) -> None:
@@ -311,6 +403,7 @@ class TestItem:
                 DefaultReference,
                 PathReference,
                 ClaimReference,
+                CallsReference,
             ),
         ):
             raise ValueError("unknown reference")
@@ -320,7 +413,14 @@ class TestItem:
             raise ValueError("level and question kind disagree")
         if (self.level == "L2") != (self.wording.answer is not None):
             raise ValueError("an L2 item needs the writer's answer, other levels have none")
-        if self.operator is not None or self.source_example_id is not None:
+        if self.level == "L3":
+            if self.operator not in ("copy", "variation"):
+                raise ValueError("L3 needs copy or variation")
+            if self.operator == "copy" and self.source_example_id is None:
+                raise ValueError("copy needs its source example")
+            if self.source_example_id is not None:
+                nonempty(self.source_example_id)
+        elif self.operator is not None or self.source_example_id is not None:
             raise ValueError("inventory recall has no usage operator or source example")
         if (self.format, self.difficulty, self.status) != (
             "python",
