@@ -4,6 +4,61 @@
 It performs no network calls, database access, Sphinx builds or model evaluation.
 All output is **unapproved candidates**, not a golden set. SPEC takes precedence over this note.
 
+## L3 prerequisites and value selection (review of #109)
+
+`build_l3_profiles(inventory, examples, conflicts=...)` consumes current-snapshot
+`(Example, ExampleCallRecords)` pairs from `pipeline.GenerationInput.examples`.
+Copy verification is computed on every snapshot: parses `ok`, exact/alias resolution,
+no issues/unmapped arguments, literal arguments only. No verified-ID input is needed.
+These are unapproved candidates, with round-trip quality control still separate.
+
+Profiles expose reliable signature indices, observed parameter usage, eligible copy
+calls and variation parameters with a base call. Signature-only variation needs no
+required parameters; otherwise a clean copy call bound to that signature is required.
+Parameters used anywhere in the supplied examples are excluded. Conflicts require
+review and non-callable symbols are unavailable. An empty inventory gives no profiles.
+Call and signature indices are local lookups, never persisted task identity fields.
+
+`select_parameter_value(parameter)` selects a JSON-valued `SelectedValue.literal`
+for variation: documented bool defaults may be flipped, enum values or inclusive
+range endpoints must differ from the default, otherwise `only-default-value` or
+another explicit skip reason is returned. Range endpoints are sorted numerically.
+`expression` is a display-only Python representation. Use `variation=False` to select
+supported defaults for future adaptation; this is not variation generation.
+
+Documented scalar type spellings use the existing `crosscheck.k2.type_names` parser.
+Literal/numpydoc value restrictions are also enforced; numeric bounds apply only to
+numeric alternatives (a documented nullable type may still accept None). Constraints
+and parameter sources must be reliable; unknown types/formats skip. Full-call binding,
+source availability and generated task checks belong to the generator.
+
+```python
+from notinspec.inventory import Parameter, Source
+from notinspec.tasks.values import select_parameter_value
+
+parameter = Parameter(
+    "enabled",
+    "keyword_only",
+    False,
+    (Source("signature", "api"),),
+    type="bool",
+    default="True",
+)
+selected = select_parameter_value(parameter)
+assert selected.value is not None
+assert selected.value.literal is False
+```
+
+```sh
+uv run pytest core/tests/tasks/test_profile.py core/tests/tasks/test_values.py
+```
+
+The follow-up L3 PR adds CallsReference/TestItem schema 4, deterministic identity,
+copy and variation generation and pipeline registration, as agreed by roles 2 and 7
+in #109. Role 7 owns the evaluator. Adaptation/leave-one-out remain outside this task.
+
+## L0/L1 generation
+
 From the repository root, using the committed built Sphinx fixture:
 
 ```sh
