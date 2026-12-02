@@ -49,7 +49,7 @@ from notinspec.tasks.l2 import (
     WriterSkip,
     generate_l2,
 )
-from notinspec.tasks.models import GenerationResult, TestItem
+from notinspec.tasks.models import ExistsReference, GenerationResult, TestItem
 from notinspec.timing import measure
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
@@ -290,6 +290,35 @@ class Plan:
     levels: tuple[LevelState, ...]  # L0–L4; `available` exactly for the levels with items
 
 
+def _group(item: TestItem) -> str:
+    reference = item.reference
+    if isinstance(reference, ExistsReference):
+        return f"exists-{'yes' if reference.exists else 'no'}"
+    return item.question_kind
+
+
+def capped(items: Sequence[TestItem], cap: int | None) -> tuple[TestItem, ...]:
+    """At most `cap` items, taken in turn from each group, so the sample keeps the generator's mix.
+
+    A group is a question kind, and for yes/no questions the answer: the generator balances yes
+    and no over all its items, but a plain prefix of its (hash-ordered) list does not, and a model
+    that always says "no" would look good on a skewed sample. Groups take turns in the order they
+    first appear; inside a group the generator's order stays, so the same input gives the same
+    sample.
+    """
+    if cap is None or len(items) <= cap:
+        return tuple(items)
+    groups: dict[str, list[TestItem]] = defaultdict(list)
+    for item in items:
+        groups[_group(item)].append(item)
+    queues = list(groups.values())
+    chosen: list[TestItem] = []
+    for turn in range(max(len(q) for q in queues)):
+        chosen.extend(q[turn] for q in queues if turn < len(q))
+    keep = {id(item) for item in chosen[:cap]}
+    return tuple(item for item in items if id(item) in keep)
+
+
 def plan_items(
     given: GenerationInput,
     profile: Profile,
@@ -311,7 +340,7 @@ def plan_items(
             states.append(LevelState(level, "not-implemented", _no_generator(level)))
             continue
         try:
-            batch = generate(given).items[: profile.per_level]
+            batch = capped(generate(given).items, profile.per_level)
         except LevelSkipped as reason:
             states.append(LevelState(level, "skipped", str(reason)))
             continue

@@ -13,6 +13,7 @@ from notinspec.pipeline import (
     GenerationInput,
     Plan,
     Profile,
+    capped,
     execution_items,
     generation_input,
 )
@@ -300,3 +301,37 @@ def test_generation_input_has_call_records_of_the_example_libraries(
     records = [call for _, r in given.examples for call in r.calls]
     assert (len(records), len({call.symbol for call in records})) == (calls, symbols)
     assert {call.symbol for call in records} <= {s.path for s in given.inventory.symbols}
+
+
+def _exists(given: GenerationInput, name: str, exists: bool) -> Item:
+    chunk = given.chunks[0]
+    reference = ExistsReference(Subject(f"sample.{name}"), exists)
+    return Item(
+        "sample", chunk.id, (chunk.id,), "L0", reference.kind, reference,
+        (Source("signature", section_id=chunk.section_id),),
+        TaskText("Exists?", ("Is it there?", "Does it exist?")), "snapshot", "1.0",
+    )  # fmt: skip
+
+
+def test_the_cap_takes_yes_and_no_in_turn_and_keeps_the_generators_order() -> None:
+    given = _given()
+    items = [_exists(given, f"N{i}", False) for i in range(7)] + [
+        _exists(given, f"Y{i}", True) for i in range(3)
+    ]
+    four = capped(items, 4)
+    assert [i.reference.subject.symbol for i in four] == [  # type: ignore[union-attr]
+        "sample.N0", "sample.N1", "sample.Y0", "sample.Y1",
+    ]  # fmt: skip
+    assert capped(items, None) == capped(items, 10) == tuple(items)
+    assert capped(items, 8) == capped(list(items), 8)
+
+
+@pytest.mark.parametrize("library", ["urllib3", "trio", "hydra-zen"])
+def test_a_capped_level_keeps_yes_and_no_balanced(library: str) -> None:
+    given = _sphinx_given(EXAMPLES / library / "xml", library)
+    items = plan(given, Profile(levels=("L0", "L1"), per_level=10)).items
+    answers = [i.reference.exists for i in items if isinstance(i.reference, ExistsReference)]
+    assert answers and abs(answers.count(True) - answers.count(False)) <= 1
+    kinds = {i.question_kind for i in items if i.level == "L1"}
+    assert len(kinds) >= 2, kinds
+    assert items == plan(given, Profile(levels=("L0", "L1"), per_level=10)).items
