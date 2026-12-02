@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (one-off analysis scripts and data strings)
 """Scores run 012 part 3 (prompts-jev-openrouter.jsonl). Read-only.
 
 usage (from experiments/nli): python runs/012-fiit-decision-models/analyze_prompts.py
@@ -34,7 +35,9 @@ def mcnemar(a: list[bool], b: list[bool]) -> float:
 
 
 def main() -> None:
-    rows = [json.loads(line) for line in open(HERE / "prompts-jev-openrouter.jsonl", encoding="utf-8")]
+    rows = [
+        json.loads(line) for line in open(HERE / "prompts-jev-openrouter.jsonl", encoding="utf-8")
+    ]
     by: dict[str, dict[int, dict]] = defaultdict(dict)
     for r in rows:
         by[r["variant"]][r["i"]] = r
@@ -43,13 +46,18 @@ def main() -> None:
           f"errors {sum(r.get('status') != 200 for r in rows)}")  # fmt: skip
 
     for part in ("dev", "test"):
-        print(f"\n== {part}: correct kept (higher is better), wrong kept (lower), binary accuracy, 3-way accuracy")
+        print(
+            f"\n== {part}: correct kept (higher is better), wrong kept (lower), binary accuracy, 3-way accuracy"
+        )
         base = None
         for v in variants:
             rs = [r for r in by[v].values() if r["part"] == part]
             good = [answer(r)[0] for r in rs if r["gold"] == "entailment"]
             bad = [answer(r)[0] for r in rs if r["gold"] != "entailment"]
-            correct = [answer(r)[0] == (r["gold"] == "entailment") for r in sorted(rs, key=lambda r: r["i"])]
+            correct = [
+                answer(r)[0] == (r["gold"] == "entailment")
+                for r in sorted(rs, key=lambda r: r["i"])
+            ]
             three = [answer(r)[1] == r["gold"] for r in rs if answer(r)[1]]
             if base is None:
                 base = correct
@@ -81,7 +89,11 @@ def main() -> None:
         top = []
         for r in rs:
             x = r["body"]["answers"][0]
-            top.append(x["probability"] if x["type"] == "predicate" else max(p["probability"] for p in x["probabilities"]))
+            top.append(
+                x["probability"]
+                if x["type"] == "predicate"
+                else max(p["probability"] for p in x["probabilities"])
+            )
         hard = sum(t >= 0.999 or t <= 0.001 for t in top)
         print(f"  {v:24} {hard}/{len(rs)} hard, median {statistics.median(r['seconds'] for r in rs):.2f}s, "
               f"{sum(r.get('cost') or 0 for r in by[v].values()):.4f} $")  # fmt: skip

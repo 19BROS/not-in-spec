@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (one-off analysis scripts and data strings)
 """Run 012, part 3: prompt variants for jev-openrouter (summary.md, "Prompt variants").
 
 The 223 human pairs (local-block premise) are split in half, stratified by gold label and section
@@ -113,7 +114,11 @@ def split(pairs: list[dict]) -> list[dict]:
 
 def items() -> list[dict]:
     human = split(human_pairs())
-    e3 = [p for p in json.loads((HERE / "beyond-pairs.json").read_text(encoding="utf-8")) if p["exp"] == "E3"]
+    e3 = [
+        p
+        for p in json.loads((HERE / "beyond-pairs.json").read_text(encoding="utf-8"))
+        if p["exp"] == "E3"
+    ]
     # E3 premises in beyond-pairs.json are the local block (the human pair's premise), see beyond.py
     out = [{"part": p["part"], "premise": p["premise"], "hypothesis": p["hypothesis"], "gold": p["gold"],
             "cross": p["cross"]} for p in human]  # fmt: skip
@@ -124,13 +129,17 @@ def items() -> list[dict]:
 
 def main() -> None:
     pairs = items()
-    (HERE / "prompts-split.json").write_text(json.dumps(pairs, ensure_ascii=False, indent=1), encoding="utf-8")
+    (HERE / "prompts-split.json").write_text(
+        json.dumps(pairs, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     tasks = [(v, i) for v in (sys.argv[1:] or VARIANTS) for i in range(len(pairs))]
     if limit := int(os.environ.get("LIMIT", "0")):
         tasks = tasks[:limit]
     out = HERE / f"prompts-{MODEL}.jsonl"
     budget, lock = Budget(COST_CAP), threading.Lock()
-    http = httpx2.Client(timeout=120, headers={"Authorization": f"Bearer {os.environ['FIIT_API_KEY']}"})
+    http = httpx2.Client(
+        timeout=120, headers={"Authorization": f"Bearer {os.environ['FIIT_API_KEY']}"}
+    )
 
     def one(task: tuple[str, int]) -> None:
         variant, i = task
@@ -147,7 +156,11 @@ def main() -> None:
             else:
                 cost = float(r.headers.get("x-litellm-response-cost") or 0)
                 budget.add(cost)
-                result = {"status": r.status_code, "seconds": time.perf_counter() - start, "cost": cost}
+                result = {
+                    "status": r.status_code,
+                    "seconds": time.perf_counter() - start,
+                    "cost": cost,
+                }
                 if r.status_code == 200:
                     result["body"] = r.json()
                     break
@@ -156,14 +169,23 @@ def main() -> None:
                     break
             time.sleep(2**attempt)
         with lock, out.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"variant": variant, "i": i, **pairs[i], **result}, ensure_ascii=False) + "\n")
+            f.write(
+                json.dumps({"variant": variant, "i": i, **pairs[i], **result}, ensure_ascii=False)
+                + "\n"
+            )
 
     start = time.perf_counter()
     with ThreadPoolExecutor(4) as pool:
         for n, _ in enumerate(pool.map(one, tasks), 1):
             if n % 290 == 0:
-                print(f"{n}/{len(tasks)}, {budget.spent:.4f} $, {time.perf_counter() - start:.0f}s", flush=True)
-    print(f"done: {len(tasks)} requests, {budget.spent:.4f} $, {time.perf_counter() - start:.0f}s", flush=True)
+                print(
+                    f"{n}/{len(tasks)}, {budget.spent:.4f} $, {time.perf_counter() - start:.0f}s",
+                    flush=True,
+                )
+    print(
+        f"done: {len(tasks)} requests, {budget.spent:.4f} $, {time.perf_counter() - start:.0f}s",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

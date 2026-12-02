@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (one-off analysis scripts and data strings)
 """Scores run 012 (responses-*.jsonl) against the human labels and against DeBERTa wanli.
 
 usage (from experiments/nli): python runs/012-fiit-decision-models/analyze.py
@@ -60,12 +61,19 @@ def main() -> None:
         agree = sum(r["label"] == r["wanli"] for r in ref)
         print(f"reference: same label as wanli {agree}/{len(ref)} ({agree / len(ref):.0%})")
         confusion = Counter((r["wanli"], r["label"]) for r in ref)
-        print("  wanli -> model: " + ", ".join(f"{a[:4]}->{b[:4]} {n}" for (a, b), n in sorted(confusion.items())))
+        print(
+            "  wanli -> model: "
+            + ", ".join(f"{a[:4]}->{b[:4]} {n}" for (a, b), n in sorted(confusion.items()))
+        )
         first = {(r["premise"], r["hypothesis"]): r for r in ok if r["set"] == "human"}
         same = [first[(r["premise"], r["hypothesis"])] for r in repeat]
         flips = sum(a["label"] != b["label"] for a, b in zip(same, repeat, strict=True))
         drift = max(
-            (abs(a["probs"].get(k, 0) - b["probs"].get(k, 0)) for a, b in zip(same, repeat, strict=True) for k in LABELS),
+            (
+                abs(a["probs"].get(k, 0) - b["probs"].get(k, 0))
+                for a, b in zip(same, repeat, strict=True)
+                for k in LABELS
+            ),
             default=0,
         )
         print(f"repeat: {flips}/{len(repeat)} labels changed, max probability change {drift:.4f}")

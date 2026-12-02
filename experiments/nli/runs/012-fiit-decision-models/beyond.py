@@ -1,3 +1,4 @@
+# ruff: noqa: E501, B023  (data strings; one() finishes inside its loop iteration)
 """Run 012, part 2: can the decision models do more than our NLI? (summary.md, "Beyond NLI")
 
 E1  premise = the whole section (breadcrumb + chunk.md) instead of the local block
@@ -27,30 +28,59 @@ from run import CHOICES, INSTRUCTIONS, NLI, Budget, human_pairs  # noqa: E402
 HERE = Path(__file__).parent
 URL = "https://litellm.blockfinlab.xyz/v1/decisions"
 SECTIONS = NLI / "sections"
-IDENT = re.compile(r"`([^`\n]{1,60})`|\b([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+(?:\(\))?|[a-z]+_[a-z_]+\w*|[A-Za-z_]\w*\(\))")
+IDENT = re.compile(
+    r"`([^`\n]{1,60})`|\b([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+(?:\(\))?|[a-z]+_[a-z_]+\w*|[A-Za-z_]\w*\(\))"
+)
 NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])")
 VERSION = re.compile(r"\b(\d+)\.(\d+)\.(\d+)\b")
 
 # E4: experiments/nli sample (core/tests/nli SAMPLE), translated to Slovak by Claude
 SLOVAK = [
-    ("urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Opravy chýb:\n\nOpravené: HTTPSConnection.connect() prepisovala politiku certifikátov a kontroly identity proxy z ProxyConfig.ssl_context nastaveniami TLS cieľového spojenia pri preposielaní cez HTTPS proxy. HTTPSConnection už neuplatňuje SNI, kontroly ani klientske poverenia cieľa na handshake preposielacej proxy a naďalej používa svoj ssl_context ako náhradu, keď HTTPS proxy preposiela HTTP cieľ.",
-     "HTTPSConnection naďalej používa svoj ssl_context ako náhradu, keď HTTPS proxy preposiela HTTP cieľ.", "entailment"),
-    ("urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nAk chcete vypnúť presmerovania, ale ponechať logiku opakovania, zadajte redirect=False:",
-     "Zadanie redirect=False vypne v urllib3 presmerovania a ponechá logiku opakovania.", "entailment"),
-    ("urllib3 > Používateľská príručka > Opakovanie požiadaviek > Exponenciálny backoff:\n\nsekúnd, pričom pred druhým pokusom (prvým opakovaním) nie je žiadne čakanie, lebo väčšina prechodných chýb sa vyrieši okamžite. Napríklad backoff_factor 0.5 dáva čakania 0.0 s, 1.0 s, 2.0 s atď., až po backoff_max:",
-     "Retry v urllib3 pred druhým pokusom (prvým opakovaním) nečaká.", "entailment"),
-    ("urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Bezpečnosť:\n\nOpravené tieto bezpečnostné problémy:\n\nKonfigurácia TLS pre HTTPS proxy mohla byť ignorovaná alebo prepísaná. (Vysoká závažnosť, GHSA-8988-9cw3-xx77)",
-     "Odovzdanie `ssl_context` namiesto `proxy_ssl_context` pre HTTPS proxy pri `use_forwarding_for_https=True` vyvolá v urllib3 v3.0 chybu.", "neutral"),
-    ("urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Bezpečnosť:\n\nOpravené tieto bezpečnostné problémy:",
-     "V urllib3 2.8.0 bol urllib3.contrib.pyopenssl upravený tak, aby pri čítaní subjektu certifikátu a načítaní šifrovaných privátnych kľúčov používal API knižnice cryptography.", "neutral"),
-    ("urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nurllib3 vie automaticky opakovať idempotentné požiadavky. Ten istý mechanizmus spracúva aj presmerovania.",
-     "Nenulový backoff_factor v Retry knižnice urllib3 zavádza exponenciálne čakanie medzi opakovaniami, keď server nežiada iné čakanie.", "neutral"),
-    ("urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nOpakovania môžete ovládať parametrom retries funkcie request(). Predvolene urllib3 opakuje požiadavky 3-krát a nasleduje najviac 3 presmerovania.",
-     "Predvolene urllib3 nasleduje najviac 10 presmerovaní.", "contradiction"),
-    ("urllib3 > Používateľská príručka > Časové limity:\n\nČasové limity určujú, ako dlho (v sekundách) môže požiadavka bežať, kým sa preruší. V jednoduchých prípadoch môžete zadať časový limit ako float do request():",
-     "Časové limity v urllib3 sa zadávajú v milisekundách.", "contradiction"),
-    ("urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nurllib3 vie automaticky opakovať idempotentné požiadavky. Ten istý mechanizmus spracúva aj presmerovania.",
-     "urllib3 nikdy automaticky neopakuje idempotentné požiadavky.", "contradiction"),
+    (
+        "urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Opravy chýb:\n\nOpravené: HTTPSConnection.connect() prepisovala politiku certifikátov a kontroly identity proxy z ProxyConfig.ssl_context nastaveniami TLS cieľového spojenia pri preposielaní cez HTTPS proxy. HTTPSConnection už neuplatňuje SNI, kontroly ani klientske poverenia cieľa na handshake preposielacej proxy a naďalej používa svoj ssl_context ako náhradu, keď HTTPS proxy preposiela HTTP cieľ.",
+        "HTTPSConnection naďalej používa svoj ssl_context ako náhradu, keď HTTPS proxy preposiela HTTP cieľ.",
+        "entailment",
+    ),
+    (
+        "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nAk chcete vypnúť presmerovania, ale ponechať logiku opakovania, zadajte redirect=False:",
+        "Zadanie redirect=False vypne v urllib3 presmerovania a ponechá logiku opakovania.",
+        "entailment",
+    ),
+    (
+        "urllib3 > Používateľská príručka > Opakovanie požiadaviek > Exponenciálny backoff:\n\nsekúnd, pričom pred druhým pokusom (prvým opakovaním) nie je žiadne čakanie, lebo väčšina prechodných chýb sa vyrieši okamžite. Napríklad backoff_factor 0.5 dáva čakania 0.0 s, 1.0 s, 2.0 s atď., až po backoff_max:",
+        "Retry v urllib3 pred druhým pokusom (prvým opakovaním) nečaká.",
+        "entailment",
+    ),
+    (
+        "urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Bezpečnosť:\n\nOpravené tieto bezpečnostné problémy:\n\nKonfigurácia TLS pre HTTPS proxy mohla byť ignorovaná alebo prepísaná. (Vysoká závažnosť, GHSA-8988-9cw3-xx77)",
+        "Odovzdanie `ssl_context` namiesto `proxy_ssl_context` pre HTTPS proxy pri `use_forwarding_for_https=True` vyvolá v urllib3 v3.0 chybu.",
+        "neutral",
+    ),
+    (
+        "urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Bezpečnosť:\n\nOpravené tieto bezpečnostné problémy:",
+        "V urllib3 2.8.0 bol urllib3.contrib.pyopenssl upravený tak, aby pri čítaní subjektu certifikátu a načítaní šifrovaných privátnych kľúčov používal API knižnice cryptography.",
+        "neutral",
+    ),
+    (
+        "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nurllib3 vie automaticky opakovať idempotentné požiadavky. Ten istý mechanizmus spracúva aj presmerovania.",
+        "Nenulový backoff_factor v Retry knižnice urllib3 zavádza exponenciálne čakanie medzi opakovaniami, keď server nežiada iné čakanie.",
+        "neutral",
+    ),
+    (
+        "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nOpakovania môžete ovládať parametrom retries funkcie request(). Predvolene urllib3 opakuje požiadavky 3-krát a nasleduje najviac 3 presmerovania.",
+        "Predvolene urllib3 nasleduje najviac 10 presmerovaní.",
+        "contradiction",
+    ),
+    (
+        "urllib3 > Používateľská príručka > Časové limity:\n\nČasové limity určujú, ako dlho (v sekundách) môže požiadavka bežať, kým sa preruší. V jednoduchých prípadoch môžete zadať časový limit ako float do request():",
+        "Časové limity v urllib3 sa zadávajú v milisekundách.",
+        "contradiction",
+    ),
+    (
+        "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nurllib3 vie automaticky opakovať idempotentné požiadavky. Ten istý mechanizmus spracúva aj presmerovania.",
+        "urllib3 nikdy automaticky neopakuje idempotentné požiadavky.",
+        "contradiction",
+    ),
 ]
 
 
@@ -68,7 +98,12 @@ SHAPE = re.compile(r"[A-Za-z_][\w.]*(\(\))?")
 def identifiers(text: str) -> list[str]:
     """Names in backticks, dotted names, snake_case and calls; never numbers or code."""
     found = [a or b for a, b in IDENT.findall(text)]
-    return [i for i in found if SHAPE.fullmatch(i) and ("." in i or "_" in i or i.endswith("()") or any(c.isupper() for c in i[1:]))]
+    return [
+        i
+        for i in found
+        if SHAPE.fullmatch(i)
+        and ("." in i or "_" in i or i.endswith("()") or any(c.isupper() for c in i[1:]))
+    ]
 
 
 def perturb(claim: str, section: str) -> list[tuple[str, str]]:
@@ -76,7 +111,9 @@ def perturb(claim: str, section: str) -> list[tuple[str, str]]:
     out = []
     if m := VERSION.search(claim):
         major, minor, patch = m.groups()
-        out.append(("version", claim[: m.start()] + f"{major}.{int(minor) + 1}.{patch}" + claim[m.end() :]))
+        out.append(
+            ("version", claim[: m.start()] + f"{major}.{int(minor) + 1}.{patch}" + claim[m.end() :])
+        )
     if m := NUMBER.search(VERSION.sub(lambda v: "#" * len(v.group()), claim)):
         n = m.group(1)
         new = str(float(n) * 2) if "." in n else str(int(n) * 2 if int(n) > 1 else int(n) + 1)
@@ -97,7 +134,9 @@ def build() -> list[dict]:
     human = human_pairs()
     own = [p for p in human if not p.get("cross")]
     tasks: list[dict] = []
-    all_sections = "\n\n".join(f"{s.name}:\n\n{section_text(s.name)}" for s in sorted(SECTIONS.iterdir()))
+    all_sections = "\n\n".join(
+        f"{s.name}:\n\n{section_text(s.name)}" for s in sorted(SECTIONS.iterdir())
+    )
     for p in human:
         whole = f"{breadcrumb(p['premise'])}:\n\n{section_text(p['section'])}"
         tasks.append({**p, "exp": "E1", "premise": whole})
@@ -139,8 +178,12 @@ def main() -> None:
     tasks = build()
     pairs = [{k: t[k] for k in ("exp", "premise", "hypothesis", "gold", "kind") if k in t}
              for t in tasks if t["exp"] in ("E3", "E4")]  # fmt: skip
-    (HERE / "beyond-pairs.json").write_text(json.dumps(pairs, ensure_ascii=False, indent=1), encoding="utf-8")
-    http = httpx2.Client(timeout=600, headers={"Authorization": f"Bearer {os.environ['FIIT_API_KEY']}"})
+    (HERE / "beyond-pairs.json").write_text(
+        json.dumps(pairs, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    http = httpx2.Client(
+        timeout=600, headers={"Authorization": f"Bearer {os.environ['FIIT_API_KEY']}"}
+    )
     for model in sys.argv[1:] or ["decision-local", "jev-openrouter"]:
         budget, lock = Budget(1.0), threading.Lock()
         out = HERE / f"beyond-{model}.jsonl"
@@ -160,7 +203,11 @@ def main() -> None:
                 else:
                     cost = float(r.headers.get("x-litellm-response-cost") or 0)
                     budget.add(cost)
-                    result = {"status": r.status_code, "seconds": time.perf_counter() - start, "cost": cost}
+                    result = {
+                        "status": r.status_code,
+                        "seconds": time.perf_counter() - start,
+                        "cost": cost,
+                    }
                     if r.status_code == 200:
                         result["body"] = r.json()
                         break
@@ -175,7 +222,10 @@ def main() -> None:
         start = time.perf_counter()
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(one, range(len(tasks))))
-        print(f"{model}: {len(tasks)} requests in {time.perf_counter() - start:.0f}s, {budget.spent:.4f} $", flush=True)
+        print(
+            f"{model}: {len(tasks)} requests in {time.perf_counter() - start:.0f}s, {budget.spent:.4f} $",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

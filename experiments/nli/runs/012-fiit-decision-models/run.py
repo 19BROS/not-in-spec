@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (one-off analysis scripts and data strings)
 """Run 012: the FIIT proxy's decision models (decision-local, jev-openrouter) as NLI.
 
 Same pairs as our NLI: 223 human-labelled pairs (runs 006/007, local-block premise, the premise
@@ -37,7 +38,10 @@ csv.field_size_limit(10**9)
 
 def human_pairs() -> list[dict]:
     f = NLI / "runs/007-block-premise-new-models/results"
-    f = f / "MoritzLaurer__DeBERTa-v3-large-mnli-fever-anli-ling-wanli__ctx-breadcrumb__prem-local-block.csv"
+    f = (
+        f
+        / "MoritzLaurer__DeBERTa-v3-large-mnli-fever-anli-ling-wanli__ctx-breadcrumb__prem-local-block.csv"
+    )
     rows = {}
     for r in csv.DictReader(open(f, encoding="utf-8")):
         rows.setdefault((r["section"], r["extractor"], r["claim_id"]), r)
@@ -120,13 +124,19 @@ def run(model: str) -> None:
     def one(i: int) -> None:
         result = ask(http, model, pairs[i], budget)
         with lock, out.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"i": i, "model": model, **pairs[i], **result}, ensure_ascii=False) + "\n")
+            f.write(
+                json.dumps({"i": i, "model": model, **pairs[i], **result}, ensure_ascii=False)
+                + "\n"
+            )
 
     start = time.perf_counter()
     with ThreadPoolExecutor(THREADS) as pool:
         for n, _ in enumerate(pool.map(one, range(len(pairs))), 1):
             if n % 100 == 0:
-                print(f"{model}: {n}/{len(pairs)}, {budget.spent:.4f} $, {time.perf_counter() - start:.0f}s", flush=True)
+                print(
+                    f"{model}: {n}/{len(pairs)}, {budget.spent:.4f} $, {time.perf_counter() - start:.0f}s",
+                    flush=True,
+                )
     wall = time.perf_counter() - start
     (HERE / f"wall-{model}.json").write_text(
         json.dumps({"pairs": len(pairs), "threads": THREADS, "seconds": wall, "cost": budget.spent})
