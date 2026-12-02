@@ -34,6 +34,7 @@ export const STATUS_REASON: Record<ClaimStatus, string> = {
 
 export const STEP_TONE: Record<StepStatus, Tone> = {
   done: 'ok',
+  running: 'info',
   failed: 'bad',
   skipped: 'muted',
   not_implemented: 'muted',
@@ -41,6 +42,7 @@ export const STEP_TONE: Record<StepStatus, Tone> = {
 
 export const STEP_LABEL: Record<StepStatus, string> = {
   done: 'done',
+  running: 'in progress',
   failed: 'failed',
   skipped: 'skipped',
   not_implemented: 'not built yet',

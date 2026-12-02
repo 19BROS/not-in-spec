@@ -68,6 +68,18 @@ def count(engine, model):
         return session.scalar(select(func.count()).select_from(model))
 
 
+def evaluation_steps(service, public_id):
+    """The last three steps of the run.json stored in the database; the folder's must match."""
+    with Session(service.engine) as session:
+        stored = session.scalar(
+            select(models.RunArtifact.content)
+            .join(models.Run, models.Run.id == models.RunArtifact.run_id)
+            .where(models.Run.public_id == public_id, models.RunArtifact.name == "run.json")
+        )
+    assert stored == (service.runs_dir / public_id / "run.json").read_bytes()
+    return {s["id"]: s["status"] for s in json.loads(stored)["steps"][-3:]}
+
+
 def test_api_worker_roundtrip(service, identity, archive):
     app.dependency_overrides[hosted.service] = lambda: service
     app.dependency_overrides[hosted.identity] = lambda: identity
@@ -90,6 +102,7 @@ def test_api_worker_roundtrip(service, identity, archive):
             result = client.get(f"/runs/{public_id}").json()
             assert (result["status"], result["verdict"], result["error"]) == ("done", None, None)
             assert result["comment_md"] and client.get("/runs/missing").status_code == 404
+            assert set(evaluation_steps(service, public_id).values()) == {"skipped"}
             assert service.work_one() is None
             assert client.post("/pr-closed").status_code == 202
             assert client.post("/pr-closed").status_code == 202
@@ -344,6 +357,9 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     assert service.status(run_id)["verdict"] is None
+    assert evaluation_steps(service, run_id) == dict.fromkeys(
+        ("tests", "models", "evaluate"), "done"
+    )
     assert len(provider.requests) == 4
     assert count(service.engine, models.LlmCall) == 4
     assert count(service.engine, models.Result) == 4

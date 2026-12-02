@@ -20,9 +20,11 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from notinspec import __version__
+from notinspec.adapters.canonical import canonical_json
 from notinspec.config import ConfigError, load_config
 from notinspec.db import golden, models, save
 from notinspec.db.importer import _artifacts
+from notinspec.demo import with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED
@@ -329,6 +331,7 @@ class HostedService:
             self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
             return public_id
         paused = results is not None and any(m.state == "stopped" for m in results.models)
+        document = self._run_document(folder, results, enabled=evaluation_runner is not None)
         if results is not None:
             message = (
                 "Evaluation paused. Completed results are stored and the worker will retry."
@@ -339,6 +342,7 @@ class HostedService:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.comment_md = comment
+            _replace_artifact(session, run_id, "run.json", document)
             if paused:
                 return None
             run.status, run.finished_at = "done", datetime.now(UTC)
@@ -346,8 +350,30 @@ class HostedService:
             run.verdict = None
         return public_id
 
+    @staticmethod
+    def _run_document(folder: Path, results: RunResults | None, *, enabled: bool) -> bytes:
+        """Rewrites the folder's run.json with its evaluation steps set (#116); its new bytes."""
+        path = folder / "run.json"
+        document = with_evaluation(json.loads(path.read_bytes()), results, enabled=enabled)
+        data = canonical_json(document, pretty=True)
+        partial = folder / "run.json.tmp"
+        partial.write_bytes(data)
+        os.replace(partial, path)  # atomic: the demo API reads run.json from the folder
+        return data
+
     def _fail_run(self, run_id: int, error: str | None, kind: str | None, comment: str) -> None:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.status, run.error, run.error_kind = "error", error, kind
             run.comment_md, run.finished_at = comment, datetime.now(UTC)
+
+
+def _replace_artifact(session: Session, run_id: int, name: str, data: bytes) -> None:
+    """New content for a stored artifact (`run_artifact` is not append-only)."""
+    artifact = session.scalars(
+        select(models.RunArtifact).where(
+            models.RunArtifact.run_id == run_id, models.RunArtifact.name == name
+        )
+    ).one_or_none()
+    if artifact is not None:
+        artifact.content, artifact.sha256 = data, hashlib.sha256(data).hexdigest()
