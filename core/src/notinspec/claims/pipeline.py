@@ -16,11 +16,16 @@ so the two checks can be measured separately.
 A citation that is in the prose more than once (a docstring repeats sentences across parameter
 entries) has one premise per match. Matches inside a parameter entry whose name the claim uses
 come first; among the rest, NLI decides: a premise that entails the claim (argmax) wins over one
-that does not, then the highest entailment (on a tie, the earlier one in the chunk). Pairs are
-scored in one batch.
+that does not, then the highest entailment (on a tie, the earlier one in the chunk).
+
+Pairs are scored in groups of `NLI_STEP` as claims arrive, so which pairs share a padded NLI
+batch depends on timing. A score can then differ in its last float bits between two runs of the
+same input, and a decision only where two labels are that close (SPEC §18).
 """
 
+import queue
 import re
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -121,20 +126,87 @@ def run_claims(
     store: ClaimStore | None = None,
     reuse: bool = True,
     on_extracted: Callable[[ExtractionResult], None] | None = None,
+    workers: int = 1,
 ) -> ClaimsRun:
     """Extracts claims from `chunks` and grounds them.
 
     `sections` are all chunks of the docs, so a section split into parts is checked whole by
     the identifier check even when only some of its parts are extracted.
+
+    The extractors run at the same time, each in its own thread with up to `workers` requests
+    in flight. They wait on the network, so meanwhile this thread grounds the claims that have
+    arrived. The result is the same as extracting first and grounding after: claims in
+    extractor order, then chunk order, then answer order.
     """
-    results: list[ExtractionResult] = []
-    for spec in specs:
-        result = extract_claims(chunks, spec, client, run_id, calls, store=store, reuse=reuse)
-        results.append(result)
-        if on_extracted is not None:
-            on_extracted(result)
-    grounded = ground_claims(results, sections, inventory, nli, project=project)
-    return ClaimsRun(tuple(results), grounded, GroundingVersions.of(nli))
+    grounder = _Grounder(sections, inventory, nli, project=project)
+    events: queue.Queue[_Event] = queue.Queue()
+    cancel = threading.Event()
+
+    def extract(index: int, spec: ExtractorSpec) -> None:
+        def arrived(chunk: Chunk, claims: tuple[ExtractedClaim, ...]) -> None:
+            events.put(("claims", spec.prompt_version, claims))
+
+        try:
+            result = extract_claims(
+                chunks, spec, client, run_id, calls, store=store, reuse=reuse, workers=workers,
+                on_chunk=arrived, cancel=cancel,
+            )  # fmt: skip
+        except BaseException as e:  # handed to the main thread, which raises it
+            events.put(("error", index, e))
+        else:
+            events.put(("done", index, result))
+
+    threads = [
+        threading.Thread(target=extract, args=(i, s), name=f"claims-{s.name}", daemon=True)
+        for i, s in enumerate(specs)
+    ]
+    results: dict[int, ExtractionResult] = {}
+    error: BaseException | None = None
+    try:
+        for thread in threads:
+            thread.start()
+        running = len(threads)
+        while running:
+            try:
+                event = events.get_nowait() if grounder.waiting else events.get()
+            except queue.Empty:
+                grounder.score(limit=NLI_STEP)  # nothing new: NLI works while the extractors wait
+                continue
+            kind, first, second = event
+            if kind == "claims":
+                assert isinstance(first, int) and isinstance(second, tuple)
+                for claim in second:
+                    grounder.add(claim, first)
+            elif kind == "done":
+                assert isinstance(first, int) and isinstance(second, ExtractionResult)
+                running -= 1
+                results[first] = second
+                if on_extracted is not None:
+                    on_extracted(second)
+            else:
+                assert isinstance(second, BaseException)
+                running -= 1
+                cancel.set()  # the other extractors start no new request
+                error = error or second
+        for thread in threads:
+            thread.join()
+    finally:
+        # also when this thread raises (grounding, NLI, `on_extracted`, Ctrl+C): the extractors
+        # start no new request; the ones in flight finish in their daemon threads
+        cancel.set()
+    if error is not None:
+        raise error
+    grounder.score()
+    ordered = tuple(results[i] for i in range(len(specs)))
+    grounded = tuple(grounder.result(c) for r in ordered for c in r.claims)
+    return ClaimsRun(ordered, grounded, GroundingVersions.of(nli))
+
+
+# pairs NLI scores at a time while extractors still run, so claims that arrive meanwhile are
+# taken in between; a multiple of the NLI batch size (8)
+NLI_STEP = 64
+
+type _Event = tuple[str, object, object]
 
 
 @dataclass
@@ -160,56 +232,85 @@ def ground_claims(
     `sections` must be all chunks of the docs, not only the extracted ones: the identifier check
     reads a section split into parts whole, and every claim's chunk has to be among them.
     """
-    by_id = {c.id: c for c in sections}
-    by_section: dict[str, list[Chunk]] = {}
-    for part in sections:
-        by_section.setdefault(part.section_id, []).append(part)
-    references: dict[str, str] = {}
-    citations: dict[str, ChunkCitations] = {}
-    premises: dict[str, ChunkPremises] = {}
-    names = inventory_names(inventory)
-
-    out: list[GroundedClaim | _Pending] = []
+    grounder = _Grounder(sections, inventory, nli, project=project)
     for result in results:
-        version = result.extractor.prompt_version
         for claim in result.claims:
-            chunk = by_id.get(claim.chunk_id)
-            if chunk is None:
-                raise ValueError(
-                    f"claim {claim.local_id} of {claim.extractor} is in chunk {claim.chunk_id}, "
-                    "which is not in `sections`"
-                )
-            if chunk.id not in citations:
-                citations[chunk.id] = ChunkCitations(chunk)
-            check = citations[chunk.id].check(claim.citation)
-            if check.status != "found":
-                status: GroundingStatus = (
-                    "not_checkable" if check.status == "not_checkable" else "citation_not_found"
-                )
-                out.append(_unchecked(claim, version, status, check.span, len(check.spans)))
-                continue
-            if chunk.section_id not in references:
-                references[chunk.section_id] = section_reference(
-                    by_section[chunk.section_id], inventory
-                )
-            missing = missing_identifiers(
-                claim.text, references[chunk.section_id], project=project, known_names=names
-            )
-            if chunk.id not in premises:
-                premises[chunk.id] = ChunkPremises(chunk, citations[chunk.id].sentences)
-            candidates = _candidates(premises[chunk.id], claim.text, check.spans)
-            out.append(_Pending(claim, version, chunk, len(check.spans), candidates, missing))
+            grounder.add(claim, result.extractor.prompt_version)
+    grounder.score()
+    return tuple(grounder.result(c) for r in results for c in r.claims)
 
-    pairs = list(
-        dict.fromkeys(
-            (premise.text, p.claim.text)
-            for p in out
-            if isinstance(p, _Pending)
-            for _, premise in p.candidates
+
+class _Grounder:
+    """Grounds claims as they come: `add` checks the citation and the identifiers, `score` runs
+    NLI on the premise / claim pairs not scored yet (each pair once), `result` decides."""
+
+    def __init__(
+        self, sections: Sequence[Chunk], inventory: Inventory, nli: NliModel, *, project: str
+    ) -> None:
+        self.by_id = {c.id: c for c in sections}
+        self.by_section: dict[str, list[Chunk]] = {}
+        for part in sections:
+            self.by_section.setdefault(part.section_id, []).append(part)
+        self.inventory, self.nli, self.project = inventory, nli, project
+        self.names = inventory_names(inventory)
+        self.references: dict[str, str] = {}
+        self.citations: dict[str, ChunkCitations] = {}
+        self.premises: dict[str, ChunkPremises] = {}
+        self.claims: dict[ExtractedClaim, GroundedClaim | _Pending] = {}
+        self.scores: dict[tuple[str, str], NliScores] = {}
+        self.queued: dict[tuple[str, str], None] = {}  # pairs to score, in arrival order
+
+    @property
+    def waiting(self) -> bool:
+        return bool(self.queued)
+
+    def add(self, claim: ExtractedClaim, version: int) -> None:
+        chunk = self.by_id.get(claim.chunk_id)
+        if chunk is None:
+            raise ValueError(
+                f"claim {claim.local_id} of {claim.extractor} is in chunk {claim.chunk_id}, "
+                "which is not in `sections`"
+            )
+        if chunk.id not in self.citations:
+            self.citations[chunk.id] = ChunkCitations(chunk)
+        check = self.citations[chunk.id].check(claim.citation)
+        if check.status != "found":
+            status: GroundingStatus = (
+                "not_checkable" if check.status == "not_checkable" else "citation_not_found"
+            )
+            self.claims[claim] = _unchecked(claim, version, status, check.span, len(check.spans))
+            return
+        if chunk.section_id not in self.references:
+            self.references[chunk.section_id] = section_reference(
+                self.by_section[chunk.section_id], self.inventory
+            )
+        missing = missing_identifiers(
+            claim.text,
+            self.references[chunk.section_id],
+            project=self.project,
+            known_names=self.names,
         )
-    )
-    scores = dict(zip(pairs, nli.score(pairs), strict=True)) if pairs else {}
-    return tuple(_decide(p, scores) if isinstance(p, _Pending) else p for p in out)
+        if chunk.id not in self.premises:
+            self.premises[chunk.id] = ChunkPremises(chunk, self.citations[chunk.id].sentences)
+        candidates = _candidates(self.premises[chunk.id], claim.text, check.spans)
+        self.claims[claim] = _Pending(claim, version, chunk, len(check.spans), candidates, missing)
+        for _, premise in candidates:
+            pair = (premise.text, claim.text)
+            if pair not in self.scores:
+                self.queued[pair] = None
+
+    def score(self, limit: int | None = None) -> None:
+        """Scores the queued pairs, at most `limit` of them (None: all)."""
+        pairs = list(self.queued)[:limit]
+        if not pairs:
+            return
+        self.scores.update(zip(pairs, self.nli.score(pairs), strict=True))
+        for pair in pairs:
+            del self.queued[pair]
+
+    def result(self, claim: ExtractedClaim) -> GroundedClaim:
+        prepared = self.claims[claim]
+        return _decide(prepared, self.scores) if isinstance(prepared, _Pending) else prepared
 
 
 def _unchecked(
