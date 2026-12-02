@@ -90,7 +90,7 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
      fail_on_new_findings: [K1, K4, K7]
      candidates_min_success: 0.6      # absolute floor for PR candidates (§7); warn-only in the MVP
    ```
-   The config is uploaded with the inputs. In the MVP our service caps `models` and `budget` by the project's limits ([§11](#11-github-action)).
+   The config is uploaded with the inputs. In the MVP our service ignores `models` and runs only its default model under test ([§8](#8-models)); a malformed `models` is still an input error. It caps `budget` by the project's limits ([§11](#11-github-action)). The CLI takes the model from `--model`, then `models.pr`, then the provider's default.
 2. For Sphinx docs: a **CI job that builds the XML** without secrets (`sphinx-build -b xml`) with **Sphinx 9.x** (the only version the MVP reads), and records its build environment in **`build-env.txt`** in the XML folder. The file is **required**: its first line is the output of `sphinx-build --version` (`sphinx-build 9.1.0`), followed by `python --version` and `pip freeze`. A missing file or another Sphinx major version is an error (exit 2). `action/README.md` has the example workflow.
 3. The repo is **public** and **registered as a project** on our service ([§11](#11-github-action)). No model API key: in the MVP every LLM call runs on our service ([§8](#8-models)).
 4. Nothing to review in the MVP: our team reviews the golden set ([§2.5](#25-golden-set-review)).
@@ -439,6 +439,8 @@ Decisions are made per symbol, never for the whole documentation:
 
 The result is the **symbol profile**, from which test items and references are created.
 
+**Verified example (MVP).** Code decides whether an example call is verified, inside the L3 generator, on every snapshot: the example parses, the call resolves to an inventory symbol by its path or an import alias (`resolved_by` `exact` or `alias`), it has no issues and no unmapped arguments, and all its arguments are literals. Calls the adapter resolves otherwise (a variable of a known class as in `http = PoolManager(); http.request(…)`, or a bare name without an import) are not verified yet; they join when the generator supports them, with tests for each. The rule is versioned with the operator. No stage stores a "verified" flag that outlives the snapshot: a changed call changes the reference, so it gives a new item. Items made from a verified example are still unapproved candidates ([§2.5](#25-golden-set-review)), and round-trip ([§6.8](#68-quality-control)) is a separate check.
+
 **L0 near-miss negatives (documented API, not runtime behaviour).** A missing inventory entry alone is not a negative. Alongside effective removals, the generator may derive candidate names from a reliable documented symbol or parameter:
 
 - Deterministic, bounded lexical edits: propose a plural of the last word, swap the last two words of a compound name, or replace an initial verb from fixed pairs (`get`/`fetch`, `set`/`update`, `create`/`make`, `remove`/`delete`). Do not singularize: shortened prefixes are vetoed by their own anchor. Do not inflect short words or ambiguous `s`/`z` endings (e.g. `has`, `alias`, `analysis`, `series`). Support lowercase snake case and regular camel/Pascal case; skip mixed forms such as `set_X` or `Pool_Manager`, private/dunder names, acronyms, numeric names and unsupported spellings. Do not ask an LLM for names or use rejected claims as negatives.
@@ -469,6 +471,10 @@ Example reference:
  "calls": [{"call": "Client.connect", "args": {"timeout": [120]}}]}
 ```
 Task text (written by an LLM): "Give up connecting after 2 minutes."
+
+Argument values in a reference are JSON values, the same as the literals of a `CallRecord`, never Python source text, so references made by different operators and the call records of an answer compare directly.
+
+- **Variation values:** the added parameter gets a value that differs from its documented default: the other value of a `bool` default (only when the type is documented as `bool`, in the signature or a `:type:` field, and the default is a literal `True` or `False`), or an enum value or range endpoint from a `Constraint`. A value equal to the default is not a variation, because it behaves like leaving the parameter out; "back to default" is adaptation. Without such a value the symbol gets no variation item, and the profile records why. A variation from the signature alone needs a symbol without required parameters; otherwise it starts from a verified example call ([§6.6](#66-per-symbol-decisions)) and adds one parameter.
 
 - **Leave-one-out:** in gold-context mode, the example the task was derived from is removed, to test whether the rest of the docs is enough.
 - **Perturbation ("not in the documentation", L2):** tests whether a model admits that the docs don't say something, instead of inventing an answer.
@@ -510,10 +516,10 @@ If a well-grounded task fails even with gold context, the problem is probably in
 | Mode | Context given to the model |
 |---|---|
 | `none` | nothing (what the model knows from its weights) |
-| `retrieved` | chunks found by retrieval (*candidates:* BM25, embeddings, hybrid). Retrieval may embed smaller sub-parts of a section (paragraphs, code blocks), but always returns the **whole section**. |
+| `retrieved` | the **whole sections** found by BM25 with the rendered task prompt as the query (options included, when the item has them): the top 3, ties broken by documentation order, and a section with a zero score is never sent. Later retrieval (embeddings, hybrid) may index smaller sub-parts of a section (paragraphs, code blocks), but always returns the whole section. |
 | `gold` | the chunks (whole sections) the test item was derived from. For leave-one-out only the source example's code block is removed; the rest of the section stays, including the sentence that introduces the example. |
 
-The three modes separate the effect of model weights, text quality and findability.
+The three modes separate the effect of model weights, text quality and findability. For the demo the hosted worker runs `none` and `gold`; `retrieved` runs in the CLI.
 
 ### 6.10 Evaluation
 
@@ -608,7 +614,7 @@ The report says what a result pattern means. It does not recommend a fix: findin
 | Database | PostgreSQL, SQLAlchemy 2, Alembic |
 | Scheduler | APScheduler in a dedicated `worker` container, job state and the run queue in Postgres (no Redis/Celery) |
 | Auth | GitHub Actions OIDC tokens checked against GitHub's JWKS (PyJWT, *candidate*); no user accounts in the MVP |
-| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md); results read through `GET /api/runs/{run_id}/results` ([§11.1](#111-upload-api)) |
+| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md); runs and results read through `GET /api/runs`, `GET /api/runs/{run_id}/run.json` and `GET /api/runs/{run_id}/results` ([§11.1](#111-upload-api)) |
 | Alerts | Slack incoming webhook |
 | Agent formats | `AGENTS.md` in our repo, our own `llms.txt`; MCP server (stretch) |
 
@@ -707,7 +713,11 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
 ```
 `404` for an unknown run.
 
-**`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `503` when the database is down.
+**`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `422` for a malformed run ID; `503` when the database is not configured or is down.
+
+**`GET /api/runs`**: no token, the web UI's run list. The newest 200 runs in the database, newest first by `created_at`, then by the newer run ID. A row has `id`, `project` (the project's slug), `created_at` (UTC, ISO 8601), `commit`, `trigger`, `status`, `verdict`, `error`, `results` (whether the run has any result yet, so the list can link to the results screen), `document` (whether the run has a run.json, so the list links to the dashboard only when it does) and `counts` (from the run's run.json, `null` until the run has one, e.g. while it is queued or when its inputs failed). `503` as above.
+
+**`GET /api/runs/{run_id}/run.json`**: no token, the run dashboard's data: the run's run.json as the pipeline stored it in the database. It stays until the dashboard reads the structured tables, after the demo. `404` for an unknown run or one without run.json yet; `422` and `503` as above.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 
@@ -882,6 +892,6 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] Canonical serialization of a reference for the identity key (key order, numbers, units)
 - [ ] Definition of "gold context" for multi-step tasks
 - [ ] NLI for non-English docs
-- [ ] Retrieval for the `retrieved` mode (BM25, embeddings, hybrid)
+- [x] Retrieval for the `retrieved` mode: BM25 over whole sections, top 3 ([§6.9](#69-modes)). Embeddings or hybrid after the MVP
 - [ ] Shape of the report and the web UI: target screens of the web UI in [docs/design/](design/README.md) (where they differ from this spec, the spec wins); the HTML report is still open
 - [ ] Model terms on publishing outputs ([§10](#10-data))
