@@ -11,7 +11,13 @@ Two checks, both reported as `Finding(check="K2")`:
    | type | The conn parameter of is_connection_dropped() has type BaseHTTPConnection. |
    | return type | Retry.increment() returns Retry. |
    | attribute / property type | The read_timeout property of Timeout has type float or None. |
-   | enum, range, unit, format | The method parameter of request() must be one of 'GET', 'POST'. |
+   | enum, range, format | The method parameter of request() must be one of 'GET', 'POST'. |
+   | unit | The unit of the connect parameter of Timeout is seconds. |
+
+   The unit sentence names the unit, not the value: "The connect parameter of Timeout is given in
+   seconds." contradicted "… accepts an int, float, or None" and "… is an integer representing
+   the maximum number of seconds" on run 009 (3 contradiction pairs, all false). With "The unit
+   of … is seconds." none of its 30 pairs is a contradiction, and "… in milliseconds" still is.
 
    Facts that are left out, because on urllib3 (run 009) they gave only false contradictions:
 
@@ -72,7 +78,7 @@ from notinspec.inventory import Constraint, Inventory, Parameter, Symbol
 from notinspec.nli import DECISION_RULE, NliModel, NliScores
 
 # bump when a result can change for the same input (facts, prefilter, decision, grouping)
-K2_VERSION = 1
+K2_VERSION = 2  # 2: unit sentence "The unit of … is …"
 PREFILTER_RULE = "own-section+names-fact"
 PREMISE_RULE = "fact-sentence"  # the templates in `_sentence` and friends
 TYPE_RULE = "type-names"  # `type_names`
@@ -293,7 +299,7 @@ def _constraint_sentence(c: Constraint, p: str, name: str) -> str | None:
             return f"{subject} must be {low} and {high}."
         return f"{subject} must be {low if c.minimum is not None else high}."
     if c.kind == "unit" and c.unit:
-        return f"{subject} is given in {c.unit}."
+        return f"The unit of the {p} parameter of {name} is {c.unit}."
     if c.kind == "format" and c.format:
         return f"{subject} has the format {c.format}."
     return None
