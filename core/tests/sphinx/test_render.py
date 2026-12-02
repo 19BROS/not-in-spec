@@ -126,6 +126,149 @@ def test_property_type_keeps_spaces_and_bare_text() -> None:
     assert block.type == "float | _TYPE_DEFAULT | None"
 
 
+# Sphinx 9.1 XML of `.. c:function:: int f(int i)`, and of `.. cpp:type::` and
+# `.. cpp:function::` templates from Sphinx's own docs (usage/domains/c.rst, cpp.rst)
+_KW = '<desc_sig_keyword classes="k">{}</desc_sig_keyword>'
+_KT = '<desc_sig_keyword_type classes="kt">{}</desc_sig_keyword_type>'
+_N = '<desc_sig_name classes="n">{}</desc_sig_name>'
+_P = '<desc_sig_punctuation classes="p">{}</desc_sig_punctuation>'
+_W = '<desc_sig_space classes="w"> </desc_sig_space>'
+
+
+def _name(name: str) -> str:
+    sig_name = _N.format(name)
+    return f'<desc_name classes="sig-name descname" xml:space="preserve">{sig_name}</desc_name>'
+
+
+def _line(content: str, permalink: bool = False) -> str:
+    attribute = ' add_permalink="1"' if permalink else ""
+    return f'<desc_signature_line{attribute} xml:space="preserve">{content}</desc_signature_line>'
+
+
+def _params(*params: str) -> str:
+    inner = "".join(
+        f'<desc_parameter noemph="1" xml:space="preserve">{p}</desc_parameter>' for p in params
+    )
+    attributes = 'multi_line_parameter_list="0" xml:space="preserve"'
+    return f"<desc_parameterlist {attributes}>{inner}</desc_parameterlist>"
+
+
+def _multiline_desc(domain: str, objtype: str, toc: str, ids: str, *lines: str) -> str:
+    return (
+        f'<desc classes="{domain} {objtype}" desctype="{objtype}" domain="{domain}" '
+        f'objtype="{objtype}"><desc_signature _toc_name="{toc}" _toc_parts="{toc.strip("()")}" '
+        f'classes="sig sig-object {domain}" ids="{ids}" is_multiline="1" '
+        f'multi_line_parameter_list="0">{"".join(lines)}</desc_signature>'
+        "<desc_content><paragraph>Text.</paragraph></desc_content></desc>"
+    )
+
+
+C_FUNCTION = _multiline_desc(
+    "c",
+    "function",
+    "f()",
+    "c.f",
+    _line(
+        _KT.format("int") + _W + _name("f") + _params(_KT.format("int") + _W + _N.format("i")), True
+    ),
+)
+CPP_TYPE = _multiline_desc(  # template<typename T> using MyContainer = std::vector<T>
+    "cpp",
+    "type",
+    "MyContainer",
+    "_CPPv4I0E11MyContainer",
+    _line(
+        _KW.format("template")
+        + _P.format("&lt;")
+        + _KW.format("typename")
+        + _W
+        + _name("T")
+        + _P.format("&gt;")
+    ),
+    _line(
+        _KW.format("using")
+        + _W
+        + _name("MyContainer")
+        + _W
+        + _P.format("=")
+        + _W
+        + _N.format("std")
+        + _P.format("::")
+        + _N.format("vector")
+        + _P.format("&lt;")
+        + '<reference internal="1" refid="_CPPv4I0E11MyContainer" reftitle="MyContainer::T">'
+        + _N.format("T")
+        + "</reference>"
+        + _P.format("&gt;"),
+        True,
+    ),
+)
+CPP_FUNCTION = _multiline_desc(  # template<std::Iterator It> void advance(It &it)
+    "cpp",
+    "function",
+    "advance()",
+    "_CPPv4I0EXNSt8IteratorEI2ItEE7advancevR2It",
+    _line(
+        _N.format("std")
+        + _P.format("::")
+        + '<reference internal="1" refid="_CPPv4I0ENSt8IteratorE" reftitle="std::Iterator">'
+        + _N.format("Iterator")
+        + "</reference>"
+        + _P.format("{")
+        + _name("It")
+        + _P.format("}")
+    ),
+    _line(
+        _KT.format("void")
+        + _W
+        + _name("advance")
+        + _params(
+            '<reference internal="1" refid="_CPPv4I0EXNSt8IteratorEI2ItEE7advancevR2It" '
+            'reftitle="advance::It">'
+            + _N.format("It")
+            + "</reference>"
+            + _W
+            + _P.format("&amp;")
+            + '<desc_sig_name classes="n sig-param">it</desc_sig_name>'
+        ),
+        True,
+    ),
+)
+
+
+def test_c_and_cpp_signature_lines_are_transparent() -> None:
+    """Issue #77: the C and C++ domains wrap a signature in `desc_signature_line`s. The title
+    is the `desc_name` of the main line: a template's first line has one too (`T`, `It`)."""
+    doc = _render(C_FUNCTION + CPP_TYPE + CPP_FUNCTION)
+    assert doc.text == "\n\n".join(
+        [
+            "# f()",
+            "`int f(int i)`",
+            "Text.",
+            "# MyContainer",
+            "`template<typename T> using MyContainer = std::vector<T>`",
+            "Text.",
+            "# advance()",
+            "`std::Iterator{It} void advance(It &it)`",
+            "Text.",
+        ]
+    )
+    signatures = [p.block for p in doc.blocks if p.block.kind == "signature"]
+    # the parameter list is found inside the line; names and types follow Python's node rules,
+    # which do not fit C (`int i`), but only the Python domain goes into the inventory
+    assert [len(b.parameters or ()) for b in signatures] == [1, 0, 1]
+    assert [b.parameters is None for b in signatures] == [False, True, False]
+
+
+def test_cpp_redeclaration_title_is_the_last_line_with_a_name() -> None:
+    """A redeclaration has no permalink line; a trailing `requires` clause has no name."""
+    requires = _line(_KW.format("requires") + _W + _N.format("true"))
+    body = CPP_FUNCTION.replace(' add_permalink="1"', "").replace(
+        "</desc_signature>", f"{requires}</desc_signature>"
+    )
+    assert _render(body).text.startswith("# advance()\n\n")
+
+
 # --- fields -----------------------------------------------------------------------------------
 
 
@@ -203,6 +346,27 @@ def test_field_shape_c() -> None:
     assert warnings == Counter({"unknown field Notes": 1})
 
 
+def test_variables_field_is_an_attribute() -> None:
+    """Issue #75: `:ivar:` / `:var:` / `:cvar:` and napoleon's `napoleon_use_ivar` render as
+    the field `Variables`. Its entries are attributes, not parameters (see test_k2.py)."""
+    body = (
+        "<bullet_list><list_item><paragraph><literal_strong>name</literal_strong> ("
+        "<literal_emphasis>str</literal_emphasis>) – The name.</paragraph></list_item>"
+        "<list_item><paragraph><literal_strong>size</literal_strong> – In bytes.</paragraph>"
+        "</list_item></bullet_list>"
+    )
+    warnings: Counter[str] = Counter()
+    field = _field("Variables", body)
+    doc = _render(_desc("class", "Thing", f"<field_list>{field}</field_list>"), warnings)
+    blocks = [p.block for p in doc.blocks if p.block.kind == "field"]
+    assert [(b.field, b.name, b.type) for b in blocks] == [
+        ("attribute", "name", "str"),
+        ("attribute", "size", None),
+    ]
+    assert "**Variables:**\n\n- `name` (str) – The name." in doc.text
+    assert not warnings
+
+
 def test_field_label_stays_with_the_first_entry() -> None:
     entries = "".join(
         f"<list_item><paragraph><literal_strong>p{i}</literal_strong> – {'word ' * 20}"
@@ -275,6 +439,91 @@ def test_code_tables_footnotes_and_ignored_nodes() -> None:
     )
     assert [p.block.lang for p in doc.blocks[:2]] == ["python", "pycon"]
     assert doc.blocks[0].block.code == "print(1)\n"
+
+
+def _token(name: str) -> str:
+    return (
+        f'<reference internal="1" refid="grammar-token-{name}" reftitle="{name}">'
+        f'<literal classes="xref">{name}</literal></reference>'
+    )
+
+
+def _production(name: str, rule: str) -> str:
+    head = f'<literal_strong ids="grammar-token-{name}">{name}</literal_strong>' if name else ""
+    return f'<production tokenname="{name}" xml:space="preserve">{head}{rule}\n</production>'
+
+
+# Sphinx ≥ 8.2 (`ProductionList.make_production`): the name as `literal_strong`, then " ::= "
+# right-aligned to the longest name; a continuation line is that many spaces. From
+#   try_stmt: `try1_stmt` | `try2_stmt`
+#   try1_stmt: "try" ":" `suite`
+#            : "finally" ":" `suite`
+PRODUCTIONS = (
+    '<productionlist xml:space="preserve">'
+    + _production("try_stmt", f"  ::= {_token('try1_stmt')} | {_token('try2_stmt')}")
+    + _production("try1_stmt", f' ::= "try" ":" {_token("suite")}')
+    + _production("", f'{" " * 14}"finally" ":" {_token("suite")}')
+    + "</productionlist>"
+)
+
+
+def test_standard_nodes_from_issue_76() -> None:
+    """Standard docutils / Sphinx nodes that used to give `unknown node` warnings."""
+    body = (
+        # .. line-block:: with a nested block and an empty line
+        "<line_block><line>one</line><line/><line_block><line>two <emphasis>deep</emphasis>"
+        "</line></line_block></line_block>"
+        # .. hlist:: → its bullet lists
+        "<hlist><hlistcol><bullet_list><list_item><paragraph>a</paragraph></list_item>"
+        "</bullet_list></hlistcol><hlistcol><bullet_list><list_item><paragraph>b</paragraph>"
+        "</list_item></bullet_list></hlistcol></hlist>"
+        # .. topic:: / .. sidebar:: → admonition with the title as label
+        "<topic><title>Why</title><paragraph>Because.</paragraph></topic>"
+        "<sidebar><title>Aside</title><subtitle>More</subtitle><paragraph>Text.</paragraph>"
+        "</sidebar>"
+        # .. contents:: is navigation
+        "<topic classes='contents local'><title>Contents</title><bullet_list><list_item>"
+        "<paragraph><reference>Intro</reference></paragraph></list_item></bullet_list></topic>"
+        "<centered>Middle</centered>" + PRODUCTIONS +
+        # .. productionlist:: → code, one line per production (Sphinx ≥ 8.2 shape)
+        # todo, graphviz, inheritance diagram: ignored
+        "<todo_node><title>Todo</title><paragraph>write more</paragraph></todo_node>"
+        "<graphviz code='digraph {a -> b}'/><inheritance_diagram content='x'/>"
+        # sphinx-design card title
+        "<container><PassthroughTextElement>Card</PassthroughTextElement>"
+        "<paragraph>Body.</paragraph></container>"
+    )
+    warnings: Counter[str] = Counter()
+    doc = _render(body, warnings)
+    assert doc.text == "\n\n".join(
+        [
+            "one\n  two deep",
+            "- a",
+            "- b",
+            "Why: Because.",
+            "Aside: More\n\nText.",
+            "Middle",
+            "```\n"
+            "try_stmt  ::= try1_stmt | try2_stmt\n"
+            'try1_stmt ::= "try" ":" suite\n'
+            '              "finally" ":" suite\n'
+            "```",
+            "Card",
+            "Body.",
+        ]
+    )
+    assert [p.block.kind for p in doc.blocks] == [
+        "text",
+        "list",
+        "list",
+        "admonition",
+        "admonition",
+        "text",
+        "code",
+        "text",
+        "text",
+    ]
+    assert not warnings
 
 
 def test_unknown_nodes_keep_their_text_with_a_warning() -> None:

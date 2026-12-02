@@ -34,6 +34,7 @@ TEXT_TAGS = frozenset(
         "number_reference",
         "download_reference",
         "desc_inline",
+        "PassthroughTextElement",  # sphinx-design card titles
     }
 )
 SKIP_TAGS = frozenset({"index", "image", "raw", "comment", "substitution_definition"})

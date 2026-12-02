@@ -31,7 +31,10 @@ FIELDS: dict[str, str] = {
     "parameters": "param",
     "keyword arguments": "param",
     "other parameters": "param",
-    "attributes": "param",
+    # not parameters: the inventory and K2 skip them, so an `__init__` parameter of the same
+    # name keeps its own type and a version directive in the entry is no parameter Change
+    "attributes": "attribute",
+    "variables": "attribute",  # :ivar: / :var: / :cvar:, napoleon_use_ivar
     "returns": "returns",
     "yields": "returns",
     "raises": "raises",
