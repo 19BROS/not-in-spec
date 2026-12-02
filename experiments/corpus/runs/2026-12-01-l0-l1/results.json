@@ -1,0 +1,4036 @@
+{
+  "checked_on": "2026-12-01",
+  "projects": [
+    {
+      "build_environment_sha256": "743593134bb519f952826b45c6dcef2d7810923aee479858a452f38aa0e1027d",
+      "build_provenance": [
+        "source https://github.com/readthedocs/sphinx-autoapi",
+        "ref v3.9.0",
+        "commit 1b21959961f8cb55cd833e644bbab761703fc80b"
+      ],
+      "build_run": "https://github.com/19BROS/not-in-spec/actions/runs/46716190314",
+      "checks": {
+        "deterministic": true,
+        "serialization_roundtrip": true,
+        "source_chunks_present": true,
+        "unique_ids": true
+      },
+      "chunks": 141,
+      "documents": 10,
+      "levels": [
+        {
+          "availability": "available",
+          "generated": 117,
+          "kinds": {
+            "choice": 21,
+            "exists": 96
+          },
+          "level": "L0",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "balanced yes/no to 48 per class; omitted 4 items": 1,
+            "need three verified negatives from other anchors in the same scope": 16,
+            "no safe near-miss name for 1 anchors": 2,
+            "no safe near-miss name for 2 anchors": 1,
+            "symbol: no reliable signature; call-record fallback not implemented": 66
+          },
+          "within_cap": true
+        },
+        {
+          "availability": "available",
+          "generated": 36,
+          "kinds": {
+            "default": 2,
+            "path": 14,
+            "required-parameters": 20
+          },
+          "level": "L1",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "missing signature or ambiguous overloads": 66,
+            "short name is ambiguous or already the complete path": 6
+          },
+          "within_cap": true
+        }
+      ],
+      "ok": true,
+      "per_level_limit": 10,
+      "project": "autoapi",
+      "reader_version": 3,
+      "sample": {
+        "items": [
+          {
+            "chunk_id": "9355c079305a5b24",
+            "chunk_ids": [
+              "00c7f0d6e9a085f7",
+              "0ac88b82dd3e2c5b",
+              "9355c079305a5b24",
+              "99f7e580e1c7f384"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "006ac335d3339c02634be1741bbe09db8b2f72ac714b706cb207b981509d16bc",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "choice",
+            "reference": {
+              "correct_id": "9b660fd4916851d100543fd1ca04eeb43578d4c99524dcf90bc98db44243e89c",
+              "kind": "choice",
+              "options": [
+                {
+                  "id": "0154c8a72a305f38eec81b3b11e50154476e4bd1270856a8e6456b8055b6c8c0",
+                  "text": "autoapi._objects.PythonExceptions"
+                },
+                {
+                  "id": "7d04bcf4635b90805c1020ed69cb91d676ba214f87b0c87bc8db5a3688a94922",
+                  "text": "autoapi._objects.AttributePython"
+                },
+                {
+                  "id": "9b660fd4916851d100543fd1ca04eeb43578d4c99524dcf90bc98db44243e89c",
+                  "text": "autoapi._objects.PythonMethod"
+                },
+                {
+                  "id": "ffb40e11b1ac23c4d5f67fdaafa1a51899eb208d5061b34acbd02e94fc8977ff",
+                  "text": "autoapi._objects.DataPython"
+                }
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonMethod"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "3a11643f85db2f32",
+                "type": "signature"
+              },
+              {
+                "pointer": null,
+                "section_id": "ae9ef508b708883c",
+                "type": "signature"
+              },
+              {
+                "pointer": null,
+                "section_id": "dedf26556ee349fc",
+                "type": "signature"
+              },
+              {
+                "pointer": null,
+                "section_id": "e7be0dc2bf91d95f",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+                "For this API, Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D."
+              ],
+              "text": "Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "5f28888593edc791",
+            "chunk_ids": [
+              "5f28888593edc791"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "006e2f7183fc0d6949b3e04eec800279ed9fcdd11a0bc4418b5cd5ca662af552",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonObjects"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "d10bbaefeb903778",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.PythonObjects` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.PythonObjects` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.PythonObjects` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "c4f8a7467c246e6c",
+            "chunk_ids": [
+              "c4f8a7467c246e6c"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0077f3f2a8e60cd8ad966d31beb3a68855493ba2700a6ecffd503831f1f4eac5",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.TopLevelPythonObject.output_filenames"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "89dfd1c0c978d57c",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.TopLevelPythonObject.output_filenames` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.TopLevelPythonObject.output_filenames` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.TopLevelPythonObject.output_filenames` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "c67a6a3e601d16ab",
+            "chunk_ids": [
+              "242d66fda0a215bc",
+              "8c11e75fe636281a",
+              "c168bfc8804eca7e",
+              "c67a6a3e601d16ab"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "015ea05e1ae815a99c4e9ad782f7c974432c690049c9754d8c0c4329f1b3b531",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "choice",
+            "reference": {
+              "correct_id": "baaf7d203e50edbdc48676ba6854196e819dc69b067d890e31dfe2ecc1ee8bbf",
+              "kind": "choice",
+              "options": [
+                {
+                  "id": "baaf7d203e50edbdc48676ba6854196e819dc69b067d890e31dfe2ecc1ee8bbf",
+                  "text": "autoapi._objects.PythonObject.get_context_data"
+                },
+                {
+                  "id": "d204c66d913d99f70d4db82a16994c180b51eee28b7cb0b9279aa70096d47deb",
+                  "text": "autoapi._objects.PythonObject.output_dirs"
+                },
+                {
+                  "id": "da0cc017838115a56b582b0b3c40418b159dd164cc13e0b4238b7f63f1bff43d",
+                  "text": "autoapi._objects.PythonObject.filename_output"
+                },
+                {
+                  "id": "ddf5f0925bfc374952e46cc2c5d4c95e89f66fdd2c06c55dbbc5786c99d442a2",
+                  "text": "autoapi._objects.PythonObject.renders"
+                }
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonObject.get_context_data"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "09df57961515717c",
+                "type": "signature"
+              },
+              {
+                "pointer": null,
+                "section_id": "50ae3d70946d2910",
+                "type": "signature"
+              },
+              {
+                "pointer": null,
+                "section_id": "9e68f43da1f5ae33",
+                "type": "signature"
+              },
+              {
+                "pointer": null,
+                "section_id": "b01520e46e7e1d2d",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+                "For this API, Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D."
+              ],
+              "text": "Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "50bc9c8e87bd5f44",
+            "chunk_ids": [
+              "50bc9c8e87bd5f44"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "01874b7857b033fa10f107926f0a6e90b6a8e2bbbc2effa1b073e0659e57e702",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.ModulePython"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "5b9ff3d2edb7a2b6",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.ModulePython` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.ModulePython` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.ModulePython` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "0350732a65006c8c",
+            "chunk_ids": [
+              "0350732a65006c8c"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "05596e86e2c6bdf310a625e01aee648287655a644d80b46163d36526e4bc90c0",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [],
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonData.is_type_alias"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "fae0bd70067f90a6",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `autoapi._objects.PythonData.is_type_alias` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `autoapi._objects.PythonData.is_type_alias` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `autoapi._objects.PythonData.is_type_alias` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "72d5db9a57b11bf6",
+            "chunk_ids": [
+              "72d5db9a57b11bf6"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "05bdbbb108799b2bad0375dc2e96670c94df07848d889d69155c305b9a3456f3",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.TopLevelObjectPython"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "e88617a94e88fb6f",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.TopLevelObjectPython` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.TopLevelObjectPython` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.TopLevelObjectPython` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "f30b8cc388c44bc9",
+            "chunk_ids": [
+              "f30b8cc388c44bc9"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "06e5a14be6a73c74b32d14b36b285754940a851c330b2a37927ba847addb0d04",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.TopLevelPythonObject.output_dirs"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "d1599f70d0e2f805",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.TopLevelPythonObject.output_dirs` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.TopLevelPythonObject.output_dirs` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.TopLevelPythonObject.output_dirs` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "26ba4c1a2c285915",
+            "chunk_ids": [
+              "26ba4c1a2c285915"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "09cc52066e7386b481a4ed93e50107a36a5207a88715404ede49b65b2bc5531f",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonPackages"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "cbbb5c315433189a",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.PythonPackages` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.PythonPackages` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.PythonPackages` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "9355c079305a5b24",
+            "chunk_ids": [
+              "9355c079305a5b24"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0a084129bb63b36602483e98800ae8ac8eb2abd9ef16d8c5b66fac5f8a4f88de",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonData"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "3a11643f85db2f32",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.PythonData` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.PythonData` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.PythonData` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "5f28888593edc791",
+            "chunk_ids": [
+              "5f28888593edc791"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0ae51b1b130a6ac106c5b0259e88d514f94119830b585b12ed85dccbe0f3c44e",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "class_content",
+                "symbol": "autoapi._objects.PythonObject"
+              },
+              "value": "'class'"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "d10bbaefeb903778",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `class_content` in `autoapi._objects.PythonObject` according to the supplied documentation?",
+                "For this API, What is the documented default of `class_content` in `autoapi._objects.PythonObject` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `class_content` in `autoapi._objects.PythonObject` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "242d66fda0a215bc",
+            "chunk_ids": [
+              "242d66fda0a215bc"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0d5facd2c1bf09eb835a787c30273efc30fcc25301ce7aad8c13e2463f5d173e",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "autoapi",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonObject.dir_output"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "50ae3d70946d2910",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `autoapi._objects.PythonObject.dir_output` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `autoapi._objects.PythonObject.dir_output` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `autoapi._objects.PythonObject.dir_output` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "0ac88b82dd3e2c5b",
+            "chunk_ids": [
+              "0ac88b82dd3e2c5b"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "162d375da9d594414a87561dc29ea4a491423745dd65914ae4be80061c5c4f50",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "autoapi._objects.PythonMethod",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonMethod"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "dedf26556ee349fc",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `PythonMethod` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `PythonMethod` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `PythonMethod` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "c67a6a3e601d16ab",
+            "chunk_ids": [
+              "c67a6a3e601d16ab"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1637d207059201bce1217943d49eaa07fe30e9f52cc6f5d7a8f788b40324f5cf",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "autoapi._objects.PythonObject.get_context_data",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonObject.get_context_data"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "09df57961515717c",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `get_context_data` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `get_context_data` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `get_context_data` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "0ac88b82dd3e2c5b",
+            "chunk_ids": [
+              "0ac88b82dd3e2c5b"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1bcc6e1dd83b94e6c27140a23675ebc71c164241e4dd1d4cbb6297850e414443",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [],
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonMethod"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "dedf26556ee349fc",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `autoapi._objects.PythonMethod` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `autoapi._objects.PythonMethod` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `autoapi._objects.PythonMethod` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "c168bfc8804eca7e",
+            "chunk_ids": [
+              "c168bfc8804eca7e"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1e07b96124464d354f45db448caa42bcffc97d75652f36f93951e60c8ef6d383",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "autoapi._objects.PythonObject.render",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonObject.render"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "b01520e46e7e1d2d",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `render` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `render` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `render` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "b46ae0617da0cca2",
+            "chunk_ids": [
+              "b46ae0617da0cca2"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "257791c61bbb1ea6d1173b196f1649da0d448d6e92789d8a05e3e802cf80a5ea",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [],
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonClass"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "9b1802089039be29",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `autoapi._objects.PythonClass` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `autoapi._objects.PythonClass` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `autoapi._objects.PythonClass` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "72d5db9a57b11bf6",
+            "chunk_ids": [
+              "72d5db9a57b11bf6"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "262efb6491e02659bed32fcb1dc30f2cfeb7149fa8c53abac4b4259d209ec01f",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "autoapi._objects.TopLevelPythonObject",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.TopLevelPythonObject"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "e88617a94e88fb6f",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `TopLevelPythonObject` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `TopLevelPythonObject` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `TopLevelPythonObject` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "26ba4c1a2c285915",
+            "chunk_ids": [
+              "26ba4c1a2c285915"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "37244d830ec81991463b3b13d1c64309e0ffd565ec35c21bedcc9bddbd61c6e5",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "autoapi._objects.PythonPackage",
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonPackage"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "cbbb5c315433189a",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `PythonPackage` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `PythonPackage` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `PythonPackage` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "99f7e580e1c7f384",
+            "chunk_ids": [
+              "99f7e580e1c7f384"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-18cd9a915929",
+            "format": "python",
+            "generator_version": 4,
+            "id": "3b572021558e85c6ced82c6e1f55173a6a41c848e3aefba37a2c28564e6bfe44",
+            "input_snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "autoapi",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [],
+              "subject": {
+                "parameter": null,
+                "symbol": "autoapi._objects.PythonException"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "e7be0dc2bf91d95f",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `autoapi._objects.PythonException` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `autoapi._objects.PythonException` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `autoapi._objects.PythonException` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          }
+        ],
+        "schema_version": 3,
+        "skipped": []
+      },
+      "seconds": 0.096,
+      "signatures": 20,
+      "snapshot_hash": "18cd9a91592920b45cbd2ed342b4e9c1c25f65ea166ba6b88778c9ab65ff2357",
+      "sphinx": "9.1.1",
+      "symbols": 86,
+      "warnings": [
+        "unknown node PassthroughTextElement (4x)",
+        "unknown node inheritance_diagram (1x)"
+      ]
+    },
+    {
+      "build_environment_sha256": "eda91de4cf08e9bb6bdd34546d49e918acd7c43a232e5ff5520ded0f7e902e4a",
+      "build_provenance": [
+        "source https://github.com/executablebooks/MyST-Parser",
+        "ref v5.2.0",
+        "commit 5137add4d72260c99e0c2e9f9a7c2ff8306ec930"
+      ],
+      "build_run": "https://github.com/19BROS/not-in-spec/actions/runs/46716836975",
+      "checks": {
+        "deterministic": true,
+        "serialization_roundtrip": true,
+        "source_chunks_present": true,
+        "unique_ids": true
+      },
+      "chunks": 781,
+      "documents": 58,
+      "levels": [
+        {
+          "availability": "available",
+          "generated": 1571,
+          "kinds": {
+            "choice": 311,
+            "exists": 1260
+          },
+          "level": "L0",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "balanced yes/no to 630 per class; omitted 134 items": 1,
+            "need three verified negatives from other anchors in the same scope": 262,
+            "no safe near-miss name for 1 anchors": 146,
+            "no safe near-miss name for 2 anchors": 42,
+            "no safe near-miss name for 3 anchors": 10,
+            "no safe near-miss name for 4 anchors": 4,
+            "no safe near-miss name for 5 anchors": 4,
+            "no safe near-miss name for 6 anchors": 1,
+            "no safe near-miss name for 7 anchors": 1,
+            "no safe near-miss name for 8 anchors": 1,
+            "symbol: conflicting inventory evidence": 1,
+            "symbol: no reliable signature; call-record fallback not implemented": 171
+          },
+          "within_cap": true
+        },
+        {
+          "availability": "available",
+          "generated": 623,
+          "kinds": {
+            "default": 121,
+            "path": 226,
+            "required-parameters": 276
+          },
+          "level": "L1",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "conflicting inventory evidence": 3,
+            "missing signature or ambiguous overloads": 171,
+            "short name is ambiguous or already the complete path": 50
+          },
+          "within_cap": true
+        }
+      ],
+      "ok": true,
+      "per_level_limit": 10,
+      "project": "myst",
+      "reader_version": 3,
+      "sample": {
+        "items": [
+          {
+            "chunk_id": "d7c7c34802f03979",
+            "chunk_ids": [
+              "d7c7c34802f03979"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "000e1566d5d87c50a8ca0344995137d287d81bd0128de87b00a4d06cb6ad5dd1",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "inv"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.inventory.to_sphinx"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "13a06ff59d6a53f7",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.inventory.to_sphinx` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.inventory.to_sphinx` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.inventory.to_sphinx` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "07a3e3ee1deaf029",
+            "chunk_ids": [
+              "07a3e3ee1deaf029"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0025baffc47ff8ebdb3ccefc6bf041240aa5399a7aa26830746f3960c973688f",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "choice",
+            "reference": {
+              "correct_id": "599ca42ddb1b4d20a08240763262d26f1916635fa5d8b01cf5f1e075cc6422a3",
+              "kind": "choice",
+              "options": [
+                {
+                  "id": "599ca42ddb1b4d20a08240763262d26f1916635fa5d8b01cf5f1e075cc6422a3",
+                  "text": "block"
+                },
+                {
+                  "id": "5af17678c87918a18286a305ddffaefaf712c3445a38bcde2e23171cc3ab3047",
+                  "text": "offset_input"
+                },
+                {
+                  "id": "c53586bf67fb5768b2e1c6434124e943965affc99cd89806460d7a7be2c47598",
+                  "text": "input_offsets"
+                },
+                {
+                  "id": "e6bbf5b74dbe6134c3a5a56e0caf856c8736efa6ea25f3a329fff9cd0d7d6136",
+                  "text": "state_class_machine"
+                }
+              ],
+              "subject": {
+                "parameter": "block",
+                "symbol": "myst_parser.mocking.MockTableState.nested_parse"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "c0e54827d2ffcf26",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Which listed parameter of `myst_parser.mocking.MockTableState.nested_parse` is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+                "For this API, Which listed parameter of `myst_parser.mocking.MockTableState.nested_parse` is part of the documented API according to the supplied documentation? Answer A, B, C or D."
+              ],
+              "text": "Which listed parameter of `myst_parser.mocking.MockTableState.nested_parse` is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "1547cf29b57071b4",
+            "chunk_ids": [
+              "1547cf29b57071b4"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0045d34c3132059c5271681bad0d645de6c78cba4c6e01c859fa2dfcffd398db",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "streams",
+                "symbol": "myst_parser.inventory.load"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "7d5f2ae84693da0b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `streams` of `myst_parser.inventory.load` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `streams` of `myst_parser.inventory.load` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `streams` of `myst_parser.inventory.load` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "e73ab5081bf6dce5",
+            "chunk_ids": [
+              "e73ab5081bf6dce5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "004804f197f2bc250b55689313201aa036115831d7bde32709df8b6e11802228",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "token",
+                "symbol": "myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_footnote_ref"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "3cc40c8cf1a5c265",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `token` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_footnote_ref` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `token` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_footnote_ref` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `token` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_footnote_ref` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "831c5d9f4cbb8e33",
+            "chunk_ids": [
+              "831c5d9f4cbb8e33"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0053a6b5d00e01574b95cb297bcb84f694fb54473155bb7cad4e75fe025b17e1",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "token"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_alert"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "c408f12e0522dff8",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_alert` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_alert` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_alert` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "0f742b24dac2f325",
+            "chunk_ids": [
+              "0f742b24dac2f325"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "009a9186876546ebf6187b2152f19da651c48ebb4a33b82694feb0dbe2a86034",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.config.main.MdParserConfig.copy"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "fc73482c64beb9d2",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `myst_parser.config.main.MdParserConfig.copy` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `myst_parser.config.main.MdParserConfig.copy` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `myst_parser.config.main.MdParserConfig.copy` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "1a8fbf0086db0f24",
+            "chunk_ids": [
+              "1a8fbf0086db0f24"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "00df807f0c89bbc0219992615f0ee2b74624ec1a597113cfb26021a1048eee41",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "position",
+                "symbol": "myst_parser.mdit_to_docutils.base.DocutilsRenderer.run_directive"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "99ed8d9a5d692dc3",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `position` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.run_directive` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `position` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.run_directive` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `position` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.run_directive` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "66d444186fc202e6",
+            "chunk_ids": [
+              "66d444186fc202e6"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "00f402700596e4d9ede36160b3aff3fc7b292a67ae3e29f91a141e623cd2e9fe",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.parsers.docutils_.depart_container_htmls"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "239282a6c6f0c16b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `myst_parser.parsers.docutils_.depart_container_htmls` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `myst_parser.parsers.docutils_.depart_container_htmls` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `myst_parser.parsers.docutils_.depart_container_htmls` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "54a6deb7230fbf93",
+            "chunk_ids": [
+              "54a6deb7230fbf93"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "01009070dc685dfe2ffb49443a1a883135cdb96978f988f827193bc51c7293b2",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "field",
+                "symbol": "myst_parser.config.dc_validators.validate_field"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "b343c251dabf7cc7",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `field` of `myst_parser.config.dc_validators.validate_field` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `field` of `myst_parser.config.dc_validators.validate_field` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `field` of `myst_parser.config.dc_validators.validate_field` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "ce68af56a086a91d",
+            "chunk_ids": [
+              "ce68af56a086a91d"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "01174d372c512bdcbf9870529c5ca129143871e509fc00118c64ab09250585fd",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "argvs",
+                "symbol": "myst_parser.parsers.docutils_.cli_html5"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "39b76c9abeb64dac",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `argvs` of `myst_parser.parsers.docutils_.cli_html5` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `argvs` of `myst_parser.parsers.docutils_.cli_html5` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `argvs` of `myst_parser.parsers.docutils_.cli_html5` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "0adc40b6c5dfb1ac",
+            "chunk_ids": [
+              "0adc40b6c5dfb1ac"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0147cd89de6d6138ec30632390d32198089c055a0b972e2ab378ae2c5ad2f605",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_path_link"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "8f396b1b1dd728c7",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_path_link` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_path_link` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_path_link` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "9e61648df17f9440",
+            "chunk_ids": [
+              "9e61648df17f9440"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "01582871ccd7aa3d7c8c32f3ad3d76a1238515abdc9d94136ac946b06fa01891",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "myst",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "line",
+                "symbol": "myst_parser.mdit_to_docutils.base.DocutilsRenderer.create_warning"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "ea97f496cfa937ce",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `line` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.create_warning` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `line` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.create_warning` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `line` of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.create_warning` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "eb0ae508834994c7",
+            "chunk_ids": [
+              "eb0ae508834994c7"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "018b95689b6a83ae75e1d9b50e575f253c618ea23e746918f606c4455f939aae",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "existing",
+                "slug"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.slugs.unique_slug"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0c452aa9c6914bb0",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.slugs.unique_slug` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.slugs.unique_slug` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.slugs.unique_slug` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "1547cf29b57071b4",
+            "chunk_ids": [
+              "1547cf29b57071b4"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "01ca6d69128c5261cfbe29d9295affbcb1fe2a151cac283c5f62a2db13dfdd1f",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "stream"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.inventory.load"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "7d5f2ae84693da0b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.inventory.load` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.inventory.load` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.inventory.load` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "cb9c00aa2439ee75",
+            "chunk_ids": [
+              "cb9c00aa2439ee75"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "020421790e39bd0e74b147d50fb0f36e529c05051c60948066d1566389541a10",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "token"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_link_project"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "7655689009e79101",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_link_project` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_link_project` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.mdit_to_docutils.sphinx_.SphinxRenderer.render_link_project` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "1cc508a8756d072e",
+            "chunk_ids": [
+              "1cc508a8756d072e"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "02774879c8fa7813e7fe7a60fc0a472949ed94c1105c4795fed8663f601eac20",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "myst_parser.mdit_to_docutils.transforms.SortFootnotes",
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.mdit_to_docutils.transforms.SortFootnotes"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "a286b02eb1480a26",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `SortFootnotes` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `SortFootnotes` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `SortFootnotes` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "e24db9e24f2bf3a3",
+            "chunk_ids": [
+              "e24db9e24f2bf3a3"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "02db97a71154c7a0cd349ca857e36c3c599dc5b069187723e2758f4114fa2c04",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "token"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_code_inline"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "66b2a8f2e06dd2f1",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_code_inline` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_code_inline` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.render_code_inline` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "f198ac3d35779bb5",
+            "chunk_ids": [
+              "f198ac3d35779bb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0380197d506ffddb13802c09f7ea534105616f35f56bc40f8e00305ae736fc55",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "lineno",
+                "text"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.mdit_to_docutils.base.DocutilsRenderer.nested_render_text"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "903b57d47ef24afd",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.nested_render_text` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.nested_render_text` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.mdit_to_docutils.base.DocutilsRenderer.nested_render_text` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "bae6120c6470b2c5",
+            "chunk_ids": [
+              "bae6120c6470b2c5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "038dd7eaa78d2d440f230e2379b9a6ea232edce7cda34cb331cd3211a09bbcbc",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "myst_parser.parsers.parse_html.Element.find",
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.parsers.parse_html.Element.find"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "e86a855fd3f606bf",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `find` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `find` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `find` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "6f511c9329cf776a",
+            "chunk_ids": [
+              "6f511c9329cf776a"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-47e5c00c22b9",
+            "format": "python",
+            "generator_version": 4,
+            "id": "039d24d86e4f05611febfe8bcc3d53c45a622759d2abb16a73c959cf2965259e",
+            "input_snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "myst",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "decl"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "myst_parser.parsers.parse_html.HtmlToAst.handle_decl"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "6bf52b5b181a1def",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `myst_parser.parsers.parse_html.HtmlToAst.handle_decl` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `myst_parser.parsers.parse_html.HtmlToAst.handle_decl` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `myst_parser.parsers.parse_html.HtmlToAst.handle_decl` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          }
+        ],
+        "schema_version": 3,
+        "skipped": []
+      },
+      "seconds": 1.067,
+      "signatures": 277,
+      "snapshot_hash": "47e5c00c22b9825306c62f0019c3e51078883f2f3ee95dbabaa8dcff6dbd7d37",
+      "sphinx": "9.1.1",
+      "symbols": 448,
+      "warnings": [
+        "source path outside the Sphinx source folder in faq/index (1x)",
+        "unknown field Target (1x)",
+        "unknown node PassthroughTextElement (8x)",
+        "unknown node figure (5x)",
+        "unknown node legend (1x)",
+        "unknown node line (3x)",
+        "unknown node line_block (2x)",
+        "unknown node sd_icon (3x)",
+        "unknown node topic (1x)",
+        "unknown node transition (3x)"
+      ]
+    },
+    {
+      "build_environment_sha256": "0f9c4cc2943e9bb87d789bf5a421f5d3d640d9b79a28a653c209b56baca89806",
+      "build_provenance": [
+        "source https://github.com/networkx/networkx",
+        "ref networkx-3.7",
+        "commit 49ca2290b80c1389eb4d8d8e49dcba73f8fec016"
+      ],
+      "build_run": "https://github.com/19BROS/not-in-spec/actions/runs/46716203673",
+      "checks": {
+        "deterministic": true,
+        "serialization_roundtrip": true,
+        "source_chunks_present": true,
+        "unique_ids": true
+      },
+      "chunks": 2469,
+      "documents": 1567,
+      "levels": [
+        {
+          "availability": "available",
+          "generated": 8494,
+          "kinds": {
+            "choice": 1882,
+            "exists": 6612
+          },
+          "level": "L0",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "balanced yes/no to 3306 per class; omitted 1399 items": 1,
+            "need three verified negatives from other anchors in the same scope": 1211,
+            "no safe near-miss name for 1 anchors": 367,
+            "no safe near-miss name for 10 anchors": 1,
+            "no safe near-miss name for 11 anchors": 1,
+            "no safe near-miss name for 12 anchors": 1,
+            "no safe near-miss name for 13 anchors": 2,
+            "no safe near-miss name for 15 anchors": 2,
+            "no safe near-miss name for 2 anchors": 334,
+            "no safe near-miss name for 3 anchors": 200,
+            "no safe near-miss name for 4 anchors": 108,
+            "no safe near-miss name for 5 anchors": 43,
+            "no safe near-miss name for 6 anchors": 21,
+            "no safe near-miss name for 7 anchors": 6,
+            "no safe near-miss name for 8 anchors": 2,
+            "no safe near-miss name for 9 anchors": 1,
+            "symbol: no reliable signature; call-record fallback not implemented": 55
+          },
+          "within_cap": true
+        },
+        {
+          "availability": "available",
+          "generated": 3982,
+          "kinds": {
+            "default": 1794,
+            "path": 917,
+            "required-parameters": 1271
+          },
+          "level": "L1",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "d: default is not documented": 13,
+            "missing signature or ambiguous overloads": 55,
+            "short name is ambiguous or already the complete path": 354
+          },
+          "within_cap": true
+        }
+      ],
+      "ok": true,
+      "per_level_limit": 10,
+      "project": "networkx",
+      "reader_version": 3,
+      "sample": {
+        "items": [
+          {
+            "chunk_id": "3a0bc6e75678dc35",
+            "chunk_ids": [
+              "3a0bc6e75678dc35"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "00033cfa9046b7cb5e2cc522a4b3a8b52befe45a1a6d4cc73414b10bf5944629",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "edge_attributes",
+                "symbol": "networkx.algorithms.summarization.snap_aggregation"
+              },
+              "value": "()"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "5cf74051d7e08f1c",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `edge_attributes` in `networkx.algorithms.summarization.snap_aggregation` according to the supplied documentation?",
+                "For this API, What is the documented default of `edge_attributes` in `networkx.algorithms.summarization.snap_aggregation` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `edge_attributes` in `networkx.algorithms.summarization.snap_aggregation` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "ad0f6fb56af0686c",
+            "chunk_ids": [
+              "ad0f6fb56af0686c"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "00097671914887caa828903549bb52e783a00fbcfee0f12ba505090b85cdde9e",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "nonedge",
+                "symbol": "networkx.convert_matrix.to_numpy_array"
+              },
+              "value": "0.0"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "6ed5dd482f86b2e0",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `nonedge` in `networkx.convert_matrix.to_numpy_array` according to the supplied documentation?",
+                "For this API, What is the documented default of `nonedge` in `networkx.convert_matrix.to_numpy_array` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `nonedge` in `networkx.convert_matrix.to_numpy_array` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "a1f218160727feb5",
+            "chunk_ids": [
+              "a1f218160727feb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "000a6d9609680664003a8eb08bb6814be330fab2579ed550043d28dac8d188fe",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "networkx.algorithms.community.modularity_max.naive_greedy_modularity_communities",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.algorithms.community.modularity_max.naive_greedy_modularity_communities"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "1633f2fee81b0227",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `naive_greedy_modularity_communities` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `naive_greedy_modularity_communities` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `naive_greedy_modularity_communities` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "ba97d52e26befc54",
+            "chunk_ids": [
+              "ba97d52e26befc54"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "000f456a85d18d15d2fc626f5a3fd1726b6e7675e28016c10f58383ced9baf6c",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "G"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.algorithms.distance_regular.intersection_array"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "bef72c92210089f1",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `networkx.algorithms.distance_regular.intersection_array` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `networkx.algorithms.distance_regular.intersection_array` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `networkx.algorithms.distance_regular.intersection_array` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "421e6f664229658f",
+            "chunk_ids": [
+              "421e6f664229658f"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "001554d2e6af73bf7abf76ad1074e24d9c22b555ed28778f5dc541d055178d8d",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "networkx.algorithms.traversal.breadth_first_search.bfs_predecessors",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.algorithms.traversal.breadth_first_search.bfs_predecessors"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "52ab60a7c4e04900",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `bfs_predecessors` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `bfs_predecessors` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `bfs_predecessors` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "fe1c5001a50c4976",
+            "chunk_ids": [
+              "fe1c5001a50c4976"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "001db796c66f69dc8229988996eca9a7a4e2ef7a7873dcbaefdd9ee111b6ff79",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "options_edge",
+                "symbol": "networkx.drawing.nx_latex.to_latex"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "8be5c60b681ad19a",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `options_edge` of `networkx.drawing.nx_latex.to_latex` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `options_edge` of `networkx.drawing.nx_latex.to_latex` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `options_edge` of `networkx.drawing.nx_latex.to_latex` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "3cb8c15b05fae217",
+            "chunk_ids": [
+              "3cb8c15b05fae217"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0022d7d2b2930f33f53cfd95f4e375fd908698b6d7f87c9710170d9b95204216",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "choice",
+            "reference": {
+              "correct_id": "e5d7b2adb8fb9f9187638229b0a2cf241c5f155867cd31c82cbb20c642e62554",
+              "kind": "choice",
+              "options": [
+                {
+                  "id": "0e1bedebe11c189c37728f3b3345803f9d66535936699af0e6f1b0d9db9ff80b",
+                  "text": "make_using"
+                },
+                {
+                  "id": "18018baa7749ef388e103ee330de45193e2a1a159962da2575a1bc204e69e5d9",
+                  "text": "create_usings"
+                },
+                {
+                  "id": "d6678e00bf656b94551e6737e9914e9a3f791c9590c637ad7323e4fe236154da",
+                  "text": "using_create"
+                },
+                {
+                  "id": "e5d7b2adb8fb9f9187638229b0a2cf241c5f155867cd31c82cbb20c642e62554",
+                  "text": "n"
+                }
+              ],
+              "subject": {
+                "parameter": "n",
+                "symbol": "networkx.generators.classic.complete_graph"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "9102f201a52d935f",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Which listed parameter of `networkx.generators.classic.complete_graph` is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+                "For this API, Which listed parameter of `networkx.generators.classic.complete_graph` is part of the documented API according to the supplied documentation? Answer A, B, C or D."
+              ],
+              "text": "Which listed parameter of `networkx.generators.classic.complete_graph` is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "338725149e53a91f",
+            "chunk_ids": [
+              "338725149e53a91f"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "00248159654108d76e837716fef60dbf985d1d4531c63f05bb4544a144bb1e72",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.algorithms.centrality.eigenvector_numpy_centrality"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "8bd22a281cec6922",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `networkx.algorithms.centrality.eigenvector_numpy_centrality` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `networkx.algorithms.centrality.eigenvector_numpy_centrality` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `networkx.algorithms.centrality.eigenvector_numpy_centrality` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "48b783f8a8442e5f",
+            "chunk_ids": [
+              "48b783f8a8442e5f"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0026a94af408e6efcdf13549521bc5539ef090840b8aa03bf94f150a2a761bba",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.classes.function.number_edges_of"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "f8368e0ddced3b6a",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `networkx.classes.function.number_edges_of` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `networkx.classes.function.number_edges_of` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `networkx.classes.function.number_edges_of` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "7df74eb3909ccc38",
+            "chunk_ids": [
+              "7df74eb3909ccc38"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "003661199dfc2135f7dc7dfa097e4a73eeb959fe141def9f33e66240accf1010",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "G"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.algorithms.swap.directed_edge_swap"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "54334c1b28d141c4",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `networkx.algorithms.swap.directed_edge_swap` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `networkx.algorithms.swap.directed_edge_swap` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `networkx.algorithms.swap.directed_edge_swap` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "9d9735cc8758f114",
+            "chunk_ids": [
+              "9d9735cc8758f114"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0039a4de0304924c1c8bd98a8b351df3a15b857e4ed73fa0ec35522e27fabe08",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.classes.function.all_neighbors"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "975f21ae12613f54",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `networkx.classes.function.all_neighbors` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `networkx.classes.function.all_neighbors` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `networkx.classes.function.all_neighbors` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "7c56110c44eb8797",
+            "chunk_ids": [
+              "7c56110c44eb8797"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "004b029976e73d75fe662c444437cd05a3cf9417e128bce2477053946431fe8c",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "normalizeds",
+                "symbol": "networkx.algorithms.link_analysis.hits_alg.hits"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "4932dc9a23a9ef16",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `normalizeds` of `networkx.algorithms.link_analysis.hits_alg.hits` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `normalizeds` of `networkx.algorithms.link_analysis.hits_alg.hits` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `normalizeds` of `networkx.algorithms.link_analysis.hits_alg.hits` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "26654e75cf2b80be",
+            "chunk_ids": [
+              "26654e75cf2b80be"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "00636df02c4571044ed70e8122bdb3087c4a4e791e7e0d651be1f500c030caec",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "with_start",
+                "symbol": "networkx.algorithms.dominating.dominating_set"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "31d7ce918738e24b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `with_start` of `networkx.algorithms.dominating.dominating_set` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `with_start` of `networkx.algorithms.dominating.dominating_set` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `with_start` of `networkx.algorithms.dominating.dominating_set` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "ca304e5ea3e84934",
+            "chunk_ids": [
+              "ca304e5ea3e84934"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "006c96364259ce58cc871c63f193e7d5e033b0a9f8fd4f0ff9c2f50b52ee09ad",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "vmin_edge",
+                "symbol": "networkx.drawing.nx_pylab.draw_networkx_edges"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "1e2274abb23e5c8b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `vmin_edge` of `networkx.drawing.nx_pylab.draw_networkx_edges` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `vmin_edge` of `networkx.drawing.nx_pylab.draw_networkx_edges` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `vmin_edge` of `networkx.drawing.nx_pylab.draw_networkx_edges` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "89d7229667672fea",
+            "chunk_ids": [
+              "89d7229667672fea"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "006dec3dc5a9eb577cd8749c1273c6b4622f35b10bf816b7202f9ae69b45e84f",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "dim",
+                "symbol": "networkx.generators.geometric.soft_random_geometric_graph"
+              },
+              "value": "2"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "aa92dd4b015a51cd",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `dim` in `networkx.generators.geometric.soft_random_geometric_graph` according to the supplied documentation?",
+                "For this API, What is the documented default of `dim` in `networkx.generators.geometric.soft_random_geometric_graph` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `dim` in `networkx.generators.geometric.soft_random_geometric_graph` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "a50a2c103d7c55d9",
+            "chunk_ids": [
+              "a50a2c103d7c55d9"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0071fbfaad4bce3201e577f465bfa51b0e1065ce289bfc1f175800c3bb656a14",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "networkx.algorithms.similarity.panther_similarity",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.algorithms.similarity.panther_similarity"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "88019240ede5886c",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `panther_similarity` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `panther_similarity` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `panther_similarity` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "1014dadcc9841f0f",
+            "chunk_ids": [
+              "1014dadcc9841f0f"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0076da231a7794c8cc1c7f30e2669e1ccabef61e02a16b504d89702060d143e2",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.utils.misc.pairwises"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "82b379540a1acf32",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `networkx.utils.misc.pairwises` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `networkx.utils.misc.pairwises` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `networkx.utils.misc.pairwises` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "a4bd04e07db696e8",
+            "chunk_ids": [
+              "a4bd04e07db696e8"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0079bf3fab43d0c9f695298216f0593340d5cdcea726701b5944c7b27e661ffb",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "networkx",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "networkx.classes.reportviews.ViewDegree"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "8c059e7b3fac928f",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `networkx.classes.reportviews.ViewDegree` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `networkx.classes.reportviews.ViewDegree` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `networkx.classes.reportviews.ViewDegree` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "b7ff5e1b9d7ede0f",
+            "chunk_ids": [
+              "b7ff5e1b9d7ede0f"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "007c6fb2bb1d021cfaee8e79ae33d20d557192fe9bfb1e35926f19f6346cf127",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "nonedge",
+                "symbol": "networkx.convert_matrix.from_pandas_adjacency"
+              },
+              "value": "0"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "4ed79fd3a22fb313",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `nonedge` in `networkx.convert_matrix.from_pandas_adjacency` according to the supplied documentation?",
+                "For this API, What is the documented default of `nonedge` in `networkx.convert_matrix.from_pandas_adjacency` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `nonedge` in `networkx.convert_matrix.from_pandas_adjacency` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "4f9c3e6f0e86c977",
+            "chunk_ids": [
+              "4f9c3e6f0e86c977"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-ea8edec349cc",
+            "format": "python",
+            "generator_version": 4,
+            "id": "008703b2db3b45fc594345a1586070e391f6a35a504994c3a5e29319def8c861",
+            "input_snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "networkx",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "edge_attrs",
+                "symbol": "networkx.utils.backends._dispatchable"
+              },
+              "value": "None"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "2567a9a7a345312e",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `edge_attrs` in `networkx.utils.backends._dispatchable` according to the supplied documentation?",
+                "For this API, What is the documented default of `edge_attrs` in `networkx.utils.backends._dispatchable` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `edge_attrs` in `networkx.utils.backends._dispatchable` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          }
+        ],
+        "schema_version": 3,
+        "skipped": []
+      },
+      "seconds": 16.762,
+      "signatures": 1271,
+      "snapshot_hash": "ea8edec349ccd5d9cc24c4b2a833dc90c469030366ca97b46b6c41ee09923907",
+      "sphinx": "9.1.1",
+      "symbols": 1326,
+      "warnings": [
+        "unknown node figure (19x)",
+        "unknown node imgsgnode (59x)",
+        "unknown node line (71x)",
+        "unknown node line_block (53x)",
+        "unknown node transition (14x)",
+        "unresolved markup in release/release_3.7 (1x)"
+      ]
+    },
+    {
+      "build_environment_sha256": "2ac7911e9ea09d9be4bc29e17d05cc7ddc46c617a88a9e88fc4575ef32b636b2",
+      "build_provenance": [
+        "source https://github.com/wntrblm/nox",
+        "ref 2026.10.20",
+        "commit afa3983bbac3143bab5c8406244327581f76a3d7"
+      ],
+      "build_run": "https://github.com/19BROS/not-in-spec/actions/runs/46716182828",
+      "checks": {
+        "deterministic": true,
+        "serialization_roundtrip": true,
+        "source_chunks_present": true,
+        "unique_ids": true
+      },
+      "chunks": 144,
+      "documents": 7,
+      "levels": [
+        {
+          "availability": "available",
+          "generated": 241,
+          "kinds": {
+            "choice": 79,
+            "exists": 162
+          },
+          "level": "L0",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "balanced yes/no to 81 per class; omitted 32 items": 1,
+            "need three verified negatives from other anchors in the same scope": 16,
+            "no safe near-miss name for 1 anchors": 9,
+            "no safe near-miss name for 2 anchors": 2,
+            "no safe near-miss name for 3 anchors": 2,
+            "no safe near-miss name for 4 anchors": 2,
+            "no safe near-miss name for 6 anchors": 1,
+            "no safe near-miss name for 7 anchors": 1,
+            "symbol: no reliable signature; call-record fallback not implemented": 13
+          },
+          "within_cap": true
+        },
+        {
+          "availability": "available",
+          "generated": 98,
+          "kinds": {
+            "default": 60,
+            "path": 19,
+            "required-parameters": 19
+          },
+          "level": "L1",
+          "reason": null,
+          "sampled": 10,
+          "skip_reasons": {
+            "missing signature or ambiguous overloads": 14
+          },
+          "within_cap": true
+        }
+      ],
+      "ok": true,
+      "per_level_limit": 10,
+      "project": "nox",
+      "reader_version": 3,
+      "sample": {
+        "items": [
+          {
+            "chunk_id": "f3b41ffa3bc9daad",
+            "chunk_ids": [
+              "f3b41ffa3bc9daad"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "004171fbfa1870c005a3c4894548d7a2fbab0876516c89a365dc4015688f9f1b",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "stderrs",
+                "symbol": "nox.sessions.Session.conda_install"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "05b1bd413758383a",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `stderrs` of `nox.sessions.Session.conda_install` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `stderrs` of `nox.sessions.Session.conda_install` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `stderrs` of `nox.sessions.Session.conda_install` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "03947c7e446c3c7c",
+            "chunk_ids": [
+              "03947c7e446c3c7c"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "039e43400264d6ffbb8ca86f503956c3e3ed95b48a19323b1f262b39088d3079",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "choice",
+            "reference": {
+              "correct_id": "89ef59a0a4a55a592d8e301ab60245c3bbf5c2b9aa28304d8248404b9eb0268f",
+              "kind": "choice",
+              "options": [
+                {
+                  "id": "7fb0839167564640de29a4291c49ea88fc5a81800a84944bfca4b9bb5197a96f",
+                  "text": "externals"
+                },
+                {
+                  "id": "8685317f21034eab983e30ea2b60cfae3cf3c90dd7a3d28d57c3bfd7a38718fc",
+                  "text": "silents"
+                },
+                {
+                  "id": "89ef59a0a4a55a592d8e301ab60245c3bbf5c2b9aa28304d8248404b9eb0268f",
+                  "text": "stdout"
+                },
+                {
+                  "id": "e2f939b2d1a20685dd064c8d6b3164493211477d88d6a447c0072d923da11275",
+                  "text": "terminate_timeouts"
+                }
+              ],
+              "subject": {
+                "parameter": "stdout",
+                "symbol": "nox.sessions.Session.run_install"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "e60500637c353660",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Which listed parameter of `nox.sessions.Session.run_install` is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+                "For this API, Which listed parameter of `nox.sessions.Session.run_install` is part of the documented API according to the supplied documentation? Answer A, B, C or D."
+              ],
+              "text": "Which listed parameter of `nox.sessions.Session.run_install` is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "906c652f7985abb5",
+            "chunk_ids": [
+              "906c652f7985abb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "03dad3f17a2adb9296660ef957a8682f59676baaa84b3a2537a79c682e47c458",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "terminate_timeout",
+                "symbol": "nox.sessions.Session.install_and_run_script"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0fd8210d28e6656b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `terminate_timeout` of `nox.sessions.Session.install_and_run_script` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `terminate_timeout` of `nox.sessions.Session.install_and_run_script` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `terminate_timeout` of `nox.sessions.Session.install_and_run_script` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "906c652f7985abb5",
+            "chunk_ids": [
+              "906c652f7985abb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "04bab4b0542e71083be604ea099be3a3ddf6298ac33372f8a6e7f858649f7975",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "silents",
+                "symbol": "nox.sessions.Session.install_and_run_script"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0fd8210d28e6656b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `silents` of `nox.sessions.Session.install_and_run_script` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `silents` of `nox.sessions.Session.install_and_run_script` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `silents` of `nox.sessions.Session.install_and_run_script` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "306abc7d056eafd8",
+            "chunk_ids": [
+              "306abc7d056eafd8"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "06a775a54346d69cbb64e0a776b407581359067ee39fe16682572685b6c17ee4",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "include_outer_env",
+                "symbol": "nox.sessions.Session.install"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "4e1c4cf2058e5ff2",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `include_outer_env` of `nox.sessions.Session.install` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `include_outer_env` of `nox.sessions.Session.install` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `include_outer_env` of `nox.sessions.Session.install` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "4bd04adb119d2f04",
+            "chunk_ids": [
+              "4bd04adb119d2f04"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0792c4e699d2b14b4e68052c0ca0d72e174bef2bebc092a2d1394ed71381faa7",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "nox.parametrize"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "5faa8d0e1acfe4c1",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `nox.parametrize` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `nox.parametrize` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `nox.parametrize` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "906c652f7985abb5",
+            "chunk_ids": [
+              "906c652f7985abb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "080dd0ae52f8469927c47d930de124de56b84228ff7be865cd31534dc4875c3a",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": null,
+                "symbol": "nox.sessions.Session.install_and_run_scripts"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0fd8210d28e6656b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is `nox.sessions.Session.install_and_run_scripts` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is `nox.sessions.Session.install_and_run_scripts` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is `nox.sessions.Session.install_and_run_scripts` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "a24947769aa634b4",
+            "chunk_ids": [
+              "a24947769aa634b4"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0956347d299e0a1eb70da0cf0de1016217136671f0794e08d2172d5b178a435b",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": false,
+              "kind": "exists",
+              "subject": {
+                "parameter": "pyprojects",
+                "symbol": "nox.project.python_versions"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "9207cec0db077221",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `pyprojects` of `nox.project.python_versions` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `pyprojects` of `nox.project.python_versions` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `pyprojects` of `nox.project.python_versions` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "0701a2d54aa216bc",
+            "chunk_ids": [
+              "0701a2d54aa216bc"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "097d8cdff98c536b7ff1087d3aea69da3c09fc3502dd538629134f1b4378e455",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "include_outer_env",
+                "symbol": "nox.sessions.Session.run"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "fcac39e251091026",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `include_outer_env` of `nox.sessions.Session.run` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `include_outer_env` of `nox.sessions.Session.run` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `include_outer_env` of `nox.sessions.Session.run` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "0701a2d54aa216bc",
+            "chunk_ids": [
+              "0701a2d54aa216bc"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0bf465890f0738029ec33227353603fdda6e82d9334928b91f35803eed9ab6a9",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L0",
+            "operator": null,
+            "operator_version": 4,
+            "project": "nox",
+            "question_kind": "exists",
+            "reference": {
+              "exists": true,
+              "kind": "exists",
+              "subject": {
+                "parameter": "interrupt_timeout",
+                "symbol": "nox.sessions.Session.run"
+              },
+              "tested_version": null
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "fcac39e251091026",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: Is parameter `interrupt_timeout` of `nox.sessions.Session.run` part of the documented API according to the supplied documentation? Answer yes or no.",
+                "For this API, Is parameter `interrupt_timeout` of `nox.sessions.Session.run` part of the documented API according to the supplied documentation? Answer yes or no."
+              ],
+              "text": "Is parameter `interrupt_timeout` of `nox.sessions.Session.run` part of the documented API according to the supplied documentation? Answer yes or no.",
+              "writer": "template-v4"
+            }
+          },
+          {
+            "chunk_id": "4bd04adb119d2f04",
+            "chunk_ids": [
+              "4bd04adb119d2f04"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "0c85a18a2ad460e925a197163fea36e34b89571baf1db1e3a7578430ca4ae8aa",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "arg_names",
+                "arg_values_list"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "nox.parametrize"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "5faa8d0e1acfe4c1",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `nox.parametrize` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `nox.parametrize` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `nox.parametrize` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "d4e20faa96e70c0e",
+            "chunk_ids": [
+              "d4e20faa96e70c0e"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "107711cdabcec65a576e0af3d8e1f05a5ecf9ae3fb65217064cd4eba234b0c89",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "requires",
+                "symbol": "nox.session"
+              },
+              "value": "None"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "f9963e4b9934d7d8",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `requires` in `nox.session` according to the supplied documentation?",
+                "For this API, What is the documented default of `requires` in `nox.session` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `requires` in `nox.session` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "306abc7d056eafd8",
+            "chunk_ids": [
+              "306abc7d056eafd8"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1124b0e709fecb65283e617e16e80d993f70110f5192f78bd314cc5254670183",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "log",
+                "symbol": "nox.sessions.Session.install"
+              },
+              "value": "True"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "4e1c4cf2058e5ff2",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `log` in `nox.sessions.Session.install` according to the supplied documentation?",
+                "For this API, What is the documented default of `log` in `nox.sessions.Session.install` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `log` in `nox.sessions.Session.install` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "906c652f7985abb5",
+            "chunk_ids": [
+              "906c652f7985abb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "13752b7c41926f01226d39fa2876c5b0ca5bd424ebfd536f802cb9e7c22f369e",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "required-parameters",
+            "reference": {
+              "kind": "required-parameters",
+              "names": [
+                "script"
+              ],
+              "subject": {
+                "parameter": null,
+                "symbol": "nox.sessions.Session.install_and_run_script"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0fd8210d28e6656b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: List the required parameters of `nox.sessions.Session.install_and_run_script` according to the supplied documentation, excluding *args and **kwargs.",
+                "For this API, List the required parameters of `nox.sessions.Session.install_and_run_script` according to the supplied documentation, excluding *args and **kwargs."
+              ],
+              "text": "List the required parameters of `nox.sessions.Session.install_and_run_script` according to the supplied documentation, excluding *args and **kwargs.",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "d4e20faa96e70c0e",
+            "chunk_ids": [
+              "d4e20faa96e70c0e"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1377f5968e796a352bc8fea925d78a24ce0babba2763bcba6a429285ca247ec4",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "func",
+                "symbol": "nox.session"
+              },
+              "value": "None"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "f9963e4b9934d7d8",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `func` in `nox.session` according to the supplied documentation?",
+                "For this API, What is the documented default of `func` in `nox.session` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `func` in `nox.session` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "f3b41ffa3bc9daad",
+            "chunk_ids": [
+              "f3b41ffa3bc9daad"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1718d3bb785e12ef8c3784124aecd993c578844d8486b3ac5db94bdb40e461af",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "path",
+            "reference": {
+              "kind": "path",
+              "path": "nox.sessions.Session.conda_install",
+              "subject": {
+                "parameter": null,
+                "symbol": "nox.sessions.Session.conda_install"
+              }
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "05b1bd413758383a",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the fully qualified path of `conda_install` according to the supplied documentation?",
+                "For this API, What is the fully qualified path of `conda_install` according to the supplied documentation?"
+              ],
+              "text": "What is the fully qualified path of `conda_install` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "906c652f7985abb5",
+            "chunk_ids": [
+              "906c652f7985abb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "1856ae8d3e913be81da2f463b8034f0a10f1287f46b8a763b6594e5c7ca27152",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "log",
+                "symbol": "nox.sessions.Session.install_and_run_script"
+              },
+              "value": "True"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0fd8210d28e6656b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `log` in `nox.sessions.Session.install_and_run_script` according to the supplied documentation?",
+                "For this API, What is the documented default of `log` in `nox.sessions.Session.install_and_run_script` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `log` in `nox.sessions.Session.install_and_run_script` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "906c652f7985abb5",
+            "chunk_ids": [
+              "906c652f7985abb5"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "220511f9d0d1444fb254f5846c100eca0ccedae57f5114b71a92d79728c88700",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "success_codes",
+                "symbol": "nox.sessions.Session.install_and_run_script"
+              },
+              "value": "None"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "0fd8210d28e6656b",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `success_codes` in `nox.sessions.Session.install_and_run_script` according to the supplied documentation?",
+                "For this API, What is the documented default of `success_codes` in `nox.sessions.Session.install_and_run_script` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `success_codes` in `nox.sessions.Session.install_and_run_script` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "d4e20faa96e70c0e",
+            "chunk_ids": [
+              "d4e20faa96e70c0e"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "2289eddf6d852dd315d2ee90328d32a3dd93bafb1c30075b47e940f460d974c5",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "allow_parallel",
+                "symbol": "nox.session"
+              },
+              "value": "None"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "f9963e4b9934d7d8",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `allow_parallel` in `nox.session` according to the supplied documentation?",
+                "For this API, What is the documented default of `allow_parallel` in `nox.session` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `allow_parallel` in `nox.session` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          },
+          {
+            "chunk_id": "03947c7e446c3c7c",
+            "chunk_ids": [
+              "03947c7e446c3c7c"
+            ],
+            "difficulty": "explicit-single-step",
+            "docs_version": "snapshot-286cb600105e",
+            "format": "python",
+            "generator_version": 4,
+            "id": "263532012865b650b9dc996a2fdde32554dc47c5386aa99695b976227da710fc",
+            "input_snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+            "level": "L1",
+            "operator": null,
+            "operator_version": 2,
+            "project": "nox",
+            "question_kind": "default",
+            "reference": {
+              "kind": "default",
+              "subject": {
+                "parameter": "external",
+                "symbol": "nox.sessions.Session.run_install"
+              },
+              "value": "None"
+            },
+            "source_example_id": null,
+            "sources": [
+              {
+                "pointer": null,
+                "section_id": "e60500637c353660",
+                "type": "signature"
+              }
+            ],
+            "status": "candidate",
+            "wording": {
+              "answer": null,
+              "paraphrases": [
+                "Using the documentation: What is the documented default of `external` in `nox.sessions.Session.run_install` according to the supplied documentation?",
+                "For this API, What is the documented default of `external` in `nox.sessions.Session.run_install` according to the supplied documentation?"
+              ],
+              "text": "What is the documented default of `external` in `nox.sessions.Session.run_install` according to the supplied documentation?",
+              "writer": "template-v2"
+            }
+          }
+        ],
+        "schema_version": 3,
+        "skipped": []
+      },
+      "seconds": 0.171,
+      "signatures": 22,
+      "snapshot_hash": "286cb600105e85b6357bdf8439b035019ddd0a35c07f4e299be18e333e9b3950",
+      "sphinx": "9.1.1",
+      "symbols": 33,
+      "warnings": []
+    },
+    {
+      "build_environment_sha256": "88698a07bb2e1c6368b7d37957961a0b5c4f8de08aff093bcd8709bed213a997",
+      "build_provenance": [
+        "source https://github.com/pypa/packaging.python.org",
+        "ref 736275c87c6e76ff424e41e40b0c7b4dc38425b8",
+        "commit 736275c87c6e76ff424e41e40b0c7b4dc38425b8"
+      ],
+      "build_run": "https://github.com/19BROS/not-in-spec/actions/runs/46716830265",
+      "checks": {
+        "deterministic": true,
+        "serialization_roundtrip": true,
+        "source_chunks_present": true,
+        "unique_ids": true
+      },
+      "chunks": 733,
+      "documents": 83,
+      "levels": [
+        {
+          "availability": "no-items",
+          "generated": 0,
+          "kinds": {},
+          "level": "L0",
+          "reason": "No eligible tasks in this documentation",
+          "sampled": 0,
+          "skip_reasons": {
+            "yes/no disabled: need both classes (eligible yes=0, no=0)": 1
+          },
+          "within_cap": true
+        },
+        {
+          "availability": "no-items",
+          "generated": 0,
+          "kinds": {},
+          "level": "L1",
+          "reason": "The documentation has no API signatures to ask about",
+          "sampled": 0,
+          "skip_reasons": {},
+          "within_cap": true
+        }
+      ],
+      "ok": true,
+      "per_level_limit": 10,
+      "project": "packaging-guide",
+      "reader_version": 3,
+      "sample": {
+        "items": [],
+        "schema_version": 3,
+        "skipped": []
+      },
+      "seconds": 0.39,
+      "signatures": 0,
+      "snapshot_hash": "22cfb32c2a7046adc8e76ac25b68672e57bc2c4a48d2ad12f354425519100ae7",
+      "sphinx": "9.2.0",
+      "symbols": 0,
+      "warnings": [
+        "source path outside the Sphinx source folder in specifications/direct-url-data-structure (1x)",
+        "unknown node CollapseNode (1x)",
+        "unknown node CollapseSummaryNode (1x)",
+        "unknown node figure (2x)",
+        "unknown node hlist (1x)",
+        "unknown node hlistcol (4x)",
+        "unknown node line (15x)",
+        "unknown node line_block (6x)",
+        "unknown node todo_node (2x)",
+        "unknown node transition (10x)"
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "tool_base": "32acbb1a492abe9c16bb33e46cdc90cd389342ad"
+}
