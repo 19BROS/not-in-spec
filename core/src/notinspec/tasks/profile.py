@@ -1,19 +1,21 @@
 """L3 prerequisites per symbol (SPEC §6.6), not generated or approved tasks.
 
 Use the inventory and *all* example call records of the same snapshot. Example-only
-inventory additions must already be merged. Verification is supplied by the caller:
-parsing/binding a call does not verify its values or the example's semantics.
+inventory additions must already be merged. The MVP verification rule is computed
+from current-snapshot examples and literal calls.
+These remain unapproved candidates; semantic round-trip QC is separate.
 """
 
 from collections import defaultdict
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from notinspec.adapters.python.normalize import CALLABLE_KINDS, CallRecord
-from notinspec.examples import ExampleCallRecords
+from notinspec.examples import Example, ExampleCallRecords, read_calls
 from notinspec.inventory import Conflict, Inventory
 from notinspec.tasks.generation import trusted
+from notinspec.tasks.values import select_parameter_value
 
 type Eligibility = Literal["candidate", "review-required", "unavailable"]
 
@@ -34,6 +36,7 @@ class ExampleCall:
 class VariationParameter:
     signature_index: int
     parameter: str
+    base: ExampleCall | None = None  # None: signature has no required arguments
 
 
 @dataclass(frozen=True)
@@ -50,9 +53,8 @@ class L3SymbolProfile:
 
 def build_l3_profiles(
     inventory: Inventory,
-    examples: Sequence[ExampleCallRecords],
+    examples: Sequence[tuple[Example, ExampleCallRecords]],
     *,
-    verified_example_ids: Collection[str] = (),
     conflicts: Sequence[Conflict] = (),
 ) -> tuple[L3SymbolProfile, ...]:
     """Return sorted prerequisites, without LLM calls, value selection or task creation.
@@ -62,13 +64,16 @@ def build_l3_profiles(
     valid complete argument bindings and unambiguous overload selection.
     """
     by_id: dict[str, ExampleCallRecords] = {}
-    for example in examples:
+    parsed_ids: set[str] = set()
+    for source, example in examples:
+        if source.id != example.example_id:
+            raise ValueError("example and call records disagree")
+        raw = read_calls(source)
+        if raw is not None and raw.status == "ok":
+            parsed_ids.add(source.id)
         if example.example_id in by_id and by_id[example.example_id] != example:
             raise ValueError("different call records for the same example")
         by_id[example.example_id] = example
-    verified = set(verified_example_ids)
-    if verified - by_id.keys():
-        raise ValueError("verified example is missing from call records")
     calls: dict[str, list[tuple[str, CallRecord]]] = defaultdict(list)
     for example in by_id.values():
         for call in example.calls:
@@ -85,18 +90,31 @@ def build_l3_profiles(
                 {
                     ExampleCall(eid, call.index)
                     for eid, call in observed
-                    if eid in verified and not call.issues and not call.unmapped
+                    if eid in parsed_ids and clean_literal_call(call)
                 },
                 key=lambda c: (c.example_id, c.call_index),
             )
         )
         parameters = tuple(
-            VariationParameter(i, p.name)
+            VariationParameter(i, p.name, base)
             for i in signatures
+            for base in (
+                (None,)
+                if not any(p.required for p in symbol.signatures[i].parameters)
+                else tuple(
+                    c
+                    for c in copy_calls
+                    if any(
+                        eid == c.example_id and call.index == c.call_index and call.signature == i
+                        for eid, call in observed
+                    )
+                )
+            )
             for p in symbol.signatures[i].parameters
             if p.name not in used
             and p.kind not in ("var_positional", "var_keyword")
             and trusted(p.sources)
+            and select_parameter_value(p).value is not None
         )
         sections = {s.section_id for s in symbol.sources if s.section_id}
         sections.update(
@@ -141,3 +159,13 @@ def build_l3_profiles(
             )
         )
     return tuple(profiles)
+
+
+def clean_literal_call(call: CallRecord) -> bool:
+    """MVP verification rule agreed in #109, evaluated anew on every snapshot."""
+    return (
+        call.resolved_by in ("exact", "alias")
+        and not call.issues
+        and not call.unmapped
+        and all(v.kind == "literal" for a in call.args for v in a.values)
+    )

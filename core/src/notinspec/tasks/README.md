@@ -4,139 +4,58 @@
 It performs no network calls, database access, Sphinx builds or model evaluation.
 All output is **unapproved candidates**, not a golden set. SPEC takes precedence over this note.
 
-## L3 prerequisites: first implementation step
+## L3 prerequisites and value selection (review of #109)
 
-`notinspec.tasks.profile.build_l3_profiles` implements the **L3 part** of the per-symbol
-profile in SPEC §6.6. It is a library function; the CLI and pipeline do not generate L3
-items yet. It does not change L0/L1 generation or decide L2/migration eligibility.
+`build_l3_profiles(inventory, examples, conflicts=...)` consumes current-snapshot
+`(Example, ExampleCallRecords)` pairs from `pipeline.GenerationInput.examples`.
+Copy verification is computed on every snapshot: parses `ok`, exact/alias resolution,
+no issues/unmapped arguments, literal arguments only. No verified-ID input is needed.
+These are unapproved candidates, with round-trip quality control still separate.
 
-```python
-from notinspec.tasks.profile import build_l3_profiles
+Profiles expose reliable signature indices, observed parameter usage, eligible copy
+calls and variation parameters with a base call. Signature-only variation needs no
+required parameters; otherwise a clean copy call bound to that signature is required.
+Parameters used anywhere in the supplied examples are excluded. Conflicts require
+review and non-callable symbols are unavailable. An empty inventory gives no profiles.
+Call and signature indices are local lookups, never persisted task identity fields.
 
-profiles = build_l3_profiles(
-    inventory,
-    example_call_records,
-    verified_example_ids=verified_ids,
-    conflicts=inventory_conflicts,
-)
-for profile in profiles:
-    print(profile.symbol, profile.copy, profile.variation)
-```
+`select_parameter_value(parameter)` selects a JSON-valued `SelectedValue.literal`
+for variation: documented bool defaults may be flipped, enum values or inclusive
+range endpoints must differ from the default, otherwise `only-default-value` or
+another explicit skip reason is returned. Range endpoints are sorted numerically.
+`expression` is a display-only Python representation. Use `variation=False` to select
+supported defaults for future adaptation; this is not variation generation.
 
-Inputs must describe the same snapshot. Supply **all** normalized `ExampleCallRecords`,
-including unverified examples, and merge example-only inventory additions beforehand.
-The function does not normalize calls again. An empty inventory returns an empty tuple;
-symbols without usable evidence get an explicit reason, not an exception.
-
-Each frozen `L3SymbolProfile` contains reliable signature indices, observed example IDs,
-verified example/call-index pairs for copy, observed parameter names, unused documented
-parameter candidates for variation, and separate eligibility decisions for the two operators.
-Output is sorted by symbol path and independent of the order of example inputs.
-
-- **Copy:** requires an explicitly verified example with a normalized call without binding
-  issues or unmapped positional arguments. Merely parsing an example is not verification.
-- **Variation:** reliable `spec`/`signature` evidence may supply a candidate even without
-  examples. Named parameters need reliable sources too; `*args`/`**kwargs` are not new
-  named parameters. Usage is counted across all supplied calls of that symbol, including
-  invalid/unverified examples and positional arguments mapped to their parameter names.
-- Example-only signatures require review for variation. Conflicting inventory evidence
-  requires review for either operator; non-callable symbols are unavailable. Conflict
-  gating conservatively follows the existing task builder's symbol/source-section rule.
-
-`candidate` means **prerequisites for attempting generation**, not a generated item or an
-approval. `review-required` never enables automatic generation. Values, types, constraints,
-overload choice, unresolved calls/dependencies and source chunks still need validation by
-the future generators. No parameter values are invented here. The parameter-level value
-selector described below chooses from documented values/constraints, or skips with a
-reason when there is insufficient evidence.
-
-**Implementation decision where SPEC is not a complete interface:** §6.6 requires a
-"verified Example" but does not define its transport into the generator. Until a shared
-verification result is available, `verified_example_ids` is an explicit input owned by the
-caller and defaults to empty. It is not inferred from parser success, and callers must not
-mark every parsed example verified. IDs must belong to the supplied records; contradictory
-records for the same example are rejected. This interface needs review with the owner of
-example verification before pipeline integration.
-
-Test this first step (no real LLM calls):
-
-```sh
-uv run pytest core/tests/tasks/test_profile.py -q
-```
-
-Still to implement: L3 reference/serialization, copy and variation generators, task wording,
-pipeline wiring and evaluator integration with role 7. This profile alone does not satisfy
-the demo's L3 completion criteria or emit the `Finding` for unavailable L3.
-
-## L3 documented value selection
-
-`notinspec.tasks.values.select_parameter_value(parameter)` is the next independent
-building block for variation. It returns `ValueSelection(value, reason)`; a successful
-value has a canonical Python literal `expression` and its `origin` (default/enum/range).
+Documented scalar type spellings use the existing `crosscheck.k2.type_names` parser.
+Literal/numpydoc value restrictions are also enforced; numeric bounds apply only to
+numeric alternatives (a documented nullable type may still accept None). Constraints
+and parameter sources must be reliable; unknown types/formats skip. Full-call binding,
+source availability and generated task checks belong to the generator.
 
 ```python
 from notinspec.inventory import Parameter, Source
 from notinspec.tasks.values import select_parameter_value
 
 parameter = Parameter(
-    "timeout",
+    "enabled",
     "keyword_only",
     False,
-    (Source("signature", "api-section"),),
-    type="int",
-    default="10",
+    (Source("signature", "api"),),
+    type="bool",
+    default="True",
 )
-selection = select_parameter_value(parameter)
-assert selection.value is not None
-assert selection.value.expression == "10"
+selected = select_parameter_value(parameter)
+assert selected.value is not None
+assert selected.value.literal is False
 ```
-
-Implementation choices (SPEC §6.7–6.8 defines the requirement, not this selection order):
-
-- Prefer a supported documented default, then enum literals sorted by canonical Python
-  spelling, then inclusive numeric range endpoints in the same deterministic order.
-- Check the annotation and **every** supplied constraint, including intersections of
-  enums/ranges. `True` is not accepted as integer `1`. Exclusive endpoints are not selected;
-  a documented default or enum value inside an exclusive range can still be selected.
-- Support finite scalar literals (`str`, `int`, `float`, `bool`, `None`), scalar annotations
-  and their `|` unions. An absent annotation permits a documented scalar. Unknown types,
-  structured literals, executable expressions and format constraints are skipped.
-- Require spec/signature evidence for the parameter and constraints. Preserve documented
-  units without conversion. Do not invent values from type annotations or arbitrary offsets
-  inside a range. A skip always carries a reason.
-
-This selects one parameter value only: the caller must still check complete arguments,
-overloads, dependencies and the profile. It does not construct an L3 reference or task.
 
 ```sh
-uv run pytest core/tests/tasks/test_values.py core/tests/tasks/test_profile.py -q
+uv run pytest core/tests/tasks/test_profile.py core/tests/tasks/test_values.py
 ```
 
-### Integration questions for roles 2, 4 and 7
-
-Before finalizing L3 `TestItem` and generator output, agree on these contracts:
-
-1. **Role 2 + role 7: reference calls.** Proposed first scope: ordered calls with canonical
-   symbol paths and immutable named literal arguments, plus the operator and source example
-   ID in item identity (SPEC §10). Skip unresolved dependencies initially. Confirm how the
-   evaluator represents/computes equality for literals, call-result references and defaults.
-   Raw `CallRecord` also contains line numbers, resolution metadata, signature indices and
-   call indices; blindly putting the entire record into identity would include incidental
-   metadata. The current `TestItem` forbids L3 operators/source examples, so this needs an
-   explicit contract extension and serializer support, not a parallel incompatible item type.
-2. **Role 2 + role 4: example verification.** Who supplies verification for the current
-   snapshot, and what checks does it certify? Proposed minimum is successful normalization,
-   no binding issues, validated argument values and resolved dependencies. The profile's
-   explicit verified-ID input is provisional. Example IDs survive edits, so a prior
-   snapshot's verified IDs alone cannot prove that the current example is verified.
-3. **Role 2: pipeline inputs.** `GenerationInput` currently carries inventory, conflicts,
-   chunks, context and existing items; agree how it receives examples, their normalized
-   records and verification evidence. Generation failures must become level/operator
-   diagnostics, while valid items from the other operator remain usable.
-
-These are coordination points, not additional implemented guarantees. The current work
-contains prerequisites and value selection; copy/variation task generation and integration
-remain to be completed after the contracts are settled.
+The follow-up L3 PR adds CallsReference/TestItem schema 4, deterministic identity,
+copy and variation generation and pipeline registration, as agreed by roles 2 and 7
+in #109. Role 7 owns the evaluator. Adaptation/leave-one-out remain outside this task.
 
 ## L0/L1 generation
 

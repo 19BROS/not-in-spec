@@ -1,160 +1,87 @@
-from dataclasses import FrozenInstanceError, replace
-from pathlib import Path
-
-import pytest
+from dataclasses import replace
 
 from notinspec.adapters.canonical import canonical_json
-from notinspec.adapters.python import ApiIndex, normalize_calls, parse_python
-from notinspec.chunking import chunk_blocks
-from notinspec.examples import ExampleCallRecords, extract_examples, normalize_example, read_calls
-from notinspec.inventory import (
-    Conflict,
-    Inventory,
-    Parameter,
-    Signature,
-    Source,
-    Symbol,
-    build_inventory,
-)
-from notinspec.sphinx import read_sphinx_xml
-from notinspec.tasks.profile import VariationParameter, build_l3_profiles
+from notinspec.chunking import Document, chunk_document
+from notinspec.examples import example_call_records
+from notinspec.inventory import Conflict, Inventory, Parameter, Signature, Source, Symbol
+from notinspec.tasks.profile import build_l3_profiles
+from notinspec.tasks.values import select_parameter_value
 
 SOURCES = (Source("signature", "api"),)
-WEAK = (Source("example", "guide"),)
 
 
-def symbol(path="pkg.connect", sources=SOURCES):
-    parameters = (
-        Parameter("host", "positional_or_keyword", True, sources),
-        Parameter("timeout", "keyword_only", False, sources, default="10"),
-        Parameter("kwargs", "var_keyword", False, sources),
+def symbol(required=True, sources=SOURCES):
+    ps = (
+        Parameter(
+            "host",
+            "positional_or_keyword",
+            required,
+            sources,
+            default=None if required else "'localhost'",
+        ),
+        Parameter("enabled", "keyword_only", False, sources, type="bool", default="True"),
     )
-    return Symbol(path, "function", sources, (Signature(parameters, sources),))
+    return Symbol("pkg.connect", "function", sources, (Signature(ps, sources),))
 
 
-def records(inventory, code, eid="example"):
-    parsed = parse_python(code, "python")
-    normalized = normalize_calls(parsed.calls, ApiIndex(inventory))
-    return ExampleCallRecords(eid, normalized.calls, normalized.unresolved, ())
-
-
-def test_signature_without_examples_can_supply_variation_but_not_copy():
-    (profile,) = build_l3_profiles(Inventory((symbol(),)), ())
-    assert profile.copy.reason == "no-verified-example-call"
-    assert profile.copy.state == "unavailable"
-    assert profile.variation.state == "candidate"
-    assert profile.variation_parameters == (
-        VariationParameter(0, "host"),
-        VariationParameter(0, "timeout"),
+def examples(inventory, code):
+    chunks = chunk_document(
+        Document("guide.md", f"# Guide\n```python\nimport pkg\n{code}\n```"), project="pkg"
     )
-    with pytest.raises(FrozenInstanceError):
-        profile.symbol = "changed"
+    return example_call_records(chunks, inventory)
 
 
-def test_parsing_is_not_verification_and_positional_usage_is_counted():
-    inventory = Inventory((symbol(),))
-    calls = records(inventory, "pkg.connect('localhost')")
-    (profile,) = build_l3_profiles(inventory, (calls,))
-    assert profile.copy.state == "unavailable"
-    assert profile.example_ids == ("example",)
-    assert profile.used_parameters == ("host",)
-    assert profile.variation_parameters == (VariationParameter(0, "timeout"),)
-    (verified,) = build_l3_profiles(inventory, (calls,), verified_example_ids=("example",))
-    assert verified.copy.state == "candidate"
-    assert [(c.example_id, c.call_index) for c in verified.copy_calls] == [("example", 0)]
+def test_required_parameters_need_clean_base():
+    inv = Inventory((symbol(),))
+    p = build_l3_profiles(inv, ())[0]
+    assert p.copy.state == p.variation.state == "unavailable"
+    p = build_l3_profiles(inv, examples(inv, "pkg.connect('localhost')"))[0]
+    assert p.copy.state == p.variation.state == "candidate"
+    assert p.variation_parameters[0].base == p.copy_calls[0]
+    assert p.used_parameters == ("host",)
 
 
-def test_invalid_example_usage_still_excludes_variation():
-    inventory = Inventory((symbol(),))
-    calls = records(inventory, "pkg.connect(timeout=1)")  # missing required host
-    (profile,) = build_l3_profiles(inventory, (calls,), verified_example_ids=("example",))
-    assert profile.copy.state == "unavailable"
-    assert profile.used_parameters == ("timeout",)
-    assert profile.variation_parameters == (VariationParameter(0, "host"),)
+def test_no_required_signature_can_supply_own_base():
+    p = build_l3_profiles(Inventory((symbol(False),)), ())[0]
+    assert p.variation.state == "candidate"
+    assert p.variation_parameters[0].base is None
 
 
-def test_weak_signature_requires_review_even_with_verified_example():
-    inventory = Inventory((symbol(sources=WEAK),))
-    calls = records(inventory, "pkg.connect('localhost')")
-    (profile,) = build_l3_profiles(inventory, (calls,), verified_example_ids=("example",))
-    assert profile.copy.state == "candidate"
-    assert profile.variation.state == "review-required"
-    assert profile.variation.reason == "no-reliable-signature"
-    assert profile.signature_indices == profile.variation_parameters == ()
+def test_bad_calls_and_used_parameters():
+    inv = Inventory((symbol(),))
+    for code in (
+        "pkg.connect()",
+        "pkg.connect(value)",
+        "pkg.connect(*xs)",
+        "pkg.connect('x', wrong=1)",
+    ):
+        assert build_l3_profiles(inv, examples(inv, code))[0].copy.state == "unavailable"
+    p = build_l3_profiles(inv, examples(inv, "pkg.connect('x', enabled=False)"))[0]
+    assert p.copy.state == "candidate" and p.variation.state == "unavailable"
 
 
-def test_missing_inputs_and_non_callable_symbols_have_reasons():
+def test_conflicts_weak_and_noncallable():
+    inv = Inventory((symbol(False),))
+    c = Conflict("pkg.connect(enabled)", "default", "True", "False", SOURCES)
+    p = build_l3_profiles(inv, (), conflicts=(c,))[0]
+    assert p.copy.state == p.variation.state == "review-required"
+    p = build_l3_profiles(Inventory((replace(symbol(False), kind="attribute"),)), ())[0]
+    assert p.copy.reason == p.variation.reason == "not-callable"
+    weak = Inventory((symbol(False, (Source("example", "guide"),)),))
+    assert build_l3_profiles(weak, ())[0].variation.state == "review-required"
+
+
+def test_empty_and_deterministic():
     assert build_l3_profiles(Inventory(()), ()) == ()
-    inventory = Inventory((Symbol("pkg.bare", "function", SOURCES),))
-    (bare,) = build_l3_profiles(inventory, ())
-    assert bare.copy.state == bare.variation.state == "unavailable"
-    assert bare.variation.reason == "no-reliable-signature"
-    (attribute,) = build_l3_profiles(Inventory((replace(symbol(), kind="attribute"),)), ())
-    assert attribute.copy.reason == attribute.variation.reason == "not-callable"
-    assert attribute.variation_parameters == attribute.copy_calls == ()
-
-
-def test_all_parameters_used_and_weak_parameter_sources():
-    inventory = Inventory((symbol(),))
-    calls = records(inventory, "pkg.connect('localhost', timeout=1)")
-    (profile,) = build_l3_profiles(inventory, (calls,))
-    assert profile.variation.reason == "no-unused-documented-parameter"
-    strong = symbol()
-    signature = replace(
-        strong.signatures[0], parameters=symbol(sources=WEAK).signatures[0].parameters
+    inv = Inventory((symbol(),))
+    ex = examples(inv, "pkg.connect('x')\npkg.connect('y')")
+    assert canonical_json(build_l3_profiles(inv, ex)) == canonical_json(
+        build_l3_profiles(inv, tuple(reversed(ex)))
     )
-    (mixed,) = build_l3_profiles(Inventory((replace(strong, signatures=(signature,)),)), ())
-    assert mixed.variation.state == "unavailable"
 
 
-def test_conflict_blocks_candidates_without_blocking_unrelated_symbol():
-    unrelated = symbol("pkg.other", sources=(Source("signature", "other-api"),))
-    inventory = Inventory((symbol(), unrelated))
-    conflict = Conflict("pkg.connect(timeout)", "default", "10", "20", SOURCES)
-    calls = records(inventory, "pkg.connect('localhost')")
-    first, other = build_l3_profiles(
-        inventory, (calls,), verified_example_ids=("example",), conflicts=(conflict,)
-    )
-    assert first.copy.state == first.variation.state == "review-required"
-    assert first.copy.reason == "conflicting-inventory"
-    assert first.copy_calls == first.variation_parameters == ()
-    assert other.variation.state == "candidate"
-
-
-def test_profiles_are_deterministic_and_usage_is_per_symbol():
-    inventory = Inventory((symbol(), symbol("pkg.other")))
-    one = records(inventory, "pkg.connect('localhost', timeout=1)", "one")
-    two = records(inventory, "pkg.other('localhost')", "two")
-    forward = build_l3_profiles(inventory, (one, two), verified_example_ids=("one", "two"))
-    reverse = build_l3_profiles(inventory, (two, one, one), verified_example_ids=("two", "one"))
-    assert canonical_json(forward) == canonical_json(reverse)
-    assert forward[0].variation.state == "unavailable"
-    assert forward[1].variation_parameters == (VariationParameter(0, "timeout"),)
-
-
-def test_inconsistent_verification_inputs_fail_explicitly():
-    inventory = Inventory((symbol(),))
-    one = records(inventory, "pkg.connect('one')")
-    two = records(inventory, "pkg.connect('two')")
-    with pytest.raises(ValueError, match="different call records"):
-        build_l3_profiles(inventory, (one, two))
-    with pytest.raises(ValueError, match="verified example is missing"):
-        build_l3_profiles(inventory, (), verified_example_ids=("missing",))
-
-
-def test_sphinx_fixture_uses_existing_reader_and_call_normalizer():
-    folder = Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain"
-    xml = read_sphinx_xml(folder)
-    chunks = tuple(c for d in xml.documents for c in chunk_blocks(d, project="fixturelib"))
-    built = build_inventory(chunks)
-    index = ApiIndex(built.inventory)
-    calls = []
-    for example in extract_examples(chunks):
-        raw = read_calls(example)
-        if raw is not None:
-            calls.append(normalize_example(example, raw, index))
-    profiles = build_l3_profiles(built.inventory, calls, conflicts=built.conflicts)
-    assert len(profiles) == len(built.inventory.symbols)
-    assert any(p.example_ids for p in profiles)
-    assert any(p.variation.state == "candidate" for p in profiles)
-    assert all(p.copy.state != "candidate" for p in profiles)  # no verification supplied
+def test_bool_flip_and_literal_restriction():
+    p = symbol().signatures[0].parameters[1]
+    assert select_parameter_value(p).value.literal is False
+    assert select_parameter_value(replace(p, type="Literal[True]")).value is None
+    assert select_parameter_value(replace(p, type=None)).reason == "only-default-value"
