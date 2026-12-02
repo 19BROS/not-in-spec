@@ -391,6 +391,27 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.work_one(evaluation_runner=runner) is None
 
 
+def test_failed_evaluation_ends_the_run_even_when_run_json_cannot_be_rewritten(
+    service, identity, archive, monkeypatch
+):
+    """Review of #132: a broken run.json rewrite must not keep the run running."""
+    accepted, _ = service.accept(identity, archive, META)
+    run_id = accepted["run_id"]
+
+    def evaluate(run_id, folder):
+        raise RuntimeError("private diagnostic")
+
+    def broken(*args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(HostedService, "_run_document", staticmethod(broken))
+    assert service.work_one(evaluation_runner=evaluate) == run_id
+    failed = service.status(run_id)
+    assert (failed["status"], failed["error_kind"]) == ("error", "internal")
+    assert service.work_one(evaluation_runner=evaluate) is None  # not picked up again
+    assert set(evaluation_steps(service, run_id).values()) == {"not_implemented"}
+
+
 def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, identity, archive):
     first, _ = service.accept(identity, archive, META)
     second, _ = service.accept(replace(identity, github_run_id=457), archive, META)
@@ -414,6 +435,8 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     with Session(service.engine) as session:
         run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
         assert run.finished_at is not None
+    # the dashboard says the evaluation failed, not "not built yet" (review of #122)
+    assert set(evaluation_steps(service, first_id).values()) == {"failed"}
 
     assert service.work_one(evaluation_runner=evaluate) == second_id
     assert service.status(second_id)["status"] == "done"
