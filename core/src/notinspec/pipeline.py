@@ -16,7 +16,7 @@ from functools import partial
 from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
-from notinspec.examples import Example
+from notinspec.examples import Example, ExampleCallRecords, example_call_records
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Conflict, Inventory
 from notinspec.nli import NliModel
@@ -85,6 +85,8 @@ class GenerationInput:
     chunks: Sequence[Chunk]
     context: GenerationContext
     existing: Sequence[TestItem] = ()
+    # the parsed examples of `chunks`, calls mapped onto `inventory`: what L3 builds on
+    examples: Sequence[tuple[Example, ExampleCallRecords]] = ()
 
 
 class LevelSkipped(Exception):
@@ -440,7 +442,8 @@ def generation_input(
     existing: Sequence[TestItem] = (),
 ) -> GenerationInput:
     context = GenerationContext(project, f"snapshot-{snapshot[:12]}", snapshot)
-    return GenerationInput(inventory, conflicts, chunks, context, existing)
+    examples = example_call_records(chunks, inventory)
+    return GenerationInput(inventory, conflicts, chunks, context, existing, examples)
 
 
 def _level_state(level: Level, *, available: bool) -> LevelState:
