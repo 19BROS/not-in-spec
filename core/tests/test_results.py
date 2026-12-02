@@ -667,3 +667,28 @@ def test_memory_store_checks_results() -> None:
         store.add([dataclasses.replace(first, item_id="unknown")])
     with pytest.raises(ValueError, match="not in the run"):
         store.add([dataclasses.replace(first, level="L1")])
+
+
+def test_diagnosis_pairs_only_the_same_model_item_and_variant() -> None:
+    from notinspec.diagnosis import diagnose
+
+    run = sample()
+    base = next(
+        row for row in run.results if row.level == "L0" and row.passed and row.paraphrase == 0
+    )
+    gold = dataclasses.replace(base, mode="gold")
+    no_context = dataclasses.replace(base, mode="none", score=0.0, category="wrong-answer")
+    retrieved = dataclasses.replace(no_context, mode="retrieved")
+    different_variant = dataclasses.replace(no_context, paraphrase=1)
+    report = diagnose(
+        dataclasses.replace(
+            run,
+            modes=("none", "gold", "retrieved"),
+            results=(gold, no_context, retrieved, different_variant),
+        )
+    )
+    assert {(row.mode, row.paraphrase): row.code for row in report} == {
+        ("none", base.paraphrase): "recovered-with-gold",
+        ("retrieved", base.paraphrase): "retrieval-gap",
+        ("none", 1): "unclassified",
+    }

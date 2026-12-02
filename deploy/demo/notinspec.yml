@@ -9,11 +9,19 @@ on:
       docs-dir:
         description: Folder with conf.py (empty = from .readthedocs.yaml, or found)
         default: ""
+  # a PR in the fork shows the PR comment; closed drops the PR's candidate tests
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: notinspec-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions: {}
 
 jobs:
   build:
+    if: github.event.action != 'closed'
     # @main on purpose: the demo runs the builder that is on main, so a fix reaches every fork
     # at once. The Action below stays pinned to a SHA, as it holds the OIDC token.
     uses: 19BROS/not-in-spec/.github/workflows/build-xml.yml@main
@@ -25,16 +33,32 @@ jobs:
 
   upload:
     needs: build
+    # also on closed, when build is skipped
+    if: ${{ !cancelled() && (needs.build.result == 'success' || github.event.action == 'closed') }}
     runs-on: ubuntu-latest
     timeout-minutes: 70
-    permissions: { id-token: write }
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # the PR comment
     steps:
-      - uses: actions/download-artifact@v7
+      # the Action finds the baseline as the merge commit's first parent. Only the history and
+      # this file, never the project's files: a uv.toml or the like next to the token is theirs
+      - if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: .github/workflows/notinspec.yml
+          sparse-checkout-cone-mode: false
+      - if: github.event.action != 'closed'
+        uses: actions/download-artifact@v7
         with: { name: sphinx-xml, path: out/ }
       # our own config: the artifact's notinspec.yaml was written next to the project's code.
       # The project is the fork's name without demo- (as registered by demo-project.sh), so
       # prompts and the web name the real project.
-      - run: |
+      - if: github.event.action != 'closed'
+        run: |
           name=${GITHUB_REPOSITORY#*/}
           printf 'project: "%s"\ndocs:\n  sphinx_xml: "xml/"\n' "${name#demo-}" > out/notinspec.yaml
       - uses: 19BROS/not-in-spec/action@a98b446e192c1a822bbde8e2c966382f62f642ba

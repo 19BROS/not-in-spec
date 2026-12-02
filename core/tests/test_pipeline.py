@@ -141,6 +141,108 @@ def test_run_command_end_to_end(
     assert len((tmp_path / "calls.jsonl").read_text("utf-8").splitlines()) == 2
 
 
+def test_run_records_then_replays_both_context_modes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    provider = _Recorded()
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    recording = str(tmp_path / "replay.json")
+    original, replay = tmp_path / "original", tmp_path / "replayed"
+    args = ["run", "--config", config, "--level", "L0", "--level", "L1", "--per-level", "1"]
+    assert cli.main([*args, "--out", str(original), "--record", recording]) == 0
+    assert provider.calls == 4
+
+    def unexpected_provider(name):
+        pytest.fail(f"replay requested the live provider {name}")
+
+    monkeypatch.setattr(cli, "_live_provider", unexpected_provider)
+    assert cli.main([*args, "--out", str(replay), "--replay", recording]) == 0
+    assert load(original).results == load(replay).results
+    durations = json.loads((replay / "timings.json").read_bytes())["seconds"]
+    assert set(durations) == {
+        "ingestion",
+        "generation",
+        "presentation",
+        "model_requests",
+        "evaluation",
+        "total",
+    }
+    assert all(0 <= seconds <= durations["total"] for seconds in durations.values())
+    diagnoses = json.loads((replay / "diagnoses.json").read_bytes())["diagnoses"]
+    assert diagnoses == json.loads((original / "diagnoses.json").read_bytes())["diagnoses"]
+    assert provider.calls == 4
+
+
+def test_run_asks_l0_and_l1_with_retrieved_sections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    provider = _Recorded()
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    assert (
+        cli.main(
+            [
+                "run",
+                "--config",
+                config,
+                "--out",
+                str(tmp_path),
+                "--per-level",
+                "1",
+                "--level",
+                "L0",
+                "--level",
+                "L1",
+                "--mode",
+                "retrieved",
+            ]
+        )
+        == 0
+    )
+    results = load(tmp_path)
+    assert {(row.level, row.mode, row.status) for row in results.results} == {
+        ("L0", "retrieved", "evaluated"),
+        ("L1", "retrieved", "evaluated"),
+    }
+    attempts = [
+        json.loads(line) for line in (tmp_path / "calls.jsonl").read_text("utf-8").splitlines()
+    ]
+    assert all(
+        "Reference documentation:" in entry["request"]["messages"][1]["content"]
+        for entry in attempts
+    )
+
+
+def test_run_uses_project_models_setting(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from dataclasses import replace
+
+    provider = _Recorded()
+    loader = cli.load_config
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    monkeypatch.setattr(
+        cli, "load_config", lambda path: replace(loader(path), pr_models=("test/backup",))
+    )
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    args = [
+        "run",
+        "--config",
+        config,
+        "--mode",
+        "none",
+        "--level",
+        "L0",
+        "--per-level",
+        "1",
+        "--out",
+        str(tmp_path),
+    ]
+    assert cli.main(args) == 0
+    assert [row.model for row in load(tmp_path).models] == ["test/backup"]
+    assert cli.main([*args, "--model", "test/override"]) == 0
+    assert [row.model for row in load(tmp_path).models] == ["test/override"]
+
+
 def _sphinx_given(xml: Path, project: str) -> GenerationInput:
     sphinx = read_sphinx_xml(xml)
     chunks = [c for d in sphinx.documents for c in chunk_blocks(d, project=project)]

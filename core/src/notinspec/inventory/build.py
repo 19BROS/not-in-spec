@@ -12,7 +12,9 @@ Per section (all parts of a chunk, `section_id`), with one `Source("signature")`
   `Parameter` kinds follow Python: before `/` positional-only, after `*` or `*args`
   keyword-only; `*args` / `**kwargs` are never required; a parameter without a default is
   required. Type: the annotation, else the type of its parameter entry (`field` block).
-  `Literal[...]` annotations give an `enum` `Constraint`.
+- **Constraint** of a parameter: a `Literal[...]` annotation gives an `enum`; the parameter's
+  entry (type and text) gives `enum`, `range` and `unit` in a few fixed shapes
+  (`constraints.entry_constraints`). The annotation's enum wins over the entry's.
 - **ReturnType**: the signature's `-> X`, else the section's `Return type` field, else the type
   of its `Returns` entry.
 - **Change** from version directives (`Block.directives`): `deprecated` → deprecated,
@@ -29,6 +31,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
+from notinspec.inventory.constraints import entry_constraints, entry_text
 from notinspec.inventory.merge import Conflict, merge, parse_version
 from notinspec.inventory.objects import (
     Change,
@@ -44,7 +47,7 @@ from notinspec.inventory.objects import (
 )
 
 # bump when the inventory can change for the same chunks
-INVENTORY_BUILDER_VERSION = 1
+INVENTORY_BUILDER_VERSION = 2  # 2: constraints from parameter entries
 
 _DOMAINS = ("py",)
 _CHANGE_KINDS: dict[str, ChangeKind] = {
@@ -64,26 +67,29 @@ class InventoryBuild:
 
 def build_inventory(chunks: Iterable[Chunk]) -> InventoryBuild:
     """The inventory of all API descriptions in `chunks`. Pure: same chunks ⇒ equal result."""
-    sections: dict[str, list[Block]] = {}
+    sections: dict[str, list[Chunk]] = {}
     # parts in their own order, so "the first `Return type`" never depends on input order
     for chunk in sorted(chunks, key=lambda c: (c.section_id, c.part)):
-        sections.setdefault(chunk.section_id, []).extend(chunk.blocks)
+        sections.setdefault(chunk.section_id, []).append(chunk)
     warnings: list[str] = []
-    parts = [_section(section_id, blocks, warnings) for section_id, blocks in sections.items()]
+    parts = [_section(section_id, section, warnings) for section_id, section in sections.items()]
     inventory, conflicts = merge(parts)
     return InventoryBuild(inventory, conflicts, tuple(sorted(set(warnings))))
 
 
-def _section(section_id: str, blocks: Sequence[Block], warnings: list[str]) -> Inventory:
+def _section(section_id: str, section: Sequence[Chunk], warnings: list[str]) -> Inventory:
+    blocks = [b for chunk in section for b in chunk.blocks]
     descs = [b for b in blocks if b.name and _domain(b) in _DOMAINS]
     if not descs:
         return Inventory(())
     source = (Source("signature", section_id=section_id),)
-    fields = [b for b in blocks if b.kind == "field" and b.field == "param" and b.name]
     field_types: dict[str, str] = {}
-    for field in fields:
+    field_constraints: dict[str, tuple[Constraint, ...]] = {}
+    for field, lines in _parameter_entries(section):
+        name = _bare(field.name or "")
         if field.type:
-            field_types.setdefault(_bare(field.name or ""), field.type)
+            field_types.setdefault(name, field.type)
+        field_constraints.setdefault(name, entry_constraints(field.type, entry_text(lines), source))
     returns = _section_returns(blocks)
 
     paths: dict[str, list[Signature]] = {}
@@ -93,7 +99,9 @@ def _section(section_id: str, blocks: Sequence[Block], warnings: list[str]) -> I
         kinds.setdefault(path, (block.objtype or "").partition(":")[2])
         signatures = paths.setdefault(path, [])
         if block.parameters is not None:
-            signatures.append(_signature(block, block.parameters, field_types, returns, source))
+            signatures.append(
+                _signature(block, block.parameters, field_types, field_constraints, returns, source)
+            )
     symbols = tuple(
         Symbol(path, kinds[path], source, tuple(signatures)) for path, signatures in paths.items()
     )
@@ -105,6 +113,7 @@ def _signature(
     block: Block,
     params: tuple[SignatureParameter, ...],
     field_types: dict[str, str],
+    field_constraints: dict[str, tuple[Constraint, ...]],
     returns: str | None,
     source: tuple[Source, ...],
 ) -> Signature:
@@ -127,6 +136,12 @@ def _signature(
             kind = "keyword_only" if keyword_only else "positional_or_keyword"
         name = _bare(param.name)
         variadic = kind in ("var_positional", "var_keyword")
+        constraints = _constraints(param.annotation, source)
+        if not variadic:
+            enum = any(c.kind == "enum" for c in constraints)
+            constraints += tuple(
+                c for c in field_constraints.get(name, ()) if not (enum and c.kind == "enum")
+            )
         parameters.append(
             Parameter(
                 name,
@@ -135,7 +150,7 @@ def _signature(
                 sources=source,
                 type=param.annotation or field_types.get(name),
                 default=None if variadic else param.default,
-                constraints=_constraints(param.annotation, source),
+                constraints=constraints,
             )
         )
     return_type = block.type or returns
@@ -170,6 +185,18 @@ def _changes(
                 continue
             changes += [Change(p, kind, version, source, parameter=parameter) for p in paths]
     return tuple(changes)
+
+
+def _parameter_entries(section: Sequence[Chunk]) -> list[tuple[Block, str]]:
+    """Each named parameter entry of the section with its rendered lines, in docs order."""
+    out: list[tuple[Block, str]] = []
+    for chunk in section:
+        lines = chunk.text.split("\n")
+        for b in chunk.blocks:
+            if b.kind == "field" and b.field == "param" and b.name:
+                start, end = b.start_line - chunk.start_line, b.end_line - chunk.start_line
+                out.append((b, "\n".join(lines[start : end + 1])))
+    return out
 
 
 def _section_returns(blocks: Sequence[Block]) -> str | None:

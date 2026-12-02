@@ -5,6 +5,7 @@ which takes minutes.
 """
 
 import json
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
 from notinspec.db import golden, models
+from notinspec.db.hosted import EvaluationPass
 from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.db.results import DbResultStore
 from notinspec.db.stores import DbCallLog, DbResponseCache
@@ -32,9 +34,18 @@ from notinspec.pipeline import (
     l2_presenter,
     plan_items,
 )
-from notinspec.results import Level, ModelRun, RunResults
-from notinspec.runner import GROQ, ModelClient, Provider
+from notinspec.results import Level, ModelRun
+from notinspec.runner import (
+    GROQ,
+    ModelClient,
+    Provider,
+    QuotaExhausted,
+    RateLimited,
+)
+from notinspec.runner.executor import EvaluatorUnavailable, StopReason
 from notinspec.tasks import TestItem
+
+MAX_QUOTA_DELAY = 24 * 60 * 60
 
 
 class HostedEvaluation:
@@ -53,9 +64,14 @@ class HostedEvaluation:
         self.engine = engine
         self.per_level = per_level
         self.l2 = l2
-        self.client = ModelClient(provider, limits=GROQ.limiters(), cache=DbResponseCache(engine))
+        self.client = ModelClient(
+            provider,
+            limits=GROQ.limiters(),
+            cache=DbResponseCache(engine),
+            max_retry_after=MAX_QUOTA_DELAY,
+        )
 
-    def __call__(self, run_id: str, folder: Path) -> RunResults | None:
+    def __call__(self, run_id: str, folder: Path) -> EvaluationPass | None:
         doc = json.loads((folder / "ingestion.json").read_bytes())
         chunks = tuple(_chunk(value) for value in doc["chunks"])
         model = GROQ.default_model
@@ -94,7 +110,8 @@ class HostedEvaluation:
         nli = self.l2.nli if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
-        return evaluate(
+        stops: list[StopReason] = []
+        results = evaluate(
             run_id,
             slug,
             created_at,
@@ -105,6 +122,28 @@ class HostedEvaluation:
             results=store,
             calls=calls,
             levels=levels,
+            on_stop=stops.append,
+        )
+        delays = [
+            stop.retry_after for stop in stops if isinstance(stop, (QuotaExhausted, RateLimited))
+        ]
+        # Only known resets bypass the stall counter. A spent budget with no reset hint
+        # can need an operator (e.g. rejected billing credentials).
+        quota_delay = (
+            min(delay for delay in delays if delay is not None)
+            if delays
+            and len(delays) == len(stops)
+            and all(
+                delay is not None and math.isfinite(delay) and 0 <= delay <= MAX_QUOTA_DELAY
+                for delay in delays
+            )
+            else None
+        )
+        waiting_for_evaluator = bool(stops) and all(
+            isinstance(stop, EvaluatorUnavailable) for stop in stops
+        )
+        return EvaluationPass(
+            results, quota_delay=quota_delay, waiting_for_evaluator=waiting_for_evaluator
         )
 
     def _store(self, run_id: str, plan: Plan) -> Plan:

@@ -1,0 +1,51 @@
+import pytest
+
+from notinspec.adapters.python.calls import parse_python
+from notinspec.adapters.python.normalize import ApiIndex, normalize_calls
+from notinspec.inventory import Change, Inventory, Parameter, Signature, Source, Symbol
+from notinspec.verify.l3 import evaluate_calls
+
+SOURCE = (Source("signature", section_id="functions"),)
+SIGNATURE = Signature((Parameter("timeout", "positional_or_keyword", True, SOURCE),), SOURCE)
+INVENTORY = Inventory(
+    tuple(
+        Symbol(f"demo.{name}", "function", SOURCE, (SIGNATURE,))
+        for name in ("connect", "other", "old")
+    ),
+    (
+        Change("demo.old", "deprecated", "2.0", SOURCE),
+        Change("demo.removed", "removed", "2.0", SOURCE),
+    ),
+)
+
+
+def calls(code):
+    parsed = parse_python(code, "python")
+    if parsed.status != "ok":
+        return None
+    return normalize_calls(parsed.calls, ApiIndex(INVENTORY))
+
+
+@pytest.mark.parametrize(
+    ("code", "category", "deprecated_kind"),
+    [
+        ("import demo\ndemo.connect(timeout=1)", "success", None),
+        ("import demo\nprint('start')\ndemo.connect(1)", "success", None),
+        ("import demo\ndemo.other(1)", "wrong-symbol", None),
+        ("import demo\ndemo.connect(2)", "wrong-arguments", None),
+        ("import demo\ndemo.connect()", "wrong-arguments", None),
+        ("import demo\ndemo.connect(unknown=1)", "hallucinated-api", None),
+        ("import demo\ndemo.imaginary(1)", "hallucinated-api", None),
+        ("import demo\ndemo.old(1)", "deprecated-api", "deprecated"),
+        ("import demo\ndemo.removed(1)", "deprecated-api", "removed"),
+        ("print(1)", "api-bypass", None),
+        ("import demo\ndemo.connect(", "invalid-format", None),
+    ],
+)
+def test_l3_call_classification(code, category, deprecated_kind):
+    reference = calls("import demo\ndemo.connect(1)")
+    assert reference is not None
+    grade = evaluate_calls(calls(code), reference.calls, INVENTORY, docs_version="2.1")
+    assert grade.category == category
+    assert grade.deprecated_kind == deprecated_kind
+    assert grade.score == float(category == "success")
