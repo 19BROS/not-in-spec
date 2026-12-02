@@ -6,9 +6,12 @@ selection, not validation of a complete call or a generated TestItem.
 
 import ast
 import math
+import re
 from dataclasses import dataclass
 from typing import Literal
 
+from notinspec.adapters.python.calls import JsonValue
+from notinspec.crosscheck.k2 import type_names
 from notinspec.inventory import Parameter
 from notinspec.tasks.generation import trusted
 
@@ -17,8 +20,12 @@ type Scalar = str | int | float | bool | None
 
 @dataclass(frozen=True)
 class SelectedValue:
-    expression: str  # canonical Python scalar literal, not executable user code
-    origin: Literal["default", "enum", "range"]
+    literal: JsonValue
+    origin: Literal["default", "enum", "range", "bool-flip"]
+
+    @property
+    def expression(self) -> str:
+        return repr(self.literal)
 
 
 @dataclass(frozen=True)
@@ -50,8 +57,8 @@ def _same(left: Scalar, right: Scalar) -> bool:
     return (type(left) is type(right) or (_numeric(left) and _numeric(right))) and left == right
 
 
-def select_parameter_value(parameter: Parameter) -> ValueSelection:
-    """Default first, then sorted enum literals, then inclusive range endpoints.
+def select_parameter_value(parameter: Parameter, *, variation: bool = True) -> ValueSelection:
+    """Variation: bool flip, enum values, then numeric inclusive endpoints, excluding default.
 
     Every candidate must satisfy every supplied constraint. Supported annotations
     are scalar names and their PEP 604 unions; unknown annotations/constraints skip.
@@ -66,8 +73,9 @@ def select_parameter_value(parameter: Parameter) -> ValueSelection:
         return skip("variadic-parameter")
     if not trusted(parameter.sources) or any(not trusted(c.sources) for c in parameter.constraints):
         return skip("unreliable-value-evidence")
-    types = None if parameter.type is None else set(parameter.type.replace(" ", "").split("|"))
-    if types is not None and not types <= {"str", "int", "float", "bool", "None"}:
+    type_text = re.sub(r",?\s*optional\s*\(default\s*=.*\)\s*$", "", parameter.type or "")
+    types = None if parameter.type is None else type_names(type_text)
+    if types is not None and (not types or not types <= {"str", "int", "float", "bool", "None"}):
         return skip("unsupported-parameter-type")
 
     enums: list[tuple[Scalar, ...]] = []
@@ -122,29 +130,59 @@ def select_parameter_value(parameter: Parameter) -> ValueSelection:
         except ValueError:
             return skip("unsupported-constraint-value")
 
-    candidates: list[tuple[str, Literal["default", "enum", "range"]]] = []
+    # Type-name extraction deliberately loses Literal/enum value restrictions. Restore
+    # them here instead of turning Literal[False] into an unrestricted bool.
+    if parameter.type is not None:
+        annotation = parameter.type.strip().removeprefix("typing.")
+        try:
+            if annotation.startswith("Literal[") and annotation.endswith("]"):
+                tree = ast.parse(annotation[8:-1], mode="eval").body
+                nodes = tree.elts if isinstance(tree, ast.Tuple) else [tree]
+                enums.append(tuple(_literal(ast.unparse(n)) for n in nodes))
+            elif annotation.startswith("{"):
+                end = annotation.index("}")
+                tree = ast.parse(annotation[: end + 1], mode="eval").body
+                if not isinstance(tree, ast.Set):
+                    return skip("unsupported-parameter-type")
+                enums.append(tuple(_literal(ast.unparse(n)) for n in tree.elts))
+        except (ValueError, SyntaxError):
+            return skip("unsupported-parameter-type")
+    default: Scalar = None
+    has_default = False
     if parameter.default is not None:
+        try:
+            default = _literal(parameter.default)
+            has_default = True
+        except ValueError:
+            pass
+    candidates: list[tuple[str, Literal["default", "enum", "range", "bool-flip"]]] = []
+    if variation and types == frozenset({"bool"}) and has_default and type(default) is bool:
+        candidates.append((repr(not default), "bool-flip"))
+    if not variation and parameter.default is not None:
         candidates.append((parameter.default, "default"))
     candidates.extend((text, "enum") for text in sorted(enum_candidates))
-    candidates.extend((text, "range") for text in sorted(range_candidates))
+    candidates.extend((text, "range") for text in sorted(range_candidates, key=lambda s: float(s)))
     for text, origin in candidates:
         try:
             value = _literal(text)
         except ValueError:
+            continue
+        if variation and has_default and _same(value, default):
             continue
         name = "None" if value is None else type(value).__name__
         if types is not None and name not in types and not (name == "int" and "float" in types):
             continue
         if any(not any(_same(value, allowed) for allowed in enum) for enum in enums):
             continue
-        if ranges:
-            if not isinstance(value, (int, float)) or isinstance(value, bool):
-                continue
+        if ranges and _numeric(value):
+            assert isinstance(value, (int, float))
             if any(
                 (lo is not None and (value < lo or (exclusive_lo and value == lo)))
                 or (hi is not None and (value > hi or (exclusive_hi and value == hi)))
                 for lo, hi, exclusive_lo, exclusive_hi in ranges
             ):
                 continue
-        return ValueSelection(SelectedValue(repr(value), origin), "documented-value")
-    return skip("no-supported-documented-value")
+        return ValueSelection(SelectedValue(value, origin), "documented-value")
+    return skip(
+        "only-default-value" if variation and has_default else "no-supported-documented-value"
+    )
