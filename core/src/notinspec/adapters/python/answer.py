@@ -9,7 +9,8 @@ Text → code, in this order:
 
 - line ends become LF; reasoning (reasoning models) is dropped: `<think>…</think>`, a `<think>`
   never closed through the end of the text (an answer cut off while reasoning is then empty), and
-  everything up to a `</think>` without an opening tag;
+  everything up to a `</think>` without an opening tag. The tags count outside fenced blocks
+  only: in code they are text (`body="<think>keep</think>"`) and stay;
 - **fences** (```` ``` ```` or `~~~`, three or more, any indent; a fence left open runs to the
   end of the answer): the language is the tag up to its first character other than a letter,
   digit, `_`, `+` or `-` (`python:main.py` is `python`). A block tagged with a Python language
@@ -69,8 +70,8 @@ type BlockLines = tuple[tuple[int, int], ...]
 _SESSION_LANGS = PROMPT_LANGS | {"python-repl", "python-console"}
 _LANGS = PYTHON_LANGS | _SESSION_LANGS
 
-_THINK = re.compile(r"<think>.*?(?:</think>|\Z)", re.DOTALL)
 _THINK_END = "</think>"
+_THINK_TAG = re.compile(rf"<think>|{_THINK_END}")
 _OPEN = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>[^`\n]*)$")
 _TAG = re.compile(r"[\w+-]+")
 
@@ -185,10 +186,51 @@ def extract_code(text: str | None) -> AnswerCode:
 
 
 def _drop_reasoning(text: str) -> str:
-    """The text without `<think>` reasoning, closed or cut off, nor a draft before `</think>`."""
-    text = _THINK.sub("", text)
-    end = text.rfind(_THINK_END)  # no opening tag left: everything before it is reasoning
-    return text if end < 0 else text[end + len(_THINK_END) :]
+    """The text without `<think>` reasoning, closed or cut off, nor a draft before `</think>`.
+    The tags are read in the response only: inside a fenced block they are Python (`"<think>"` in
+    a string literal) and stay. A fence inside the reasoning is dropped with it."""
+    out: list[str] = []
+    closing: re.Pattern[str] | None = None  # set inside a fenced block
+    pos = 0
+    line_start = True
+    while pos < len(text):
+        newline = text.find("\n", pos)
+        end = len(text) if newline < 0 else newline + 1
+        line = text[pos:end]
+        body = line.rstrip("\n")
+        if closing is not None:
+            out.append(line)
+            if closing.match(body):
+                closing = None
+            pos, line_start = end, True
+            continue
+        opening = _OPEN.match(body) if line_start else None
+        if opening is not None:
+            closing = _closing(opening["fence"])
+            out.append(line)
+            pos = end
+            continue
+        tag = _THINK_TAG.search(text, pos, end)
+        if tag is None:
+            out.append(line)
+            pos, line_start = end, True
+            continue
+        out.append(text[pos : tag.start()])
+        if tag[0] == _THINK_END:  # no opening tag: everything before it is reasoning
+            out.clear()
+            pos = tag.end()
+        else:
+            close = text.find(_THINK_END, tag.end())
+            if close < 0:  # cut off while reasoning
+                break
+            pos = close + len(_THINK_END)
+        line_start = False  # the rest of that line is not the start of a fence
+    return "".join(out)
+
+
+def _closing(fence: str) -> re.Pattern[str]:
+    """The line that closes a fence opened with `fence`: the same character, as many or more."""
+    return re.compile(rf"^[ \t]*{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$")
 
 
 def _fenced_blocks(text: str) -> list[tuple[str | None, str]] | None:
@@ -202,7 +244,7 @@ def _fenced_blocks(text: str) -> list[tuple[str | None, str]] | None:
             at += 1
             continue
         fence = opening["fence"]
-        closing = re.compile(rf"^[ \t]*{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$")
+        closing = _closing(fence)
         end = next((i for i in range(at + 1, len(lines)) if closing.match(lines[i])), len(lines))
         # `python`, `{.python .numberLines}`, `python title="x"`, `python:main.py` → python
         tag = _TAG.match(opening["info"].strip().lower().lstrip("{."))

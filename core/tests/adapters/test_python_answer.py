@@ -304,6 +304,29 @@ def test_lone_closing_think_drops_the_draft(urllib3_api: ApiIndex) -> None:
     assert hallucinations(answer, urllib3_api) == ()
 
 
+@pytest.mark.parametrize(
+    "literal",
+    ['"<think>keep</think>"', '"</think>"', '"<think>"', '"a</think>b<think>c"'],
+)
+def test_think_tags_in_a_code_string_stay(literal: str, urllib3_api: ApiIndex) -> None:
+    """Valid Python is not rewritten: paired tags, a lone closing or opening tag in a string."""
+    call = f'urllib3.request("POST", "https://example.com", body={literal})'
+    answer = read_answer(f"<think>draft</think>\n```python\n{call}\n```", urllib3_api)
+    assert (answer.status, answer.code) == ("ok", call + "\n")  # the `body` literal is as written
+
+
+def test_think_tag_in_a_string_after_reasoning_with_a_fence() -> None:
+    text = (
+        "<think>try\n```python\nx = (\n```\n</think>\n"
+        '```python\nprint("</think>")\ny = f("<think>")\n```'
+    )
+    assert extract_code(text).code == 'print("</think>")\ny = f("<think>")\n'
+
+
+def test_think_tag_in_prose_still_counts() -> None:
+    assert extract_code("ok <think>hmm\n</think>\n```python\nx = f()\n```").code == "x = f()\n"
+
+
 @pytest.mark.parametrize("opening", ["```python:main.py", "```py{3}", "```python title='a.py'"])
 def test_tag_ends_at_the_first_other_character(opening: str) -> None:
     assert extract_code(f"{opening}\nx = f(\n```").error == "SyntaxError (line 1) in block 1"
