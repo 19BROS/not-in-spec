@@ -1,9 +1,10 @@
 """`llm_call.chunk_keys`: every chunk of a batched claim extraction request (`LlmCall.chunk_ids`),
 in section order. `chunk_key` stays the first one.
 
-Rows written before have one chunk per request, so they get `[chunk_key]` (or `{}` without one).
-`llm_call` is append-only: the trigger is off only for this backfill of the new column, inside
-the migration's transaction (`ALTER TABLE` locks the table); no existing value changes.
+`llm_call` is append-only, so no existing row is changed, not even to fill the new column:
+adding a column with a default only changes the catalog (PostgreSQL 11+), and the trigger stays
+on. Rows written before had one chunk per request and keep `chunk_keys = '{}'`; a reader takes
+`[chunk_key]` for them when they have one.
 
 Revision ID: 0004
 Revises: 0003
@@ -32,9 +33,6 @@ def upgrade() -> None:
             nullable=False,
         ),
     )
-    op.execute("ALTER TABLE llm_call DISABLE TRIGGER append_only")
-    op.execute("UPDATE llm_call SET chunk_keys = ARRAY[chunk_key] WHERE chunk_key IS NOT NULL")
-    op.execute("ALTER TABLE llm_call ENABLE TRIGGER append_only")
 
 
 def downgrade() -> None:

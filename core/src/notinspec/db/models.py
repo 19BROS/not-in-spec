@@ -644,7 +644,9 @@ class LlmCall(Base):
     role: Mapped[str] = mapped_column(Text)
     actor: Mapped[str | None] = mapped_column(Text)  # e.g. the extractor's name
     chunk_key: Mapped[str | None] = mapped_column(Text)  # the first of `chunk_keys`
-    chunk_keys: Mapped[list[str]] = _texts()  # every chunk of a batched request, in order
+    # every chunk of a batched request, in order; `{}` on rows logged before migration 0004,
+    # which had one chunk per request: read those as `[chunk_key]`
+    chunk_keys: Mapped[list[str]] = _texts()
     test_item_id: Mapped[int | None] = _fk("test_item.id", nullable=True)
     model: Mapped[str] = mapped_column(Text)  # requested
     answered_model: Mapped[str | None] = mapped_column(Text)  # as the provider reported it
