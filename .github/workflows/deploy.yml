@@ -70,5 +70,7 @@ jobs:
       - run: if $COMPOSE config --services | grep -qx migrate; then $COMPOSE run --rm migrate; fi
       # --remove-orphans stops services this commit's compose file no longer has (one-off `run --rm` containers are not orphans)
       - run: $COMPOSE up -d --no-build --wait --remove-orphans
+      # --wait sees each container healthy, not the route: check /api through nginx (a stale api IP gave 502)
+      - run: $COMPOSE exec -T web wget -qO /dev/null http://127.0.0.1/api/health
       # tagged images of past deploys are not "dangling"; drop unused ones after a week (rollback re-pulls from GHCR)
       - run: docker image prune -af --filter until=168h
