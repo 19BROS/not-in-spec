@@ -34,6 +34,7 @@ export const STATUS_REASON: Record<ClaimStatus, string> = {
 
 export const STEP_TONE: Record<StepStatus, Tone> = {
   done: 'ok',
+  running: 'info',
   failed: 'bad',
   skipped: 'muted',
   not_implemented: 'muted',
@@ -41,6 +42,7 @@ export const STEP_TONE: Record<StepStatus, Tone> = {
 
 export const STEP_LABEL: Record<StepStatus, string> = {
   done: 'done',
+  running: 'in progress',
   failed: 'failed',
   skipped: 'skipped',
   not_implemented: 'not built yet',
@@ -81,4 +83,9 @@ export function claimTotals(block: ClaimsBlock): number {
     (sum, byStatus) => sum + Object.values(byStatus).reduce((a, b) => a + (b ?? 0), 0),
     0,
   )
+}
+
+/** A rate in [0, 1] as a whole percent; "–" when nothing was evaluated. */
+export function pct(rate: number | null | undefined): string {
+  return rate == null ? '–' : `${Math.round(rate * 100)} %`
 }

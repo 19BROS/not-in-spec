@@ -1,7 +1,8 @@
 // Contract: run.json v0 (docs/plans/demo-cli-web.md). Field names are binding for core and web.
 
 export type StepId = 'read' | 'inventory' | 'claims' | 'grounding' | 'tests' | 'models' | 'evaluate'
-export type StepStatus = 'done' | 'skipped' | 'failed' | 'not_implemented'
+// running: evaluation paused (quota) and the worker will retry; the detail says until when
+export type StepStatus = 'done' | 'running' | 'skipped' | 'failed' | 'not_implemented'
 
 export interface Step {
   id: StepId
@@ -104,10 +105,140 @@ export interface DemoRun {
 }
 
 /** One row of GET /api/demo/runs. */
+export type RunStatus = 'queued' | 'running' | 'done' | 'error'
+
 export interface RunSummary {
   id: string
   project: string
   created_at: string
   commit: string
-  counts: RunCounts
+  /** null while the run has no run.json yet (queued, running, failed input) */
+  counts: RunCounts | null
+  // only runs from the database (GET /api/runs, notinspec.db.reads.RunSummary) have these
+  trigger?: string
+  status?: RunStatus
+  /** the regression gate's verdict; null while not gated */
+  verdict?: 'pass' | 'fail' | null
+  error?: string | null
+  /** the run has a run.json: link to the dashboard (queued runs and failed inputs have none) */
+  document?: boolean
+  /** the run has results: link to the results screen */
+  results?: boolean
+}
+
+// Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
+// returns. Every number belongs to one level, model and mode; nothing is averaged across them.
+
+export type Level = 'L0' | 'L1' | 'L2' | 'L3' | 'L4'
+export const LEVELS: Level[] = ['L0', 'L1', 'L2', 'L3', 'L4']
+export type Mode = 'none' | 'retrieved' | 'gold'
+export type Availability = 'available' | 'not-implemented' | 'no-items' | 'skipped' | 'failed' | 'out-of-scope'
+export type ModelState = 'done' | 'stopped' | 'unavailable'
+export type ResultStatus = 'evaluated' | 'not-evaluated' | 'no-answer'
+/** notinspec.results.Category: L0–L2 use the first five, L3 (and L4) the SPEC §6.10 table */
+export type Category =
+  | 'success'
+  | 'wrong-answer'
+  | 'unclear' // L2: NLI neutral, evaluated but not passed (#100)
+  | 'invalid-format'
+  | 'invented'
+  | 'wrong-symbol'
+  | 'wrong-arguments'
+  | 'hallucinated-api'
+  | 'deprecated-api'
+  | 'api-bypass'
+export const RESULTS_SCHEMA = 'notinspec-run-results'
+export const RESULTS_SCHEMA_VERSION = 1
+
+export interface ModelRun {
+  model: string
+  provider: string
+  params: Record<string, unknown>
+  state: ModelState
+  reason: string | null
+}
+
+export interface LevelState {
+  level: Level
+  availability: Availability
+  reason: string | null
+}
+
+export interface ItemInfo {
+  id: string
+  level: Level
+  kind: string
+  symbol: string | null
+  parameter: string | null
+  chunk_id: string
+  breadcrumb: string
+  source: string
+  task: string
+  paraphrases: string[]
+  reference: string
+  options: { id: string; text: string }[]
+}
+
+export interface Result {
+  item_id: string
+  level: Level
+  model: string
+  mode: Mode
+  status: ResultStatus
+  paraphrase: number
+  repeat: number
+  option_order: string[] | null
+  answer: string | null
+  call: string | null
+  score: number | null
+  category: Category | null
+  deprecated_kind: 'deprecated' | 'removed' | null
+  detail: Record<string, unknown>
+  evaluator: string | null
+  evaluator_version: number | null
+  reason: string | null
+  tokens_in: number | null
+  tokens_out: number | null
+  cost_usd: number | null
+}
+
+export interface Tally {
+  results: number
+  items: number
+  evaluated: number
+  passed: number
+  not_evaluated: number
+  no_answer: number
+  success_rate: number | null
+  mean_score: number | null
+  categories: Partial<Record<Category, number>>
+}
+
+export interface Cell {
+  level: Level
+  model: string
+  mode: Mode
+  tally: Tally
+}
+
+export interface SectionCell extends Cell {
+  chunk_id: string
+  breadcrumb: string
+  source: string
+}
+
+export interface RunResults {
+  schema: typeof RESULTS_SCHEMA
+  schema_version: typeof RESULTS_SCHEMA_VERSION
+  run_id: string
+  project: string
+  created_at: string
+  tool_version: string
+  modes: Mode[]
+  models: ModelRun[]
+  levels: LevelState[]
+  items: ItemInfo[]
+  results: Result[]
+  cells: Cell[]
+  sections: SectionCell[]
 }

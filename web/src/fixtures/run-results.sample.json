@@ -233,25 +233,25 @@
     {
       "breadcrumb": "urllib3 > API Reference > Utilities > Timeout",
       "chunk_id": "5b3934598e685616",
-      "id": "ae4214eca30813e7f7226048b02ad8810eb23b972d2b6fe4e141b2cce573ae64",
+      "id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
       "kind": "choice",
       "level": "L0",
       "options": [
         {
-          "id": "connect",
-          "text": "connect"
-        },
-        {
-          "id": "pool_wait",
+          "id": "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b",
           "text": "pool_wait"
         },
         {
-          "id": "read_timeout_s",
+          "id": "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+          "text": "timeout_ms"
+        },
+        {
+          "id": "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
           "text": "read_timeout_s"
         },
         {
-          "id": "timeout_ms",
-          "text": "timeout_ms"
+          "id": "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+          "text": "connect"
         }
       ],
       "parameter": "connect",
@@ -424,6 +424,87 @@
   "project": "urllib3",
   "results": [
     {
+      "answer": null,
+      "call": null,
+      "category": null,
+      "cost_usd": null,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": null,
+      "evaluator_version": null,
+      "item_id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "level": "L0",
+      "mode": "none",
+      "model": "openai/gpt-oss-20b",
+      "option_order": [
+        "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+        "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+        "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+        "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b"
+      ],
+      "paraphrase": 0,
+      "reason": "quota-exhausted: Groq rate limited for 3600s",
+      "repeat": 0,
+      "score": null,
+      "status": "no-answer",
+      "tokens_in": null,
+      "tokens_out": null
+    },
+    {
+      "answer": "B",
+      "call": "5e0f3298fed7e8b56ab08e6257d6060e5fe4720358d12fcb4caf4f3183e2ba06",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-choice",
+      "evaluator_version": 1,
+      "item_id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "level": "L0",
+      "mode": "none",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": [
+        "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+        "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+        "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+        "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b"
+      ],
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
+      "answer": "B",
+      "call": "b2df3507415238c7a30350f1bab3775ea4a15cca450e25fc6f65c4400a593b02",
+      "category": "success",
+      "cost_usd": 0.0,
+      "deprecated_kind": null,
+      "detail": {},
+      "evaluator": "l0-choice",
+      "evaluator_version": 1,
+      "item_id": "8373340339c0c001a7944bbc1bde2dd6034e23c9a69825cee477816aee0955a4",
+      "level": "L0",
+      "mode": "gold",
+      "model": "qwen/qwen3.8-27b",
+      "option_order": [
+        "60500889222e599a0eb1d9228ff31a9177e696adc084fd5e846377d32fe57026",
+        "a79db3ee6047c7fbdbc57cbcb460122fe0c12ea1456e8dc48722a81ccfa32107",
+        "92d57887323e31c277ff6950844136fd3b56bcca31cd727dd79bd20213c21421",
+        "11a91b68b5cf682a339819e0728c53d5fda3ddc7a074bfd3ec91f6e358b9ac8b"
+      ],
+      "paraphrase": 0,
+      "reason": null,
+      "repeat": 0,
+      "score": 1.0,
+      "status": "evaluated",
+      "tokens_in": 412,
+      "tokens_out": 9
+    },
+    {
       "answer": "No",
       "call": "c733fa668b1200273b91006da66bf7dd308196e32a93c0e523d7cd3d2d69446b",
       "category": "success",
@@ -481,87 +562,6 @@
       "mode": "gold",
       "model": "qwen/qwen3.8-27b",
       "option_order": null,
-      "paraphrase": 0,
-      "reason": null,
-      "repeat": 0,
-      "score": 1.0,
-      "status": "evaluated",
-      "tokens_in": 412,
-      "tokens_out": 9
-    },
-    {
-      "answer": null,
-      "call": null,
-      "category": null,
-      "cost_usd": null,
-      "deprecated_kind": null,
-      "detail": {},
-      "evaluator": null,
-      "evaluator_version": null,
-      "item_id": "ae4214eca30813e7f7226048b02ad8810eb23b972d2b6fe4e141b2cce573ae64",
-      "level": "L0",
-      "mode": "none",
-      "model": "openai/gpt-oss-20b",
-      "option_order": [
-        "timeout_ms",
-        "connect",
-        "read_timeout_s",
-        "pool_wait"
-      ],
-      "paraphrase": 0,
-      "reason": "quota-exhausted: Groq rate limited for 3600s",
-      "repeat": 0,
-      "score": null,
-      "status": "no-answer",
-      "tokens_in": null,
-      "tokens_out": null
-    },
-    {
-      "answer": "B",
-      "call": "e5317f62b3b86f0e4b0456875afcaf1f0abb91946e56317408961277c2a5f479",
-      "category": "success",
-      "cost_usd": 0.0,
-      "deprecated_kind": null,
-      "detail": {},
-      "evaluator": "l0-choice",
-      "evaluator_version": 1,
-      "item_id": "ae4214eca30813e7f7226048b02ad8810eb23b972d2b6fe4e141b2cce573ae64",
-      "level": "L0",
-      "mode": "none",
-      "model": "qwen/qwen3.8-27b",
-      "option_order": [
-        "timeout_ms",
-        "connect",
-        "read_timeout_s",
-        "pool_wait"
-      ],
-      "paraphrase": 0,
-      "reason": null,
-      "repeat": 0,
-      "score": 1.0,
-      "status": "evaluated",
-      "tokens_in": 412,
-      "tokens_out": 9
-    },
-    {
-      "answer": "B",
-      "call": "6861781d072253cb6b4ee13f9950a323649319f0862f6cd20279ecefa73789fc",
-      "category": "success",
-      "cost_usd": 0.0,
-      "deprecated_kind": null,
-      "detail": {},
-      "evaluator": "l0-choice",
-      "evaluator_version": 1,
-      "item_id": "ae4214eca30813e7f7226048b02ad8810eb23b972d2b6fe4e141b2cce573ae64",
-      "level": "L0",
-      "mode": "gold",
-      "model": "qwen/qwen3.8-27b",
-      "option_order": [
-        "timeout_ms",
-        "connect",
-        "read_timeout_s",
-        "pool_wait"
-      ],
       "paraphrase": 0,
       "reason": null,
       "repeat": 0,

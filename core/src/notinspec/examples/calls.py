@@ -7,8 +7,10 @@ Two steps, so the inventory is needed only for the second: `read_calls` gives ra
 records (the call as written), `normalize_example` maps them onto the inventory and lists the
 symbols the inventory lacks (`Source` example, SPEC §6.3). `merge_additions` (from the
 adapter) turns the additions of all examples into one inventory for the merge with B.
+`example_call_records` does both steps for every example of a run (the input of L3).
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from notinspec.adapters.python import (
@@ -23,8 +25,9 @@ from notinspec.adapters.python import (
     normalize_calls,
     parse_python,
 )
-from notinspec.examples.extract import Example
-from notinspec.inventory import Symbol
+from notinspec.chunking import Chunk
+from notinspec.examples.extract import Example, extract_examples
+from notinspec.inventory import Inventory, Symbol
 
 
 @dataclass(frozen=True)
@@ -71,3 +74,22 @@ def normalize_example(example: Example, raw: ExampleCalls, api: ApiIndex) -> Exa
         unresolved=normalized.unresolved,
         additions=example_additions(raw.calls, normalized, api, example.section_id),
     )
+
+
+def example_call_records(
+    chunks: Iterable[Chunk], inventory: Inventory
+) -> tuple[tuple[Example, ExampleCallRecords], ...]:
+    """Every example of the chunks that an adapter reads and parses, with its call records
+    mapped onto `inventory`, in chunk order. Pure; same chunks and inventory, same records.
+
+    Left out: a block in a language no adapter reads, and one that does not parse (`invalid`,
+    `not-python`); neither has a call to build on. The symbols only examples call (`additions`)
+    stay in the records and are not added to `inventory`.
+    """
+    api = ApiIndex(inventory)
+    out = []
+    for example in extract_examples(chunks):
+        raw = read_calls(example)
+        if raw is not None and raw.status == "ok":
+            out.append((example, normalize_example(example, raw, api)))
+    return tuple(out)

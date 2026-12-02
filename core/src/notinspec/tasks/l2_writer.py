@@ -20,7 +20,7 @@ from notinspec.runner.provider import (
     ProviderError,
     QuotaExhausted,
 )
-from notinspec.tasks.l2 import ClaimPrompt, ClaimQuestion, WriterSkip
+from notinspec.tasks.l2 import PROVIDER_ERROR, ClaimPrompt, ClaimQuestion, WriterSkip
 
 # bump when the prompt text or the answer schema change; part of the prompt hash
 # 2 and 3 skipped 22 of 30 claims (experiments/l2/llm-calls.jsonl); 5 is 4 with a stricter schema
@@ -113,10 +113,10 @@ class LlmClaimQuestionWriter:
             self._log(prompt, request, None, f"{type(e).__name__}: {e}")
             # the causes the claim extractors stop on (`claims/extract.py`), by the same names
             if isinstance(e, QuotaExhausted):
-                return WriterSkip("provider-error", "quota-exhausted")
+                return WriterSkip(PROVIDER_ERROR, "quota-exhausted")
             if isinstance(e, ModelUnavailable):
-                return WriterSkip("provider-error", "model-unavailable")
-            return WriterSkip("provider-error")
+                return WriterSkip(PROVIDER_ERROR, "model-unavailable")
+            return WriterSkip(PROVIDER_ERROR)
         self._log(prompt, request, completion.raw, None)
         if completion.refusal:
             return WriterSkip("refusal")

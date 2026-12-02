@@ -1,10 +1,11 @@
 """Build the Sphinx 9.x XML of any Python project checked out in SRC (live demo, SPEC §2.3).
 
-    python build_sphinx_xml.py SRC OUT --source owner/name@ref [--docs-dir DIR]
+    python build_sphinx_xml.py SRC OUT --source owner/name --ref REF --commit SHA [--docs-dir DIR]
 
-It runs the project's code (`pip install .`, conf.py, autodoc imports), so it runs only on a
-GitHub-hosted runner without secrets (.github/workflows/build-xml.yml), never on our VM
-(SPEC §1.1). Needs PyYAML for .readthedocs.yaml; everything else is the standard library.
+It runs the project's code (`pip install .`, conf.py, autodoc imports), so it runs only in a
+container without capabilities, env or Docker socket on a GitHub-hosted runner
+(.github/workflows/build-xml.yml), never on our VM (SPEC §1.1). Needs PyYAML for
+.readthedocs.yaml; everything else is the standard library.
 
 How it decides what to install, first match wins:
 1. `.readthedocs.yaml`: `sphinx.configuration`, `python.install`, and the `post_install` and
@@ -92,6 +93,7 @@ class Builder:
         self.python = self.env / "bin" / "python"
         self.constraints = self.env / "constraints.txt"
         self.notes: list[str] = []  # what was installed and why, for the summary
+        self.code = 0  # exit code of the last run
 
     def run(self, cmd: list[str], *, check: bool = True, cwd: Path | None = None) -> str:
         """Run in the docs venv's PATH; output goes to build.log and is returned."""
@@ -103,6 +105,7 @@ class Builder:
             cmd, cwd=cwd or self.src, env=env, capture_output=True, text=True, errors="replace"
         )
         output = done.stdout + done.stderr
+        self.code = done.returncode
         with self.log.open("a", encoding="utf-8") as log:
             log.write(output)
         if check and done.returncode != 0:
@@ -335,7 +338,8 @@ def install(builder: Builder, src: Path, docs: Path, rtd: dict | None) -> None:
         builder.run(["bash", "-c", command], check=False)
 
 
-def build(builder: Builder, docs: Path, rtd: dict | None) -> str:
+def build(builder: Builder, docs: Path, rtd: dict | None) -> int:
+    """sphinx-build's exit code: not 0 with XML means it may have stopped part way."""
     for command in rtd_jobs(rtd, "pre_build"):
         builder.run(["bash", "-c", command], check=False)
     xml = builder.out / "xml"
@@ -359,7 +363,7 @@ def build(builder: Builder, docs: Path, rtd: dict | None) -> str:
             check=False,
         )
         if (xml / "index.xml").is_file() or any(xml.glob("*.xml")):
-            return output
+            return builder.code
         missing = MISSING_EXTENSION.search(output)
         package = pip_name(missing[1]) if missing else None
         if not package or package in tried:
@@ -377,38 +381,40 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("src", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--source", required=True, help="owner/name@ref, recorded in build-env.txt")
+    parser.add_argument("--source", required=True, help="owner/name, recorded in build-env.txt")
+    parser.add_argument("--ref", default="", help="as asked for; empty = the default branch")
+    parser.add_argument("--commit", required=True, help="from the host's checkout of SRC")
     parser.add_argument("--docs-dir", default="")
     args = parser.parse_args()
     src, out = args.src.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     builder = Builder(src, out, out / "build.log")
-    summary: list[str] = [f"**{args.source}**"]
+    summary: list[str] = [f"**{args.source}** {args.ref or '(default branch)'}"]
     try:
         rtd = rtd_config(src)
         docs = find_docs(src, rtd, args.docs_dir or None)
         summary.append(f"docs: `{docs.relative_to(src).as_posix() or '.'}`")
         builder.setup()
         install(builder, src, docs, rtd)
-        build(builder, docs, rtd)
+        code = build(builder, docs, rtd)
     except BuildFailed as error:
         summary.append(f"FAILED: {error}")
         return finish(builder, summary, 1)
+    if code:
+        summary.append(f"sphinx-build exited {code}; XML may be incomplete (build.log)")
     if dropped := clean_xml(out / "xml"):
         builder.notes.append(f"dropped {dropped} control characters XML does not allow")
     version = builder.run(["sphinx-build", "--version"]).strip()
     python = builder.run([str(builder.python), "--version"]).strip()
-    commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True
-    ).stdout.strip()
     freeze = builder.run([str(builder.python), "-m", "pip", "freeze"])
     (out / "xml" / "build-env.txt").write_text(
-        f"{version}\n{python}\nsource https://github.com/{args.source}\ncommit {commit}\n{freeze}",
+        f"{version}\n{python}\nsource https://github.com/{args.source}\n"
+        f"ref {args.ref or '(default branch)'}\ncommit {args.commit}\n{freeze}",
         encoding="utf-8",
     )
-    name = args.source.split("@")[0].split("/")[-1]
+    name = args.source.split("/")[-1]
     (out / "notinspec.yaml").write_text(
-        f"# built by .github/workflows/build-xml.yml from {args.source} ({commit[:12]})\n"
+        f"# built by .github/workflows/build-xml.yml from {args.source} ({args.commit[:12]})\n"
         f'project: "{name}"\ndocs:\n  sphinx_xml: "xml/"\n',
         encoding="utf-8",
     )

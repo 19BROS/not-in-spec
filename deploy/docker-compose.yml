@@ -74,6 +74,8 @@ services:
     environment:
       <<: *app-env
       NOTINSPEC_HOSTED_CLAIMS: ${NOTINSPEC_HOSTED_CLAIMS:-0}
+      NOTINSPEC_HOSTED_EVALUATION: ${NOTINSPEC_HOSTED_EVALUATION:-0}
+      NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL: ${NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL:-}
       FIIT_API_KEY: ${FIIT_API_KEY:-} # claim extractors, read by notinspec.runner (SPEC §8)
       GROQ_API_KEY: ${GROQ_API_KEY:-} # models under test, read by notinspec.runner (SPEC §8)
       NOTINSPEC_MOCK_URL: http://mock:4011 # POST /serve {"spec": "<sha256>.yaml"}, deploy/mock
