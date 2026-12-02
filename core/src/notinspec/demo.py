@@ -10,10 +10,18 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
+from notinspec.results import LEVELS, RunResults
+
 SCHEMA = "notinspec-demo-run"
 SCHEMA_VERSION = 0
 
 _NEXT = "next iteration"
+# the steps of an evaluation, after ingestion and claims; with_evaluation sets them
+EVALUATION_STEPS = (
+    ("tests", "Generate tests (L0-L4)"),
+    ("models", "Run models"),
+    ("evaluate", "Evaluate & report"),
+)
 
 
 def new_run_id(project: str, now: datetime | None = None) -> str:
@@ -143,11 +151,7 @@ def build_demo_run(
             "versions": claims["versions"],
             "items": items,
         }
-    steps += [
-        _step("tests", "Generate tests (L0-L4)", "not_implemented", _NEXT),
-        _step("models", "Run models", "not_implemented", _NEXT),
-        _step("evaluate", "Evaluate & report", "not_implemented", _NEXT),
-    ]
+    steps += [_step(key, label, "not_implemented", _NEXT) for key, label in EVALUATION_STEPS]
 
     return {
         "schema": SCHEMA,
@@ -196,3 +200,82 @@ def build_demo_run(
         "warnings": ingestion["warnings"],
         "claims": claims_out,
     }
+
+
+def with_evaluation(
+    run: dict[str, Any],
+    results: RunResults | None,
+    *,
+    enabled: bool = True,
+    paused_until: datetime | None = None,
+    failed: str | None = None,
+) -> dict[str, Any]:
+    """The run.json with its evaluation steps set from the run's results (issue #116).
+
+    `build_demo_run` runs before evaluation, so it leaves these steps `not_implemented`; the
+    worker calls this after each evaluation pass. `results` None with `enabled`: the run was
+    not evaluated (e.g. the project does not allow the service's model). A stopped model
+    (quota) leaves the steps `running`: the worker retries, at `paused_until` when known.
+    If `failed` is set, the run ended with that evaluation error.
+    Only counts, never an average across levels, models or modes.
+    """
+    if failed is not None:
+        statuses = {key: ("failed", failed) for key, _ in EVALUATION_STEPS}
+    elif not enabled:
+        statuses = {
+            key: ("skipped", "evaluation is off on this instance") for key, _ in EVALUATION_STEPS
+        }
+    elif results is None:
+        statuses = {key: ("skipped", "not evaluated in this run") for key, _ in EVALUATION_STEPS}
+    else:
+        statuses = _evaluation_statuses(results, paused_until)
+    others = [s for s in run["steps"] if s["id"] not in statuses]
+    steps = [*others, *(_step(key, label, *statuses[key]) for key, label in EVALUATION_STEPS)]
+    return {**run, "steps": steps}
+
+
+def _evaluation_statuses(
+    results: RunResults, paused_until: datetime | None
+) -> dict[str, tuple[str, str]]:
+    rows = results.results
+    levels = [lv for lv in LEVELS if any(i.level == lv for i in results.items)]
+    tests = ("done", f"{_n(len(results.items), 'item')} · {', '.join(levels) or 'no level'}")
+
+    stopped = [m for m in results.models if m.state == "stopped"]
+    unavailable = [m for m in results.models if m.state == "unavailable"]
+    answers = sum(1 for r in rows if r.status != "no-answer")
+    asked = (
+        f"{_n(answers, 'answer')} · {_n(len(results.models), 'model')} · {', '.join(results.modes)}"
+    )
+    if stopped:
+        reason = "; ".join(m.reason or m.model for m in stopped)
+        when = (
+            f"paused until {paused_until.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
+            if paused_until is not None
+            else "paused, the worker will retry"
+        )
+        models = ("running", f"{when}: {reason} · {asked} so far")
+    elif unavailable and len(unavailable) == len(results.models):
+        models = ("failed", "; ".join(m.reason or m.model for m in unavailable))
+    else:
+        models = ("done", asked)
+
+    evaluated = sum(1 for r in rows if r.status == "evaluated")
+    detail = f"{_n(evaluated, 'result')} evaluated"
+    no_answer = sum(1 for r in rows if r.status == "no-answer")
+    not_evaluated = sum(1 for r in rows if r.status == "not-evaluated")
+    if no_answer:
+        detail += f" · {no_answer} no answer"
+    if not_evaluated:
+        detail += f" · {not_evaluated} not evaluated"
+    if stopped:
+        evaluate = ("running", f"{detail} so far")
+    elif models[0] == "failed":
+        evaluate = ("skipped", "no model answered")
+    else:
+        evaluate = ("done", f"{detail} · per level, model and mode on the results page")
+    return {"tests": tests, "models": models, "evaluate": evaluate}
+
+
+def _n(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"

@@ -7,6 +7,7 @@ name: Build Sphinx XML
 # Docker socket. On the host it could read ACTIONS_RUNTIME_TOKEN from the runner's memory
 # (passwordless sudo) and poison main's Actions cache, which the `images` job in ci.yml reads.
 # The `check` job then reads the XML with our own reader, in a clean job.
+# deploy/demo/notinspec.yml calls it from a fork (workflow_call) before uploading the XML.
 on:
   workflow_dispatch:
     inputs:
@@ -24,12 +25,24 @@ on:
         type: choice
         options: ["3.12", "3.13"]
         default: "3.12"
+  # a fork made by deploy/demo-project.sh builds itself, then uploads in its own job
+  workflow_call:
+    inputs:
+      repository: { type: string, required: true }
+      ref: { type: string, default: "" }
+      docs-dir: { type: string, default: "" }
+      python: { type: string, default: "3.12" }
   # a PR that changes the builder builds a small project with it
   pull_request:
     paths: [.github/workflows/build-xml.yml, .github/scripts/build_sphinx_xml.py]
 
 permissions:
   contents: read
+
+# our script and reader: this commit when run here, `main` when a fork calls this workflow
+# (a called workflow's `actions/checkout` would check out the caller)
+env:
+  TOOL_REF: ${{ github.repository == '19BROS/not-in-spec' && github.sha || 'main' }}
 
 jobs:
   build:
@@ -38,7 +51,12 @@ jobs:
     permissions: {}  # both checkouts are public repos
     steps:
       - uses: actions/checkout@v7
-        with: { path: tool, sparse-checkout: .github/scripts, persist-credentials: false }
+        with:
+          repository: 19BROS/not-in-spec
+          ref: ${{ env.TOOL_REF }}
+          path: tool
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.repository || 'pytest-dev/pluggy' }}
@@ -83,7 +101,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with: { persist-credentials: false }
+        with: { repository: 19BROS/not-in-spec, ref: "${{ env.TOOL_REF }}", persist-credentials: false }
       - uses: astral-sh/setup-uv@v10.3.0
       - uses: actions/download-artifact@v7
         with: { name: sphinx-xml, path: out/ }

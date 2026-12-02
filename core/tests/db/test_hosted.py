@@ -82,6 +82,18 @@ def count(engine, model):
         return session.scalar(select(func.count()).select_from(model))
 
 
+def evaluation_steps(service, public_id):
+    """The last three steps of the run.json stored in the database; the folder's must match."""
+    with Session(service.engine) as session:
+        stored = session.scalar(
+            select(models.RunArtifact.content)
+            .join(models.Run, models.Run.id == models.RunArtifact.run_id)
+            .where(models.Run.public_id == public_id, models.RunArtifact.name == "run.json")
+        )
+    assert stored == (service.runs_dir / public_id / "run.json").read_bytes()
+    return {s["id"]: s["status"] for s in json.loads(stored)["steps"][-3:]}
+
+
 def test_api_worker_roundtrip(service, identity, archive):
     app.dependency_overrides[hosted.service] = lambda: service
     app.dependency_overrides[hosted.identity] = lambda: identity
@@ -104,11 +116,13 @@ def test_api_worker_roundtrip(service, identity, archive):
             result = client.get(f"/runs/{public_id}").json()
             assert (result["status"], result["verdict"], result["error"]) == ("done", None, None)
             assert result["comment_md"] and client.get("/runs/missing").status_code == 404
+            assert set(evaluation_steps(service, public_id).values()) == {"skipped"}
             assert service.work_one() is None
             assert client.post("/pr-closed").status_code == 202
             assert client.post("/pr-closed").status_code == 202
         assert count(service.engine, models.Upload) == count(service.engine, models.Run) == 1
         assert count(service.engine, models.PrClosed) == 1
+        assert count(service.engine, models.ReviewDecision) == 0  # the run stored no items
         assert count(service.engine, models.Chunk) > 0
         assert count(service.engine, models.RunArtifact) >= 5
         with Session(service.engine) as session:
@@ -116,6 +130,39 @@ def test_api_worker_roundtrip(service, identity, archive):
             assert run.commit_sha == identity.sha != META["head_sha"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_pr_closed_rejects_the_candidates_of_that_pr(service, identity):
+    with Session(service.engine) as session, session.begin():
+        project = session.scalar(select(models.Project))
+        snapshot = models.InputSnapshot(project_id=project.id, input_hash="ih")
+        run = models.Run(
+            public_id="pr-run", project_id=project.id, trigger="pull_request", status="done",
+            pr_number=identity.pr_number, tool_version="0",
+        )  # fmt: skip
+        session.add_all([snapshot, run])
+        session.flush()
+        session.add(
+            models.TestItem(
+                project_id=project.id,
+                identity_key="k",
+                level="L0",
+                operator_version=1,
+                format="python",
+                difficulty="explicit-single-step",
+                chunk_key="c",
+                reference={},
+                wording={},
+                generator_version=1,
+                input_snapshot_id=snapshot.id,
+                origin_run_id=run.id,
+            )  # fmt: skip
+        )
+    service.close_pr(identity)
+    service.close_pr(identity)  # the event again: still one decision
+    with Session(service.engine) as session:
+        decision = session.scalars(select(models.ReviewDecision)).one()
+        assert (decision.decision, decision.reviewer) == ("rejected", "pr-closed")
 
 
 def test_rejected_upload_never_queues(service, identity, archive):
@@ -317,6 +364,9 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     assert service.status(run_id)["verdict"] is None
+    assert evaluation_steps(service, run_id) == dict.fromkeys(
+        ("tests", "models", "evaluate"), "done"
+    )
     assert len(provider.requests) == 4
     assert count(service.engine, models.LlmCall) == 4
     assert count(service.engine, models.Result) == 4
@@ -421,6 +471,14 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
     assert service.status(run_id)["status"] == "running"
+    assert evaluation_steps(service, run_id)["models"] == "running"
+    document = json.loads((service.runs_dir / run_id / "run.json").read_bytes())
+    models_step = next(step for step in document["steps"] if step["id"] == "models")
+    seconds = retry_after if wait_for_quota else PROVIDER_RETRY_DELAY.total_seconds()
+    assert (
+        f"paused until {now + timedelta(seconds=seconds):%Y-%m-%d %H:%M} UTC"
+        in models_step["detail"]
+    )
     now += timedelta(seconds=10)
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
@@ -453,6 +511,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             None,
         )
         assert "without new results from the model provider" in status["comment_md"]
+        assert evaluation_steps(service, run_id)["models"] == "failed"
         assert provider.called == MAX_STALLED_PASSES
         assert service.work_one(evaluation_runner=runner) is None
     with Session(service.engine) as session:

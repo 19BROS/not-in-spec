@@ -97,3 +97,45 @@ def test_a_missing_migration_is_a_500_not_a_503() -> None:
 def test_bad_run_id_is_422(client: TestClient, run_id: str) -> None:
     serve(lambda _: pytest.fail("not loaded"))
     assert client.get(f"/runs/{run_id}/results").status_code == 422
+
+
+@pytest.fixture
+def db(client: TestClient) -> object:
+    """A stand-in engine: the reads below are replaced, so it is never used."""
+    marker = object()
+    app.dependency_overrides[read.engine] = lambda: marker
+    return marker
+
+
+def test_run_list(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    listed = [
+        {
+            "id": "r1", "project": "lib", "created_at": "2026-12-01T10:00:00+00:00",
+            "commit": "", "trigger": "cli", "status": "done", "verdict": None, "error": None,
+            "document": True, "results": True, "counts": {"files": 3},
+        }
+    ]  # fmt: skip
+    monkeypatch.setattr(read.reads, "runs", lambda engine: listed if engine is db else [])
+    assert client.get("/runs").json() == listed
+
+
+def test_run_document(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    documents = {"r1": b'{"id": "r1"}'}
+    monkeypatch.setattr(read.reads, "run_document", lambda engine, run_id: documents.get(run_id))
+    response = client.get("/runs/r1/run.json")
+    assert (response.status_code, response.content) == (200, documents["r1"])
+    assert response.headers["content-type"] == "application/json"
+    assert client.get("/runs/r2/run.json").status_code == 404
+    assert client.get("/runs/a b/run.json").status_code == 422
+
+
+def test_reads_with_the_database_down(
+    client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def down(*args: object) -> None:
+        raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+    monkeypatch.setattr(read.reads, "runs", down)
+    monkeypatch.setattr(read.reads, "run_document", down)
+    assert client.get("/runs").status_code == 503
+    assert client.get("/runs/r1/run.json").status_code == 503

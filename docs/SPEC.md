@@ -233,19 +233,20 @@ The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/260
   | Node | Block |
   |---|---|
   | `section` + `title` | `heading` (level = depth) |
-  | `desc` | `heading` one level below its parent; title = `desc_name`, `()` added for functions, methods and decorators; any domain and object type |
-  | `desc_signature` | `signature`, one per signature |
-  | `paragraph`, `footnote`, `citation` | `text` |
+  | `desc` | `heading` one level below its parent; title = `desc_name` (C/C++: of the main `desc_signature_line`, the one with the permalink), `()` added for functions, methods and decorators; any domain and object type |
+  | `desc_signature` | `signature`, one per signature; the C and C++ `desc_signature_line`s inside it (a C++ template has one for `template<...>`) are transparent and joined into one line |
+  | `paragraph`, `footnote`, `citation`, `centered` | `text` |
+  | `line_block` (`.. line-block::`, `|` lines) | `text`, one line per `line` |
   | `versionmodified` (`deprecated`, `versionadded`, `versionchanged`, `versionremoved` directives) | `text`, which also keeps the directive's `type` and `version` as input for `Change` ([§6.3](#63-inventory)). Inside a parameter entry the `field` block keeps them. |
-  | `bullet_list`, `enumerated_list`, `definition_list`, `glossary` | `list` (never cut) |
-  | `literal_block`, `doctest_block`, `math_block`, `container.literal-block-wrapper` (caption above the code) | `code` (never cut) |
+  | `bullet_list`, `enumerated_list`, `steps_list` (sphinx-design), `definition_list`, `glossary` | `list` (never cut) |
+  | `literal_block`, `doctest_block`, `math_block`, `container.literal-block-wrapper` (caption above the code), `productionlist` (a grammar, one `name ::= rule` line per production, as Sphinx ≥ 8.2 writes it) | `code` (never cut) |
   | `table`, `autosummary_table` | `table` (never cut) |
   | `block_quote` | `quote` |
-  | `note`, `warning`, `seealso`, generic `admonition`, … | `admonition` |
+  | `note`, `warning`, `seealso`, generic `admonition`, `topic`, `sidebar`, … | `admonition` (a `topic` or `sidebar` has its title as the label) |
   | `rubric` (`Examples`, `Notes`, tab labels) | `text` in bold, **never a heading**: it does not start a section |
   | `field_list` in a `desc` | one `field` or `signature` block per entry (below) |
-  | `index`, `target`, `comment`, `meta`, `substitution_definition`, toctree `compound`, `autosummary_toc`, `image`, `raw` | ignored |
-  | other `container`s, `desc_content` | transparent |
+  | `index`, `target`, `comment`, `meta`, `substitution_definition`, toctree `compound`, `.. contents::` `topic`, `autosummary_toc`, `image`, `raw`, `graphviz`, `inheritance_diagram`, `mermaid`, `transition` (horizontal rule), `sd_icon` and `fontawesome` (sphinx-design icons), `todo_node` (notes for the authors, not claims about the library) | ignored |
+  | other `container`s, `desc_content`, `hlist`, `hlistcol`, `figure` (its `caption` is `text`), `legend`, sphinx-toolbox `CollapseNode` (its summary is `text`); inline `PassthroughTextElement`, `sd_badge`, `sd_line_break` (sphinx-design), `manpage` | transparent |
   | anything else | its children or text are kept, with a warning `unknown node <tag> (Nx)` |
 
 - Inline: `literal` and inline `math` → backticks; links and cross-references → their text, never their target; `footnote_reference` → `[label]`. Whitespace in prose collapses.
@@ -273,7 +274,7 @@ The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/260
   | C | numpydoc | `field_body > definition_list > item`: `term` = name, `classifier` = type, `definition` = text |
 
   All text after the dash (A, B) or in the `definition` (C) is one block; nested paragraphs are joined with a blank line. A `Returns` entry has no name (in C, a term without a classifier is the type). The entry is rendered as ``- `name` (type) – text``. Each group of entries starts with a **label line** (`**Parameters:**`, `**Raises:**`): a `text` block that the chunker keeps in the same part as the first entry after it, so a split never leaves a label alone at the end of a part.
-- Field names map to the block's `field`: Parameters, Keyword Arguments, Other Parameters, Attributes → `param`; Returns, Yields → `returns`; Raises, Warns → `raises` (all `field` blocks, prose); Return type → `return-type` and Type → `type` (`signature` blocks, not prose). Any other field name is a `field` block with the lower-case name and a warning.
+- Field names map to the block's `field`: Parameters, Keyword Arguments, Other Parameters, Arguments (JavaScript) → `param`; Attributes, Variables (`:ivar:`, `:var:`, `:cvar:`) → `attribute` (not parameters: the inventory and K2 skip them); Returns, Yields, Return values (C++ `:retval:`) → `returns`; Raises, Warns, Throws (C++, JavaScript) → `raises` (all `field` blocks, prose); Return type → `return-type`, Type → `type` and Default (`.. confval::`) → `default` (`signature` blocks, not prose). Any other field name is a `field` block with the lower-case name and a warning.
 - **Google style without napoleon** stays a `definition_list` (`Args:` term, all parameters in one paragraph) and is read as plain prose: the text is kept, only the per-parameter split is lost. We do not inject napoleon into the user's `conf.py`: it changes the docs vs. what the project publishes.
 
 **Determinism of Sphinx input.** Autodoc output depends on the Sphinx version, its extensions and the installed library, so the same docs commit can build to different XML.
@@ -606,7 +607,7 @@ The report says what a result pattern means. It does not recommend a fix: findin
 | Database | PostgreSQL, SQLAlchemy 2, Alembic |
 | Scheduler | APScheduler in a dedicated `worker` container, job state and the run queue in Postgres (no Redis/Celery) |
 | Auth | GitHub Actions OIDC tokens checked against GitHub's JWKS (PyJWT, *candidate*); no user accounts in the MVP |
-| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md) |
+| Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md); results read through `GET /api/runs/{run_id}/results` ([§11.1](#111-upload-api)) |
 | Alerts | Slack incoming webhook |
 | Agent formats | `AGENTS.md` in our repo, our own `llms.txt`; MCP server (stretch) |
 
@@ -704,6 +705,8 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
   "web_url": "https://…/#/runs/<run_id>" }
 ```
 `404` for an unknown run.
+
+**`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `503` when the database is down.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 
@@ -865,6 +868,8 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] Project limits: allowed models, budget per run / per month, upload size
 - [x] Where the DB models live in code: in `core` as `notinspec.db`, installed with the extra `notinspec[db]` (API and worker), so the CLI does not need SQLAlchemy. Logic around the DB (item reuse by identity key, baselines, superseded items) is logic too, so it stays in `core`. Pipeline code never imports `notinspec.db`: it works on dataclasses, and only `db` maps them to tables. A separate workspace package was rejected: one more package, and logic would drift into it
 - [ ] `deprecated-api` for a **deprecated** symbol or parameter (it still works, but the docs say to use the new one): may it fail the CI gate, or only warn ([§6.10](#610-evaluation))?
+- [ ] L3 and K1: an import path the docs name only in cross-reference titles or the changelog (`from urllib3.util.retry import Retry`) is `wrong-module`; 7 of 32 recorded L3 answers do this, and the code works. Accept such paths, or leave it to the L3 evaluator (#87)
+- [ ] Inventory has no base classes, so a member inherited from a documented base (`HTTPSConnectionPool.urlopen`) or an undocumented one (`HTTPConnectionPool.request` from `RequestMethods`) is not found, and L3 reports it as hallucinated (#88)
 - [x] Backup of the uploaded-inputs volume: the `backup` service copies new and grown files of `uploads` (archives, raw-call journals) next to the daily `pg_dump`, never pruned ([docs/DEPLOY.md](DEPLOY.md#backups-spec-6))
 - [ ] Action when our service is down or the run times out: fail the check or skip it. Proposal in [§11.1](#111-upload-api): a warning and a "no result" comment, and the job passes
 - [ ] Export format of the golden set and results for the published dataset
