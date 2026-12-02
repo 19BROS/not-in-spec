@@ -70,9 +70,11 @@ class Block:
     # field: "timeout", "RuntimeError"; None for an unnamed return value. signature: see objtype
     name: str | None = None
     # field: "param" | "attribute" (not a parameter) | "returns" | "raises"; signature:
-    # "return-type" | "type". Any other field name: in lower case, with a reader warning
+    # "return-type" | "type" | "default" (`.. confval::`). Any other field name: in lower case,
+    # with a reader warning
     field: str | None = None
-    # field: "float | None"; signature: return annotation ("-> X") or attribute type (": X")
+    # field: "float | None"; signature: return annotation ("-> X") or attribute type (": X"),
+    # with field "return-type" / "type" / "default" the value of that field
     type: str | None = None
     # signature of an API description: domain and object type ("py:function", "py:method");
     # its `name` is then the qualified symbol path ("urllib3.util.Retry.sleep")

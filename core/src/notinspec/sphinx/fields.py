@@ -14,7 +14,8 @@ Nested paragraphs are joined with a blank line.
 
 Each group of entries gets a label line (`**Parameters:**`, a `text` block) before its first
 entry; the chunker keeps the two together. An entry is rendered as ``- `name` (type) – text``.
-`Return type` and `Type` are not prose: one `signature` block (``Return type: `float` ``).
+`Return type`, `Type` and `Default` are not prose: one `signature` block
+(``Return type: `float` ``).
 """
 
 import re
@@ -29,6 +30,7 @@ type Content = Callable[[Sequence[Atom]], list[Piece]]
 
 FIELDS: dict[str, str] = {
     "parameters": "param",
+    "arguments": "param",  # JavaScript domain
     "keyword arguments": "param",
     "other parameters": "param",
     # not parameters: the inventory and K2 skip them, so an `__init__` parameter of the same
@@ -36,13 +38,16 @@ FIELDS: dict[str, str] = {
     "attributes": "attribute",
     "variables": "attribute",  # :ivar: / :var: / :cvar:, napoleon_use_ivar
     "returns": "returns",
+    "return values": "returns",  # C++ `:retval:`
     "yields": "returns",
     "raises": "raises",
     "warns": "raises",
+    "throws": "raises",  # C++ and JavaScript domains
     "return type": "return-type",
     "type": "type",
+    "default": "default",  # `.. confval::` (Sphinx 7.4+), next to Type
 }
-_TYPE_FIELDS = frozenset({"return-type", "type"})
+_TYPE_FIELDS = frozenset({"return-type", "type", "default"})
 _UNNAMED = frozenset({"returns"})  # numpydoc: a term without classifier is the type
 _SEPARATOR = re.compile(r"\s–(?:\s|$)")  # U+2013 between the name/type and the text
 _HEAD_TAGS = frozenset({"literal_strong", "literal_emphasis"})
