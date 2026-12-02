@@ -402,3 +402,18 @@ First `notinspec claims run`: real Groq extractors (`qwen/qwen3.8-27b`, `openai/
 Open:
 1. Grounding fixes for (2), with a `GROUNDING_VERSION` bump, checked on labelled data first (#64, #26).
 2. Recall of the extractors is not measured (#52). It is the open question before deciding on paid extractors.
+
+## 012-fiit-decision-models: the FIIT proxy's decision models as NLI (2026-12-02)
+
+`decision-local` (free, local on FIIT) and `jev-openrouter` (paid, OpenRouter) through LiteLLM's `/v1/decisions`, on the 223 human pairs (local-block premise) and the 719 reference pairs of 19BROS/NLI-inference. Details, caveats and every raw response are in the run's `summary.md`; 0.13 $ of jev in all.
+
+1. **Both are better than large wanli on the human pairs:** wrong claims kept 35/129 (wanli), 24 (`decision-local`), 14 (`jev`), with correct claims kept about the same (87, 88, 86 of 94).
+2. **Speed against the extractors (run 011, 1.8–7.5 pairs/s):** `jev` 12.4 pairs/s with 4 parallel requests; `decision-local` 4.5 pairs/s with HTTP 429 from its parallel-request limit; wanli on the VM CPU 0.88.
+3. **Beyond NLI:** a whole section as the premise hurts them far less than wanli (no 512-token cut), but the local block is still best for all three. Many claims in one request work; only `jev` gets faster from it. Sibling-identifier swaps fool wanli 8/39, `decision-local` 5/39, `jev` 2/39.
+4. **Prompt wording does not matter for `jev`** (6 variants, dev/test split). A `predicate` question gives soft probabilities, so a threshold works: ≥ 0.95 kept no wrong claim and dropped about a quarter of the correct ones.
+
+Against them: neither is pinned; `jev` is paid, not quite deterministic (1 of 290 decisions changed on a repeat), sends the docs to OpenRouter and is an alpha API; `decision-local` shares one FIIT server. One project and 223 labels only.
+
+Open:
+1. A team decision on `jev` (FIIT rule on paid models, docs sent to a third party).
+2. Check on a second labelled project, with the `predicate` threshold and its repeatability.
