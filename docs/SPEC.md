@@ -514,10 +514,10 @@ If a well-grounded task fails even with gold context, the problem is probably in
 | Mode | Context given to the model |
 |---|---|
 | `none` | nothing (what the model knows from its weights) |
-| `retrieved` | the **whole sections** found by BM25 with the task text as the query: the top 3, ties broken by documentation order, and a section with a zero score is never sent. Later retrieval (embeddings, hybrid) may index smaller sub-parts of a section (paragraphs, code blocks), but always returns the whole section. |
+| `retrieved` | the **whole sections** found by BM25 with the rendered task prompt as the query (options included, when the item has them): the top 3, ties broken by documentation order, and a section with a zero score is never sent. Later retrieval (embeddings, hybrid) may index smaller sub-parts of a section (paragraphs, code blocks), but always returns the whole section. |
 | `gold` | the chunks (whole sections) the test item was derived from. For leave-one-out only the source example's code block is removed; the rest of the section stays, including the sentence that introduces the example. |
 
-The three modes separate the effect of model weights, text quality and findability.
+The three modes separate the effect of model weights, text quality and findability. For the demo the hosted worker runs `none` and `gold`; `retrieved` runs in the CLI.
 
 ### 6.10 Evaluation
 
@@ -713,7 +713,7 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
 
 **`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `422` for a malformed run ID; `503` when the database is not configured or is down.
 
-**`GET /api/runs`**: no token, the web UI's run list. The newest 200 runs in the database, newest first by `created_at`. A row has `id`, `project` (the project's slug), `created_at` (UTC, ISO 8601), `commit`, `trigger`, `status`, `verdict`, `error`, `results` (whether the run has any result yet, so the list can link to the results screen) and `counts` (from the run's run.json, `null` until the run has one, e.g. while it is queued or when its inputs failed). `503` as above.
+**`GET /api/runs`**: no token, the web UI's run list. The newest 200 runs in the database, newest first by `created_at`, then by the newer run ID. A row has `id`, `project` (the project's slug), `created_at` (UTC, ISO 8601), `commit`, `trigger`, `status`, `verdict`, `error`, `results` (whether the run has any result yet, so the list can link to the results screen), `document` (whether the run has a run.json, so the list links to the dashboard only when it does) and `counts` (from the run's run.json, `null` until the run has one, e.g. while it is queued or when its inputs failed). `503` as above.
 
 **`GET /api/runs/{run_id}/run.json`**: no token, the run dashboard's data: the run's run.json as the pipeline stored it in the database. It stays until the dashboard reads the structured tables, after the demo. `404` for an unknown run or one without run.json yet; `422` and `503` as above.
 
