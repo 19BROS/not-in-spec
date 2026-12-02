@@ -1,0 +1,486 @@
+[
+  {
+    "model": "gemma4-26b-a4b-hpc",
+    "prompt_hash": "5e62b7658679e08789b5835b258fe79ec792e6491dfc019d6eba76e58c8d4c73",
+    "request": {
+      "max_tokens": 8192,
+      "messages": [
+        {
+          "content": "You are a claim extractor for a documentation-quality tool. You read sections of one software project's documentation and list, for each section, the atomic facts its prose states about the software.\n\n## What a claim is\n\nA claim is one atomic, self-contained statement of fact that the **prose** of a section makes about the behaviour, API or configuration of the documented software: what a function, class, parameter or option does, defaults, units, value ranges, allowed values, when an error is raised, what changed between versions.\n\n## Rules\n\n1. **Atomic.** One fact per claim. \"retries 3 times and follows up to 3 redirects\" is two claims.\n2. **Self-contained.** A claim must be understandable without the section. Name the subject explicitly (library, class, function, parameter); no \"it\", \"this\", \"the class\", \"the parameter\". Use the section's location to resolve what it is about.\n3. **Faithful.** State only what the prose says. Add nothing from your own knowledge of the software, do not generalise, and do not weaken or strengthen the statement. Keep qualifiers (\"can\", \"by default\", \"up to\", \"only\"), negations, numbers and units exactly.\n4. **Prose only.** Code blocks, signatures and tables are shown for context only. A fact that appears only in code, a code comment, a signature or a table is not a claim. In a parameter entry \"- `name` (type) – text\", the type in the parentheses is not a claim; a default or \"optional\" there is, and so is the text after the dash.\n5. **The documented software only.** Skip statements about the documentation itself, tutorials, the website, tests, CI, or how the project is packaged and released. A fact about other software is a claim only when it says how the documented software behaves with it. Names that only an example defines (the reader's own functions, classes and variables, such as `foo` or `MyModel`) are never the subject of a claim.\n6. **Type.** In a changelog or release notes, every claim is `change`, and its text names the version from the location: \"In version 2.0, ...\". Rule 1 holds there too: \"adds `a()` and `b()`\" is two claims. Elsewhere a claim is `change` if it says something was added, removed, renamed, replaced or deprecated in some version; otherwise `fact`.\n7. **Citation.** For every claim, copy the shortest contiguous span of the section's prose that supports it, character for character: keep backticks, punctuation, spelling and typos (\"Your must\" stays \"Your must\"); fix nothing, no \"...\". It may be part of a sentence but must contain the evidence, and it comes from the prose of the claim's own section, never from a code block, a signature or a table.\n8. **Skip** navigation and lead-ins (\"see X\", \"for example:\", \"the following code\"), opinions and marketing. An instruction that implies a fact *is* a claim: \"To disable redirects, specify `redirect=False`\" → \"Passing redirect=False disables redirects.\"\n9. No duplicates within a section.\n\n## Input and answer\n\nThe user message names the project and gives one or more sections as <section id=\"…\" location=\"…\">. Read each section whole. Each claim belongs to the section it comes from. Answer every section once, in the given order, under its id; a section whose prose states no facts gets an empty \"claims\" list.\n\n## Example (a different project)\n\n<section id=\"s1\" location=\"acme > Changelog > 2.0.0\">\n- `connect()` no longer takes `retries`; use `retry_policy` instead.\n</section>\n<section id=\"s2\" location=\"acme > acme.connect > connect()\">\n`acme.connect(host, timeout=30)`\n\n**Parameters:**\n\n- `timeout` (float, default 30) – Seconds to wait for the server. Your can pass `None` to wait forever.\n</section>\n\n{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"In version 2.0.0, the retries parameter of acme.connect() was removed.\", \"citation\": \"`connect()` no longer takes `retries`\", \"type\": \"change\"},\n    {\"claim\": \"In version 2.0.0, the retry_policy parameter of acme.connect() replaces the retries parameter.\", \"citation\": \"use `retry_policy` instead\", \"type\": \"change\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"The default value of the timeout parameter of acme.connect() is 30.\", \"citation\": \"default 30\", \"type\": \"fact\"},\n    {\"claim\": \"The timeout parameter of acme.connect() is given in seconds.\", \"citation\": \"Seconds to wait for the server\", \"type\": \"fact\"},\n    {\"claim\": \"Passing None as the timeout parameter of acme.connect() makes it wait forever.\", \"citation\": \"Your can pass `None` to wait forever\", \"type\": \"fact\"}\n  ]}\n]}\n",
+          "role": "system"
+        },
+        {
+          "content": "Project: fixturelib\n\n<section id=\"s1\" location=\"fixturelib > User Guide > Low-level API > Pool\">\n### Pool\n\n`class Pool(size)`\n\nA pool of connections.\n</section>\n\n<section id=\"s2\" location=\"fixturelib > User Guide > Low-level API > Pool > acquire()\">\n#### acquire()\n\n`acquire()`\n\nTake a connection.\n</section>\n\n<section id=\"s3\" location=\"fixturelib > User Guide > Low-level API > Pool > release()\">\n#### release()\n\n`release(conn)`\n\nGive it back.\n</section>\n\n<section id=\"s4\" location=\"fixturelib > User Guide > Low-level API > Pool > size\">\n#### size\n\n`size`\n\nNumber of connections.\n</section>\n",
+          "role": "user"
+        }
+      ],
+      "model": "gemma4-26b-a4b-hpc",
+      "reasoning_effort": null,
+      "response_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "claims": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "citation": {
+                        "type": "string"
+                      },
+                      "claim": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "fact",
+                          "change"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "claim",
+                      "citation",
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "enum": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "claims"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "title": "ExtractedClaims",
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "content": "{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"The Pool class represents a pool of connections.\", \"citation\": \"A pool of connections.\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"The acquire() method of Pool takes a connection.\", \"citation\": \"Take a connection.\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s3\", \"claims\": [\n    {\"claim\": \"The release(conn) method of Pool gives a connection back.\", \"citation\": \"Give it back.\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s4\", \"claims\": [\n    {\"claim\": \"The size attribute of Pool is the number of connections.\", \"citation\": \"Number of connections.\", \"type\": \"fact\"}\n  ]}\n]}",
+            "role": "assistant"
+          },
+          "provider_specific_fields": {}
+        }
+      ],
+      "created": 1795953275,
+      "id": "chatcmpl-bu4AmEtLlY21OetdY5tl8SFUv3P4JoI7",
+      "model": "gemma4-26b-a4b-hpc",
+      "object": "chat.completion",
+      "system_fingerprint": "b12651-d426a3774",
+      "timings": {
+        "cache_n": 1152,
+        "draft_n": 159,
+        "draft_n_accepted": 147,
+        "predicted_ms": 3599.695,
+        "predicted_n": 200,
+        "predicted_per_second": 55.2824614307601,
+        "predicted_per_token_ms": 18.08891959798995,
+        "prompt_ms": 740.143,
+        "prompt_n": 187,
+        "prompt_per_second": 252.65387904769753,
+        "prompt_per_token_ms": 3.9579839572192514
+      },
+      "usage": {
+        "completion_tokens": 200,
+        "prompt_tokens": 1339,
+        "prompt_tokens_details": {
+          "cached_tokens": 1152
+        },
+        "total_tokens": 1539
+      }
+    }
+  },
+  {
+    "model": "gemma4-26b-a4b-hpc",
+    "prompt_hash": "e3617d96634d4c67568fea17611ff5368efd3334c2aba4003d16feb5ea80b4ff",
+    "request": {
+      "max_tokens": 8192,
+      "messages": [
+        {
+          "content": "You are a claim extractor for a documentation-quality tool. You read sections of one software project's documentation and list, for each section, the atomic facts its prose states about the software.\n\n## What a claim is\n\nA claim is one atomic, self-contained statement of fact that the **prose** of a section makes about the behaviour, API or configuration of the documented software: what a function, class, parameter or option does, defaults, units, value ranges, allowed values, when an error is raised, what changed between versions.\n\n## Rules\n\n1. **Atomic.** One fact per claim. \"retries 3 times and follows up to 3 redirects\" is two claims.\n2. **Self-contained.** A claim must be understandable without the section. Name the subject explicitly (library, class, function, parameter); no \"it\", \"this\", \"the class\", \"the parameter\". Use the section's location to resolve what it is about.\n3. **Faithful.** State only what the prose says. Add nothing from your own knowledge of the software, do not generalise, and do not weaken or strengthen the statement. Keep qualifiers (\"can\", \"by default\", \"up to\", \"only\"), negations, numbers and units exactly.\n4. **Prose only.** Code blocks, signatures and tables are shown for context only. A fact that appears only in code, a code comment, a signature or a table is not a claim. In a parameter entry \"- `name` (type) – text\", the type in the parentheses is not a claim; a default or \"optional\" there is, and so is the text after the dash.\n5. **The documented software only.** Skip statements about the documentation itself, tutorials, the website, tests, CI, or how the project is packaged and released. A fact about other software is a claim only when it says how the documented software behaves with it. Names that only an example defines (the reader's own functions, classes and variables, such as `foo` or `MyModel`) are never the subject of a claim.\n6. **Type.** In a changelog or release notes, every claim is `change`, and its text names the version from the location: \"In version 2.0, ...\". Rule 1 holds there too: \"adds `a()` and `b()`\" is two claims. Elsewhere a claim is `change` if it says something was added, removed, renamed, replaced or deprecated in some version; otherwise `fact`.\n7. **Citation.** For every claim, copy the shortest contiguous span of the section's prose that supports it, character for character: keep backticks, punctuation, spelling and typos (\"Your must\" stays \"Your must\"); fix nothing, no \"...\". It may be part of a sentence but must contain the evidence, and it comes from the prose of the claim's own section, never from a code block, a signature or a table.\n8. **Skip** navigation and lead-ins (\"see X\", \"for example:\", \"the following code\"), opinions and marketing. An instruction that implies a fact *is* a claim: \"To disable redirects, specify `redirect=False`\" → \"Passing redirect=False disables redirects.\"\n9. No duplicates within a section.\n\n## Input and answer\n\nThe user message names the project and gives one or more sections as <section id=\"…\" location=\"…\">. Read each section whole. Each claim belongs to the section it comes from. Answer every section once, in the given order, under its id; a section whose prose states no facts gets an empty \"claims\" list.\n\n## Example (a different project)\n\n<section id=\"s1\" location=\"acme > Changelog > 2.0.0\">\n- `connect()` no longer takes `retries`; use `retry_policy` instead.\n</section>\n<section id=\"s2\" location=\"acme > acme.connect > connect()\">\n`acme.connect(host, timeout=30)`\n\n**Parameters:**\n\n- `timeout` (float, default 30) – Seconds to wait for the server. Your can pass `None` to wait forever.\n</section>\n\n{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"In version 2.0.0, the retries parameter of acme.connect() was removed.\", \"citation\": \"`connect()` no longer takes `retries`\", \"type\": \"change\"},\n    {\"claim\": \"In version 2.0.0, the retry_policy parameter of acme.connect() replaces the retries parameter.\", \"citation\": \"use `retry_policy` instead\", \"type\": \"change\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"The default value of the timeout parameter of acme.connect() is 30.\", \"citation\": \"default 30\", \"type\": \"fact\"},\n    {\"claim\": \"The timeout parameter of acme.connect() is given in seconds.\", \"citation\": \"Seconds to wait for the server\", \"type\": \"fact\"},\n    {\"claim\": \"Passing None as the timeout parameter of acme.connect() makes it wait forever.\", \"citation\": \"Your can pass `None` to wait forever\", \"type\": \"fact\"}\n  ]}\n]}\n",
+          "role": "system"
+        },
+        {
+          "content": "Project: fixturelib\n\n<section id=\"s1\" location=\"fixturelib > User Guide\">\n# User Guide\n\nConnections are cheap. Call `fixturelib.connect()` with a `host`; see the footnote [1] for limits.\n\nNote: Notes are prose.\n\nWarning: Warnings too, even with a list and code:\n\n- one\n- two\n\n```python\nconn.close()\n```\n</section>\n\n<section id=\"s2\" location=\"fixturelib > User Guide > Timeouts\">\n## Timeouts\n\nAdded in version 1.1: The `timeout` parameter.\n\nA timeout is in seconds.\n\n**Example**\n\nConnecting with a timeout\n```python\nconn = connect(\"example.com\", timeout=2.5)\n```\n\n```default\n    def close(self) -> None:\n        \"\"\"Close the connection.\n\n        .. versionadded:: 1.1\n\n        .. warning:: Closing twice raises :exc:`RuntimeError`.\n        \"\"\"\n```\n\nLimits\n| Setting | Default |\n| --- | --- |\n| `timeout` | `None` (wait forever) |\n\nDefinitions:\n\n- term: A word with its definition.\n</section>\n\n<section id=\"s3\" location=\"fixturelib > User Guide > Low-level API\">\n## Low-level API\n\nProse after the function stays in the section’s own chunk.\n\nSee also: The API Reference.\n\n**Footnotes**\n\n[1] At most `100` connections.\n</section>\n\n<section id=\"s4\" location=\"fixturelib > User Guide > Low-level API > ping()\">\n### ping()\n\n`ping(host, count=1)`\n\nSend pings.\n\n**Parameters:**\n\n- `host` (str) – Server name.\n\n- `count` (int) – How many.\n\n**Returns:**\n\n- Round-trip times in seconds.\n</section>\n",
+          "role": "user"
+        }
+      ],
+      "model": "gemma4-26b-a4b-hpc",
+      "reasoning_effort": null,
+      "response_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "claims": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "citation": {
+                        "type": "string"
+                      },
+                      "claim": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "fact",
+                          "change"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "claim",
+                      "citation",
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "enum": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "claims"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "title": "ExtractedClaims",
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "content": "{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"Calling fixturelib.connect() with a host creates a connection.\", \"citation\": \"Call `fixturelib.connect()` with a `host`\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"In version 1.1, the timeout parameter was added.\", \"citation\": \"Added in version 1.1: The `timeout` parameter.\", \"type\": \"change\"},\n    {\"claim\": \"A timeout is measured in seconds.\", \"citation\": \"A timeout is in seconds.\", \"type\": \"fact\"},\n    {\"claim\": \"Closing a connection twice raises a RuntimeError.\", \"citation\": \"Closing twice raises :exc:`RuntimeError`.\", \"type\": \"fact\"},\n    {\"claim\": \"The default value of the timeout parameter is None.\", \"citation\": \"`timeout` | `None` (wait forever)\", \"type\": \"fact\"},\n    {\"claim\": \"When the timeout parameter is None, the connection waits forever.\", \"citation\": \"`None` (wait forever)\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s3\", \"claims\": [\n    {\"claim\": \"There is a limit of at most 100 connections.\", \"citation\": \"At most `100` connections.\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s4\", \"claims\": [\n    {\"claim\": \"The ping() function sends pings.\", \"citation\": \"Send pings.\", \"type\": \"fact\"},\n    {\"claim\": \"The host parameter of ping() is the server name.\", \"citation\": \"`host` (str) – Server name.\", \"type\": \"fact\"},\n    {\"claim\": \"The count parameter of ping() specifies how many pings to send.\", \"citation\": \"`count` (int) – How many.\", \"type\": \"fact\"},\n    {\"claim\": \"The ping() function returns round-trip times in seconds.\", \"citation\": \"Round-trip times in seconds.\", \"type\": \"fact\"}\n  ]}\n]}",
+            "role": "assistant"
+          },
+          "provider_specific_fields": {}
+        }
+      ],
+      "created": 1795953278,
+      "id": "chatcmpl-VCgrGztAzy5v1SwEjOX13w83yUSiPBGU",
+      "model": "gemma4-26b-a4b-hpc",
+      "object": "chat.completion",
+      "system_fingerprint": "b12651-d426a3774",
+      "timings": {
+        "cache_n": 1152,
+        "draft_n": 381,
+        "draft_n_accepted": 342,
+        "predicted_ms": 6049.321,
+        "predicted_n": 470,
+        "predicted_per_second": 77.52936238629096,
+        "predicted_per_token_ms": 12.898339019189764,
+        "prompt_ms": 1087.609,
+        "prompt_n": 430,
+        "prompt_per_second": 395.3626716954347,
+        "prompt_per_token_ms": 2.5293232558139533
+      },
+      "usage": {
+        "completion_tokens": 470,
+        "prompt_tokens": 1582,
+        "prompt_tokens_details": {
+          "cached_tokens": 1152
+        },
+        "total_tokens": 2052
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "653c0488977d33d86f785dfe4132f08b1fd318f94bb7b78641a0a8843e881948",
+    "request": {
+      "max_tokens": 8192,
+      "messages": [
+        {
+          "content": "You are a claim extractor for a documentation-quality tool. You read sections of one software project's documentation and list, for each section, the atomic facts its prose states about the software.\n\n## What a claim is\n\nA claim is one atomic, self-contained statement of fact that the **prose** of a section makes about the behaviour, API or configuration of the documented software: what a function, class, parameter or option does, defaults, units, value ranges, allowed values, when an error is raised, what changed between versions.\n\n## Rules\n\n1. **Atomic.** One fact per claim. \"retries 3 times and follows up to 3 redirects\" is two claims.\n2. **Self-contained.** A claim must be understandable without the section. Name the subject explicitly (library, class, function, parameter); no \"it\", \"this\", \"the class\", \"the parameter\". Use the section's location to resolve what it is about.\n3. **Faithful.** State only what the prose says. Add nothing from your own knowledge of the software, do not generalise, and do not weaken or strengthen the statement. Keep qualifiers (\"can\", \"by default\", \"up to\", \"only\"), negations, numbers and units exactly.\n4. **Prose only.** Code blocks, signatures and tables are shown for context only. A fact that appears only in code, a code comment, a signature or a table is not a claim. In a parameter entry \"- `name` (type) – text\", the type in the parentheses is not a claim; a default or \"optional\" there is, and so is the text after the dash.\n5. **The documented software only.** Skip statements about the documentation itself, tutorials, the website, tests, CI, or how the project is packaged and released. A fact about other software is a claim only when it says how the documented software behaves with it. Names that only an example defines (the reader's own functions, classes and variables, such as `foo` or `MyModel`) are never the subject of a claim.\n6. **Type.** In a changelog or release notes, every claim is `change`, and its text names the version from the location: \"In version 2.0, ...\". Rule 1 holds there too: \"adds `a()` and `b()`\" is two claims. Elsewhere a claim is `change` if it says something was added, removed, renamed, replaced or deprecated in some version; otherwise `fact`.\n7. **Citation.** For every claim, copy the shortest contiguous span of the section's prose that supports it, character for character: keep backticks, punctuation, spelling and typos (\"Your must\" stays \"Your must\"); fix nothing, no \"...\". It may be part of a sentence but must contain the evidence, and it comes from the prose of the claim's own section, never from a code block, a signature or a table.\n8. **Skip** navigation and lead-ins (\"see X\", \"for example:\", \"the following code\"), opinions and marketing. An instruction that implies a fact *is* a claim: \"To disable redirects, specify `redirect=False`\" → \"Passing redirect=False disables redirects.\"\n9. No duplicates within a section.\n\n## Input and answer\n\nThe user message names the project and gives one or more sections as <section id=\"…\" location=\"…\">. Read each section whole. Each claim belongs to the section it comes from. Answer every section once, in the given order, under its id; a section whose prose states no facts gets an empty \"claims\" list.\n\n## Example (a different project)\n\n<section id=\"s1\" location=\"acme > Changelog > 2.0.0\">\n- `connect()` no longer takes `retries`; use `retry_policy` instead.\n</section>\n<section id=\"s2\" location=\"acme > acme.connect > connect()\">\n`acme.connect(host, timeout=30)`\n\n**Parameters:**\n\n- `timeout` (float, default 30) – Seconds to wait for the server. Your can pass `None` to wait forever.\n</section>\n\n{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"In version 2.0.0, the retries parameter of acme.connect() was removed.\", \"citation\": \"`connect()` no longer takes `retries`\", \"type\": \"change\"},\n    {\"claim\": \"In version 2.0.0, the retry_policy parameter of acme.connect() replaces the retries parameter.\", \"citation\": \"use `retry_policy` instead\", \"type\": \"change\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"The default value of the timeout parameter of acme.connect() is 30.\", \"citation\": \"default 30\", \"type\": \"fact\"},\n    {\"claim\": \"The timeout parameter of acme.connect() is given in seconds.\", \"citation\": \"Seconds to wait for the server\", \"type\": \"fact\"},\n    {\"claim\": \"Passing None as the timeout parameter of acme.connect() makes it wait forever.\", \"citation\": \"Your can pass `None` to wait forever\", \"type\": \"fact\"}\n  ]}\n]}\n",
+          "role": "system"
+        },
+        {
+          "content": "Project: fixturelib\n\n<section id=\"s1\" location=\"fixturelib > User Guide\">\n# User Guide\n\nConnections are cheap. Call `fixturelib.connect()` with a `host`; see the footnote [1] for limits.\n\nNote: Notes are prose.\n\nWarning: Warnings too, even with a list and code:\n\n- one\n- two\n\n```python\nconn.close()\n```\n</section>\n\n<section id=\"s2\" location=\"fixturelib > User Guide > Timeouts\">\n## Timeouts\n\nAdded in version 1.1: The `timeout` parameter.\n\nA timeout is in seconds.\n\n**Example**\n\nConnecting with a timeout\n```python\nconn = connect(\"example.com\", timeout=2.5)\n```\n\n```default\n    def close(self) -> None:\n        \"\"\"Close the connection.\n\n        .. versionadded:: 1.1\n\n        .. warning:: Closing twice raises :exc:`RuntimeError`.\n        \"\"\"\n```\n\nLimits\n| Setting | Default |\n| --- | --- |\n| `timeout` | `None` (wait forever) |\n\nDefinitions:\n\n- term: A word with its definition.\n</section>\n\n<section id=\"s3\" location=\"fixturelib > User Guide > Low-level API\">\n## Low-level API\n\nProse after the function stays in the section’s own chunk.\n\nSee also: The API Reference.\n\n**Footnotes**\n\n[1] At most `100` connections.\n</section>\n\n<section id=\"s4\" location=\"fixturelib > User Guide > Low-level API > ping()\">\n### ping()\n\n`ping(host, count=1)`\n\nSend pings.\n\n**Parameters:**\n\n- `host` (str) – Server name.\n\n- `count` (int) – How many.\n\n**Returns:**\n\n- Round-trip times in seconds.\n</section>\n",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "claims": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "citation": {
+                        "type": "string"
+                      },
+                      "claim": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "fact",
+                          "change"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "claim",
+                      "citation",
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "enum": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "claims"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "title": "ExtractedClaims",
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"Connections in fixturelib are cheap.\", \"citation\": \"Connections are cheap.\", \"type\": \"fact\"},\n    {\"claim\": \"fixturelib.connect() takes a host parameter.\", \"citation\": \"Call `fixturelib.connect()` with a `host`\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"In version 1.1, the timeout parameter was added to fixturelib.\", \"citation\": \"Added in version 1.1: The `timeout` parameter.\", \"type\": \"change\"},\n    {\"claim\": \"The timeout parameter in fixturelib is specified in seconds.\", \"citation\": \"A timeout is in seconds.\", \"type\": \"fact\"},\n    {\"claim\": \"The default value of the timeout parameter in fixturelib is None.\", \"citation\": \"`timeout` | `None` (wait forever)\", \"type\": \"fact\"},\n    {\"claim\": \"Setting the timeout parameter to None in fixturelib makes it wait forever.\", \"citation\": \"`None` (wait forever)\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s3\", \"claims\": [\n    {\"claim\": \"fixturelib allows at most 100 connections.\", \"citation\": \"At most `100` connections.\", \"type\": \"fact\"}\n  ]},\n  {\"id\": \"s4\", \"claims\": [\n    {\"claim\": \"The ping() function in fixturelib sends pings.\", \"citation\": \"Send pings.\", \"type\": \"fact\"},\n    {\"claim\": \"The host parameter of the ping() function in fixturelib is the server name.\", \"citation\": \"`host` (str) – Server name.\", \"type\": \"fact\"},\n    {\"claim\": \"The count parameter of the ping() function in fixturelib specifies how many pings to send.\", \"citation\": \"`count` (int) – How many.\", \"type\": \"fact\"},\n    {\"claim\": \"The ping() function in fixturelib returns round-trip times in seconds.\", \"citation\": \"Round-trip times in seconds.\", \"type\": \"fact\"}\n  ]}\n]}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1795953271,
+      "id": "chatcmpl-aa7cd687c32acc4b",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 483,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 1551,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 832
+        },
+        "total_tokens": 2034
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "d6b3c113c5db84bab729331f383537ccb7d0f38adb7101eaf01a7bcb417c20f6",
+    "request": {
+      "max_tokens": 8192,
+      "messages": [
+        {
+          "content": "You are a claim extractor for a documentation-quality tool. You read sections of one software project's documentation and list, for each section, the atomic facts its prose states about the software.\n\n## What a claim is\n\nA claim is one atomic, self-contained statement of fact that the **prose** of a section makes about the behaviour, API or configuration of the documented software: what a function, class, parameter or option does, defaults, units, value ranges, allowed values, when an error is raised, what changed between versions.\n\n## Rules\n\n1. **Atomic.** One fact per claim. \"retries 3 times and follows up to 3 redirects\" is two claims.\n2. **Self-contained.** A claim must be understandable without the section. Name the subject explicitly (library, class, function, parameter); no \"it\", \"this\", \"the class\", \"the parameter\". Use the section's location to resolve what it is about.\n3. **Faithful.** State only what the prose says. Add nothing from your own knowledge of the software, do not generalise, and do not weaken or strengthen the statement. Keep qualifiers (\"can\", \"by default\", \"up to\", \"only\"), negations, numbers and units exactly.\n4. **Prose only.** Code blocks, signatures and tables are shown for context only. A fact that appears only in code, a code comment, a signature or a table is not a claim. In a parameter entry \"- `name` (type) – text\", the type in the parentheses is not a claim; a default or \"optional\" there is, and so is the text after the dash.\n5. **The documented software only.** Skip statements about the documentation itself, tutorials, the website, tests, CI, or how the project is packaged and released. A fact about other software is a claim only when it says how the documented software behaves with it. Names that only an example defines (the reader's own functions, classes and variables, such as `foo` or `MyModel`) are never the subject of a claim.\n6. **Type.** In a changelog or release notes, every claim is `change`, and its text names the version from the location: \"In version 2.0, ...\". Rule 1 holds there too: \"adds `a()` and `b()`\" is two claims. Elsewhere a claim is `change` if it says something was added, removed, renamed, replaced or deprecated in some version; otherwise `fact`.\n7. **Citation.** For every claim, copy the shortest contiguous span of the section's prose that supports it, character for character: keep backticks, punctuation, spelling and typos (\"Your must\" stays \"Your must\"); fix nothing, no \"...\". It may be part of a sentence but must contain the evidence, and it comes from the prose of the claim's own section, never from a code block, a signature or a table.\n8. **Skip** navigation and lead-ins (\"see X\", \"for example:\", \"the following code\"), opinions and marketing. An instruction that implies a fact *is* a claim: \"To disable redirects, specify `redirect=False`\" → \"Passing redirect=False disables redirects.\"\n9. No duplicates within a section.\n\n## Input and answer\n\nThe user message names the project and gives one or more sections as <section id=\"…\" location=\"…\">. Read each section whole. Each claim belongs to the section it comes from. Answer every section once, in the given order, under its id; a section whose prose states no facts gets an empty \"claims\" list.\n\n## Example (a different project)\n\n<section id=\"s1\" location=\"acme > Changelog > 2.0.0\">\n- `connect()` no longer takes `retries`; use `retry_policy` instead.\n</section>\n<section id=\"s2\" location=\"acme > acme.connect > connect()\">\n`acme.connect(host, timeout=30)`\n\n**Parameters:**\n\n- `timeout` (float, default 30) – Seconds to wait for the server. Your can pass `None` to wait forever.\n</section>\n\n{\"sections\": [\n  {\"id\": \"s1\", \"claims\": [\n    {\"claim\": \"In version 2.0.0, the retries parameter of acme.connect() was removed.\", \"citation\": \"`connect()` no longer takes `retries`\", \"type\": \"change\"},\n    {\"claim\": \"In version 2.0.0, the retry_policy parameter of acme.connect() replaces the retries parameter.\", \"citation\": \"use `retry_policy` instead\", \"type\": \"change\"}\n  ]},\n  {\"id\": \"s2\", \"claims\": [\n    {\"claim\": \"The default value of the timeout parameter of acme.connect() is 30.\", \"citation\": \"default 30\", \"type\": \"fact\"},\n    {\"claim\": \"The timeout parameter of acme.connect() is given in seconds.\", \"citation\": \"Seconds to wait for the server\", \"type\": \"fact\"},\n    {\"claim\": \"Passing None as the timeout parameter of acme.connect() makes it wait forever.\", \"citation\": \"Your can pass `None` to wait forever\", \"type\": \"fact\"}\n  ]}\n]}\n",
+          "role": "system"
+        },
+        {
+          "content": "Project: fixturelib\n\n<section id=\"s1\" location=\"fixturelib > User Guide > Low-level API > Pool\">\n### Pool\n\n`class Pool(size)`\n\nA pool of connections.\n</section>\n\n<section id=\"s2\" location=\"fixturelib > User Guide > Low-level API > Pool > acquire()\">\n#### acquire()\n\n`acquire()`\n\nTake a connection.\n</section>\n\n<section id=\"s3\" location=\"fixturelib > User Guide > Low-level API > Pool > release()\">\n#### release()\n\n`release(conn)`\n\nGive it back.\n</section>\n\n<section id=\"s4\" location=\"fixturelib > User Guide > Low-level API > Pool > size\">\n#### size\n\n`size`\n\nNumber of connections.\n</section>\n",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "response_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "claims": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "citation": {
+                        "type": "string"
+                      },
+                      "claim": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "fact",
+                          "change"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "claim",
+                      "citation",
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "enum": [
+                    "s1",
+                    "s2",
+                    "s3",
+                    "s4"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "claims"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "title": "ExtractedClaims",
+        "type": "object"
+      },
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "{\n  \"sections\": [\n    {\n      \"id\": \"s1\",\n      \"claims\": [\n        {\n          \"claim\": \"The fixturelib.Pool class represents a pool of connections.\",\n          \"citation\": \"A pool of connections.\",\n          \"type\": \"fact\"\n        }\n      ]\n    },\n    {\n      \"id\": \"s2\",\n      \"claims\": [\n        {\n          \"claim\": \"The fixturelib.Pool.acquire() method takes a connection.\",\n          \"citation\": \"Take a connection.\",\n          \"type\": \"fact\"\n        }\n      ]\n    },\n    {\n      \"id\": \"s3\",\n      \"claims\": [\n        {\n          \"claim\": \"The fixturelib.Pool.release() method gives a connection back.\",\n          \"citation\": \"Give it back.\",\n          \"type\": \"fact\"\n        }\n      ]\n    },\n    {\n      \"id\": \"s4\",\n      \"claims\": [\n        {\n          \"claim\": \"The fixturelib.Pool.size attribute represents the number of connections.\",\n          \"citation\": \"Number of connections.\",\n          \"type\": \"fact\"\n        }\n      ]\n    }\n  ]\n}",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1795953271,
+      "id": "chatcmpl-af3fe5d6cbfb906a",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 276,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 1311,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 1587
+      }
+    }
+  }
+]

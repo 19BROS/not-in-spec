@@ -128,6 +128,31 @@ def test_category_check_lists_the_categories_of_the_models(engine: Engine) -> No
     assert set(re.findall(r"'([^']+)'", check)) == set(models.ERROR_CATEGORIES)
 
 
+def test_llm_call_chunk_keys_leave_older_rows_unchanged(bare: Engine) -> None:
+    """0004 changes no row of the append-only `llm_call`: rows logged before batching keep
+    `chunk_keys = '{}'`; readers take `[chunk_key]` for them."""
+    with bare.begin() as conn:
+        migrate.upgrade(migrate.alembic_config(connection=conn), "0003")
+        for chunk_key in ("k1", None):
+            conn.execute(
+                text(
+                    "INSERT INTO llm_call (run_ref, role, chunk_key, model, prompt_hash, "
+                    "request, created_at) VALUES ('r', 'claim-extractor', :chunk_key, 'm', "
+                    "'ph', '{}', now())"
+                ),
+                {"chunk_key": chunk_key},
+            )
+        where = text("SELECT ctid::text FROM llm_call ORDER BY id")
+        before = conn.execute(where).scalars().all()
+        migrate.upgrade(migrate.alembic_config(connection=conn))
+        after = conn.execute(where).scalars().all()
+        keys = conn.execute(text("SELECT chunk_key, chunk_keys FROM llm_call ORDER BY id")).all()
+    assert after == before  # an UPDATE would move the rows to a new ctid
+    assert [tuple(k) for k in keys] == [("k1", []), (None, [])]
+    with pytest.raises(DBAPIError, match="append-only"), bare.begin() as conn:
+        conn.execute(text("UPDATE llm_call SET chunk_keys = '{}'"))
+
+
 def test_downgrade_removes_everything(bare: Engine) -> None:
     with bare.begin() as conn:
         config = migrate.alembic_config(connection=conn)
