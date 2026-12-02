@@ -219,13 +219,14 @@ def extract_claims(
         results = _ask(batch, spec, client, run_id, calls, clock, state)
         for chunk in batch:
             outcome = results[chunk.id]
-            if (
-                len(batch) > 1
-                and (outcome.cause in _ASK_ALONE or _empty(outcome))
-                and state.stopped is None
-                and not halted()
-            ):
-                outcome = _ask((chunk,), spec, client, run_id, calls, clock, state)[chunk.id]
+            if len(batch) > 1 and (outcome.cause in _ASK_ALONE or _empty(outcome)):
+                with state.lock:
+                    stopped = state.stopped
+                if stopped is None and not halted():
+                    outcome = _ask((chunk,), spec, client, run_id, calls, clock, state)[chunk.id]
+                elif outcome.answer is not None:
+                    # an empty section of a batch is never stored: a later run asks it alone
+                    outcome = _Outcome(cause=stopped or "provider-error", detail="not asked alone")
             finish(chunk, outcome)
 
     def guarded(batch: tuple[Chunk, ...]) -> None:

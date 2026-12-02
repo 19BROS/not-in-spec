@@ -218,6 +218,38 @@ def test_an_empty_section_of_a_batch_is_asked_again_alone(guide_chunks: list[Chu
     assert result.requests == 2 and result.failures == ()
 
 
+def test_an_empty_section_is_not_stored_when_the_run_stops_before_asking_it_alone(
+    guide_chunks: list[Chunk],
+) -> None:
+    # the batch leaves the first two sections empty; asking the first alone hits the quota
+    chunks = guide_chunks[:4]
+    empty = {c.text.strip() for c in chunks[:2]}
+
+    class Provider(Scripted):
+        def complete(self, request: ChatRequest) -> Completion:
+            if len(_sections(request)) == 1:
+                with self._lock:
+                    self.requests.append([t for _, t in _sections(request)])
+                raise QuotaExhausted("budget")
+            return super().complete(request)
+
+    provider = Provider(
+        lambda ss: [{"id": s, "claims": [] if t in empty else _claims_of(t)} for s, t in ss]
+    )
+    store = MemoryClaimStore()
+    result = extract_claims(chunks, SPEC, _client(provider), "r", MemoryCallLog(), store=store)
+    assert [len(r) for r in provider.requests] == [4, 1]  # the second is not asked alone
+    assert result.stopped == "quota-exhausted"
+    assert [(f.chunk_id, f.cause, f.detail) for f in result.failures] == [
+        (chunks[0].id, "quota-exhausted", "budget"),
+        (chunks[1].id, "quota-exhausted", "not asked alone"),
+    ]
+    # neither empty answer is stored, so the next run asks both again; the others are kept
+    assert [store.get(reuse_key(c, SPEC)) is None for c in chunks] == [True, True, False, False]
+    again = extract_claims(chunks, SPEC, _client(Scripted()), "r2", MemoryCallLog(), store=store)
+    assert (again.reused, again.asked, len(again.claims)) == (2, 2, 4)
+
+
 def test_a_section_missing_from_the_answer_is_asked_alone_and_fails_if_still_missing(
     guide_chunks: list[Chunk],
 ) -> None:
