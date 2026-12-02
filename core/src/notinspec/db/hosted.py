@@ -94,6 +94,7 @@ class HostedService:
     ) -> None:
         self._clock = clock
         self.engine = engine
+        self.progress = progress.Progress(engine, clock)
         self.uploads_dir = uploads_dir
         self.runs_dir = runs_dir
         self.public_url = public_url.rstrip("/")
@@ -301,22 +302,23 @@ class HostedService:
             allowed_models = tuple(project.allowed_models)
             archive = self.uploads_dir / f"{upload.archive_sha256}.tar.gz"
             run.status = "running"
+            run.evaluation_retry_at = None  # the pause is over; the status stops showing it
             if run.started_at is None:
                 run.started_at = self._clock()
-        progress.plan(self.engine, run_id, skipped=_skipped(claims_runner, evaluation_runner))
+        self.progress.plan(run_id, skipped=_skipped(claims_runner, evaluation_runner))
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         folder = self.runs_dir / public_id
         if not (folder / "run.json").is_file():
 
             def claims(ingestion: Ingestion, out: Path) -> dict[str, Any]:
                 assert claims_runner is not None
-                progress.finish(self.engine, run_id, "read", _read_detail(ingestion))
-                progress.start(self.engine, run_id, "claims")
+                self.progress.finish(run_id, "read", _read_detail(ingestion))
+                self.progress.start(run_id, "claims")
                 doc = claims_runner(ingestion, out, public_id, allowed_models)
-                progress.finish(self.engine, run_id, "claims", _claims_detail(doc))
+                self.progress.finish(run_id, "claims", _claims_detail(doc))
                 return doc
 
-            progress.start(self.engine, run_id, "read")
+            self.progress.start(run_id, "read")
             with tempfile.TemporaryDirectory(prefix=".work-", dir=self.runs_dir) as temporary:
                 result = process_upload(
                     archive,
@@ -336,7 +338,7 @@ class HostedService:
                 os.replace(Path(temporary) / public_id, folder)
             if claims_runner is None:
                 ingested = json.loads((folder / "ingestion.json").read_bytes())
-                progress.finish(self.engine, run_id, "read", _read_detail_json(ingested))
+                self.progress.finish(run_id, "read", _read_detail_json(ingested))
         # Commit ingestion before the first evaluation call; it and its artifacts already exist
         # when the worker resumes after a quota pause or a process restart.
         with Session(self.engine) as session, session.begin():
@@ -373,7 +375,7 @@ class HostedService:
                 )
         if evaluation_runner is not None:
             # HostedEvaluation finishes it and starts `models`; a resumed run is past it
-            progress.start(self.engine, run_id, "tests", unless_done=True)
+            self.progress.start(run_id, "tests", unless_done=True)
         try:
             outcome = (
                 evaluation_runner(public_id, folder) if evaluation_runner is not None else None
@@ -386,9 +388,7 @@ class HostedService:
         enabled = evaluation_runner is not None
         if outcome is None and enabled:
             for step in ("tests", "models"):
-                progress.finish(
-                    self.engine, run_id, step, "No model under test ran", status="skipped"
-                )
+                self.progress.finish(run_id, step, "No model under test ran", status="skipped")
         if outcome is not None:
             if any(model.state == "stopped" for model in outcome.results.models):
                 finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
@@ -409,7 +409,7 @@ class HostedService:
             run.status, run.finished_at = "done", self._clock()
             # The regression gate is separate from evaluating the answers.
             run.verdict = None
-        progress.close(self.engine, run_id)
+        self.progress.close(run_id)
         return public_id
 
     def _pause_evaluation(
@@ -456,10 +456,9 @@ class HostedService:
             run = session.get_one(models.Run, run_id)
             status, error, retry_at = run.status, run.error, run.evaluation_retry_at
         if status == "error":
-            progress.fail_running(self.engine, run_id, error)
+            self.progress.fail_running(run_id, error)
         elif retry_at is not None:
-            until = retry_at.astimezone(UTC).strftime("%H:%M UTC")
-            progress.note(self.engine, run_id, "models", f"Paused, the worker retries at {until}")
+            self.progress.note(run_id, "models", progress.paused_detail(retry_at))
 
     def _publish_run_document(
         self, run_id: int, folder: Path, results: RunResults | None, *, enabled: bool
@@ -493,7 +492,7 @@ class HostedService:
             run.status, run.error, run.error_kind = "error", error, kind
             run.comment_md, run.finished_at = comment, self._clock()
             run.evaluation_retry_at = None
-        progress.fail_running(self.engine, run_id, error)
+        self.progress.fail_running(run_id, error)
 
 
 def _skipped(

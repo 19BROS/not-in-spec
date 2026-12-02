@@ -510,7 +510,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             raise ProviderError("HTTP 401: rejected")
 
     provider = Provider()
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
     assert service.status(run_id)["status"] == "running"
@@ -518,7 +518,12 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
     retry_at = (
         now + timedelta(seconds=retry_after) if wait_for_quota else now + PROVIDER_RETRY_DELAY
     )
-    assert paused == ("running", f"Paused, the worker retries at {retry_at:%H:%M} UTC", 0, 4)
+    detail = f"Paused, the worker retries at {retry_at:%Y-%m-%d %H:%M} UTC"
+    assert paused == ("running", detail, 0, 4)
+    by_id = {s["id"]: s for s in service.status(run_id)["steps"]}
+    assert by_id["models"]["retry_at"] == retry_at.isoformat()
+    assert by_id["models"]["started_at"] == now.isoformat()  # the service's clock
+    assert by_id["tests"]["retry_at"] is None
     assert evaluation_steps(service, run_id) == dict.fromkeys(
         ("tests", "models", "evaluate"), "running"
     ) | {"tests": "done"}
@@ -537,7 +542,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         service.public_url,
         clock=lambda: now,
     )
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
     if wait_for_quota:
         assert "paused for quota" in service.status(run_id)["comment_md"]
         now += timedelta(seconds=retry_after - 10)
@@ -545,6 +550,8 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
         assert steps(service, run_id)["models"] == ("done", None, 4, 4)
+        models_step = service.status(run_id)["steps"][-1]
+        assert (models_step["retry_at"], models_step["finished_at"]) == (None, now.isoformat())
         assert set(evaluation_steps(service, run_id).values()) == {"done"}
         assert provider.called == 5
     else:
