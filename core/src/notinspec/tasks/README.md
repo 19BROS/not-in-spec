@@ -66,8 +66,8 @@ the canonical symbol and sorted `(parameter or name, tuple[JsonValue, ...])` arg
 Value order is preserved. Missing arguments stay absent; explicit None stays JSON null;
 true and 1 retain different canonical JSON. Nested arrays are tuples and JSON objects
 are frozen copies, protecting identity from mutation of adapter input.
-Frozen objects are hashable with order-independent dict equality. Copy keeps one item per
-canonical reference, using the lowest usable example ID, then call index; other occurrences
+Frozen objects are hashable with order-independent dict equality. Each operator keeps one item
+per canonical reference, using the lowest usable example ID, then call index; other occurrences
 are recorded as `duplicate-reference`. Canonical keys preserve JSON type distinctions.
 
 Variation adds one parameter unused in all supplied examples, taking a bool flip or a
@@ -112,7 +112,7 @@ save(Path("tmp/l3-items.json"), GenerationResult(plan.items, ()))
 ```
 
 Run `uv run pytest core/tests/tasks/test_l3.py` for contract/generation tests.
-On committed pilot XML after copy deduplication: urllib3 yields 47 copy / 37 variation,
+On committed pilot XML after deduplication: urllib3 yields 47 copy / 33 variation,
 trio 9 copy / 0 variation, hydra-zen 16 copy / 4 variation. These are counts before the demo
 cap and before human QC; trio supplies only 9 distinct L3 tasks under the current MVP rule.
 Missing data yields skips; the pipeline shows `no-items` with a reason if L3 has no tasks.

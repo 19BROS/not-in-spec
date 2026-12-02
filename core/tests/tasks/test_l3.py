@@ -133,7 +133,8 @@ def test_nested_object_arguments_are_hashable_and_respect_equality():
     assert {i.reference for i in result.items} == {i.reference for i in restored.items}
 
 
-def test_copy_deduplicates_references_and_selects_source_deterministically():
+@pytest.mark.parametrize("operator", ["copy", "variation"])
+def test_deduplicates_references_and_selects_source_deterministically(operator):
     g = given()
     extra = chunk_document(
         Document("other.md", "# Other\n```python\nimport pkg\npkg.connect('host')\n```"),
@@ -141,20 +142,21 @@ def test_copy_deduplicates_references_and_selects_source_deterministically():
     )
     g = generation_input(g.inventory, (), (*g.chunks, *extra), "pkg", "snapshot")
     result = generate_l3(g)
-    copies = [i for i in result.items if i.operator == "copy"]
+    copies = [i for i in result.items if i.operator == operator]
     assert len(copies) == 1
     assert copies[0].source_example_id == min(e.id for e, _ in g.examples)
     assert any(
-        s.question_kind == "copy" and s.reason == "duplicate-reference" for s in result.skipped
+        s.question_kind == operator and s.reason == "duplicate-reference" for s in result.skipped
     )
     assert generate_l3(replace(g, examples=tuple(reversed(g.examples)))) == result
     frozen = replace(copies[0], wording=replace(copies[0].wording, writer="frozen-review"))
     assert frozen in generate_l3(replace(g, existing=(frozen,))).items
 
 
-def test_copy_deduplication_preserves_json_types():
+@pytest.mark.parametrize("operator", ["copy", "variation"])
+def test_deduplication_preserves_json_types(operator):
     result = generate_l3(given("import pkg\npkg.connect(True)\npkg.connect(1)"))
-    copies = [i for i in result.items if i.operator == "copy"]
+    copies = [i for i in result.items if i.operator == operator]
     assert len(copies) == 2
     assert len({canonical_json(i.reference) for i in copies}) == 2
 
