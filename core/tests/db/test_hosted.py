@@ -521,6 +521,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
     detail = f"Paused, the worker retries at {retry_at:%Y-%m-%d %H:%M} UTC"
     assert paused == ("running", detail, 0, 4)
     by_id = {s["id"]: s for s in service.status(run_id)["steps"]}
+    tests_finished = by_id["tests"]["finished_at"]
     assert by_id["models"]["retry_at"] == retry_at.isoformat()
     assert by_id["models"]["started_at"] == now.isoformat()  # the service's clock
     assert by_id["tests"]["retry_at"] is None
@@ -551,6 +552,8 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         assert service.status(run_id)["status"] == "done"
         assert steps(service, run_id)["models"] == ("done", None, 4, 4)
         models_step = service.status(run_id)["steps"][-1]
+        # the resumed pass leaves the time tests ended in the first pass
+        assert service.status(run_id)["steps"][-2]["finished_at"] == tests_finished
         assert (models_step["retry_at"], models_step["finished_at"]) == (None, now.isoformat())
         assert set(evaluation_steps(service, run_id).values()) == {"done"}
         assert provider.called == 5

@@ -101,9 +101,13 @@ class Progress:
         detail: str | None = None,
         *,
         status: Literal["done", "failed", "skipped"] = "done",
+        unless_done: bool = False,
     ) -> None:
+        """`unless_done`: a resumed run keeps the time a step it finished before ended."""
         with Session(self.engine) as session, session.begin():
             row = _row(session, run_id, step)
+            if unless_done and row.status == "done":
+                return
             row.status, row.detail = status, detail
             if row.progress_total is not None:
                 row.progress_done = _answers(session, run_id)

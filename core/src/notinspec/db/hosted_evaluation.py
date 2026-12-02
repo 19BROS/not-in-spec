@@ -112,7 +112,8 @@ class HostedEvaluation:
                 )
             plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
             plan = self._store(run_id, plan)
-        self.progress.finish(row_id, "tests", _tests_detail(plan))
+        # a pass after a pause: tests ended in the first pass, keep that time
+        self.progress.finish(row_id, "tests", _tests_detail(plan), unless_done=True)
         # without NLI a started run with L2 items pauses there, it neither fails nor loses them
         nli = self.l2.nli if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
