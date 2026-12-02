@@ -414,6 +414,8 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     with Session(service.engine) as session:
         run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
         assert run.finished_at is not None
+    # the dashboard says the evaluation failed, not "not built yet" (review of #122)
+    assert set(evaluation_steps(service, first_id).values()) == {"failed"}
 
     assert service.work_one(evaluation_runner=evaluate) == second_id
     assert service.status(second_id)["status"] == "done"

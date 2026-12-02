@@ -367,7 +367,21 @@ class HostedService:
         except Exception:
             log.exception("evaluation failed for run %s", public_id)
             message = f"Evaluation failed because of an internal error (run {public_id})."
-            self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
+            # best effort: the run must end even when run.json cannot be rewritten (a full
+            # disk may be why the evaluation failed); the dashboard then keeps the old steps
+            document: bytes | None
+            try:
+                document = self._run_document(folder, None, enabled=True, failed=message)
+            except Exception:
+                log.exception("could not mark the evaluation steps failed for run %s", public_id)
+                document = None
+            self._fail_run(
+                run_id,
+                message,
+                "internal",
+                comment.replace(NOT_EVALUATED, message),
+                run_document=document,
+            )
             return public_id
         if outcome is not None:
             if any(model.state == "stopped" for model in outcome.results.models):
@@ -464,12 +478,22 @@ class HostedService:
         os.replace(partial, path)  # atomic: the demo API reads run.json from the folder
         return data
 
-    def _fail_run(self, run_id: int, error: str | None, kind: str | None, comment: str) -> None:
+    def _fail_run(
+        self,
+        run_id: int,
+        error: str | None,
+        kind: str | None,
+        comment: str,
+        *,
+        run_document: bytes | None = None,  # a failed evaluation: run.json with failed steps
+    ) -> None:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.status, run.error, run.error_kind = "error", error, kind
             run.comment_md, run.finished_at = comment, self._clock()
             run.evaluation_retry_at = None
+            if run_document is not None:
+                _replace_artifact(session, run_id, "run.json", run_document)
 
 
 def _replace_artifact(session: Session, run_id: int, name: str, data: bytes) -> None:
