@@ -9,6 +9,13 @@ The [machine-readable report](results.json) contains the actual demo samples (80
 full generation counts, skip reasons, source/snapshot hashes, warnings, build provenance,
 and checks. No real LLM, claims/NLI stage, target library import or database was used locally.
 
+This dated evidence combines three CLI survey outputs. The top-level `checked_on` and
+`tool_base` fields and each project's `build_run` URL were added manually when assembling
+this report; `notinspec.tasks.survey` does not emit those fields. They record the check
+date, tool base commit and Actions run used for each downloaded XML artifact. Counts,
+samples, hashes and check results come from the survey outputs. A fresh CLI run therefore
+does not reproduce the assembled report byte for byte (timings also vary).
+
 | Project | Symbols | Signatures | L0 generated | L1 generated | Demo L0 / L1 | Outcome |
 |---|---:|---:|---:|---:|---:|---|
 | nox | 33 | 22 | 241 | 98 | 10 / 10 | pass |
