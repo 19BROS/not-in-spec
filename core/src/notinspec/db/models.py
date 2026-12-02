@@ -249,7 +249,7 @@ class Run(Base):
         one_of("trigger", TRIGGERS),
         one_of("status", RUN_STATUSES),
         one_of("verdict", ("pass", "fail"), nullable=True),
-        one_of("error_kind", ("input", "internal"), nullable=True),
+        one_of("error_kind", ("input", "internal", "provider"), nullable=True),
         Index("ix_run_project_id_created_at", "project_id", "created_at"),
     )
 
@@ -264,6 +264,8 @@ class Run(Base):
     ref: Mapped[str | None] = mapped_column(Text)
     pr_number: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(Text)
+    evaluation_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    evaluation_stalled_passes: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     verdict: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
     error_kind: Mapped[str | None] = mapped_column(Text)

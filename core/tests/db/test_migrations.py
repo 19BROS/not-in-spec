@@ -153,6 +153,24 @@ def test_llm_call_chunk_keys_leave_older_rows_unchanged(bare: Engine) -> None:
         conn.execute(text("UPDATE llm_call SET chunk_keys = '{}'"))
 
 
+def test_hosted_retries_upgrade_from_claim_batches(bare: Engine) -> None:
+    with bare.begin() as conn:
+        config = migrate.alembic_config(connection=conn)
+        migrate.upgrade(config, "0004")
+        assert "chunk_keys" in {column["name"] for column in inspect(conn).get_columns("llm_call")}
+
+        migrate.upgrade(config)
+        assert MigrationContext.configure(conn).get_current_heads() == ("0005",)
+        run_columns = {column["name"] for column in inspect(conn).get_columns("run")}
+        assert {"evaluation_retry_at", "evaluation_stalled_passes"} <= run_columns
+
+        migrate.downgrade(config, "0004")
+        assert MigrationContext.configure(conn).get_current_heads() == ("0004",)
+        assert "chunk_keys" in {column["name"] for column in inspect(conn).get_columns("llm_call")}
+        run_columns = {column["name"] for column in inspect(conn).get_columns("run")}
+        assert not {"evaluation_retry_at", "evaluation_stalled_passes"} & run_columns
+
+
 def test_downgrade_removes_everything(bare: Engine) -> None:
     with bare.begin() as conn:
         config = migrate.alembic_config(connection=conn)

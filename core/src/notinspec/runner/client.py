@@ -1,5 +1,6 @@
 """Asks a model once per (run, model, prompt), with caching, pacing and retries."""
 
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -60,6 +61,7 @@ class ModelClient:
         max_attempts: int = 5,
         backoff: float = 2.0,
         max_wait: float = 120.0,
+        max_retry_after: float | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -69,6 +71,7 @@ class ModelClient:
         self._max_attempts = max_attempts
         self._backoff = backoff
         self._max_wait = max_wait
+        self._max_retry_after = max_retry_after
         self._sleep = sleep
         self._clock = clock
         self._paused: dict[str, tuple[float, str]] = {}
@@ -81,8 +84,9 @@ class ModelClient:
             return cached
         if (paused := self._paused.get(request.model)) is not None:
             deadline, reason = paused
-            if self._clock() < deadline:
-                raise QuotaExhausted(reason)
+            remaining = deadline - self._clock()
+            if remaining > 0:
+                raise QuotaExhausted(reason, retry_after=remaining)
             self._paused.pop(request.model, None)
         limit = self._limits.for_model(request.model) if self._limits is not None else None
         timeouts = 0
@@ -91,11 +95,20 @@ class ModelClient:
             try:
                 completion = self._complete(request, on_attempt)
             except RateLimited as e:
+                # Do not let an invalid provider hint block every run for this model.
+                if (
+                    self._max_retry_after is not None
+                    and e.retry_after is not None
+                    and not (
+                        math.isfinite(e.retry_after) and 0 <= e.retry_after <= self._max_retry_after
+                    )
+                ):
+                    raise
                 wait = e.retry_after if e.retry_after is not None else self._delay(attempt)
                 if wait > self._max_wait:
                     reason = f"rate limited for {wait:.0f}s: {e}"
                     self._paused[request.model] = self._clock() + wait, reason
-                    raise QuotaExhausted(reason) from e
+                    raise QuotaExhausted(reason, retry_after=wait) from e
                 if attempt == self._max_attempts:
                     self._paused[request.model] = self._clock() + wait, str(e)
                     raise

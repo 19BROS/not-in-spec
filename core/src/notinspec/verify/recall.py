@@ -15,7 +15,7 @@ from notinspec.tasks.models import (
     TestItem,
 )
 
-EVALUATOR_VERSION = 1
+EVALUATOR_VERSION = 2
 _INSTRUCTIONS = {
     "exists": "Reply with only yes or no.",
     "choice": "Reply with only A, B, C or D.",
@@ -39,47 +39,52 @@ def evaluate_recall(
     item: TestItem, completion: Completion, option_order: tuple[str, ...] | None
 ) -> Evaluation:
     evaluator = "l0-exact" if item.level == "L0" else "l1-recall"
+    raw = completion.content
     if completion.refusal:
-        return _invalid(evaluator, "provider returned a refusal")
+        return _invalid(evaluator, raw, "provider returned a refusal")
     if completion.finish_reason in {"length", "content_filter", "json_validate_failed"}:
-        return _invalid(evaluator, f"incomplete output ({completion.finish_reason})")
-    answer = strip_code_fence(completion.content or "").strip()
+        return _invalid(evaluator, raw, f"incomplete output ({completion.finish_reason})")
+    answer = _unquote(strip_code_fence(raw or "").strip())
     if not answer:
-        return _invalid(evaluator, "empty answer")
+        return _invalid(evaluator, raw, "empty answer")
 
     score: float
     detail: dict[str, object]
     match item.reference:
         case ExistsReference(exists=exists):
-            if answer.lower() not in {"yes", "no"}:
-                return _invalid(evaluator, "expected yes or no")
-            actual = answer.lower() == "yes"
+            token = _plain_token(answer).lower()
+            if token not in {"yes", "no"}:
+                return _invalid(evaluator, raw, "expected yes or no")
+            actual = token == "yes"
             score, detail = float(actual == exists), {"expected": exists, "actual": actual}
         case ChoiceReference() as reference:
-            if answer.upper() not in CHOICE_LABELS:
-                return _invalid(evaluator, "expected one A–D label")
-            actual_id = reference.option_id(answer.upper(), option_order)
+            label = _plain_token(answer).upper()
+            if len(label) == 3 and label[0] == "(" and label[2] == ")":
+                label = label[1]
+            if label not in CHOICE_LABELS:
+                return _invalid(evaluator, raw, "expected one A–D label")
+            actual_id = reference.option_id(label, option_order)
             score = float(actual_id == reference.correct_id)
             detail = {"expected": reference.correct_id, "actual": actual_id}
         case PathReference(path=path):
-            actual_text = _unquote_code(answer)
+            actual_text = _plain_token(answer)
             if not all(part.isidentifier() for part in actual_text.split(".")):
-                return _invalid(evaluator, "expected a qualified path")
+                return _invalid(evaluator, raw, "expected a qualified path")
             score, detail = float(actual_text == path), {"expected": path, "actual": actual_text}
         case DefaultReference(value=value):
-            actual_text = _unquote_code(answer)
+            actual_text = answer
             if not actual_text:
-                return _invalid(evaluator, "empty default value")
+                return _invalid(evaluator, raw, "empty default value")
             score, detail = float(actual_text == value), {"expected": value, "actual": actual_text}
         case RequiredParametersReference(names=names):
             try:
                 parsed = json.loads(answer)
             except ValueError:
-                return _invalid(evaluator, "expected a JSON array of parameter names")
+                return _invalid(evaluator, raw, "expected a JSON array of parameter names")
             if not isinstance(parsed, list) or any(
                 not isinstance(name, str) or not name.isidentifier() for name in parsed
             ):
-                return _invalid(evaluator, "expected a JSON array of parameter names")
+                return _invalid(evaluator, raw, "expected a JSON array of parameter names")
             expected, actual_names = set(names), set(parsed)
             shared, union = expected & actual_names, expected | actual_names
             score = len(shared) / len(union) if union else 1.0
@@ -92,16 +97,36 @@ def evaluate_recall(
         case _:
             raise ValueError(f"no L0/L1 evaluator for {item.question_kind}")
     return Evaluation(
-        evaluator, EVALUATOR_VERSION, score, "success" if score == 1.0 else "wrong-answer", detail
+        evaluator,
+        EVALUATOR_VERSION,
+        score,
+        "success" if score == 1.0 else "wrong-answer",
+        detail | {"raw_answer": raw},
     )
 
 
-def _unquote_code(text: str) -> str:
-    # A single inline Markdown wrapper is presentation. Python quotes inside it are data.
-    if text.startswith("`") and text.endswith("`") and "`" not in text[1:-1]:
-        return text[1:-1]
+def _unquote(text: str) -> str:
+    # Only strip a wrapper around the whole value. Quotes inside a default are data.
+    for marker in ("**", "`"):
+        if len(text) > 2 * len(marker) and text.startswith(marker) and text.endswith(marker):
+            value = text[len(marker) : -len(marker)]
+            if marker not in value:
+                text = value.strip()
     return text
 
 
-def _invalid(evaluator: str, reason: str) -> Evaluation:
-    return Evaluation(evaluator, EVALUATOR_VERSION, 0.0, "invalid-format", {"reason": reason})
+def _plain_token(text: str) -> str:
+    # A final period is presentation for a yes/no, letter or Python path only.
+    value = text.removesuffix(".").rstrip()
+    unwrapped = _unquote(value)
+    return unwrapped.removesuffix(".").rstrip() if unwrapped != value else value
+
+
+def _invalid(evaluator: str, raw: str | None, reason: str) -> Evaluation:
+    return Evaluation(
+        evaluator,
+        EVALUATOR_VERSION,
+        0.0,
+        "invalid-format",
+        {"reason": reason, "raw_answer": raw},
+    )

@@ -12,11 +12,12 @@ import logging
 import os
 import tempfile
 from collections.abc import Callable
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from notinspec import __version__
@@ -35,7 +36,19 @@ log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
-EvaluationRunner = Callable[[str, Path], RunResults | None]
+MAX_STALLED_PASSES = 3
+PROVIDER_RETRY_DELAY = timedelta(minutes=1)
+EVALUATOR_RETRY_DELAY = timedelta(minutes=1)
+
+
+@dataclass(frozen=True)
+class EvaluationPass:
+    results: RunResults
+    quota_delay: float | None = None  # seconds until the provider or local limiter can retry
+    waiting_for_evaluator: bool = False
+
+
+EvaluationRunner = Callable[[str, Path], EvaluationPass | None]
 
 
 class ReplayConflict(ValueError):
@@ -70,7 +83,16 @@ def upload_meta(value: str) -> dict[str, Any]:
 
 
 class HostedService:
-    def __init__(self, engine: Engine, uploads_dir: Path, runs_dir: Path, public_url: str) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        uploads_dir: Path,
+        runs_dir: Path,
+        public_url: str,
+        *,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self._clock = clock
         self.engine = engine
         self.uploads_dir = uploads_dir
         self.runs_dir = runs_dir
@@ -230,6 +252,10 @@ class HostedService:
                     .where(
                         models.Run.status.in_(("queued", "running")),
                         models.Run.id.in_(select(models.Upload.run_id)),
+                        or_(
+                            models.Run.evaluation_retry_at.is_(None),
+                            models.Run.evaluation_retry_at <= self._clock(),
+                        ),
                     )
                     .order_by(models.Run.id)
                     .limit(100)
@@ -261,7 +287,9 @@ class HostedService:
         with Session(self.engine) as session, session.begin():
             run = session.get(models.Run, run_id, with_for_update=True)
             assert run is not None
-            if run.status not in ("queued", "running"):
+            if run.status not in ("queued", "running") or (
+                run.evaluation_retry_at is not None and run.evaluation_retry_at > self._clock()
+            ):
                 return None
             upload = session.scalar(select(models.Upload).where(models.Upload.run_id == run.id))
             project = session.get(models.Project, run.project_id)
@@ -271,7 +299,7 @@ class HostedService:
             archive = self.uploads_dir / f"{upload.archive_sha256}.tar.gz"
             run.status = "running"
             if run.started_at is None:
-                run.started_at = datetime.now(UTC)
+                run.started_at = self._clock()
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         folder = self.runs_dir / public_id
         if not (folder / "run.json").is_file():
@@ -321,8 +349,19 @@ class HostedService:
                 session.add_all(_artifacts(folder, run.id))
 
         comment = (folder / "comment.md").read_text(encoding="utf-8")
+        before = 0
+        if evaluation_runner is not None:
+            with Session(self.engine) as session:
+                before = (
+                    session.scalar(
+                        select(func.count())
+                        .select_from(models.Result)
+                        .where(models.Result.run_id == run_id)
+                    )
+                    or 0
+                )
         try:
-            results = (
+            outcome = (
                 evaluation_runner(public_id, folder) if evaluation_runner is not None else None
             )
         except Exception:
@@ -330,31 +369,95 @@ class HostedService:
             message = f"Evaluation failed because of an internal error (run {public_id})."
             self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
             return public_id
-        paused = results is not None and any(m.state == "stopped" for m in results.models)
-        document = self._run_document(folder, results, enabled=evaluation_runner is not None)
-        if results is not None:
-            message = (
-                "Evaluation paused. Completed results are stored and the worker will retry."
-                if paused
-                else "Evaluation completed. The results page shows each level, model and mode."
+        if outcome is not None:
+            if any(model.state == "stopped" for model in outcome.results.models):
+                return self._pause_evaluation(run_id, public_id, comment, before, outcome)
+            comment = comment.replace(
+                NOT_EVALUATED,
+                "Evaluation completed. The results page shows each level, model and mode.",
             )
-            comment = comment.replace(NOT_EVALUATED, message)
+        results = outcome.results if outcome is not None else None
+        document = self._run_document(folder, results, enabled=evaluation_runner is not None)
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.comment_md = comment
             _replace_artifact(session, run_id, "run.json", document)
-            if paused:
-                return None
-            run.status, run.finished_at = "done", datetime.now(UTC)
+            run.evaluation_retry_at = None
+            run.evaluation_stalled_passes = 0
+            run.status, run.finished_at = "done", self._clock()
             # The regression gate is separate from evaluating the answers.
             run.verdict = None
         return public_id
 
+    def _pause_evaluation(
+        self, run_id: int, public_id: str, comment: str, before: int, outcome: EvaluationPass
+    ) -> str | None:
+        now = self._clock()
+        with Session(self.engine) as session, session.begin():
+            run = session.get_one(models.Run, run_id)
+            made_progress = len(outcome.results.results) > before
+            if outcome.waiting_for_evaluator:
+                if made_progress:
+                    run.evaluation_stalled_passes = 0
+                run.evaluation_retry_at = now + EVALUATOR_RETRY_DELAY
+                message = "Evaluation paused while waiting for the NLI evaluator."
+            elif outcome.quota_delay is not None:
+                run.evaluation_stalled_passes = 0
+                run.evaluation_retry_at = now + timedelta(seconds=max(30, outcome.quota_delay))
+                message = (
+                    f"Evaluation paused for quota until {run.evaluation_retry_at.isoformat()}."
+                )
+            else:
+                run.evaluation_stalled_passes = (
+                    0 if made_progress else run.evaluation_stalled_passes + 1
+                )
+                if run.evaluation_stalled_passes >= MAX_STALLED_PASSES:
+                    message = (
+                        f"Evaluation failed after {MAX_STALLED_PASSES} passes without new "
+                        f"results from the model provider (run {public_id})."
+                    )
+                    run.status, run.error_kind, run.error = "error", "provider", message
+                    run.finished_at, run.evaluation_retry_at = now, None
+                else:
+                    run.evaluation_retry_at = now + PROVIDER_RETRY_DELAY
+                    message = "Evaluation paused after a provider error. The worker will retry."
+            failed = run.status == "error"
+            if not failed:
+                message += " Completed results are stored."
+            run.comment_md = comment.replace(NOT_EVALUATED, message)
+            try:
+                document = self._run_document(
+                    self.runs_dir / public_id,
+                    outcome.results,
+                    enabled=True,
+                    paused_until=run.evaluation_retry_at,
+                    failed=run.error if failed else None,
+                )
+            except (OSError, ValueError):
+                # Reporting must not undo the retry schedule or leave a failed run waiting.
+                log.exception("could not update the evaluation steps for run %s", public_id)
+            else:
+                _replace_artifact(session, run_id, "run.json", document)
+        return public_id if failed else None
+
     @staticmethod
-    def _run_document(folder: Path, results: RunResults | None, *, enabled: bool) -> bytes:
+    def _run_document(
+        folder: Path,
+        results: RunResults | None,
+        *,
+        enabled: bool,
+        paused_until: datetime | None = None,
+        failed: str | None = None,
+    ) -> bytes:
         """Rewrites the folder's run.json with its evaluation steps set (#116); its new bytes."""
         path = folder / "run.json"
-        document = with_evaluation(json.loads(path.read_bytes()), results, enabled=enabled)
+        document = with_evaluation(
+            json.loads(path.read_bytes()),
+            results,
+            enabled=enabled,
+            paused_until=paused_until,
+            failed=failed,
+        )
         data = canonical_json(document, pretty=True)
         partial = folder / "run.json.tmp"
         partial.write_bytes(data)
@@ -365,7 +468,8 @@ class HostedService:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.status, run.error, run.error_kind = "error", error, kind
-            run.comment_md, run.finished_at = comment, datetime.now(UTC)
+            run.comment_md, run.finished_at = comment, self._clock()
+            run.evaluation_retry_at = None
 
 
 def _replace_artifact(session: Session, run_id: int, name: str, data: bytes) -> None:

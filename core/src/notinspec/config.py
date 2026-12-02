@@ -49,6 +49,7 @@ class IngestConfig:
     openapi: str | None
     changelog: str | None
     sphinx_xml: str | None = None  # folder with `sphinx-build -b xml` output + build-env.txt
+    pr_models: tuple[str, ...] = ()
 
 
 def load_config(path: Path) -> IngestConfig:
@@ -89,6 +90,7 @@ def load_config(path: Path) -> IngestConfig:
         openapi=openapi,
         changelog=changelog,
         sphinx_xml=sphinx_xml,
+        pr_models=_pr_models(config.get("models")),
     )
 
 
@@ -119,3 +121,16 @@ def _project(value: object, root: Path) -> str:
 
 def _optional_path(value: object, field: str) -> str | None:
     return None if value is None else relative_path(value, field)
+
+
+def _pr_models(models: object) -> tuple[str, ...]:
+    if models is None:
+        return ()
+    if not isinstance(models, dict):
+        raise ConfigError("models must be a mapping")
+    values = models.get("pr", [])
+    if not isinstance(values, list) or any(
+        not isinstance(value, str) or not value.strip() for value in values
+    ):
+        raise ConfigError("models.pr must be a list of non-empty model IDs")
+    return tuple(dict.fromkeys(value.strip() for value in values))

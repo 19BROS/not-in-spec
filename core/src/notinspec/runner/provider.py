@@ -93,6 +93,10 @@ class ModelUnavailable(ProviderError):
 class QuotaExhausted(ProviderError):
     """The request budget is used up. The run pauses and resumes later (SPEC §2.8)."""
 
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
 
 class Provider(Protocol):
     def complete(self, request: ChatRequest) -> Completion: ...

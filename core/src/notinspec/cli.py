@@ -13,6 +13,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 from notinspec import __version__
@@ -42,6 +43,7 @@ from notinspec.claims import (
 from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.config import load_config
 from notinspec.demo import build_demo_run, new_run_id
+from notinspec.diagnosis import diagnose
 from notinspec.ingestion import ingest, plan_ingestion
 from notinspec.nli import NliModel, RecordingNli, TransformersNli
 from notinspec.pack import pack_inputs
@@ -55,6 +57,7 @@ from notinspec.runner import (
     PROVIDERS,
     ChatRequest,
     Completion,
+    FakeProvider,
     Message,
     ModelClient,
     ModelUnavailable,
@@ -65,6 +68,7 @@ from notinspec.runner import (
     RecordingProvider,
     TransientError,
 )
+from notinspec.timing import measure
 from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
 # bump when the shape of extracted-claims.json changes
@@ -207,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--level", action="append", choices=LEVELS[:4], help="repeatable")
     run.add_argument("--mode", action="append", choices=MODES, help="repeatable")
     run.add_argument("--model", help="model under test (default: the provider's)")
+    capture = run.add_mutually_exclusive_group()
+    capture.add_argument("--record", type=Path, help="save raw model replies for offline replay")
+    capture.add_argument("--replay", type=Path, help="use a recording without a live provider")
     _provider_option(run)
 
     db = commands.add_parser(
@@ -726,6 +733,8 @@ def _demo(args: argparse.Namespace) -> int:
 def _run(args: argparse.Namespace) -> int:
     """`notinspec run`: the whole pipeline on one project, results as a file (SPEC §10: the
     worker stores the same results in Postgres)."""
+    started = perf_counter()
+    timings: dict[str, float] = {}
     config = load_config(args.config)
     profile = Profile(
         levels=tuple(args.level or DEMO.levels),
@@ -733,29 +742,54 @@ def _run(args: argparse.Namespace) -> int:
         per_level=None if args.all_items else args.per_level,
     )
     spec = PROVIDERS[args.provider]
-    model = args.model or spec.default_model
-    if model is None:
+    models = (args.model,) if args.model else config.pr_models
+    if not models and spec.default_model is not None:
+        models = (spec.default_model,)
+    if not models:
         print(f"error: {spec.name} has no default model; pass --model", file=sys.stderr)
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
-    ingestion = ingest(config, output=args.out)
+    with measure(timings, "ingestion"):
+        ingestion = ingest(config, output=args.out)
     run_id = new_run_id(config.project)
     created_at = datetime.now(UTC).isoformat(timespec="seconds")
-    client = ModelClient(
-        _LazyProvider(lambda: _live_provider(args.provider)), limits=spec.limiters()
-    )
-    plan, results = run_pipeline(
-        ingestion,
-        run_id,
-        created_at,
-        __version__,
-        (ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0}),),
-        clients={spec.name: client},
-        results=MemoryResultStore(),
-        calls=JsonlCallLog(args.out / "calls.jsonl"),
-        profile=profile,
-    )
+    provider: Provider
+    recorder = None
+    if args.replay is not None:
+        provider = FakeProvider.load(args.replay)
+    else:
+        provider = _LazyProvider(lambda: _live_provider(args.provider))
+        if args.record is not None:
+            recorder = RecordingProvider(provider)
+            provider = recorder
+    client = ModelClient(provider, limits=spec.limiters() if args.replay is None else None)
+    try:
+        plan, results = run_pipeline(
+            ingestion,
+            run_id,
+            created_at,
+            __version__,
+            tuple(
+                ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0})
+                for model in models
+            ),
+            clients={spec.name: client},
+            results=MemoryResultStore(),
+            calls=JsonlCallLog(args.out / "calls.jsonl"),
+            profile=profile,
+            timings=timings,
+        )
+    finally:
+        if recorder is not None:
+            recorder.save(args.record)
     save_results(args.out, results)
+    (args.out / "diagnoses.json").write_bytes(
+        canonical_json({"run_id": run_id, "diagnoses": diagnose(results)}, pretty=True)
+    )
+    timings["total"] = perf_counter() - started
+    (args.out / "timings.json").write_bytes(
+        canonical_json({"run_id": run_id, "seconds": timings}, pretty=True)
+    )
     print(f"Run {run_id}: {len(plan.items)} items, {len(results.results)} results")
     for state in results.levels:
         print(

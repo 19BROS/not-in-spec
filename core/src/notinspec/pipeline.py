@@ -9,7 +9,7 @@ other levels (SPEC §1.1: a level that is not ready is shown as unavailable, nev
 
 import logging
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 
@@ -30,12 +30,14 @@ from notinspec.results import (
     RunResults,
     item_info,
 )
+from notinspec.retrieval import BM25
 from notinspec.runner import ModelClient
 from notinspec.runner.executor import (
     Evaluate,
     EvaluatorUnavailable,
     ExecutionItem,
     Prompt,
+    StopReason,
     execute,
 )
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
@@ -48,6 +50,7 @@ from notinspec.tasks.l2 import (
     generate_l2,
 )
 from notinspec.tasks.models import GenerationResult, TestItem
+from notinspec.timing import measure
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
 
@@ -366,6 +369,9 @@ def evaluate(
     include_paraphrases: bool = False,
     levels: tuple[LevelState, ...] | None = None,
     modes: tuple[Mode, ...] = ("none", "gold"),
+    on_stop: Callable[[StopReason], None] | None = None,
+    retrieve: Callable[[str], str] | None = None,
+    timings: MutableMapping[str, float] | None = None,
 ) -> RunResults:
     """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty."""
     if levels is None:
@@ -389,6 +395,9 @@ def evaluate(
         store=results,
         calls=calls,
         include_paraphrases=include_paraphrases,
+        on_stop=on_stop,
+        retrieve=retrieve,
+        timings=timings,
     )
 
 
@@ -406,18 +415,25 @@ def run_pipeline(
     existing: Sequence[TestItem] = (),
     generators: Mapping[Level, Generator] = GENERATORS,
     presenters: Mapping[Level, Presenter] = PRESENTERS,
+    timings: MutableMapping[str, float] | None = None,
 ) -> tuple[Plan, RunResults]:
     """One snapshot to results: generate items per level, then ask and evaluate them.
 
     Returns the plan too: its items are what the golden set freezes (SPEC §6.1).
     """
-    plan = plan_items(
-        generation_input(ingestion.inventory, ingestion.conflicts, ingestion.chunks,
-                         ingestion.project, ingestion.input_hash, existing),
-        profile,
-        generators=generators,
-    )  # fmt: skip
-    items, levels = execution_items(plan, ingestion.chunks, presenters=presenters)
+    with measure(timings, "generation"):
+        given = generation_input(
+            ingestion.inventory,
+            ingestion.conflicts,
+            ingestion.chunks,
+            ingestion.project,
+            ingestion.input_hash,
+            existing,
+        )
+        plan = plan_items(given, profile, generators=generators)
+    with measure(timings, "presentation"):
+        items, levels = execution_items(plan, ingestion.chunks, presenters=presenters)
+        retrieve = BM25(ingestion.chunks).context if "retrieved" in profile.modes else None
     return plan, evaluate(
         run_id,
         ingestion.project,
@@ -430,6 +446,8 @@ def run_pipeline(
         calls=calls,
         levels=levels,
         modes=profile.modes,
+        retrieve=retrieve,
+        timings=timings,
     )
 
 

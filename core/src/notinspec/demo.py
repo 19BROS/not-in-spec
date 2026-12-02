@@ -208,6 +208,7 @@ def with_evaluation(
     *,
     enabled: bool = True,
     paused_until: datetime | None = None,
+    failed: str | None = None,
 ) -> dict[str, Any]:
     """The run.json with its evaluation steps set from the run's results (issue #116).
 
@@ -215,9 +216,12 @@ def with_evaluation(
     worker calls this after each evaluation pass. `results` None with `enabled`: the run was
     not evaluated (e.g. the project does not allow the service's model). A stopped model
     (quota) leaves the steps `running`: the worker retries, at `paused_until` when known.
+    If `failed` is set, the run ended with that evaluation error.
     Only counts, never an average across levels, models or modes.
     """
-    if not enabled:
+    if failed is not None:
+        statuses = {key: ("failed", failed) for key, _ in EVALUATION_STEPS}
+    elif not enabled:
         statuses = {
             key: ("skipped", "evaluation is off on this instance") for key, _ in EVALUATION_STEPS
         }
