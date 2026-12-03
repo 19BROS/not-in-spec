@@ -15,6 +15,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from notinspec import results
 from notinspec.db import reads
 from notinspec.db.results import DbResultStore, RunNotStarted
+from notinspec.diagnosis import with_diagnoses
 from notinspec_api.database import engine
 
 router = APIRouter()
@@ -88,7 +89,7 @@ def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Respon
     if not _RUN_ID.fullmatch(run_id):
         raise HTTPException(422, "bad run id")
     try:
-        found = load(run_id)
+        found = with_diagnoses(load(run_id))
     except RunNotStarted as error:  # a LookupError too, so before the next branch
         raise HTTPException(404, "the run has no results yet") from error
     except LookupError as error:
