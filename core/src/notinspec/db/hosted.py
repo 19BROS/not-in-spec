@@ -383,7 +383,21 @@ class HostedService:
         except Exception:
             log.exception("evaluation failed for run %s", public_id)
             message = f"Evaluation failed because of an internal error (run {public_id})."
-            self._fail_run(run_id, message, "internal", comment.replace(NOT_EVALUATED, message))
+            # best effort: the run must end even when run.json cannot be rewritten (a full
+            # disk may be why the evaluation failed); the dashboard then keeps the old steps
+            document: bytes | None
+            try:
+                document = self._run_document(folder, None, enabled=True, failed=message)
+            except Exception:
+                log.exception("could not mark the evaluation steps failed for run %s", public_id)
+                document = None
+            self._fail_run(
+                run_id,
+                message,
+                "internal",
+                comment.replace(NOT_EVALUATED, message),
+                run_document=document,
+            )
             return public_id
         enabled = evaluation_runner is not None
         if outcome is None and enabled:
@@ -392,7 +406,6 @@ class HostedService:
         if outcome is not None:
             if any(model.state == "stopped" for model in outcome.results.models):
                 finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
-                self._publish_run_document(run_id, folder, outcome.results, enabled=True)
                 self._paused_step(run_id)
                 return finished
             comment = comment.replace(
@@ -400,10 +413,11 @@ class HostedService:
                 "Evaluation completed. The results page shows each level, model and mode.",
             )
         results = outcome.results if outcome is not None else None
-        self._publish_run_document(run_id, folder, results, enabled=enabled)
+        document = self._run_document(folder, results, enabled=enabled)
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.comment_md = comment
+            _replace_artifact(session, run_id, "run.json", document)
             run.evaluation_retry_at = None
             run.evaluation_stalled_passes = 0
             run.status, run.finished_at = "done", self._clock()
@@ -441,14 +455,27 @@ class HostedService:
                     )
                     run.status, run.error_kind, run.error = "error", "provider", message
                     run.finished_at, run.evaluation_retry_at = now, None
-                    run.comment_md = comment.replace(NOT_EVALUATED, message)
-                    return public_id
-                run.evaluation_retry_at = now + PROVIDER_RETRY_DELAY
-                message = "Evaluation paused after a provider error. The worker will retry."
-            run.comment_md = comment.replace(
-                NOT_EVALUATED, message + " Completed results are stored."
-            )
-        return None
+                else:
+                    run.evaluation_retry_at = now + PROVIDER_RETRY_DELAY
+                    message = "Evaluation paused after a provider error. The worker will retry."
+            failed = run.status == "error"
+            if not failed:
+                message += " Completed results are stored."
+            run.comment_md = comment.replace(NOT_EVALUATED, message)
+            try:
+                document = self._run_document(
+                    self.runs_dir / public_id,
+                    outcome.results,
+                    enabled=True,
+                    paused_until=run.evaluation_retry_at,
+                    failed=run.error if failed else None,
+                )
+            except (OSError, ValueError):
+                # Reporting must not undo the retry schedule or leave a failed run waiting.
+                log.exception("could not update the evaluation steps for run %s", public_id)
+            else:
+                _replace_artifact(session, run_id, "run.json", document)
+        return public_id if failed else None
 
     def _paused_step(self, run_id: int) -> None:
         """After `_pause_evaluation`: the `models` step says until when, or failed with the run."""
@@ -460,38 +487,46 @@ class HostedService:
         elif retry_at is not None:
             self.progress.note(run_id, "models", progress.paused_detail(retry_at))
 
-    def _publish_run_document(
-        self, run_id: int, folder: Path, results: RunResults | None, *, enabled: bool
-    ) -> None:
-        """Rewrites run.json with its evaluation steps set (#116), in the folder (the demo API
-        reads it there) and in `run_artifact`, before the run's final status is committed."""
-        with Session(self.engine) as session:
-            run = session.get_one(models.Run, run_id)
-            status, error, retry_at = run.status, run.error, run.evaluation_retry_at
+    @staticmethod
+    def _run_document(
+        folder: Path,
+        results: RunResults | None,
+        *,
+        enabled: bool,
+        paused_until: datetime | None = None,
+        failed: str | None = None,
+    ) -> bytes:
+        """Rewrites the folder's run.json with its evaluation steps set (#116); its new bytes."""
         path = folder / "run.json"
         document = with_evaluation(
-            json.loads(path.read_bytes()), results, enabled=enabled, paused_until=retry_at
+            json.loads(path.read_bytes()),
+            results,
+            enabled=enabled,
+            paused_until=paused_until,
+            failed=failed,
         )
-        if status == "error":  # gave up after stalled passes: no step is still running
-            document["steps"] = [
-                {**step, "status": "failed", "detail": error}
-                if step["status"] == "running"
-                else step
-                for step in document["steps"]
-            ]
         data = canonical_json(document, pretty=True)
         partial = folder / "run.json.tmp"
         partial.write_bytes(data)
-        os.replace(partial, path)  # atomic
-        with Session(self.engine) as session, session.begin():
-            _replace_artifact(session, run_id, "run.json", data)
+        os.replace(partial, path)  # atomic: the demo API reads run.json from the folder
+        return data
 
-    def _fail_run(self, run_id: int, error: str | None, kind: str | None, comment: str) -> None:
+    def _fail_run(
+        self,
+        run_id: int,
+        error: str | None,
+        kind: str | None,
+        comment: str,
+        *,
+        run_document: bytes | None = None,  # a failed evaluation: run.json with failed steps
+    ) -> None:
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.status, run.error, run.error_kind = "error", error, kind
             run.comment_md, run.finished_at = comment, self._clock()
             run.evaluation_retry_at = None
+            if run_document is not None:
+                _replace_artifact(session, run_id, "run.json", run_document)
         self.progress.fail_running(run_id, error)
 
 

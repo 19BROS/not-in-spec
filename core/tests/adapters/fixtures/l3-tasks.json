@@ -1,0 +1,109 @@
+{
+  "about": "Hand-written L3 tasks for urllib3 (SCRUM-81), the input of groq-l3-answers.json. Not test items: they only give real answers of different shapes for the answer adapter. Each task is asked in two wordings, each wording with one answer style.",
+  "model": "qwen/qwen3.8-27b",
+  "system": "You are a Python developer. You use the urllib3 library, version 2.",
+  "styles": {
+    "code": "Answer with Python code.",
+    "plain": "",
+    "session": "Show the answer as an interactive Python session, with >>> prompts.",
+    "bare": "Reply with only the Python code. No Markdown, no code fences, no explanation."
+  },
+  "tasks": [
+    {
+      "id": "pool-get",
+      "operator": "copy",
+      "wordings": [
+        ["code", "Create a urllib3.PoolManager and send a GET request to https://httpbin.org/get."],
+        ["session", "How do I fetch https://httpbin.org/get with a connection pool manager in urllib3?"]
+      ]
+    },
+    {
+      "id": "request-retries-timeout",
+      "operator": "variation",
+      "wordings": [
+        ["plain", "Using urllib3, send a GET request to https://example.com/api through a PoolManager, retrying at most 5 times and giving up after 2.5 seconds in total."],
+        ["bare", "With PoolManager.request, GET https://example.com/api with retries=5 and a timeout of 2.5 seconds."]
+      ]
+    },
+    {
+      "id": "retry-backoff",
+      "operator": "copy",
+      "wordings": [
+        ["code", "Create a urllib3 Retry object that retries 3 times with a backoff factor of 0.5, also on HTTP status 502, 503 and 504."],
+        ["plain", "I want urllib3 to retry a request up to three times, waiting longer each time (backoff factor 0.5), and to also retry when the server answers 502, 503 or 504. How?"]
+      ]
+    },
+    {
+      "id": "timeout-object",
+      "operator": "copy",
+      "wordings": [
+        ["bare", "Create a urllib3 Timeout with a connect timeout of 2 seconds and a read timeout of 7 seconds, and use it for a GET request to https://example.com."],
+        ["session", "Show how to give urllib3 separate connect (2 s) and read (7 s) timeouts for a request to https://example.com."]
+      ]
+    },
+    {
+      "id": "headers-basic-auth",
+      "operator": "copy",
+      "wordings": [
+        ["code", "Build request headers with urllib3.make_headers for basic auth user 'alice' with password 's3cret' and keep-alive, then send a GET to https://example.com/private with them."],
+        ["plain", "How do I send HTTP basic authentication (alice / s3cret) with urllib3 without writing the Authorization header by hand?"]
+      ]
+    },
+    {
+      "id": "headers-user-agent",
+      "operator": "variation",
+      "wordings": [
+        ["session", "Use urllib3.make_headers to set the user agent to 'notinspec/1.0' and accept gzip encoding."],
+        ["bare", "Make headers with urllib3 that set the User-Agent to notinspec/1.0 and accept gzip, and send a GET to https://example.com with them."]
+      ]
+    },
+    {
+      "id": "top-level-json",
+      "operator": "copy",
+      "wordings": [
+        ["plain", "POST the JSON object {\"name\": \"widget\", \"count\": 3} to https://httpbin.org/post with urllib3, without creating a PoolManager yourself."],
+        ["code", "Use the module-level urllib3.request function to send a POST with a JSON body {\"name\": \"widget\", \"count\": 3} to https://httpbin.org/post and print the response status."]
+      ]
+    },
+    {
+      "id": "retry-no-redirect",
+      "operator": "variation",
+      "wordings": [
+        ["bare", "Create a urllib3 Retry with 4 total retries that does not follow redirects and does not raise an error when the retries on status codes run out."],
+        ["session", "Configure urllib3 retries: 4 in total, no redirects, and return the last response instead of raising when status retries are exhausted."]
+      ]
+    },
+    {
+      "id": "pool-defaults",
+      "operator": "variation",
+      "wordings": [
+        ["code", "Create a urllib3 PoolManager with at most 10 pools, a default timeout of 10 seconds and no retries by default."],
+        ["plain", "How do I set up a urllib3 pool manager so that every request it sends has a 10-second timeout and is never retried, keeping at most 10 connection pools?"]
+      ]
+    },
+    {
+      "id": "disable-retries",
+      "operator": "variation",
+      "wordings": [
+        ["session", "Send one GET request to https://example.com with urllib3 with retries turned off completely, so that any error is raised at once."],
+        ["code", "With a urllib3 PoolManager, request https://example.com once, with retries=False."]
+      ]
+    },
+    {
+      "id": "retry-timeout-query",
+      "operator": "composition",
+      "wordings": [
+        ["plain", "With urllib3, GET https://httpbin.org/get with the query parameters q=docs and page=2, using a Retry of 2 total retries and a Timeout of 3 seconds to connect and 10 seconds to read."],
+        ["bare", "urllib3: PoolManager with retries=Retry(total=2) and timeout=Timeout(connect=3, read=10); then GET https://httpbin.org/get with fields q=docs, page=2."]
+      ]
+    },
+    {
+      "id": "proxy-auth-header",
+      "operator": "variation",
+      "wordings": [
+        ["code", "Use urllib3.make_headers to build a Proxy-Authorization header for user 'bob' and password 'hunter2', and disable caching."],
+        ["session", "How can urllib3 build the headers for proxy basic auth (bob / hunter2) and a no-cache request for me?"]
+      ]
+    }
+  ]
+}

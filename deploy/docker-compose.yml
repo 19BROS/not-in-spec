@@ -103,7 +103,8 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      api: { condition: service_healthy }
+      # restart: nginx resolves `api` once at start, so a recreated api (new IP) needs a new nginx
+      api: { condition: service_healthy, restart: true }
     restart: unless-stopped
 
   # the only service with published ports; see deploy/Caddyfile

@@ -1,0 +1,1322 @@
+[
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "9a5a5e1ec08a1d4d0fd5f86912fd6d4c1f4434f5fdc868a44b329703ee1c77b5",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "Create a urllib3.PoolManager and send a GET request to https://httpbin.org/get.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nhttp = urllib3.PoolManager()\nresponse = http.request(\"GET\", \"https://httpbin.org/get\")\nprint(response.status)\nprint(response.data)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898960,
+      "id": "chatcmpl-db8d22bb-4036-4d67-8489-310d9c7e33bc",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_025e539c14",
+      "usage": {
+        "completion_time": 0.078885588,
+        "completion_tokens": 43,
+        "prompt_time": 0.004569381,
+        "prompt_tokens": 58,
+        "queue_time": 0.229907889,
+        "total_time": 0.083454969,
+        "total_tokens": 101
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyptkfemevhqk0ndy01dey",
+        "seed": 266618621
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "9177236638cc9c3bd4978d57d5b378bbb1852e50a4932f1a87b5ee0d45ddc5e8",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Show the answer as an interactive Python session, with >>> prompts.",
+          "role": "system"
+        },
+        {
+          "content": "How do I fetch https://httpbin.org/get with a connection pool manager in urllib3?",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\n>>> from urllib3 import PoolManager\n>>> http = PoolManager()\n>>> response = http.request('GET', 'https://httpbin.org/get')\n>>> response.status\n200\n>>> response.data[:100]\nb'{\"args\":{},\"headers\":{\"Accept-Encoding\":\"gzip, deflate\",\"Host\":\"httpbin.org\",\"User-Agent\":\"ur'\n>>> http.clear()\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898961,
+      "id": "chatcmpl-bb86aa05-615b-4e68-a94d-19f2e59d7504",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_025e539c14",
+      "usage": {
+        "completion_time": 0.154099298,
+        "completion_tokens": 87,
+        "prompt_time": 6.0839e-05,
+        "prompt_tokens": 66,
+        "queue_time": 0.058596332,
+        "total_time": 0.154160137,
+        "total_tokens": 153
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyptyceh08mqr3nzxzpeng",
+        "seed": 1425921158
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "6c036653a27a553b44aaed4db91efd5ae1760b62d5c97d152fa65cbe2ce8b359",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2.",
+          "role": "system"
+        },
+        {
+          "content": "Using urllib3, send a GET request to https://example.com/api through a PoolManager, retrying at most 5 times and giving up after 2.5 seconds in total.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nfrom urllib3 import PoolManager, Retry\n\n# Configure retry policy: up to 5 retries, total timeout of 2.5 seconds\nretry = Retry(\n    total=5,\n    read=5,\n    connect=5,\n    status=5,\n    backoff_factor=0.1,\n    status_forcelist=[429, 500, 502, 503, 504],\n    raise_on_status=False,\n)\n\n# Create a PoolManager with the retry policy\nhttp = PoolManager(retries=retry)\n\n# Send a GET request to https://example.com/api\nresponse = http.request(\n    \"GET\",\n    \"https://example.com/api\",\n    timeout=2.5,\n)\n\nprint(response.status)\nprint(response.data)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898961,
+      "id": "chatcmpl-4f97df54-7449-4952-8e4b-032f72c9e18e",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.375735777,
+        "completion_tokens": 185,
+        "prompt_time": 0.006190627,
+        "prompt_tokens": 72,
+        "queue_time": 0.017271468,
+        "total_time": 0.381926404,
+        "total_tokens": 257
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypv5peebs0dt4mtq9ebpa",
+        "seed": 1368984590
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "3934556588faa7c2485467ff76aa7f3329c69f82d4609270b4bddadcf7063dc1",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Reply with only the Python code. No Markdown, no code fences, no explanation.",
+          "role": "system"
+        },
+        {
+          "content": "With PoolManager.request, GET https://example.com/api with retries=5 and a timeout of 2.5 seconds.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nhttp = urllib3.PoolManager(retries=5)\nresponse = http.request(\"GET\", \"https://example.com/api\", timeout=2.5)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898961,
+      "id": "chatcmpl-c19e580e-a8ec-4981-a59e-07c3713d6526",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.083778903,
+        "completion_tokens": 42,
+        "prompt_time": 0.00539622,
+        "prompt_tokens": 76,
+        "queue_time": 0.01723523,
+        "total_time": 0.089175123,
+        "total_tokens": 118
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypvk5evh91tac1a4advrj",
+        "seed": 1715148066
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "9aa2f1a8e092a4f08fdaeaa4b560444e2d368ed9ad2906ab0d34a32c7e103b1e",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "Create a urllib3 Retry object that retries 3 times with a backoff factor of 0.5, also on HTTP status 502, 503 and 504.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nfrom urllib3.util.retry import Retry\n\nretry = Retry(\n    total=3,\n    backoff_factor=0.5,\n    status_forcelist=[502, 503, 504]\n)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898961,
+      "id": "chatcmpl-08d8b7bd-42c4-4d08-9a8b-17756684db07",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.119033945,
+        "completion_tokens": 57,
+        "prompt_time": 0.005384931,
+        "prompt_tokens": 80,
+        "queue_time": 0.017656354,
+        "total_time": 0.124418876,
+        "total_tokens": 137
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypvqgew798w3cdfc7n071",
+        "seed": 2126360025
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "fc568a687df54ef3c6785c1abcb99949edf66231c1c4a2b64dff4b3d2248d673",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2.",
+          "role": "system"
+        },
+        {
+          "content": "I want urllib3 to retry a request up to three times, waiting longer each time (backoff factor 0.5), and to also retry when the server answers 502, 503 or 504. How?",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "To achieve this, you need to configure a `Retry` object with the specified parameters and attach it to an `HTTP(S)PoolManager` or `PoolManager`. Here's how:\n\n```python\nfrom urllib3 import Retry, PoolManager\n\n# Configure retry behavior\nretry_strategy = Retry(\n    total=3,              # Retry up to 3 times\n    backoff_factor=0.5,   # Wait 0.5s, then 1s, then 2s between retries\n    status_forcelist=[502, 503, 504],  # Retry on these HTTP status codes\n)\n\n# Create a pool manager with the retry strategy\nhttp = PoolManager(retries=retry_strategy)\n\n# Now use http to make requests, e.g.:\nresponse = http.request(\"GET\", \"https://example.com\")\n```\n\n### Key points:\n- **`total=3`**: The maximum number of retries (not including the initial request).\n- **`backoff_factor=0.5`**: The delay between retries is calculated as `backoff_factor * (2 ** (retry_number - 1))`. So:\n  - After 1st failure: `0.5 * 2^0 = 0.5s`\n  - After 2nd failure: `0.5 * 2^1 = 1.0s`\n  - After 3rd failure: `0.5 * 2^2 = 2.0s`\n- **`status_forcelist`**: A list of HTTP status codes that should trigger a retry. By default, only connection errors are retried; adding status codes ensures retries on those specific server errors.\n\nIf you're using `HTTPSConnectionPool` or `HTTPConnectionPool` directly instead of `PoolManager`, you can pass the `retries` parameter to the pool constructor as well.",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898964,
+      "id": "chatcmpl-2a9e1b47-f8bd-4b51-a21f-402fe412a45c",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_22a6afe9b2",
+      "usage": {
+        "completion_time": 2.219064038,
+        "completion_tokens": 407,
+        "prompt_time": 0.005067512,
+        "prompt_tokens": 85,
+        "queue_time": 0.085084652,
+        "total_time": 2.22413155,
+        "total_tokens": 492
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypvx1eyvs91bc2tg7qmvz",
+        "seed": 868415957
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "dfae4cb4b58c7bdbc06978de2b08f2afe87188c08475a56c78857d15177cfc66",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Reply with only the Python code. No Markdown, no code fences, no explanation.",
+          "role": "system"
+        },
+        {
+          "content": "Create a urllib3 Timeout with a connect timeout of 2 seconds and a read timeout of 7 seconds, and use it for a GET request to https://example.com.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nhttp = urllib3.PoolManager()\ntimeout = urllib3.Timeout(connect=2, read=7)\nresponse = http.request(\"GET\", \"https://example.com\", timeout=timeout)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898964,
+      "id": "chatcmpl-769e31ff-bdf2-42de-a519-9a31bd1ae4e2",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.096685928,
+        "completion_tokens": 49,
+        "prompt_time": 0.006074289,
+        "prompt_tokens": 86,
+        "queue_time": 0.017410611,
+        "total_time": 0.102760217,
+        "total_tokens": 135
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypy64e3y850c9rs277e4d",
+        "seed": 1711562471
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "f9c9694a0ec536777915a38e868dd5d0f033c44e7e9e4b5560d9a4c0120a59aa",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Show the answer as an interactive Python session, with >>> prompts.",
+          "role": "system"
+        },
+        {
+          "content": "Show how to give urllib3 separate connect (2 s) and read (7 s) timeouts for a request to https://example.com.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\n>>> from urllib3 import Timeout, PoolManager\n>>> timeout = Timeout(connect=2, read=7)\n>>> http = PoolManager(timeout=timeout)\n>>> response = http.request(\"GET\", \"https://example.com\")\n>>> response.status\n200\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898964,
+      "id": "chatcmpl-e35b2e6f-ea9f-4218-bbce-1e600407b1ce",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.127895708,
+        "completion_tokens": 61,
+        "prompt_time": 0.005632296,
+        "prompt_tokens": 75,
+        "queue_time": 0.019142924,
+        "total_time": 0.133528004,
+        "total_tokens": 136
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypyawekhr54qvfv64byv5",
+        "seed": 1378962910
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "74a97766688ddb6145eb68d510ed13660995b30ce26fde8513ba51d9e6f8ccc4",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "Build request headers with urllib3.make_headers for basic auth user 'alice' with password 's3cret' and keep-alive, then send a GET to https://example.com/private with them.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nhttp = urllib3.PoolManager()\n\nheaders = urllib3.make_headers(\n    basic_auth=\"alice:s3cret\",\n    keep_alive=True\n)\n\nresponse = http.request(\"GET\", \"https://example.com/private\", headers=headers)\nprint(response.status)\nprint(response.data)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898965,
+      "id": "chatcmpl-39b5043c-e22c-4fd3-bc4b-6c06c6904436",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_22a6afe9b2",
+      "usage": {
+        "completion_time": 0.693880296,
+        "completion_tokens": 70,
+        "prompt_time": 0.003634171,
+        "prompt_tokens": 79,
+        "queue_time": 0.066703349,
+        "total_time": 0.697514467,
+        "total_tokens": 149
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypyh0e57sz7e0nkaxx4xv",
+        "seed": 1574047549
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "ab7f6a57188473974feb19a6014f4dfb200819f6bc48dfb08a691cf5632a92f1",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2.",
+          "role": "system"
+        },
+        {
+          "content": "How do I send HTTP basic authentication (alice / s3cret) with urllib3 without writing the Authorization header by hand?",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "You can use `urllib3`'s built-in `HTTPBasicAuth` class to handle Basic authentication automatically. Here's how:\n\n```python\nfrom urllib3 import HTTPConnectionPool, HTTPBasicAuth\n\n# Create a connection pool with Basic auth\npool = HTTPConnectionPool(\n    host=\"example.com\",\n    port=80,\n    scheme=\"http\",\n    auth=HTTPBasicAuth(\"alice\", \"s3cret\")\n)\n\n# Make a request — the Authorization header is added automatically\nresponse = pool.request(\"GET\", \"/api/resource\")\nprint(response.status)\nprint(response.data)\n```\n\n### Key points:\n- **`HTTPBasicAuth(username, password)`** encapsulates the credentials.\n- Pass it via the **`auth`** parameter when creating the `HTTPConnectionPool` (or `HTTPSConnectionPool`).\n- urllib3 will automatically add the `Authorization: Basic base64(alice:s3cret)` header to every request made through that pool.\n- You **don't** need to manually construct or set the `Authorization` header.\n\n### For HTTPS:\n```python\nfrom urllib3 import HTTPSConnectionPool, HTTPBasicAuth\n\npool = HTTPSConnectionPool(\n    host=\"example.com\",\n    port=443,\n    auth=HTTPBasicAuth(\"alice\", \"s3cret\")\n)\n\nresponse = pool.request(\"GET\", \"/api/resource\")\n```\n\n### Alternative: Per-request auth\nIf you prefer not to bind auth to the pool, you can pass `auth` directly in the `request()` call:\n\n```python\nfrom urllib3 import HTTPConnectionPool, HTTPBasicAuth\n\npool = HTTPConnectionPool(host=\"example.com\", port=80, scheme=\"http\")\n\nresponse = pool.request(\n    \"GET\",\n    \"/api/resource\",\n    auth=HTTPBasicAuth(\"alice\", \"s3cret\")\n)\n```\n\nBoth approaches are equivalent; the pool-level approach is more convenient if all requests to that host use the same credentials.",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898966,
+      "id": "chatcmpl-5d948f91-9f44-4da0-ab2e-7c4eb48628d5",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.882045007,
+        "completion_tokens": 432,
+        "prompt_time": 0.004080572,
+        "prompt_tokens": 59,
+        "queue_time": 0.017292964,
+        "total_time": 0.886125579,
+        "total_tokens": 491
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hypz9hevaayx0924bkp3gq",
+        "seed": 1110960408
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "33570828ea5536a96d9cd22c92d653913b2b4af007ec486554443ea67d221c4d",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Show the answer as an interactive Python session, with >>> prompts.",
+          "role": "system"
+        },
+        {
+          "content": "Use urllib3.make_headers to set the user agent to 'notinspec/1.0' and accept gzip encoding.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\n>>> import urllib3\n>>> headers = urllib3.make_headers(user_agent='notinspec/1.0', accept_encoding='gzip')\n>>> headers\n{'User-Agent': 'notinspec/1.0', 'Accept-Encoding': 'gzip'}\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898991,
+      "id": "chatcmpl-d7f904cb-2b9f-456a-a222-bc2fcb2826e4",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.117733337,
+        "completion_tokens": 58,
+        "prompt_time": 0.00539154,
+        "prompt_tokens": 72,
+        "queue_time": 0.035227138,
+        "total_time": 0.123124877,
+        "total_tokens": 130
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyqrqjejxrptpn3w8tmnd8",
+        "seed": 440684477
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "fe439fd3d1cb9131388bfd38674f9f225b3aab216043e61e316f9d041734591e",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Reply with only the Python code. No Markdown, no code fences, no explanation.",
+          "role": "system"
+        },
+        {
+          "content": "Make headers with urllib3 that set the User-Agent to notinspec/1.0 and accept gzip, and send a GET to https://example.com with them.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nhttp = urllib3.PoolManager()\n\nheaders = {\n    \"User-Agent\": \"notinspec/1.0\",\n    \"Accept-Encoding\": \"gzip\"\n}\n\nresponse = http.request(\"GET\", \"https://example.com\", headers=headers)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795898991,
+      "id": "chatcmpl-aac81138-c34c-4139-ba5e-a3b03f6fa03c",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.122990239,
+        "completion_tokens": 64,
+        "prompt_time": 0.006857766,
+        "prompt_tokens": 85,
+        "queue_time": 0.017347736,
+        "total_time": 0.129848005,
+        "total_tokens": 149
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyqs07e6p8xfqb1da51adj",
+        "seed": 330288107
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "828c7afdf1bf0d66d159da4665a4862fecb5381bd9df9263948bd637e727910f",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2.",
+          "role": "system"
+        },
+        {
+          "content": "POST the JSON object {\"name\": \"widget\", \"count\": 3} to https://httpbin.org/post with urllib3, without creating a PoolManager yourself.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\nimport json\n\nhttp = urllib3.PoolManager()\ndata = json.dumps({\"name\": \"widget\", \"count\": 3})\nresponse = http.request(\n    \"POST\",\n    \"https://httpbin.org/post\",\n    body=data,\n    headers={\"Content-Type\": \"application/json\"},\n)\nprint(response.status)\nprint(response.data.decode(\"utf-8\"))\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899001,
+      "id": "chatcmpl-23d6e271-af1e-4c72-b22e-37222f8f83c6",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.196273669,
+        "completion_tokens": 91,
+        "prompt_time": 0.004853309,
+        "prompt_tokens": 68,
+        "queue_time": 0.017267332,
+        "total_time": 0.201126978,
+        "total_tokens": 159
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyr28wevm8z3ftdqy81bw4",
+        "seed": 203423244
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "58cc0b9b5fc796e758b9c371e63271b4d1e69a18c5f9865b7df5e268903d8448",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "Use the module-level urllib3.request function to send a POST with a JSON body {\"name\": \"widget\", \"count\": 3} to https://httpbin.org/post and print the response status.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\nimport json\n\nhttp = urllib3.PoolManager()\n\nbody = json.dumps({\"name\": \"widget\", \"count\": 3})\n\nresponse = http.request(\n    \"POST\",\n    \"https://httpbin.org/post\",\n    body=body,\n    headers={\"Content-Type\": \"application/json\"}\n)\n\nprint(response.status)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899001,
+      "id": "chatcmpl-1d5fb620-db4e-4b7b-9fc4-d0f8346b7144",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_025e539c14",
+      "usage": {
+        "completion_time": 0.231494474,
+        "completion_tokens": 82,
+        "prompt_time": 0.003151659,
+        "prompt_tokens": 80,
+        "queue_time": 0.054813862,
+        "total_time": 0.234646133,
+        "total_tokens": 162
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyr2h2eryatmevwcqs7dmc",
+        "seed": 285829692
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "79dd5ed883a688e5129bf416031767ff5b08d32aec4b6af8ba408d677fb0732b",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Reply with only the Python code. No Markdown, no code fences, no explanation.",
+          "role": "system"
+        },
+        {
+          "content": "Create a urllib3 Retry with 4 total retries that does not follow redirects and does not raise an error when the retries on status codes run out.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nfrom urllib3.util.retry import Retry\n\nretry = Retry(\n    total=4,\n    redirect=False,\n    raise_on_status=False\n)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899010,
+      "id": "chatcmpl-126895b4-6c20-4eb2-a8ae-5cb07d4d3361",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.070573433,
+        "completion_tokens": 37,
+        "prompt_time": 0.006866506,
+        "prompt_tokens": 81,
+        "queue_time": 0.036208489,
+        "total_time": 0.077439939,
+        "total_tokens": 118
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyrbphehta2b6ffmcy5w5k",
+        "seed": 239806654
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "ffe3ae848238f9e8324bf2e5893d26e7eaebc88f10de335b9277a34e3b2c83dc",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Show the answer as an interactive Python session, with >>> prompts.",
+          "role": "system"
+        },
+        {
+          "content": "Configure urllib3 retries: 4 in total, no redirects, and return the last response instead of raising when status retries are exhausted.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\n>>> from urllib3.util.retry import Retry\n>>> retry = Retry(\n...     total=4,\n...     redirect=False,\n...     status_forcelist=[429, 500, 502, 503, 504],\n...     raise_on_status=False\n... )\n>>> retry\nRetry(total=4, connect=None, read=None, redirect=False, status=None, other=None, status_forcelist=[429, 500, 502, 503, 504], backoff_factor=0.0, backoff_max=None, respect_retry_after_header=True, remove_headers_on_redirect=['Cookie'], raise_on_redirect=True, raise_on_status=False, history=())\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899014,
+      "id": "chatcmpl-3b64a341-ebad-4464-9dd8-2b138e34c886",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.338199583,
+        "completion_tokens": 167,
+        "prompt_time": 0.005734194,
+        "prompt_tokens": 74,
+        "queue_time": 0.103535606,
+        "total_time": 0.343933777,
+        "total_tokens": 241
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyresvedfr32andde9a2n4",
+        "seed": 844919546
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "134e88556725bbaaafee4258443cebfd0939ec23cdc9d105557d7a7ca1b53765",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "Create a urllib3 PoolManager with at most 10 pools, a default timeout of 10 seconds and no retries by default.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nfrom urllib3 import PoolManager, Timeout, Retry\n\npool_manager = PoolManager(\n    maxsize=10,\n    timeout=Timeout(total=10),\n    retries=Retry(total=0)\n)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899023,
+      "id": "chatcmpl-2b7870c5-178c-40bc-8347-bd1bd1405236",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_025e539c14",
+      "usage": {
+        "completion_time": 0.317322598,
+        "completion_tokens": 52,
+        "prompt_time": 7.7358e-05,
+        "prompt_tokens": 67,
+        "queue_time": 0.063938459,
+        "total_time": 0.317399956,
+        "total_tokens": 119
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyrr68e8ts1ftw8ebjgex8",
+        "seed": 1493140554
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "a1e94f76ce2986e244508ad46f6e5a65efeaadcc5711bd9d2d846d2280ae1faf",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2.",
+          "role": "system"
+        },
+        {
+          "content": "How do I set up a urllib3 pool manager so that every request it sends has a 10-second timeout and is never retried, keeping at most 10 connection pools?",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "To set up a `urllib3` pool manager with a 10-second timeout, no retries, and a maximum of 10 connection pools, you can configure the `PoolManager` with the appropriate parameters. Here's how:\n\n```python\nimport urllib3\n\n# Create a PoolManager with:\n# - maxsize=10: keeps at most 10 connection pools\n# - timeout=10: sets a 10-second timeout for each request\n# - retries=False: disables retries\nhttp = urllib3.PoolManager(\n    maxsize=10,\n    timeout=10,\n    retries=False\n)\n\n# Example usage\nresponse = http.request(\"GET\", \"https://example.com\")\nprint(response.status)\nprint(response.data)\n```\n\n### Key Parameters Explained:\n\n- **`maxsize=10`**: Limits the number of connection pools to 10. Each pool manages connections to a specific host.\n- **`timeout=10`**: Sets the timeout for each request to 10 seconds. This applies to both connect and read timeouts.\n- **`retries=False`**: Disables automatic retries. If you want to be explicit, you can also pass `retries=0`.\n\n### Notes:\n- If you need separate connect and read timeouts, you can use `urllib3.Timeout` instead of a simple integer:\n  ```python\n  timeout = urllib3.Timeout(connect=10, read=10)\n  http = urllib3.PoolManager(maxsize=10, timeout=timeout, retries=False)\n  ```\n- Always close the pool manager when you're done to release resources:\n  ```python\n  http.close()\n  ```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899024,
+      "id": "chatcmpl-d2d4123b-4ced-450b-8c28-c2a0992eea61",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_025e539c14",
+      "usage": {
+        "completion_time": 0.776833435,
+        "completion_tokens": 369,
+        "prompt_time": 6.3729e-05,
+        "prompt_tokens": 72,
+        "queue_time": 0.061180568,
+        "total_time": 0.776897164,
+        "total_tokens": 441
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyrrjmej9bgbv3hqzr048r",
+        "seed": 1913185806
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "5b9d59d119989e8c099649970c7654e0f37597a151632252d1730a3fdcedee7e",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Show the answer as an interactive Python session, with >>> prompts.",
+          "role": "system"
+        },
+        {
+          "content": "Send one GET request to https://example.com with urllib3 with retries turned off completely, so that any error is raised at once.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\n>>> import urllib3\n>>> http = urllib3.PoolManager(retries=False)\n>>> response = http.request(\"GET\", \"https://example.com\")\n>>> response.status\n200\n>>> response.data[:100]\nb'<!doctype html>\\n<html>\\n<head>\\n    <title>Example Domain</title>\\n\\n    <meta charset=\"utf-8\" />\\n    <meta'\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899049,
+      "id": "chatcmpl-5d2248a6-c94d-4de9-91dd-b46eb15c31c9",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_22a6afe9b2",
+      "usage": {
+        "completion_time": 0.55789853,
+        "completion_tokens": 94,
+        "prompt_time": 0.006001099,
+        "prompt_tokens": 74,
+        "queue_time": 0.197741365,
+        "total_time": 0.563899629,
+        "total_tokens": 168
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hysgy1ewe8krpvbdcmna63",
+        "seed": 75473642
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "3f812e1143aace8d604f6aa4590e660315b921b69497819d239a1756c485d7ea",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "With a urllib3 PoolManager, request https://example.com once, with retries=False.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nhttp = urllib3.PoolManager(retries=False)\nresponse = http.request(\"GET\", \"https://example.com\")\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899050,
+      "id": "chatcmpl-15cb4d4a-6202-4378-aa85-3acdeaec285d",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.064832629,
+        "completion_tokens": 34,
+        "prompt_time": 0.004094442,
+        "prompt_tokens": 57,
+        "queue_time": 0.017276352,
+        "total_time": 0.068927071,
+        "total_tokens": 91
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hysjqze2pa1bqe85mvy1h7",
+        "seed": 1805717035
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "9f2ea58c0e847502cb03517a41f3e51324050a573b6bd45fa72b0337594f5b4a",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2.",
+          "role": "system"
+        },
+        {
+          "content": "With urllib3, GET https://httpbin.org/get with the query parameters q=docs and page=2, using a Retry of 2 total retries and a Timeout of 3 seconds to connect and 10 seconds to read.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\nfrom urllib3.util.retry import Retry\nfrom urllib3.util.timeout import Timeout\n\nhttp = urllib3.PoolManager(\n    retries=Retry(total=2),\n    timeout=Timeout(connect=3, read=10)\n)\n\nresponse = http.request(\n    \"GET\",\n    \"https://httpbin.org/get\",\n    fields={\"q\": \"docs\", \"page\": \"2\"}\n)\n\nprint(response.status)\nprint(response.data)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899051,
+      "id": "chatcmpl-7ccb1db5-990b-4d03-b8d7-0110bfe4d0ca",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.230760044,
+        "completion_tokens": 106,
+        "prompt_time": 0.005799493,
+        "prompt_tokens": 82,
+        "queue_time": 0.017054132,
+        "total_time": 0.236559537,
+        "total_tokens": 188
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hysjvqe4w9jrj6rqm2a0ng",
+        "seed": 961638933
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "09519321868285da3bfe10186b3be612ba72735f71d98d16d331dbedba87b365",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Reply with only the Python code. No Markdown, no code fences, no explanation.",
+          "role": "system"
+        },
+        {
+          "content": "urllib3: PoolManager with retries=Retry(total=2) and timeout=Timeout(connect=3, read=10); then GET https://httpbin.org/get with fields q=docs, page=2.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nfrom urllib3 import PoolManager, Retry, Timeout\n\nretries = Retry(total=2)\ntimeout = Timeout(connect=3, read=10)\n\nwith PoolManager(retries=retries, timeout=timeout) as http:\n    response = http.request(\n        \"GET\",\n        \"https://httpbin.org/get\",\n        fields={\"q\": \"docs\", \"page\": \"2\"},\n    )\n    print(response.status)\n    print(response.data.decode(\"utf-8\"))\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899061,
+      "id": "chatcmpl-77c5c17e-2d8b-4f45-b51b-afddfae1f0fc",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_424cb89518",
+      "usage": {
+        "completion_time": 0.244370674,
+        "completion_tokens": 111,
+        "prompt_time": 0.009928601,
+        "prompt_tokens": 96,
+        "queue_time": 0.088082218,
+        "total_time": 0.254299275,
+        "total_tokens": 207
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyswzrezsa1khcc56sx6dr",
+        "seed": 238299219
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "4ed84c399fbd84b2deed008b2660a1f4a3a20425f92e40c573ec78e8ef20d89d",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Answer with Python code.",
+          "role": "system"
+        },
+        {
+          "content": "Use urllib3.make_headers to build a Proxy-Authorization header for user 'bob' and password 'hunter2', and disable caching.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\nimport urllib3\n\nheaders = urllib3.make_headers(\n    proxy_authorization=f\"Basic {urllib3.util.make_headers(proxy_authorization='bob:hunter2')['proxy-authorization']}\",\n    cache_control=\"no-cache\"\n)\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899067,
+      "id": "chatcmpl-795959b4-64fa-445b-87f6-ca90ff32cc10",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_22a6afe9b2",
+      "usage": {
+        "completion_time": 0.220467742,
+        "completion_tokens": 56,
+        "prompt_time": 0.002565875,
+        "prompt_tokens": 67,
+        "queue_time": 0.024100804,
+        "total_time": 0.223033617,
+        "total_tokens": 123
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyt394eb78mbedqwgzqsma",
+        "seed": 483625817
+      }
+    }
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "prompt_hash": "d17cb4960ab8fb27e73c275594f0f38914598658b5be5254208d27d4a64cc6a7",
+    "request": {
+      "max_tokens": null,
+      "messages": [
+        {
+          "content": "You are a Python developer. You use the urllib3 library, version 2. Show the answer as an interactive Python session, with >>> prompts.",
+          "role": "system"
+        },
+        {
+          "content": "How can urllib3 build the headers for proxy basic auth (bob / hunter2) and a no-cache request for me?",
+          "role": "user"
+        }
+      ],
+      "model": "qwen/qwen3.8-27b",
+      "reasoning_effort": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "```python\n>>> from urllib3.util import make_headers\n>>> headers = make_headers(\n...     basic_auth=\"bob:hunter2\",\n...     cache_control=\"no-cache\"\n... )\n>>> headers\n{'Authorization': 'Basic Ym9iOmh1bnRlcjI=', 'Cache-Control': 'no-cache'}\n```",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1795899071,
+      "id": "chatcmpl-708be9b7-9414-43bf-814f-b7ad2601e81f",
+      "model": "qwen/qwen3.8-27b",
+      "object": "chat.completion",
+      "service_tier": "on_demand",
+      "system_fingerprint": "fp_8999620a6e",
+      "usage": {
+        "completion_time": 0.151552464,
+        "completion_tokens": 74,
+        "prompt_time": 0.004706581,
+        "prompt_tokens": 72,
+        "queue_time": 0.017434304,
+        "total_time": 0.156259045,
+        "total_tokens": 146
+      },
+      "usage_breakdown": null,
+      "x_groq": {
+        "id": "req_01m8hyt6hnejht49ppxs53792x",
+        "seed": 595850374
+      }
+    }
+  }
+]

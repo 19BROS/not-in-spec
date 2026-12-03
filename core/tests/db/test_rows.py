@@ -1,5 +1,6 @@
 """Mapping to rows, URLs and the CLI without a database: these run everywhere, CI included."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, get_args
@@ -74,6 +75,16 @@ def test_llm_call_keeps_the_raw_response_and_reads_usage() -> None:
     assert row.response == CALL.response
     assert (row.answered_model, row.tokens_in, row.tokens_out) == ("qwen3.8-flash-next", 12, 3)
     assert row.created_at == datetime(2026, 11, 21, 10, tzinfo=UTC)
+
+
+def test_llm_call_keeps_every_chunk_of_a_batch() -> None:
+    batched = replace(CALL, chunk_ids=("k1", "k2", "k3"))
+    row = rows.llm_call(rows.plain(batched), run_id=None)
+    assert (row.chunk_key, row.chunk_keys) == ("k1", ["k1", "k2", "k3"])
+    # a call logged before batching has no chunk_ids: its one chunk
+    assert rows.llm_call(rows.plain(CALL), run_id=None).chunk_keys == ["k1"]
+    without = rows.plain(CALL) | {"chunk_id": None}
+    assert rows.llm_call(without, run_id=None).chunk_keys == []
 
 
 def test_llm_call_without_an_answer() -> None:

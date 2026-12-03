@@ -34,7 +34,10 @@ from notinspec.chunking import BlockDocument, approx_tokens
 from notinspec.sphinx.render import render_document
 
 # bump when blocks, text or warnings can change for the same XML
-SPHINX_READER_VERSION = 3  # 2: signature data, version directives; 3: whole `: X` types
+# 2: signature data, version directives; 3: whole `: X` types;
+# 4: Variables field, C/C++ `desc_signature_line`, standard nodes of issue #76;
+# 5: nodes and fields from the corpus of unseen projects (figure, transition, Default, ...)
+SPHINX_READER_VERSION = 5
 SUPPORTED_SPHINX_MAJOR = 9
 BUILD_ENV = "build-env.txt"
 

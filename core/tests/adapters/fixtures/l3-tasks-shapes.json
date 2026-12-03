@@ -1,0 +1,70 @@
+{
+  "about": "Second set of hand-written L3 tasks for urllib3 (SCRUM-81), the input of groq-l3-answers-shapes.json. qwen fenced every answer of l3-tasks.json, even when told not to, so these ask for the shapes that were still missing: no fence, an untagged fence, aliases, partial code, placeholders, prose only, and an answer cut off by the token limit.",
+  "model": "qwen/qwen3.8-27b",
+  "system": "You are a Python developer. You use the urllib3 library, version 2.",
+  "styles": {
+    "code": "Answer with Python code.",
+    "file": "Your reply is saved as a .py file exactly as you write it, so it must not contain Markdown or code fences. Put any explanation in # comments.",
+    "untagged": "Put the code in Markdown code fences without a language tag (``` only).",
+    "placeholders": "Write the code with angle-bracket placeholders such as <url> for every value that is not given.",
+    "words": "Explain in words only. Do not write any code."
+  },
+  "tasks": [
+    {
+      "id": "alias-module",
+      "operator": "copy",
+      "wordings": [
+        ["file", "Using `import urllib3 as u`, create a PoolManager and send a GET request to https://example.com."]
+      ]
+    },
+    {
+      "id": "alias-class",
+      "operator": "copy",
+      "wordings": [
+        ["untagged", "Import PoolManager from urllib3 as PM and send a HEAD request to https://example.com with it."]
+      ]
+    },
+    {
+      "id": "partial-line",
+      "operator": "variation",
+      "wordings": [
+        ["code", "Show only the single line that sends a GET request to https://example.com with an existing PoolManager called `http` and a 3-second timeout. Do not import anything and do not create the PoolManager."]
+      ]
+    },
+    {
+      "id": "skeleton",
+      "operator": "variation",
+      "wordings": [
+        ["code", "Write a function fetch(url) that uses a urllib3 PoolManager with a Retry of 3 total retries. Leave the error handling as `...`."]
+      ]
+    },
+    {
+      "id": "placeholders",
+      "operator": "copy",
+      "wordings": [
+        ["placeholders", "Send a POST request with urllib3 to a URL with a JSON body; neither is given yet."]
+      ]
+    },
+    {
+      "id": "words-only",
+      "operator": "copy",
+      "wordings": [
+        ["words", "How do I set a read timeout for a request in urllib3?"]
+      ]
+    },
+    {
+      "id": "cut-off",
+      "operator": "composition",
+      "wordings": [
+        ["code", "Create a urllib3 PoolManager with Retry(total=3, backoff_factor=0.2) and a Timeout of 5 seconds, then GET https://example.com and print the status.", 40]
+      ]
+    },
+    {
+      "id": "top-level-timeout",
+      "operator": "variation",
+      "wordings": [
+        ["file", "Create a urllib3 Timeout of 4 seconds to connect and use it with the module-level urllib3.request function for a GET to https://example.com."]
+      ]
+    }
+  ]
+}

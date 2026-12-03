@@ -1,7 +1,11 @@
-"""`notinspec claims run` end to end: recorded Groq answers and recorded NLI scores (SPEC §13)."""
+"""`notinspec claims run` end to end: recorded FIIT answers and recorded NLI scores (SPEC §13)."""
 
 import json
-from collections.abc import Callable
+import re
+import threading
+from collections import Counter
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NoReturn
 
@@ -9,27 +13,34 @@ import pytest
 
 from notinspec import cli
 from notinspec.chunking import Chunk
-from notinspec.claims import GROQ_EXTRACTORS, MemoryCallLog, pipeline, run_claims
+from notinspec.claims import (
+    DEFAULT_EXTRACTORS,
+    ExtractorSpec,
+    MemoryCallLog,
+    extract_claims,
+    ground_claims,
+    pipeline,
+    run_claims,
+)
 from notinspec.config import load_config
-from notinspec.ingestion import ingest
-from notinspec.nli import MODEL_ID, REVISION, NliModel, NliUnavailable, RecordedNli
-from notinspec.runner import FakeProvider, ModelClient, Provider, ProviderError
+from notinspec.ingestion import Ingestion, ingest
+from notinspec.nli import MODEL_ID, REVISION, NliModel, NliScores, NliUnavailable, RecordedNli
+from notinspec.runner import (
+    ChatRequest,
+    Completion,
+    FakeProvider,
+    ModelClient,
+    Provider,
+    ProviderError,
+)
 
 CORE = Path(__file__).parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
-GUIDE_RECORDING = FIXTURES / "groq-fixturelib-guide.json"
-# the guide recording is from Groq, so these tests name its provider and extractors
-GROQ = (
-    "--provider",
-    "groq",
-    "--extractor",
-    "qwen/qwen3.8-27b",
-    "--extractor",
-    "openai/gpt-oss-20b",
-)
-URLLIB3_RECORDING = FIXTURES / "groq-urllib3-demo.json"
+GUIDE_RECORDING = FIXTURES / "fiit-fixturelib-guide.json"
+QWEN, GEMMA = (s.name for s in DEFAULT_EXTRACTORS)
+URLLIB3_RECORDING = FIXTURES / "fiit-urllib3-demo.json"
 NLI_RECORDING = FIXTURES / "nli-claims.json"  # see conftest.py
-URLLIB3_CHUNKS = ("567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133")
+URLLIB3_CHUNKS = ("567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133", "dab80b5788c33002")
 
 
 def _fake(_: str) -> Provider:
@@ -37,7 +48,7 @@ def _fake(_: str) -> Provider:
 
 
 def _no_provider(_: str) -> Provider:
-    raise ProviderError("GROQ_API_KEY is not set")
+    raise ProviderError("FIIT_API_KEY is not set")
 
 
 def _recorded() -> NliModel:
@@ -59,25 +70,26 @@ def test_run_writes_grounded_claims_and_a_report(
     out = tmp_path / "out"
     monkeypatch.setattr(cli, "_live_provider", _fake)
     monkeypatch.setattr(cli, "_nli_model", _recorded)
-    assert _run(fixture_project, out, "--source", "guide", *GROQ) == 0
+    assert _run(fixture_project, out, "--source", "guide") == 0
     data = json.loads((out / "claims.json").read_text(encoding="utf-8"))
     assert data["chunks"] == 8 and data["sources"] == ["guide"]
+    assert data["prompt_version"] == 2
     assert data["versions"]["nli_model"] == MODEL_ID
     assert data["versions"]["nli_revision"] == REVISION
     assert data["versions"]["decision_rule"] == "argmax"
-    assert [e["reasoning_effort"] for e in data["extractors"]] == [None, "low"]
+    assert [e["thinking"] for e in data["extractors"]] == [False, False]
     assert data["counts"] == {
-        "qwen/qwen3.8-27b": {
-            "kept": 6, "citation_not_found": 0, "not_checkable": 0, "nli_neutral": 0,
+        QWEN: {
+            "kept": 12, "citation_not_found": 0, "not_checkable": 2, "nli_neutral": 1,
             "nli_contradiction": 0, "id_missing": 0,
         },
-        "openai/gpt-oss-20b": {
-            "kept": 13, "citation_not_found": 0, "not_checkable": 5, "nli_neutral": 0,
+        GEMMA: {
+            "kept": 12, "citation_not_found": 0, "not_checkable": 3, "nli_neutral": 0,
             "nli_contradiction": 0, "id_missing": 0,
         },
     }  # fmt: skip
     claims = data["claims"]
-    assert len(claims) == 24
+    assert len(claims) == 30
     kept = [c for c in claims if c["status"] == "kept"]
     assert all(c["premise"] and c["nli"]["entailment"] > 0.5 for c in kept)
     unchecked = [c for c in claims if c["status"] == "not_checkable"]
@@ -88,16 +100,16 @@ def test_run_writes_grounded_claims_and_a_report(
         (c["claim"]["run_id"], c["claim"]["prompt_hash"]) for c in claims
     }
     printed = capsys.readouterr().out
-    assert "openai/gpt-oss-20b: 13 kept, 0 citation_not_found, 5 not_checkable" in printed
+    assert f"{GEMMA}: 12 kept, 0 citation_not_found, 3 not_checkable" in printed
 
     page = (out / "claims.html").read_text(encoding="utf-8")
     assert "<script" not in page and "fixturelib: claims" in page
-    assert page.count("<td class=kept>kept") == 19
+    assert page.count("<td class=kept>kept") == 24
 
     # a second run reuses every answer and gives the same bytes
     first = (out / "claims.json").read_bytes()
     monkeypatch.setattr(cli, "_live_provider", _no_provider)
-    assert _run(fixture_project, out, "--source", "guide", "--run-id", "second", *GROQ) == 0
+    assert _run(fixture_project, out, "--source", "guide", "--run-id", "second") == 0
     assert (out / "claims.json").read_bytes() == first
 
 
@@ -118,16 +130,30 @@ def test_missing_nli_stops_before_any_llm_call(
     assert asked == [] and not (tmp_path / "out" / "claims.json").exists()
 
 
+def _nli_entries(fixture_project: Path, tmp_path: Path) -> int:
+    """Premise / claim pairs NLI scores for qwen's guide claims."""
+    ingestion = ingest(load_config(fixture_project), output=tmp_path / "count")
+    guide = [c for c in ingestion.chunks if c.source == "guide"]
+    result = extract_claims(
+        guide, DEFAULT_EXTRACTORS[0], ModelClient(FakeProvider.load(GUIDE_RECORDING)), "r",
+        MemoryCallLog(),
+    )  # fmt: skip
+    counting = _Counting(RecordedNli.load(NLI_RECORDING))
+    ground_claims([result], ingestion.chunks, ingestion.inventory, counting, project="fixturelib")
+    return len(set(counting.pairs))
+
+
 def test_record_nli_saves_the_scores(
     fixture_project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(cli, "_live_provider", _fake)
     monkeypatch.setattr(cli, "_nli_model", _recorded)
     record = tmp_path / "nli.json"
-    args = ("--source", "guide", "--extractor", "qwen/qwen3.8-27b", "--record-nli", str(record))
+    args = ("--source", "guide", "--extractor", QWEN, "--record-nli", str(record))
     assert _run(fixture_project, tmp_path / "out", *args) == 0
     entries = json.loads(record.read_text(encoding="utf-8"))
-    assert len(entries) == 6 and {e["revision"] for e in entries} == {REVISION}
+    assert len(entries) == _nli_entries(fixture_project, tmp_path) > 0
+    assert {e["revision"] for e in entries} == {REVISION}
 
 
 def test_record_nli_keeps_the_scores_when_a_later_step_fails(
@@ -139,36 +165,143 @@ def test_record_nli_keeps_the_scores_when_a_later_step_fails(
     def broken(*_: object) -> NoReturn:
         raise RuntimeError("after NLI")
 
+    expected = _nli_entries(fixture_project, tmp_path)
     monkeypatch.setattr(cli, "_live_provider", _fake)
     monkeypatch.setattr(cli, "_nli_model", _recorded)
     monkeypatch.setattr(pipeline, "_decide", broken)
     record = tmp_path / "nli.json"
-    args = ("--source", "guide", "--extractor", "qwen/qwen3.8-27b", "--record-nli", str(record))
+    args = ("--source", "guide", "--extractor", QWEN, "--record-nli", str(record))
     assert _run(fixture_project, tmp_path / "out", *args) == 2
     assert "after NLI" in capsys.readouterr().err
-    assert len(json.loads(record.read_text(encoding="utf-8"))) == 6
+    assert len(json.loads(record.read_text(encoding="utf-8"))) == expected
 
 
-def test_run_claims_on_urllib3_demo_chunks(
-    tmp_path: Path, golden: Callable[[str, object], None]
-) -> None:
-    """Docstrings and a guide section of urllib3: real answers, real NLI scores (replayed)."""
-    ingestion = ingest(
-        load_config(CORE / "examples" / "sphinx" / "urllib3" / "notinspec.yaml"),
-        output=tmp_path / "out",
-    )
+@pytest.fixture(scope="module")
+def urllib3(tmp_path_factory: pytest.TempPathFactory) -> Ingestion:
+    config = load_config(CORE / "examples" / "sphinx" / "urllib3" / "notinspec.yaml")
+    return ingest(config, output=tmp_path_factory.mktemp("urllib3"))
+
+
+def _urllib3_run(ingestion: Ingestion, nli: NliModel, **kw: object) -> pipeline.ClaimsRun:
     by_id: dict[str, Chunk] = {c.id: c for c in ingestion.chunks}
-    result = run_claims(
+    return run_claims(
         [by_id[i] for i in URLLIB3_CHUNKS],
-        GROQ_EXTRACTORS,
+        DEFAULT_EXTRACTORS,
         ModelClient(FakeProvider.load(URLLIB3_RECORDING), max_attempts=1),
-        RecordedNli.load(NLI_RECORDING),
+        nli,
         "r",
         MemoryCallLog(),
         sections=ingestion.chunks,
         inventory=ingestion.inventory,
         project=ingestion.project,
+        **kw,  # type: ignore[arg-type]
     )
+
+
+def test_run_claims_on_urllib3_demo_chunks(
+    urllib3: Ingestion, golden: Callable[[str, object], None]
+) -> None:
+    """Docstrings and a guide section of urllib3: real answers, real NLI scores (replayed)."""
+    result = _urllib3_run(urllib3, RecordedNli.load(NLI_RECORDING))
     statuses = [c.status for c in result.claims]
-    assert statuses.count("kept") == 33 and statuses.count("not_checkable") == 7
+    assert len(statuses) == 168
+    assert statuses.count("kept") == 147 and statuses.count("not_checkable") == 18
     golden("urllib3-demo-grounded", result.claims)
+
+
+class _Counting:
+    """NLI that records the pairs it scores and from which thread."""
+
+    def __init__(self, inner: NliModel) -> None:
+        self.model_id, self.revision = inner.model_id, inner.revision
+        self.inner = inner
+        self.pairs: list[tuple[str, str]] = []
+        self.threads: set[str] = set()
+
+    def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+        self.pairs.extend(pairs)
+        self.threads.add(threading.current_thread().name)
+        return self.inner.score(pairs)
+
+
+def test_grounding_while_extracting_gives_the_same_result(urllib3: Ingestion) -> None:
+    nli = _Counting(RecordedNli.load(NLI_RECORDING))
+    streamed = _urllib3_run(urllib3, nli, workers=2)
+    assert nli.threads == {threading.main_thread().name}  # NLI never runs in a worker thread
+    assert len(nli.pairs) == len(set(nli.pairs))  # every pair scored once
+    by_id = {c.id: c for c in urllib3.chunks}
+    chunks = [by_id[i] for i in URLLIB3_CHUNKS]
+    fake = FakeProvider.load(URLLIB3_RECORDING)
+    results = [
+        extract_claims(chunks, s, ModelClient(fake), "r", MemoryCallLog())
+        for s in DEFAULT_EXTRACTORS
+    ]
+    after = ground_claims(
+        results, urllib3.chunks, urllib3.inventory, RecordedNli.load(NLI_RECORDING),
+        project=urllib3.project,
+    )  # fmt: skip
+    assert streamed.claims == after
+    assert tuple(r.claims for r in streamed.results) == tuple(r.claims for r in results)
+
+
+def test_a_failing_extractor_stops_the_run_and_the_other_extractor(urllib3: Ingestion) -> None:
+    class Broken:
+        def __init__(self) -> None:
+            self.fake = FakeProvider.load(URLLIB3_RECORDING)
+
+        def complete(self, request: ChatRequest) -> Completion:
+            if request.model == GEMMA:
+                raise RuntimeError("bug in a provider")
+            return self.fake.complete(request)
+
+    by_id = {c.id: c for c in urllib3.chunks}
+    with pytest.raises(RuntimeError, match="bug in a provider"):
+        run_claims(
+            [by_id[i] for i in URLLIB3_CHUNKS], DEFAULT_EXTRACTORS,
+            ModelClient(Broken(), max_attempts=1), RecordedNli.load(NLI_RECORDING), "r",
+            MemoryCallLog(), sections=urllib3.chunks, inventory=urllib3.inventory,
+            project=urllib3.project,
+        )  # fmt: skip
+
+
+class _Gated:
+    """One claim per section. Each model's first request answers at once; later ones wait for
+    `gate`, so the test decides when they come back."""
+
+    def __init__(self) -> None:
+        self.gate = threading.Event()
+        self.calls: Counter[str] = Counter()
+        self._lock = threading.Lock()
+
+    def complete(self, request: ChatRequest) -> Completion:
+        with self._lock:
+            self.calls[request.model] += 1
+            first = self.calls[request.model] == 1
+        if not first:
+            self.gate.wait(5)
+        ids = re.findall(r'<section id="(s\d+)"', request.messages[1].content)
+        claim = {"claim": "It works.", "citation": "works", "type": "fact"}
+        content = json.dumps({"sections": [{"id": s, "claims": [claim]} for s in ids]})
+        return Completion(content, None, "stop", request.model, {"model": request.model})
+
+
+def test_an_error_while_grounding_stops_the_extractors(
+    fixture_project: Path, tmp_path: Path
+) -> None:
+    ingestion = ingest(load_config(fixture_project), output=tmp_path / "out")
+    guide = [c for c in ingestion.chunks if c.source == "guide"]
+    chunks = [replace(c, source=f"page{i}") for i, c in enumerate(guide)]  # a request each
+    specs = (ExtractorSpec("a", "acme/a"), ExtractorSpec("b", "acme/b"))
+    provider = _Gated()
+    with pytest.raises(ValueError, match="not in `sections`"):  # grounding fails on claim 1
+        run_claims(
+            chunks, specs, ModelClient(provider, max_attempts=1), RecordedNli({}), "r",
+            MemoryCallLog(), sections=(), inventory=ingestion.inventory,
+            project=ingestion.project,
+        )  # fmt: skip
+    provider.gate.set()  # the requests in flight come back...
+    for thread in threading.enumerate():
+        if thread.name.startswith("claims-"):
+            thread.join(5)
+    # ...and nothing more is sent: at most the first request and one in flight, not 8
+    assert all(n <= 2 for n in provider.calls.values()), provider.calls

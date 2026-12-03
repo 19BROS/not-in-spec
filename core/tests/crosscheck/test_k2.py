@@ -1,10 +1,18 @@
 """K2 with hand-made chunks and NLI scores: facts, prefilter, decision, findings, type check."""
 
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
-from notinspec.chunking import Block, Chunk, Document, SignatureParameter, chunk_document
+from notinspec.chunking import (
+    Block,
+    Chunk,
+    Document,
+    SignatureParameter,
+    chunk_blocks,
+    chunk_document,
+)
 from notinspec.claims import ExtractedClaim, GroundedClaim
 from notinspec.crosscheck import (
     K2_VERSION,
@@ -25,6 +33,7 @@ from notinspec.inventory import (
     build_inventory,
 )
 from notinspec.nli import MODEL_ID, REVISION, NliScores, RecordedNli
+from notinspec.sphinx import read_sphinx_xml
 
 E = NliScores(0.9, 0.08, 0.02)
 N = NliScores(0.1, 0.8, 0.1)
@@ -242,7 +251,7 @@ def test_range_unit_format_and_dict_defaults() -> None:
             "The seconds parameter of sleep() must be at least 0 and less than 60."
         ),
         "acme.sleep(delay).range": "The delay parameter of sleep() must be greater than 1.",
-        "acme.sleep(delay).unit": "The delay parameter of sleep() is given in seconds.",
+        "acme.sleep(delay).unit": "The unit of the delay parameter of sleep() is seconds.",
         "acme.sleep(until).range": "The until parameter of sleep() must be at most 9.",
         "acme.sleep(until).format": "The until parameter of sleep() has the format date-time.",
         "acme.sleep(headers).default": (
@@ -610,3 +619,53 @@ def test_the_message_names_the_claim_of_the_first_part() -> None:
     )
     (finding,) = result.findings
     assert "“The total parameter defaults to 3.”" in finding.message
+
+
+def test_ivars_are_not_parameters(tmp_path: Path) -> None:
+    """`:ivar str name:` on `class Thing(name: bytes, size)` (Sphinx 9.1 XML shape): an ivar is
+    an attribute, so no type-mismatch with the `__init__` parameter of the same name, its type
+    does not fill in an unannotated parameter, and a `deprecated` in its entry is no Change."""
+    span = '<desc_sig_space classes="w"> </desc_sig_space>'
+    body = (
+        '<section ids="api"><title>API</title><desc classes="py class" desctype="class" '
+        'domain="py" objtype="class"><desc_signature _toc_name="Thing" _toc_parts="pkg Thing" '
+        'classes="sig sig-object py" fullname="Thing" ids="pkg.Thing" module="pkg">'
+        '<desc_annotation xml:space="preserve"><desc_sig_keyword classes="k">class'
+        f"</desc_sig_keyword>{span}</desc_annotation>"
+        '<desc_addname classes="sig-prename descclassname" xml:space="preserve">pkg.'
+        '</desc_addname><desc_name classes="sig-name descname" xml:space="preserve">Thing'
+        '</desc_name><desc_parameterlist multi_line_parameter_list="0" xml:space="preserve">'
+        '<desc_parameter xml:space="preserve"><desc_sig_name classes="n">name</desc_sig_name>'
+        f'<desc_sig_punctuation classes="p">:</desc_sig_punctuation>{span}'
+        '<desc_sig_name classes="n"><reference internal="0" reftitle="(in Python v3.14)" '
+        'refuri="https://docs.python.org/3/library/stdtypes.html#bytes">bytes</reference>'
+        '</desc_sig_name></desc_parameter><desc_parameter xml:space="preserve">'
+        '<desc_sig_name classes="n">size</desc_sig_name></desc_parameter></desc_parameterlist>'
+        "</desc_signature><desc_content><paragraph>A thing.</paragraph><field_list><field>"
+        "<field_name>Variables</field_name><field_body><bullet_list><list_item><paragraph>"
+        '<literal_strong>name</literal_strong> (<reference internal="0" '
+        'reftitle="(in Python v3.14)" refuri="https://docs.python.org/3/library/stdtypes.html'
+        '#str"><literal_emphasis>str</literal_emphasis></reference>) – The name.</paragraph>'
+        "</list_item><list_item><paragraph><literal_strong>size</literal_strong> ("
+        '<reference internal="0" reftitle="(in Python v3.14)" '
+        'refuri="https://docs.python.org/3/library/functions.html#int"><literal_emphasis>int'
+        "</literal_emphasis></reference>) – In bytes.</paragraph>"
+        '<versionmodified type="deprecated" version="2.0"><paragraph><inline '
+        'classes="versionmodified deprecated">Deprecated since version 2.0.</inline>'
+        "</paragraph></versionmodified></list_item></bullet_list></field_body></field>"
+        "</field_list></desc_content></desc></section>"
+    )
+    (tmp_path / "build-env.txt").write_text("sphinx-build 9.1.1\n", encoding="utf-8")
+    document = f'<?xml version="1.0"?>\n<document source="/src/docs/api.rst">{body}</document>\n'
+    (tmp_path / "api.xml").write_text(document, encoding="utf-8")
+    chunks = [
+        c for d in read_sphinx_xml(tmp_path).documents for c in chunk_blocks(d, project="pkg")
+    ]
+    fields = [(b.field, b.name, b.type) for c in chunks for b in c.blocks if b.kind == "field"]
+    assert fields == [("attribute", "name", "str"), ("attribute", "size", "int")]
+    built = build_inventory(chunks)
+    (thing,) = built.inventory.symbols
+    (signature,) = thing.signatures
+    assert [(p.name, p.type) for p in signature.parameters] == [("name", "bytes"), ("size", None)]
+    assert built.inventory.changes == ()
+    assert check_documented_types(chunks) == ()

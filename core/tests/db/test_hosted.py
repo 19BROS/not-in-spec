@@ -297,13 +297,22 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     assert service.work_one(recorded_chunks) == accepted["run_id"]
     status = service.status(accepted["run_id"])
     assert status["status"] == "done", status
-    assert count(service.engine, models.Claim) == 153
+    assert count(service.engine, models.Claim) == 168
     claims = steps(service, accepted["run_id"])["claims"]
-    assert claims[0] == "done" and claims[1].startswith("153 claims · ")
-    assert count(service.engine, models.LlmCall) == 8
+    assert claims[0] == "done" and claims[1].startswith("168 claims · ")
+    assert count(service.engine, models.LlmCall) == 4  # 2 requests (pages) per extractor
+    with Session(service.engine) as session:
+        batches = session.execute(select(models.LlmCall.chunk_key, models.LlmCall.chunk_keys))
+        # every chunk of a batch links to its raw call, in docs order; the first is chunk_key
+        assert sorted((key, tuple(keys)) for key, keys in batches) == [
+            ("00fb7285ec99b133", ("00fb7285ec99b133",)),
+            ("00fb7285ec99b133", ("00fb7285ec99b133",)),
+            ("dab80b5788c33002", ("dab80b5788c33002", "567cff0c95e2e342", "0f1fe6bd0dcdec3d")),
+            ("dab80b5788c33002", ("dab80b5788c33002", "567cff0c95e2e342", "0f1fe6bd0dcdec3d")),
+        ]
     assert count(service.engine, models.ClaimAnswer) == 8
     journal = service.uploads_dir / "calls" / f"{accepted['run_id']}.jsonl"
-    assert len(journal.read_text(encoding="utf-8").splitlines()) == 8
+    assert len(journal.read_text(encoding="utf-8").splitlines()) == 4
 
 
 def test_raw_journal_survives_database_failure(service, tmp_path, monkeypatch):
@@ -424,6 +433,27 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.work_one(evaluation_runner=runner) is None
 
 
+def test_failed_evaluation_ends_the_run_even_when_run_json_cannot_be_rewritten(
+    service, identity, archive, monkeypatch
+):
+    """Review of #132: a broken run.json rewrite must not keep the run running."""
+    accepted, _ = service.accept(identity, archive, META)
+    run_id = accepted["run_id"]
+
+    def evaluate(run_id, folder):
+        raise RuntimeError("private diagnostic")
+
+    def broken(*args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(HostedService, "_run_document", staticmethod(broken))
+    assert service.work_one(evaluation_runner=evaluate) == run_id
+    failed = service.status(run_id)
+    assert (failed["status"], failed["error_kind"]) == ("error", "internal")
+    assert service.work_one(evaluation_runner=evaluate) is None  # not picked up again
+    assert set(evaluation_steps(service, run_id).values()) == {"not_implemented"}
+
+
 def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, identity, archive):
     first, _ = service.accept(identity, archive, META)
     second, _ = service.accept(replace(identity, github_run_id=457), archive, META)
@@ -448,6 +478,8 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     with Session(service.engine) as session:
         run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
         assert run.finished_at is not None
+    # the dashboard says the evaluation failed, not "not built yet" (review of #122)
+    assert set(evaluation_steps(service, first_id).values()) == {"failed"}
 
     assert service.work_one(evaluation_runner=evaluate) == second_id
     assert service.status(second_id)["status"] == "done"
@@ -570,11 +602,9 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         )
         assert "without new results from the model provider" in status["comment_md"]
         assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 4)
-        assert evaluation_steps(service, run_id) == {
-            "tests": "done",
-            "models": "failed",
-            "evaluate": "failed",
-        }
+        assert evaluation_steps(service, run_id) == dict.fromkeys(
+            ("tests", "models", "evaluate"), "failed"
+        )
         assert run_document_detail(service, run_id, "models") == status["error"]
         assert provider.called == MAX_STALLED_PASSES
         assert service.work_one(evaluation_runner=runner) is None

@@ -190,3 +190,5 @@ def test_evaluation_steps_without_evaluation() -> None:
     assert set(off.values()) == {("skipped", "evaluation is off on this instance")}
     none = evaluation_steps(with_evaluation(run, None))
     assert set(none.values()) == {("skipped", "not evaluated in this run")}
+    failed = evaluation_steps(with_evaluation(run, None, failed="Evaluation failed (run r1)."))
+    assert set(failed.values()) == {("failed", "Evaluation failed (run r1).")}
