@@ -456,3 +456,24 @@ and 1 000 answers. Labels by Claude, blind. 0.115 $ of jev.
 
 Decided by the user on 2026-12-03 (amendment 2): E uses the jev-grade + jev NLI combination, and D follows it with jev. Open: whether the T4 is available for xxlarge
 (otherwise the local model stays wanli on CPU, and there is no grounding fallback that passes the bar).
+
+## 015-decision-questions: the TypeSafe skill's advice on jev as NLI (2026-12-03)
+
+A side study to runs 013–014. `jev-openrouter` only (`decision-local` is no longer a candidate), on run 012's dev/test split and E3 pairs, through LiteLLM's native `/v1/systemone` endpoint (JSON state, `noul` with true/false criteria). 0.036 $. Details in the run's `summary.md`.
+
+1. **Nothing beats run 012's V0** (one 3-way `choice`, string state). A truth table over yes/no questions (`supported`, `contradicted`, `same_subject`, thresholds 0.7 / 0.3 fixed in advance) is within 1 pair of it in both halves.
+2. **Criteria on a `noul` matter:** with true/false criteria, `supported ≥ 0.5` keeps 20 wrong claims; without them it keeps 34. The cookbook's citation-check question (`supports` / `contradicts` / `says_nothing`) is much looser than entailment: 37 wrong claims against V0's 14.
+3. **No effect:** the JSON state (a few more identifier swaps through, if anything), a `same_subject` question, and the order of the options (no first-option bias; changes at noise level).
+4. Most wrong claims still kept are close paraphrases from a neighbouring section (borderline labels). The table's unsettled band is almost all wrong claims (3 correct of 25), so a second opinion would win back little.
+
+## 016-jev-native-grounding: grounding asked the way jev is built for (2026-12-03)
+
+A side study to runs 013–014. `jev-openrouter` on run 012's 290 items. The question follows the gold, not NLI: "does the prose of this section state the claim?", with the annotation guideline as the `noul`'s true/false criteria. 0.038 $. Details in the run's `summary.md`.
+
+1. **The guideline as criteria beats V0:** on the local block it keeps the same correct claims (86/94) and 8 wrong ones instead of 14 (p = 0.03, both halves). Our own criteria in run 015 gave nothing.
+2. **The whole section (prose and code as separate fields) is as good as the local block** (87 correct, 13 wrong), against 27 wrong for the whole section as an NLI premise in run 012. With jev, no premise rule and no 512-token cut are needed.
+3. **All claims of a section in one request give the same decisions** (3/290 differ) with 6 requests instead of 290, at 0.007 $ per 1 000 claims.
+4. The extractor's citation adds little. `extra_detail` helps a little on the whole section and drops too many correct claims on the local block.
+5. The wrong claims still kept are mostly borderline cross labels (TLS for HTTPS proxies). At least 2 dropped "correct" claims look like label errors.
+
+Open: a second labelled project before switching; repeatability of `stated`; K5, K2, the perturbation check and the L2 judge are still NLI-shaped and have no labels to test jev on.
