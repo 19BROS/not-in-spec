@@ -7,7 +7,7 @@ one item per section, at most CAP per project; the NLI self-check replaced by a 
 that records its pairs (D scores them later). Answers by FIIT gemma4-26b-a4b-hpc and
 qwen3.8-flash-next (thinking off), modes none and gold, with core's executor messages.
 
-usage: <venv>/python gen_l2.py items|answers
+usage: <venv>/python gen_l2.py items | answers [PROJECT ...]
 Writes out/l2-items-<project>.json, out/l2-selfcheck-pairs.jsonl, out/l2-answers.jsonl, and
 appends every LLM call to llm-calls.jsonl / llm-calls-answers.jsonl. Resumable.
 """
@@ -68,18 +68,33 @@ def items() -> None:
         writer = LlmClaimQuestionWriter(client(), run_id=f"run014-l2-writer-{project}", calls=calls)
         nli = PassNli()
         context = GenerationContext(project, "run011", "run014")
-        result = generate_l2(claims, inventory, chunks, context=context, writer=writer, nli=nli, cap=CAP)
+        result = generate_l2(
+            claims, inventory, chunks, context=context, writer=writer, nli=nli, cap=CAP
+        )
         save(path, result)
         with SELFCHECK.open("a", encoding="utf-8", newline="\n") as f:
             for premise, hypothesis in nli.pairs:
-                f.write(json.dumps({"project": project, "premise": premise, "hypothesis": hypothesis}, ensure_ascii=False) + "\n")
-        print(f"{project}: {len(result.items)} items, {len(nli.pairs)} self-check pairs, skipped {len(result.skipped)}, stopped {result.stopped}", flush=True)
+                f.write(
+                    json.dumps(
+                        {"project": project, "premise": premise, "hypothesis": hypothesis},
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+        print(
+            f"{project}: {len(result.items)} items, {len(nli.pairs)} self-check pairs, skipped {len(result.skipped)}, stopped {result.stopped}",
+            flush=True,
+        )
 
 
-def answers() -> None:
-    done = {(r["item"], r["model"], r["mode"]) for r in read_jsonl(ANSWERS) if not r["error"]} if ANSWERS.exists() else set()
+def answers(only: list[str]) -> None:
+    done = (
+        {(r["item"], r["model"], r["mode"]) for r in read_jsonl(ANSWERS) if not r["error"]}
+        if ANSWERS.exists()
+        else set()
+    )
     work = []
-    for project in PROJECTS:
+    for project in only or list(PROJECTS):
         chunks, _, _ = load_project(project)
         gen = load(OUT / f"l2-items-{project}.json")
         for it in comprehension_items(gen.items, chunks, PassNli()):
@@ -92,25 +107,57 @@ def answers() -> None:
                 if (it.info.id, model, mode) in done:
                     continue
                 messages = it.messages(mode, 0, None, project=project)
-                request = ChatRequest(model, messages, temperature=0.0, max_tokens=1024, thinking=False)
+                request = ChatRequest(
+                    model, messages, temperature=0.0, max_tokens=1024, thinking=False
+                )
                 try:
                     comp = c.ask("run014-l2-answers", request)
-                    row = {"content": comp.content, "finish_reason": comp.finish_reason, "answered_by": comp.model, "error": None}
+                    row = {
+                        "content": comp.content,
+                        "finish_reason": comp.finish_reason,
+                        "answered_by": comp.model,
+                        "error": None,
+                    }
                     raw = comp.raw
                 except ProviderError as e:
-                    row = {"content": None, "finish_reason": None, "answered_by": None, "error": f"{type(e).__name__}: {e}"}
+                    row = {
+                        "content": None,
+                        "finish_reason": None,
+                        "answered_by": None,
+                        "error": f"{type(e).__name__}: {e}",
+                    }
                     raw = getattr(e, "raw", None)
                 out = {"project": project, "item": it.info.id, "model": model, "mode": mode, **row}
                 with LOCK:
                     with ANSWERS.open("a", encoding="utf-8", newline="\n") as f:
                         f.write(json.dumps(out, ensure_ascii=False) + "\n")
-                    with (HERE / "llm-calls-answers.jsonl").open("a", encoding="utf-8", newline="\n") as f:
-                        f.write(json.dumps({"item": it.info.id, "model": model, "mode": mode, "request": [m.__dict__ for m in messages], "raw": raw}, ensure_ascii=False) + "\n")
-                print(f"{model} {mode} {project} {it.info.id[:12]}: {(row['content'] or row['error'] or '')[:60]!r}", flush=True)
+                    with (HERE / "llm-calls-answers.jsonl").open(
+                        "a", encoding="utf-8", newline="\n"
+                    ) as f:
+                        f.write(
+                            json.dumps(
+                                {
+                                    "item": it.info.id,
+                                    "model": model,
+                                    "mode": mode,
+                                    "request": [m.__dict__ for m in messages],
+                                    "raw": raw,
+                                },
+                                ensure_ascii=False,
+                            )
+                            + "\n"
+                        )
+                print(
+                    f"{model} {mode} {project} {it.info.id[:12]}: {(row['content'] or row['error'] or '')[:60]!r}",
+                    flush=True,
+                )
 
     with ThreadPoolExecutor(len(MODELS)) as pool:
         list(pool.map(run_model, MODELS))
 
 
 if __name__ == "__main__":
-    {"items": items, "answers": answers}[sys.argv[1]]()
+    if sys.argv[1] == "answers":
+        answers(sys.argv[2:])
+    else:
+        items()

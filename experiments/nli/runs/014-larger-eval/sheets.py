@@ -32,7 +32,11 @@ def items() -> dict:
     for project in PROJECTS:
         for it in load(OUT / f"l2-items-{project}.json").items:
             assert isinstance(it.reference, ClaimReference)
-            out[it.id] = {"question": it.wording.text, "claim": it.reference.claim, "project": project}
+            out[it.id] = {
+                "question": it.wording.text,
+                "claim": it.reference.claim,
+                "project": project,
+            }
     return out
 
 
@@ -40,7 +44,12 @@ def d_rows() -> list[dict]:
     rows = {}
     for r in read_jsonl(OUT / "l2-selfcheck-pairs.jsonl"):
         i = rid(r["premise"], r["hypothesis"])
-        rows[i] = {"id": i, "project": r["project"], "premise": r["premise"], "claim": r["hypothesis"]}
+        rows[i] = {
+            "id": i,
+            "project": r["project"],
+            "premise": r["premise"],
+            "claim": r["hypothesis"],
+        }
     return list(rows.values())
 
 
@@ -65,7 +74,10 @@ def k2_flagged() -> list[dict]:
             for r in read_jsonl(OUT / f"k2-{project}-{name}.jsonl"):
                 if r["contradiction"] or r["narrower"]:
                     flagged[(r["claim"], r["fact"])] = r
-    return [{"id": rid(c, f), "claim": r["claim_text"], "fact": r["fact_sentence"]} for (c, f), r in flagged.items()]
+    return [
+        {"id": rid(c, f), "claim": r["claim_text"], "fact": r["fact_sentence"]}
+        for (c, f), r in flagged.items()
+    ]
 
 
 def sheet(task: str) -> list[dict]:

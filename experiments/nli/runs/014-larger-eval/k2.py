@@ -124,7 +124,14 @@ def k2_changed(f: dict) -> str | None:
         if not sep:
             return None
         names = type_names(v)
-        target = next((t for t in names if t not in ("None", "Self") and re.search(rf"\b{re.escape(t)}\b", tail)), None)
+        target = next(
+            (
+                t
+                for t in names
+                if t not in ("None", "Self") and re.search(rf"\b{re.escape(t)}\b", tail)
+            ),
+            None,
+        )
         new = next((t for t in SWAP_ORDER if t not in names), None)
         if target is None or new is None:
             return None
@@ -138,7 +145,9 @@ def states_value(f: dict) -> bool:
     claim, v, kind = norm(f["claim_text"]), f["fact_value"].strip().strip("'\""), f["fact_kind"]
     if kind in ("type", "returns"):
         names = [norm(t) for t in type_names(v) if t not in ("None", "Self")]
-        return bool(names) and all(re.search(rf"(?<![\w.]){re.escape(t)}(?![\w])", claim) for t in names)
+        return bool(names) and all(
+            re.search(rf"(?<![\w.]){re.escape(t)}(?![\w])", claim) for t in names
+        )
     if kind == "unit":
         return "second" in claim
     return bool(v) and re.search(rf"(?<![\w.]){re.escape(norm(v))}(?![\w.])", claim) is not None
@@ -147,7 +156,9 @@ def states_value(f: dict) -> bool:
 def synthetic() -> None:
     out = []
     for project in PROJECTS:
-        for p in read_jsonl(OUT / f"k2-{project}-deberta.jsonl"):  # the pairs are the same for every model
+        for p in read_jsonl(
+            OUT / f"k2-{project}-deberta.jsonl"
+        ):  # the pairs are the same for every model
             if not states_value(p):
                 continue
             changed = k2_changed(p)
@@ -160,7 +171,9 @@ def synthetic() -> None:
 
 def score_syn(names: list[str]) -> None:
     rows = read_jsonl(OUT / "k2-syn.jsonl")
-    pairs = [(r["claim_text"], r["fact_sentence"]) for r in rows] + [(r["fact_sentence"], r["claim_text"]) for r in rows]
+    pairs = [(r["claim_text"], r["fact_sentence"]) for r in rows] + [
+        (r["fact_sentence"], r["claim_text"]) for r in rows
+    ]
     n = len(rows)
     for name in names:
         s = model(name, "k2-syn").score(pairs)
@@ -180,4 +193,9 @@ def repeat() -> None:
 
 if __name__ == "__main__":
     stage, *args = sys.argv[1:]
-    {"real": lambda: real(args), "synthetic": synthetic, "score-syn": lambda: score_syn(args), "repeat": repeat}[stage]()
+    {
+        "real": lambda: real(args),
+        "synthetic": synthetic,
+        "score-syn": lambda: score_syn(args),
+        "repeat": repeat,
+    }[stage]()
