@@ -423,9 +423,9 @@ Open:
 Rules fixed before the data (`PLAN.md`); core's own K2, K5a, L2 self-check and L2 evaluation run with each model on urllib3 run 009, 48 new L2 items and 192 answers of two FIIT models, plus synthetic contradictions. Labels by Claude, blind (not yet checked by a human). 0.076 $ of jev.
 
 1. **Grounding: jev alone.** jev AND DeBERTa drops 2 more wrong and 2 correct claims (p = 0.50).
-2. **K2: DeBERTa.** jev has fewer false flags (6 vs 10) and 33/33 synthetic, but misses the one real error in the docs (`is_connection_dropped`, #42).
+2. **K2: DeBERTa by the rule; jev after the decision below.** jev has fewer false flags (6 vs 10) and 33/33 synthetic, but misses the one real error in the docs (`is_connection_dropped`, #42: the prose names `HTTPConnection`, the signature `BaseHTTPConnection`). Decided 2026-12-03: a prose type narrower than the signature is its own finding, found by code (a prototype flags both claims and one borderline pair), so the NLI part of K2 can use jev.
 3. **K5a: jev.** Synthetic both-way contradictions 131/143 vs 89/143, false both-way 6 vs 20, relation right on 120 vs 88 of 176 labelled pairs. A DeBERTa prefilter would catch 94 % of jev's contradictions (rule 95 %): not adopted.
 4. **L2 evaluation and self-check: DeBERTa (pinned).** jev 80 % vs 78 % (p = 0.55); both turn most of their errors into `unclear`, which the LLM judge must handle.
 5. **Fallback:** DeBERTa fp16 on a GPU gives fp32's labels (1 near tie of 942), 134 pairs/s on an RTX 3050 Laptop.
 
-Open: a human check of a label sample; a second project; whether K2 should flag a subtype mismatch at all.
+Open: a second project (more L2 answers and K2 truths); the code check for a narrower prose type in `core`. The user chose not to check a sample of Claude's labels.

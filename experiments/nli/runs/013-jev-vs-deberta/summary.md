@@ -18,7 +18,8 @@ data"). Labels were made blind and committed before E and the synthetic sets wer
 | F fallback | fp16 = fp32 labels except near ties, probabilities within 0.05 | 1 of 942 differs (a near tie), max 0.006 | **DeBERTa fp16 on GPU is a valid fallback** |
 
 So: **jev for grounding and K5a; DeBERTa for K2, the L2 self-check and L2 evaluation, and as the
-fallback for all of them.** Every row is provisional: one project (urllib3), labels by Claude
+fallback for all of them.** After the run, the user decided that K2's one real error is its own
+kind of finding, found by code (see B); with that check, K2's NLI part moves to jev too. Every row is provisional: one project (urllib3), labels by Claude
 (not checked by a human yet), small truth sets for B and E.
 
 ## Setup
@@ -78,6 +79,16 @@ DeBERTa says contradiction from claim to fact (0.95, 0.98). jev's answer is defe
 logic (an `HTTPConnection` is a `BaseHTTPConnection`), but finding that mismatch is what K2 is
 for. jev's flags are differently wrong: `ssl_minimum_version` "use `ssl.TLSVersion`" vs `int`
 (4 pairs; `TLSVersion` is an `IntEnum`), `redirect=False` vs `int`.
+
+**Decision after the run (user, 2026-12-03): option (b).** A claim that names a narrower or
+different class than the signature is a problem in the docs, but its own kind of finding, found
+by code, not by NLI. Then the NLI part of K2 can use jev (fewer false flags, 33/33 synthetic)
+without losing this case. A prototype on the same 462 pairs (a sentence that states the
+parameter's class: "is a X object", "is of class X", "accepts a X", compared with the
+signature's type names) flags 4 of the 8 pairs that state a class: both `is_connection_dropped`
+claims, `history` "each list item … of class RequestHistory" vs `tuple` (the borderline case),
+and one pair where K2's prefilter set a parameter claim against the return type (`Self`), which
+a check on the parameter's own type would not make. Not in `core` yet.
 
 ## C K5a (`bc_cross.py`)
 
