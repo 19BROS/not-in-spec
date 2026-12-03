@@ -1,0 +1,2 @@
+﻿deberta: K2 462 pairs, 9 findings; K5a 1385 pairs, 10 findings, statuses {'covered': 247, 'kept': 460, 'contradicted': 37, 'merged': 109}
+jev: K2 462 pairs, 7 findings; K5a 1385 pairs, 4 findings, statuses {'kept': 473, 'covered': 251, 'contradicted': 12, 'merged': 117}

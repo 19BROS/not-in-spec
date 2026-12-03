@@ -417,3 +417,15 @@ Against them: neither is pinned; `jev` is paid, not quite deterministic (1 of 29
 Open:
 1. A team decision on `jev` (FIIT rule on paid models, docs sent to a third party).
 2. Check on a second labelled project, with the `predicate` threshold and its repeatability.
+
+## 013-jev-vs-deberta: jev or DeBERTa per NLI task (2026-12-03)
+
+Rules fixed before the data (`PLAN.md`); core's own K2, K5a, L2 self-check and L2 evaluation run with each model on urllib3 run 009, 48 new L2 items and 192 answers of two FIIT models, plus synthetic contradictions. Labels by Claude, blind (not yet checked by a human). 0.076 $ of jev.
+
+1. **Grounding: jev alone.** jev AND DeBERTa drops 2 more wrong and 2 correct claims (p = 0.50).
+2. **K2: DeBERTa.** jev has fewer false flags (6 vs 10) and 33/33 synthetic, but misses the one real error in the docs (`is_connection_dropped`, #42).
+3. **K5a: jev.** Synthetic both-way contradictions 131/143 vs 89/143, false both-way 6 vs 20, relation right on 120 vs 88 of 176 labelled pairs. A DeBERTa prefilter would catch 94 % of jev's contradictions (rule 95 %): not adopted.
+4. **L2 evaluation and self-check: DeBERTa (pinned).** jev 80 % vs 78 % (p = 0.55); both turn most of their errors into `unclear`, which the LLM judge must handle.
+5. **Fallback:** DeBERTa fp16 on a GPU gives fp32's labels (1 near tie of 942), 134 pairs/s on an RTX 3050 Laptop.
+
+Open: a human check of a label sample; a second project; whether K2 should flag a subtype mismatch at all.
