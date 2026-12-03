@@ -10,6 +10,36 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0004939493373967707,
+    "entailment": 0.0003524454077705741,
+    "hypothesis": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9991536140441895,
+    "premise": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0011026881402358413,
+    "entailment": 0.07622317224740982,
+    "hypothesis": "The retry_after_max parameter of Retry has type int.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9226741194725037,
+    "premise": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0023575297091156244,
+    "entailment": 0.0018612885614857078,
+    "hypothesis": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9957811832427979,
+    "premise": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.0012057729763910174,
     "entailment": 0.0036365906707942486,
     "hypothesis": "The verify_flags parameter of create_urllib3_context() has type int or None.",
@@ -70,6 +100,96 @@
     "truncated": false
   },
   {
+    "contradiction": 0.000512997095938772,
+    "entailment": 0.00024931138614192605,
+    "hypothesis": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9992376565933228,
+    "premise": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0017876324709504843,
+    "entailment": 0.037259239703416824,
+    "hypothesis": "The retry_after_max parameter of Retry has type int.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9609531760215759,
+    "premise": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0040529267862439156,
+    "entailment": 0.001419509993866086,
+    "hypothesis": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9945276379585266,
+    "premise": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007780886371619999,
+    "entailment": 0.0038129384629428387,
+    "hypothesis": "The backoff_jitter parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9954089522361755,
+    "premise": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.005890271160751581,
+    "entailment": 0.000993806985206902,
+    "hypothesis": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9931159615516663,
+    "premise": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.004236189182847738,
+    "entailment": 0.001586449216119945,
+    "hypothesis": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9941773414611816,
+    "premise": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004588923475239426,
+    "entailment": 0.0007776400889270008,
+    "hypothesis": "The backoff_max parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9987635612487793,
+    "premise": "In urllib3, no backoff will ever be longer than backoff_max.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00031683483393862844,
+    "entailment": 0.0002524247975088656,
+    "hypothesis": "The default value of the backoff_max parameter of Retry is 120.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9994307160377502,
+    "premise": "In urllib3, no backoff will ever be longer than backoff_max.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0012399425031617284,
+    "entailment": 0.0009420528076589108,
+    "hypothesis": "The unit of the backoff_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9978179931640625,
+    "premise": "In urllib3, no backoff will ever be longer than backoff_max.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.0018152185948565602,
     "entailment": 0.009291348978877068,
     "hypothesis": "The ssl_maximum_version parameter of create_urllib3_context() has type int or None.",
@@ -90,12 +210,622 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0005308391992002726,
+    "entailment": 0.006772777996957302,
+    "hypothesis": "The backoff_jitter parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9926964044570923,
+    "premise": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.004078458528965712,
+    "entailment": 0.0013433420099318027,
+    "hypothesis": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9945782423019409,
+    "premise": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.005057521164417267,
+    "entailment": 0.0026760741602629423,
+    "hypothesis": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9922664761543274,
+    "premise": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0003242571256123483,
+    "entailment": 0.0010119578801095486,
+    "hypothesis": "The backoff_max parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9986637830734253,
+    "premise": "No backoff will ever be longer than backoff_max.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00024670324637554586,
+    "entailment": 0.00040345737943425775,
+    "hypothesis": "The default value of the backoff_max parameter of Retry is 120.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9993497729301453,
+    "premise": "No backoff will ever be longer than backoff_max.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006145735969766974,
+    "entailment": 0.0014918189262971282,
+    "hypothesis": "The unit of the backoff_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9978936314582825,
+    "premise": "No backoff will ever be longer than backoff_max.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0018605198711156845,
+    "entailment": 0.010400151833891869,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9877392649650574,
+    "premise": "Omitting the `connect` parameter in `urllib3.util.Timeout` defaults the connect timeout to the system default.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0002750401617959142,
+    "entailment": 0.003842273261398077,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9958826303482056,
+    "premise": "Omitting the `connect` parameter in `urllib3.util.Timeout` defaults the connect timeout to the system default.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001922678668051958,
+    "entailment": 0.007779374253004789,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9902979731559753,
+    "premise": "Omitting the `read` parameter in `urllib3.util.Timeout` defaults the read timeout to the system default.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004047208640258759,
+    "entailment": 0.0047611454501748085,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9948340654373169,
+    "premise": "Omitting the `read` parameter in `urllib3.util.Timeout` defaults the read timeout to the system default.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.000563440436962992,
+    "entailment": 0.005893733352422714,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9935427904129028,
+    "premise": "Omitting the connect parameter defaults the connect timeout to the system default, which is probably the global default timeout in socket.py.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0003880140429828316,
+    "entailment": 0.00291933654807508,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9966926574707031,
+    "premise": "Omitting the connect parameter defaults the connect timeout to the system default, which is probably the global default timeout in socket.py.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005070543265901506,
+    "entailment": 0.0038458348717540503,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.995647132396698,
+    "premise": "Omitting the read parameter defaults the read timeout to the system default, which is probably the global default timeout in socket.py.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00041060667717829347,
+    "entailment": 0.0029010537546128035,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9966883063316345,
+    "premise": "Omitting the read parameter defaults the read timeout to the system default, which is probably the global default timeout in socket.py.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.002047967864200473,
+    "entailment": 0.006394634488970041,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9915573596954346,
+    "premise": "Setting the `connect` parameter to None in `urllib3.util.Timeout` sets an infinite timeout for connection attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0019085131352767348,
+    "entailment": 0.001768823596648872,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9963226318359375,
+    "premise": "Setting the `connect` parameter to None in `urllib3.util.Timeout` sets an infinite timeout for connection attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001137639512307942,
+    "entailment": 0.004228770732879639,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9946335554122925,
+    "premise": "Setting the `read` parameter to None in `urllib3.util.Timeout` sets an infinite timeout.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0014038179069757462,
+    "entailment": 0.001887676538899541,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9967085123062134,
+    "premise": "Setting the `read` parameter to None in `urllib3.util.Timeout` sets an infinite timeout.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009289090521633625,
+    "entailment": 0.0033696177415549755,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9957014918327332,
+    "premise": "Setting the connect parameter to None sets an infinite timeout for connection attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.028420301154255867,
+    "entailment": 0.005530903115868568,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9660488367080688,
+    "premise": "Setting the connect parameter to None sets an infinite timeout for connection attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006502148462459445,
+    "entailment": 0.0024686928372830153,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9968811273574829,
+    "premise": "Setting the read parameter to None sets an infinite timeout.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.005290485918521881,
+    "entailment": 0.0032493460457772017,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9914602041244507,
+    "premise": "Setting the read parameter to None sets an infinite timeout.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.0014091547345742583,
     "entailment": 0.019484981894493103,
     "hypothesis": "The ssl_version parameter of create_urllib3_context() has type int or None.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.9791058897972107,
     "premise": "The PROTOCOL_SSLv23 default for ssl_version negotiates the highest protocol that both the server and the OpenSSL installation support.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.008159972727298737,
+    "entailment": 0.007260821294039488,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9845792055130005,
+    "premise": "The `connect` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004977825446985662,
+    "entailment": 0.9983094930648804,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0011927029117941856,
+    "premise": "The `connect` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.004323851782828569,
+    "entailment": 0.005419527646154165,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9902565479278564,
+    "premise": "The `read` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005413037142716348,
+    "entailment": 0.9982154369354248,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0012432229705154896,
+    "premise": "The `read` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0032478084322065115,
+    "entailment": 0.002029185416176915,
+    "hypothesis": "The total parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9947230815887451,
+    "premise": "The `total` parameter of `urllib3.util.Timeout` combines the connect and read timeouts into one.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0012457389384508133,
+    "entailment": 0.0028941710479557514,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9958601593971252,
+    "premise": "The backoff_factor parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00034764810698106885,
+    "entailment": 0.0019443021155893803,
+    "hypothesis": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9977080821990967,
+    "premise": "The backoff_factor parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0002961132558993995,
+    "entailment": 0.028113728389143944,
+    "hypothesis": "The backoff_jitter parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9715901017189026,
+    "premise": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0010339150903746486,
+    "entailment": 0.0007699464331381023,
+    "hypothesis": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9981961846351624,
+    "premise": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0030105989426374435,
+    "entailment": 0.5103669166564941,
+    "hypothesis": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.48662248253822327,
+    "premise": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0010115592740476131,
+    "entailment": 0.0007469907286576927,
+    "hypothesis": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9982414245605469,
+    "premise": "The backoff_jitter parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0021509130019694567,
+    "entailment": 0.0010350082302466035,
+    "hypothesis": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9968140721321106,
+    "premise": "The backoff_jitter parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00027216741000302136,
+    "entailment": 0.001698104664683342,
+    "hypothesis": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9980296492576599,
+    "premise": "The backoff_jitter parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0015415024245157838,
+    "entailment": 0.0013004690408706665,
+    "hypothesis": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9971580505371094,
+    "premise": "The backoff_jitter parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.005804548971354961,
+    "entailment": 0.0043776985257864,
+    "hypothesis": "The backoff_jitter parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9898176789283752,
+    "premise": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009805943118408322,
+    "entailment": 0.0008237391011789441,
+    "hypothesis": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9981955885887146,
+    "premise": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005106498138047755,
+    "entailment": 0.9977260231971741,
+    "hypothesis": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0017633689567446709,
+    "premise": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0011069917818531394,
+    "entailment": 0.4648956060409546,
+    "hypothesis": "The backoff_max parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.5339974164962769,
+    "premise": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004413259739521891,
+    "entailment": 0.0005959247937425971,
+    "hypothesis": "The default value of the backoff_max parameter of Retry is 120.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9989627599716187,
+    "premise": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.003840326564386487,
+    "entailment": 0.9462509155273438,
+    "hypothesis": "The unit of the backoff_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.049908772110939026,
+    "premise": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007151174359023571,
+    "entailment": 0.0030598905868828297,
+    "hypothesis": "In urllib3, no backoff will ever be longer than backoff_max.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9962249994277954,
+    "premise": "The backoff_max parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006695464835502207,
+    "entailment": 0.012014318257570267,
+    "hypothesis": "No backoff will ever be longer than backoff_max.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9873161315917969,
+    "premise": "The backoff_max parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00041664886521175504,
+    "entailment": 0.005453786812722683,
+    "hypothesis": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9941295385360718,
+    "premise": "The backoff_max parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00038178780232556164,
+    "entailment": 0.0019943781662732363,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.997623860836029,
+    "premise": "The backoff_max parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.004473792854696512,
+    "entailment": 0.0025665240827947855,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9929596781730652,
+    "premise": "The backoff_max parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0003150247212033719,
+    "entailment": 0.001673262333497405,
+    "hypothesis": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9980117082595825,
+    "premise": "The backoff_max parameter of Retry has type float.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.000299964303849265,
+    "entailment": 0.0005772311124019325,
+    "hypothesis": "The backoff_factor parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9991229176521301,
+    "premise": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00033513735979795456,
+    "entailment": 0.0005867786821909249,
+    "hypothesis": "The backoff_max parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9990780353546143,
+    "premise": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009631899301894009,
+    "entailment": 0.0003881172160618007,
+    "hypothesis": "The default value of the backoff_factor parameter of Retry is 0.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9986487030982971,
+    "premise": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.000132813656819053,
+    "entailment": 0.00016394090198446065,
+    "hypothesis": "The default value of the backoff_max parameter of Retry is 120.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9997032284736633,
+    "premise": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0003730379685293883,
+    "entailment": 0.000580193183850497,
+    "hypothesis": "The unit of the backoff_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9990467429161072,
+    "premise": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.014415347017347813,
+    "entailment": 0.008183947764337063,
+    "hypothesis": "The backoff_max parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9774007201194763,
+    "premise": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00018713748431764543,
+    "entailment": 0.0004222379357088357,
+    "hypothesis": "The default value of the backoff_max parameter of Retry is 120.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9993906021118164,
+    "premise": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009535565041005611,
+    "entailment": 0.9957802295684814,
+    "hypothesis": "The unit of the backoff_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0032662192825227976,
+    "premise": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0002720540505833924,
+    "entailment": 0.0005802324740216136,
+    "hypothesis": "The backoff_factor parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9991477727890015,
+    "premise": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00039009423926472664,
+    "entailment": 0.000561401539016515,
+    "hypothesis": "The backoff_max parameter of Retry has type float.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9990485310554504,
+    "premise": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0013176966458559036,
+    "entailment": 0.0005365784163586795,
+    "hypothesis": "The default value of the backoff_factor parameter of Retry is 0.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9981456995010376,
+    "premise": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004621812840923667,
+    "entailment": 0.0002940721169579774,
+    "hypothesis": "The default value of the backoff_max parameter of Retry is 120.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9992437362670898,
+    "premise": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0010038838954642415,
+    "entailment": 0.0006844229064881802,
+    "hypothesis": "The unit of the backoff_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9983117580413818,
+    "premise": "The backoff_max value caps the computed backoff from backoff_factor.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -490,6 +1220,116 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0022935355082154274,
+    "entailment": 0.007816631346940994,
+    "hypothesis": "Omitting the `connect` parameter in `urllib3.util.Timeout` defaults the connect timeout to the system default.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9898898601531982,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00046913253027014434,
+    "entailment": 0.0016443777130916715,
+    "hypothesis": "Omitting the connect parameter defaults the connect timeout to the system default, which is probably the global default timeout in socket.py.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9978864789009094,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0017998949624598026,
+    "entailment": 0.0024745133705437183,
+    "hypothesis": "Setting the `connect` parameter to None in `urllib3.util.Timeout` sets an infinite timeout for connection attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9957256317138672,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0017651767702773213,
+    "entailment": 0.0018030344508588314,
+    "hypothesis": "Setting the connect parameter to None sets an infinite timeout for connection attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.996431827545166,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00411418080329895,
+    "entailment": 0.0024747136048972607,
+    "hypothesis": "The `connect` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.993411123752594,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0008615863625891507,
+    "entailment": 0.12140829861164093,
+    "hypothesis": "The connect parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.877730131149292,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.004901090636849403,
+    "entailment": 0.0028707690071314573,
+    "hypothesis": "The connect parameter specifies the maximum amount of time in seconds to wait for a connection attempt to a server to succeed.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9922282099723816,
+    "premise": "The connect parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.000817383814137429,
+    "entailment": 0.9915585517883301,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.007624110206961632,
+    "premise": "The connect parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.01478511281311512,
+    "entailment": 0.0017397585324943066,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9834752082824707,
+    "premise": "The connect parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.014634259045124054,
+    "entailment": 0.003627060679718852,
+    "hypothesis": "The connect parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9817386269569397,
+    "premise": "The connect parameter specifies the maximum amount of time in seconds to wait for a connection attempt to a server to succeed.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009685275726951659,
+    "entailment": 0.9080908298492432,
+    "hypothesis": "The unit of the connect parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.0909406766295433,
+    "premise": "The connect parameter specifies the maximum amount of time in seconds to wait for a connection attempt to a server to succeed.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.006662304047495127,
     "entailment": 0.002920006401836872,
     "hypothesis": "The connect_timeout property of Timeout has type float, _TYPE_DEFAULT or None.",
@@ -640,6 +1480,36 @@
     "truncated": false
   },
   {
+    "contradiction": 0.009387467056512833,
+    "entailment": 0.0074606528505682945,
+    "hypothesis": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.983151912689209,
+    "premise": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001347307930700481,
+    "entailment": 0.008385838940739632,
+    "hypothesis": "The retry_after_max parameter of Retry has type int.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9902668595314026,
+    "premise": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0002533382212277502,
+    "entailment": 0.0009900078875944018,
+    "hypothesis": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9987566471099854,
+    "premise": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.004465671721845865,
     "entailment": 0.011485337279736996,
     "hypothesis": "The ssl_maximum_version parameter of create_urllib3_context() has type int or None.",
@@ -660,12 +1530,212 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0007688159821555018,
+    "entailment": 0.0030764329712837934,
+    "hypothesis": "The total parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9961547255516052,
+    "premise": "The default value for the total parameter is None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.002114826813340187,
+    "entailment": 0.019624976441264153,
+    "hypothesis": "The total parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9782600998878479,
+    "premise": "The default value of the `total` parameter in `urllib3.util.Timeout` is None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009430833742953837,
+    "entailment": 0.0004503070958890021,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9986066222190857,
+    "premise": "The default value of the backoff_factor parameter of Retry is 0.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009366662707179785,
+    "entailment": 0.0007783193723298609,
+    "hypothesis": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9982849955558777,
+    "premise": "The default value of the backoff_factor parameter of Retry is 0.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0040543037466704845,
+    "entailment": 0.0005742597277276218,
+    "hypothesis": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.995371401309967,
+    "premise": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.05598093569278717,
+    "entailment": 0.0014089340111240745,
+    "hypothesis": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9426101446151733,
+    "premise": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001044232165440917,
+    "entailment": 0.002343371044844389,
+    "hypothesis": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9966124892234802,
+    "premise": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0027949174400418997,
+    "entailment": 0.0016310936771333218,
+    "hypothesis": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9955739974975586,
+    "premise": "The default value of the backoff_jitter parameter of Retry is 0.0.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004486596735659987,
+    "entailment": 0.0023895096965134144,
+    "hypothesis": "In urllib3, no backoff will ever be longer than backoff_max.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.997161865234375,
+    "premise": "The default value of the backoff_max parameter of Retry is 120.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004951652372255921,
+    "entailment": 0.01163618452847004,
+    "hypothesis": "No backoff will ever be longer than backoff_max.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.98786860704422,
+    "premise": "The default value of the backoff_max parameter of Retry is 120.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0019150589359924197,
+    "entailment": 0.00125212618149817,
+    "hypothesis": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9968327879905701,
+    "premise": "The default value of the backoff_max parameter of Retry is 120.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00023331154079642147,
+    "entailment": 0.0018974471604451537,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9978692531585693,
+    "premise": "The default value of the backoff_max parameter of Retry is 120.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007979809306561947,
+    "entailment": 0.0022312477231025696,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9969707727432251,
+    "premise": "The default value of the backoff_max parameter of Retry is 120.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00027281869552098215,
+    "entailment": 0.0017562611028552055,
+    "hypothesis": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9979708790779114,
+    "premise": "The default value of the backoff_max parameter of Retry is 120.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.011199774220585823,
     "entailment": 0.013320885598659515,
     "hypothesis": "The cert_reqs parameter of create_urllib3_context() has type int or None.",
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.9754793047904968,
     "premise": "The default value of the cert_reqs parameter is `ssl.CERT_REQUIRED`.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0008498065872117877,
+    "entailment": 0.0051020351238548756,
+    "hypothesis": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9940482378005981,
+    "premise": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005143765592947602,
+    "entailment": 0.00224684807471931,
+    "hypothesis": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9972387552261353,
+    "premise": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.011038586497306824,
+    "entailment": 0.282351016998291,
+    "hypothesis": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.706610381603241,
+    "premise": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0014577200636267662,
+    "entailment": 0.004700391087681055,
+    "hypothesis": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9938418865203857,
+    "premise": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0035968804731965065,
+    "entailment": 0.0106429448351264,
+    "hypothesis": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9857601523399353,
+    "premise": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006397318793460727,
+    "entailment": 0.002043798565864563,
+    "hypothesis": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9973164200782776,
+    "premise": "The default value of the retry_after_max parameter of Retry is 21600.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -970,6 +2040,116 @@
     "truncated": false
   },
   {
+    "contradiction": 0.002436630427837372,
+    "entailment": 0.008132774382829666,
+    "hypothesis": "Omitting the `read` parameter in `urllib3.util.Timeout` defaults the read timeout to the system default.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9894306659698486,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004369246889837086,
+    "entailment": 0.0013276574900373816,
+    "hypothesis": "Omitting the read parameter defaults the read timeout to the system default, which is probably the global default timeout in socket.py.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9982353448867798,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.002042764099314809,
+    "entailment": 0.0029476925265043974,
+    "hypothesis": "Setting the `read` parameter to None in `urllib3.util.Timeout` sets an infinite timeout.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9950095415115356,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001862704404629767,
+    "entailment": 0.0013604904524981976,
+    "hypothesis": "Setting the read parameter to None sets an infinite timeout.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9967767596244812,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.005086334887892008,
+    "entailment": 0.0020854021422564983,
+    "hypothesis": "The `read` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9928283095359802,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0008553033694624901,
+    "entailment": 0.10398217290639877,
+    "hypothesis": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.8951624631881714,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0039043782744556665,
+    "entailment": 0.00173254928085953,
+    "hypothesis": "The read parameter specifies the maximum amount of time in seconds to wait between consecutive read operations for a response from the server.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9943630695343018,
+    "premise": "The read parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009044092148542404,
+    "entailment": 0.9911612272262573,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.007934357039630413,
+    "premise": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.027265949174761772,
+    "entailment": 0.0016850947868078947,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.971048891544342,
+    "premise": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.007093280088156462,
+    "entailment": 0.0040757800452411175,
+    "hypothesis": "The read parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9888309836387634,
+    "premise": "The read parameter specifies the maximum amount of time in seconds to wait between consecutive read operations for a response from the server.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005766199319623411,
+    "entailment": 0.9354099631309509,
+    "hypothesis": "The unit of the read parameter of Timeout is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.06401340663433075,
+    "premise": "The read parameter specifies the maximum amount of time in seconds to wait between consecutive read operations for a response from the server.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.009634033776819706,
     "entailment": 0.006389219779521227,
     "hypothesis": "The read_timeout property of Timeout has type float or None.",
@@ -1126,6 +2306,156 @@
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.9833357334136963,
     "premise": "The read_timeout property returns the value for the read timeout.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006294367485679686,
+    "entailment": 0.0009539563325233757,
+    "hypothesis": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9984166622161865,
+    "premise": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0014218492433428764,
+    "entailment": 0.9017376899719238,
+    "hypothesis": "The retry_after_max parameter of Retry has type int.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.09684043377637863,
+    "premise": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.016228418797254562,
+    "entailment": 0.8419113159179688,
+    "hypothesis": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.1418602615594864,
+    "premise": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0008866412099450827,
+    "entailment": 0.015424150042235851,
+    "hypothesis": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9836891293525696,
+    "premise": "The retry_after_max parameter of Retry has type int.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00028036267030984163,
+    "entailment": 0.002694788621738553,
+    "hypothesis": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9970248341560364,
+    "premise": "The retry_after_max parameter of Retry has type int.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005658443551510572,
+    "entailment": 0.0032322111073881388,
+    "hypothesis": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9962019324302673,
+    "premise": "The retry_after_max parameter of Retry has type int.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005454610218293965,
+    "entailment": 0.0018928507342934608,
+    "hypothesis": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9975616931915283,
+    "premise": "The retry_after_max parameter of Retry has type int.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001327390200458467,
+    "entailment": 0.003759124083444476,
+    "hypothesis": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9949134588241577,
+    "premise": "The retry_after_max parameter of Retry has type int.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0008247295045293868,
+    "entailment": 0.0010188411688432097,
+    "hypothesis": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9981564879417419,
+    "premise": "The retry_after_max parameter of Retry has type int.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.021400216966867447,
+    "entailment": 0.005197447724640369,
+    "hypothesis": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9734023213386536,
+    "premise": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.001545317587442696,
+    "entailment": 0.008359435014426708,
+    "hypothesis": "The retry_after_max parameter of Retry has type int.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9900951385498047,
+    "premise": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006827980978414416,
+    "entailment": 0.0011260535102337599,
+    "hypothesis": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9981911778450012,
+    "premise": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0002542936708778143,
+    "entailment": 0.0005181138403713703,
+    "hypothesis": "The default value of the retry_after_max parameter of Retry is 21600.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9992275238037109,
+    "premise": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0031803708989173174,
+    "entailment": 0.17110948264598846,
+    "hypothesis": "The retry_after_max parameter of Retry has type int.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.8257102370262146,
+    "premise": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007917500333860517,
+    "entailment": 0.9938961863517761,
+    "hypothesis": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.005312175489962101,
+    "premise": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },
@@ -1610,6 +2940,376 @@
     "truncated": false
   },
   {
+    "contradiction": 0.0046925973147153854,
+    "entailment": 0.0007095381151884794,
+    "hypothesis": "The `total` parameter of `urllib3.util.Timeout` combines the connect and read timeouts into one.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9945979118347168,
+    "premise": "The total parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00032725889468565583,
+    "entailment": 0.0011152277002111077,
+    "hypothesis": "The default value for the total parameter is None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9985575079917908,
+    "premise": "The total parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0004428215906955302,
+    "entailment": 0.0025416400749236345,
+    "hypothesis": "The default value of the `total` parameter in `urllib3.util.Timeout` is None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9970154762268066,
+    "premise": "The total parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.004915861878544092,
+    "entailment": 0.0007149733719415963,
+    "hypothesis": "The total parameter of urllib3.util.Timeout combines the connect and read timeouts into one.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9943690896034241,
+    "premise": "The total parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.012443376705050468,
+    "entailment": 0.0008801156072877347,
+    "hypothesis": "When the `total` parameter is specified in `urllib3.util.Timeout`, the read timeout is set to the time leftover from the connect attempt.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9866764545440674,
+    "premise": "The total parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.02394985593855381,
+    "entailment": 0.0008400612277910113,
+    "hypothesis": "When using the total parameter, the read timeout is set to the time leftover from the connect attempt.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9752100706100464,
+    "premise": "The total parameter of Timeout has type int, float, or None.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.003425064031034708,
+    "entailment": 0.0019792714156210423,
+    "hypothesis": "The total parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9945955872535706,
+    "premise": "The total parameter of urllib3.util.Timeout combines the connect and read timeouts into one.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00310723390430212,
+    "entailment": 0.0005560883437283337,
+    "hypothesis": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9963366985321045,
+    "premise": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.09004763513803482,
+    "entailment": 0.001602592528797686,
+    "hypothesis": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9083497524261475,
+    "premise": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.04530886560678482,
+    "entailment": 0.006875691935420036,
+    "hypothesis": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9478154182434082,
+    "premise": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005141043220646679,
+    "entailment": 0.007046121638268232,
+    "hypothesis": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.992439866065979,
+    "premise": "The unit of the backoff_jitter parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007270313799381256,
+    "entailment": 0.004026030655950308,
+    "hypothesis": "In urllib3, no backoff will ever be longer than backoff_max.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.995246946811676,
+    "premise": "The unit of the backoff_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007797786383889616,
+    "entailment": 0.018355390056967735,
+    "hypothesis": "No backoff will ever be longer than backoff_max.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9808648228645325,
+    "premise": "The unit of the backoff_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.015541433356702328,
+    "entailment": 0.007347329054027796,
+    "hypothesis": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9771111607551575,
+    "premise": "The unit of the backoff_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00035316424327902496,
+    "entailment": 0.0016992745222523808,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9979475140571594,
+    "premise": "The unit of the backoff_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0008331097196787596,
+    "entailment": 0.12445478141307831,
+    "hypothesis": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.8747121095657349,
+    "premise": "The unit of the backoff_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006655146135017276,
+    "entailment": 0.0022208227310329676,
+    "hypothesis": "The backoff_max value caps the computed backoff from backoff_factor.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9971135854721069,
+    "premise": "The unit of the backoff_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0009917973075062037,
+    "entailment": 0.0015331838512793183,
+    "hypothesis": "Omitting the `connect` parameter in `urllib3.util.Timeout` defaults the connect timeout to the system default.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9974749684333801,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005932602798566222,
+    "entailment": 0.000679998891428113,
+    "hypothesis": "Omitting the connect parameter defaults the connect timeout to the system default, which is probably the global default timeout in socket.py.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9987266659736633,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.03363910689949989,
+    "entailment": 0.0027776267379522324,
+    "hypothesis": "Setting the `connect` parameter to None in `urllib3.util.Timeout` sets an infinite timeout for connection attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.96358323097229,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.16155818104743958,
+    "entailment": 0.0014054423663765192,
+    "hypothesis": "Setting the connect parameter to None sets an infinite timeout for connection attempts.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.8370363712310791,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007952901651151478,
+    "entailment": 0.1084572970867157,
+    "hypothesis": "The `connect` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.8907473683357239,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.11891134083271027,
+    "entailment": 0.0009831113275140524,
+    "hypothesis": "The connect parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.8801055550575256,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0006217616028152406,
+    "entailment": 0.025996265932917595,
+    "hypothesis": "The connect parameter specifies the maximum amount of time in seconds to wait for a connection attempt to a server to succeed.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9733819961547852,
+    "premise": "The unit of the connect parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0013463530922308564,
+    "entailment": 0.001999147469177842,
+    "hypothesis": "Omitting the `read` parameter in `urllib3.util.Timeout` defaults the read timeout to the system default.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9966545104980469,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007562246755696833,
+    "entailment": 0.0006533535197377205,
+    "hypothesis": "Omitting the read parameter defaults the read timeout to the system default, which is probably the global default timeout in socket.py.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9985904097557068,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.010285214520990849,
+    "entailment": 0.0023865129332989454,
+    "hypothesis": "Setting the `read` parameter to None in `urllib3.util.Timeout` sets an infinite timeout.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9873283505439758,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.06607142090797424,
+    "entailment": 0.0010511217406019568,
+    "hypothesis": "Setting the read parameter to None sets an infinite timeout.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9328774213790894,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007132634636946023,
+    "entailment": 0.06868819892406464,
+    "hypothesis": "The `read` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9305984377861023,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.2371806651353836,
+    "entailment": 0.001062711700797081,
+    "hypothesis": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.7617566585540771,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005376861081458628,
+    "entailment": 0.017612027004361153,
+    "hypothesis": "The read parameter specifies the maximum amount of time in seconds to wait between consecutive read operations for a response from the server.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9818503260612488,
+    "premise": "The unit of the read parameter of Timeout is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0015110854292288423,
+    "entailment": 0.009256710298359394,
+    "hypothesis": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9892321825027466,
+    "premise": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0005962898721918464,
+    "entailment": 0.0022017043083906174,
+    "hypothesis": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9972020387649536,
+    "premise": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.00047725497279316187,
+    "entailment": 0.0007644083234481514,
+    "hypothesis": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9987584352493286,
+    "premise": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.08250204473733902,
+    "entailment": 0.005820468999445438,
+    "hypothesis": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9116774797439575,
+    "premise": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.0007656990201212466,
+    "entailment": 0.0009738573571667075,
+    "hypothesis": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9982604384422302,
+    "premise": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.000430900341598317,
+    "entailment": 0.027334414422512054,
+    "hypothesis": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9722346663475037,
+    "premise": "The unit of the retry_after_max parameter of Retry is seconds.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
     "contradiction": 0.003580472432076931,
     "entailment": 0.0006435944233089685,
     "hypothesis": "For Python 3.13+, the default values for the verify_flags parameter are `ssl.VERIFY_X509_PARTIAL_CHAIN` and `ssl.VERIFY_X509_STRICT`.",
@@ -1716,6 +3416,26 @@
     "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
     "neutral": 0.9898578524589539,
     "premise": "When SNI is supported, the server_hostname parameter is the expected hostname of the certificate.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.003243317361921072,
+    "entailment": 0.0025176997296512127,
+    "hypothesis": "The total parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.9942389726638794,
+    "premise": "When the `total` parameter is specified in `urllib3.util.Timeout`, the read timeout is set to the time leftover from the connect attempt.",
+    "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
+    "truncated": false
+  },
+  {
+    "contradiction": 0.017528075724840164,
+    "entailment": 0.0024217006284743547,
+    "hypothesis": "The total parameter of Timeout has type int, float, or None.",
+    "model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    "neutral": 0.980050265789032,
+    "premise": "When using the total parameter, the read timeout is set to the time leftover from the connect attempt.",
     "revision": "b3546ea6b0346eb6f8d5d68b13c7dc6d0376b3d7",
     "truncated": false
   },

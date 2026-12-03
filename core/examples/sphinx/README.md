@@ -43,3 +43,8 @@ autodoc values, so they are the same in every build.
 2. Build, then look at what the reader will meet:
    `uv run python core/examples/sphinx/census.py core/examples/sphinx/<lib>/xml`
 3. Copy the licence and add `notinspec.yaml`.
+
+## Corpus of unseen projects
+
+`corpus-*` cases in `build.sh` are a development corpus, not redistributed: see
+[CORPUS.md](CORPUS.md) for the projects, how to build and survey them, and the results.

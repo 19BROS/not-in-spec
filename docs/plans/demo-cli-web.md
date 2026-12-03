@@ -134,7 +134,10 @@ contract in `src/types.ts`.
 2. **Run dashboard** (`#/runs/<id>`): title "urllib3 docs", meta line (date · commit ·
    Sphinx version · input hash short). Stat tiles: Files, Chunks, Symbols, Parameters,
    Changes, Claims kept. **Pipeline** card with the 7 steps (done = green check, skipped /
-   not_implemented = grey with its detail). **Claims by status** per extractor (horizontal
+   not_implemented = grey with its detail, failed = red, running = "in progress": evaluation
+   paused for quota, the detail says until when). The hosted worker sets the last three steps
+   (tests, models, evaluate) from the run's results after each evaluation pass
+   (`notinspec.demo.with_evaluation`, #116). **Claims by status** per extractor (horizontal
    bars, like "Failure categories" in the style image). **Documents** table (source, chunks,
    symbols, claims, kept). **Changes** list (symbol, kind, version, replacement).
 3. **Claims** (`#/runs/<id>/claims`), like "Findings" in the style image: filters (status,

@@ -249,7 +249,7 @@ class Run(Base):
         one_of("trigger", TRIGGERS),
         one_of("status", RUN_STATUSES),
         one_of("verdict", ("pass", "fail"), nullable=True),
-        one_of("error_kind", ("input", "internal"), nullable=True),
+        one_of("error_kind", ("input", "internal", "provider"), nullable=True),
         Index("ix_run_project_id_created_at", "project_id", "created_at"),
     )
 
@@ -264,6 +264,8 @@ class Run(Base):
     ref: Mapped[str | None] = mapped_column(Text)
     pr_number: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(Text)
+    evaluation_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    evaluation_stalled_passes: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     verdict: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
     error_kind: Mapped[str | None] = mapped_column(Text)
@@ -643,7 +645,10 @@ class LlmCall(Base):
     run_ref: Mapped[str] = mapped_column(Text)  # the run ID the caller used (CLI runs too)
     role: Mapped[str] = mapped_column(Text)
     actor: Mapped[str | None] = mapped_column(Text)  # e.g. the extractor's name
-    chunk_key: Mapped[str | None] = mapped_column(Text)
+    chunk_key: Mapped[str | None] = mapped_column(Text)  # the first of `chunk_keys`
+    # every chunk of a batched request, in order; `{}` on rows logged before migration 0004,
+    # which had one chunk per request: read those as `[chunk_key]`
+    chunk_keys: Mapped[list[str]] = _texts()
     test_item_id: Mapped[int | None] = _fk("test_item.id", nullable=True)
     model: Mapped[str] = mapped_column(Text)  # requested
     answered_model: Mapped[str | None] = mapped_column(Text)  # as the provider reported it

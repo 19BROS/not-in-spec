@@ -9,7 +9,7 @@ other levels (SPEC §1.1: a level that is not ready is shown as unavailable, nev
 
 import logging
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 
@@ -30,12 +30,14 @@ from notinspec.results import (
     RunResults,
     item_info,
 )
+from notinspec.retrieval import BM25
 from notinspec.runner import ModelClient
 from notinspec.runner.executor import (
     Evaluate,
     EvaluatorUnavailable,
     ExecutionItem,
     Prompt,
+    StopReason,
     execute,
 )
 from notinspec.tasks import GenerationContext, generate_l0, generate_l1
@@ -48,7 +50,8 @@ from notinspec.tasks.l2 import (
     generate_l2,
 )
 from notinspec.tasks.l3 import generate_l3
-from notinspec.tasks.models import GenerationResult, TestItem
+from notinspec.tasks.models import ExistsReference, GenerationResult, TestItem
+from notinspec.timing import measure
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
 from notinspec.verify.recall import evaluate_recall, recall_prompt
 
@@ -292,6 +295,35 @@ class Plan:
     levels: tuple[LevelState, ...]  # L0–L4; `available` exactly for the levels with items
 
 
+def _group(item: TestItem) -> str:
+    reference = item.reference
+    if isinstance(reference, ExistsReference):
+        return f"exists-{'yes' if reference.exists else 'no'}"
+    return item.question_kind
+
+
+def capped(items: Sequence[TestItem], cap: int | None) -> tuple[TestItem, ...]:
+    """At most `cap` items, taken in turn from each group, so the sample keeps the generator's mix.
+
+    A group is a question kind, and for yes/no questions the answer: the generator balances yes
+    and no over all its items, but a plain prefix of its (hash-ordered) list does not, and a model
+    that always says "no" would look good on a skewed sample. Groups take turns in the order they
+    first appear; inside a group the generator's order stays, so the same input gives the same
+    sample.
+    """
+    if cap is None or len(items) <= cap:
+        return tuple(items)
+    groups: dict[str, list[TestItem]] = defaultdict(list)
+    for item in items:
+        groups[_group(item)].append(item)
+    queues = list(groups.values())
+    chosen: list[TestItem] = []
+    for turn in range(max(len(q) for q in queues)):
+        chosen.extend(q[turn] for q in queues if turn < len(q))
+    keep = {id(item) for item in chosen[:cap]}
+    return tuple(item for item in items if id(item) in keep)
+
+
 def plan_items(
     given: GenerationInput,
     profile: Profile,
@@ -313,7 +345,7 @@ def plan_items(
             states.append(LevelState(level, "not-implemented", _no_generator(level)))
             continue
         try:
-            batch = generate(given).items[: profile.per_level]
+            batch = capped(generate(given).items, profile.per_level)
         except LevelSkipped as reason:
             states.append(LevelState(level, "skipped", str(reason)))
             continue
@@ -371,6 +403,9 @@ def evaluate(
     include_paraphrases: bool = False,
     levels: tuple[LevelState, ...] | None = None,
     modes: tuple[Mode, ...] = ("none", "gold"),
+    on_stop: Callable[[StopReason], None] | None = None,
+    retrieve: Callable[[str], str] | None = None,
+    timings: MutableMapping[str, float] | None = None,
 ) -> RunResults:
     """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty."""
     if levels is None:
@@ -394,6 +429,9 @@ def evaluate(
         store=results,
         calls=calls,
         include_paraphrases=include_paraphrases,
+        on_stop=on_stop,
+        retrieve=retrieve,
+        timings=timings,
     )
 
 
@@ -411,18 +449,25 @@ def run_pipeline(
     existing: Sequence[TestItem] = (),
     generators: Mapping[Level, Generator] = GENERATORS,
     presenters: Mapping[Level, Presenter] = PRESENTERS,
+    timings: MutableMapping[str, float] | None = None,
 ) -> tuple[Plan, RunResults]:
     """One snapshot to results: generate items per level, then ask and evaluate them.
 
     Returns the plan too: its items are what the golden set freezes (SPEC §6.1).
     """
-    plan = plan_items(
-        generation_input(ingestion.inventory, ingestion.conflicts, ingestion.chunks,
-                         ingestion.project, ingestion.input_hash, existing),
-        profile,
-        generators=generators,
-    )  # fmt: skip
-    items, levels = execution_items(plan, ingestion.chunks, presenters=presenters)
+    with measure(timings, "generation"):
+        given = generation_input(
+            ingestion.inventory,
+            ingestion.conflicts,
+            ingestion.chunks,
+            ingestion.project,
+            ingestion.input_hash,
+            existing,
+        )
+        plan = plan_items(given, profile, generators=generators)
+    with measure(timings, "presentation"):
+        items, levels = execution_items(plan, ingestion.chunks, presenters=presenters)
+        retrieve = BM25(ingestion.chunks).context if "retrieved" in profile.modes else None
     return plan, evaluate(
         run_id,
         ingestion.project,
@@ -435,6 +480,8 @@ def run_pipeline(
         calls=calls,
         levels=levels,
         modes=profile.modes,
+        retrieve=retrieve,
+        timings=timings,
     )
 
 

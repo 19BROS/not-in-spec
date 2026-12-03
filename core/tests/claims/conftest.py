@@ -1,21 +1,22 @@
 """Shared inputs for the claim extractor tests.
 
-The recordings in fixtures/ are real Groq answers, recorded with `RecordingProvider`
-(`notinspec claims extract --record`) on 2026-11-17:
+The recordings in fixtures/ are real answers of the default extractors on the FIIT proxy
+(qwen3.8-flash-next and gemma4-26b-a4b-hpc, thinking off, 8192 tokens, prompt v2, batched),
+recorded with `RecordingProvider` on 2026-11-28:
 
-- `groq-fixturelib-guide.json`: the `guide` page of the Sphinx fixture project
-  (`core/tests/fixtures/sphinx/xml-napoleon`, project `fixturelib`), 8 prose chunks, both
-  default extractors. gpt-oss-20b is in it three times: without a completion limit (2 of 8
-  chunks failed with `json_validate_failed`), with 8192 at Groq's default reasoning effort,
-  and as the default extractor (8192, effort "low", recorded later the same day).
-- `groq-urllib3-demo.json`: 3 chunks of the urllib3 demo pages (`Retry.sleep()`,
-  `Timeout.read_timeout`, User Guide > Using Timeouts), same extractors and limits; gpt-oss-20b
-  at the default effort and at "low".
+- `fiit-fixturelib-guide.json`: the `guide` page of the Sphinx fixture project
+  (`core/tests/fixtures/sphinx/xml-napoleon`, project `fixturelib`), 8 prose chunks in two
+  requests of 4 per extractor.
+- `fiit-urllib3-demo.json`: 4 chunks of the urllib3 demo pages (`Utilities > Retry`, the chunk
+  Groq's qwen cut off at 2048 tokens in run 008, #42; `Retry.sleep()`, `Timeout.read_timeout`
+  and User Guide > Using Timeouts), in 2 requests per extractor. The request of the reference
+  page was recorded again on 2026-12-02, when batches started to follow the docs order.
 
-Groq was the extractors' provider until 2026-11-21; those tests use `GROQ_EXTRACTORS`.
-`fiit-urllib3-demo.json` has the default extractors on the FIIT proxy (thinking off, 16384
-tokens), recorded on 2026-11-21: the same 3 urllib3 chunks plus `Utilities > Retry`, the
-chunk Groq's qwen cut off at 2048 tokens (run 008, #42).
+`URLLIB3_CHUNKS` and `fiit_chunks` list the chunks in another order on purpose: the batches
+(and so the recordings) do not depend on it.
+
+The Groq recordings (prompt v1, until 2026-11-21) were removed with prompt v2: a recording
+replays only the prompt it was made with.
 """
 
 import shutil
@@ -30,10 +31,9 @@ from notinspec.runner import Limiters, ProviderConfig
 
 CORE = Path(__file__).parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
-GUIDE_RECORDING = FIXTURES / "groq-fixturelib-guide.json"
-URLLIB3_RECORDING = FIXTURES / "groq-urllib3-demo.json"
+GUIDE_RECORDING = FIXTURES / "fiit-fixturelib-guide.json"
+URLLIB3_RECORDING = FIXTURES / "fiit-urllib3-demo.json"
 URLLIB3_CHUNKS = ("567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133")
-FIIT_RECORDING = FIXTURES / "fiit-urllib3-demo.json"
 RETRY_CHUNK = "dab80b5788c33002"  # urllib3 > Utilities > Retry
 
 

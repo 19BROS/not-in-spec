@@ -13,6 +13,7 @@ from notinspec.pipeline import (
     GenerationInput,
     Plan,
     Profile,
+    capped,
     execution_items,
     generation_input,
 )
@@ -140,6 +141,108 @@ def test_run_command_end_to_end(
     assert len((tmp_path / "calls.jsonl").read_text("utf-8").splitlines()) == 2
 
 
+def test_run_records_then_replays_both_context_modes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    provider = _Recorded()
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    recording = str(tmp_path / "replay.json")
+    original, replay = tmp_path / "original", tmp_path / "replayed"
+    args = ["run", "--config", config, "--level", "L0", "--level", "L1", "--per-level", "1"]
+    assert cli.main([*args, "--out", str(original), "--record", recording]) == 0
+    assert provider.calls == 4
+
+    def unexpected_provider(name):
+        pytest.fail(f"replay requested the live provider {name}")
+
+    monkeypatch.setattr(cli, "_live_provider", unexpected_provider)
+    assert cli.main([*args, "--out", str(replay), "--replay", recording]) == 0
+    assert load(original).results == load(replay).results
+    durations = json.loads((replay / "timings.json").read_bytes())["seconds"]
+    assert set(durations) == {
+        "ingestion",
+        "generation",
+        "presentation",
+        "model_requests",
+        "evaluation",
+        "total",
+    }
+    assert all(0 <= seconds <= durations["total"] for seconds in durations.values())
+    diagnoses = json.loads((replay / "diagnoses.json").read_bytes())["diagnoses"]
+    assert diagnoses == json.loads((original / "diagnoses.json").read_bytes())["diagnoses"]
+    assert provider.calls == 4
+
+
+def test_run_asks_l0_and_l1_with_retrieved_sections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    provider = _Recorded()
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    assert (
+        cli.main(
+            [
+                "run",
+                "--config",
+                config,
+                "--out",
+                str(tmp_path),
+                "--per-level",
+                "1",
+                "--level",
+                "L0",
+                "--level",
+                "L1",
+                "--mode",
+                "retrieved",
+            ]
+        )
+        == 0
+    )
+    results = load(tmp_path)
+    assert {(row.level, row.mode, row.status) for row in results.results} == {
+        ("L0", "retrieved", "evaluated"),
+        ("L1", "retrieved", "evaluated"),
+    }
+    attempts = [
+        json.loads(line) for line in (tmp_path / "calls.jsonl").read_text("utf-8").splitlines()
+    ]
+    assert all(
+        "Reference documentation:" in entry["request"]["messages"][1]["content"]
+        for entry in attempts
+    )
+
+
+def test_run_uses_project_models_setting(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from dataclasses import replace
+
+    provider = _Recorded()
+    loader = cli.load_config
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    monkeypatch.setattr(
+        cli, "load_config", lambda path: replace(loader(path), pr_models=("test/backup",))
+    )
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    args = [
+        "run",
+        "--config",
+        config,
+        "--mode",
+        "none",
+        "--level",
+        "L0",
+        "--per-level",
+        "1",
+        "--out",
+        str(tmp_path),
+    ]
+    assert cli.main(args) == 0
+    assert [row.model for row in load(tmp_path).models] == ["test/backup"]
+    assert cli.main([*args, "--model", "test/override"]) == 0
+    assert [row.model for row in load(tmp_path).models] == ["test/override"]
+
+
 def _sphinx_given(xml: Path, project: str) -> GenerationInput:
     sphinx = read_sphinx_xml(xml)
     chunks = [c for d in sphinx.documents for c in chunk_blocks(d, project=project)]
@@ -198,3 +301,37 @@ def test_generation_input_has_call_records_of_the_example_libraries(
     records = [call for _, r in given.examples for call in r.calls]
     assert (len(records), len({call.symbol for call in records})) == (calls, symbols)
     assert {call.symbol for call in records} <= {s.path for s in given.inventory.symbols}
+
+
+def _exists(given: GenerationInput, name: str, exists: bool) -> Item:
+    chunk = given.chunks[0]
+    reference = ExistsReference(Subject(f"sample.{name}"), exists)
+    return Item(
+        "sample", chunk.id, (chunk.id,), "L0", reference.kind, reference,
+        (Source("signature", section_id=chunk.section_id),),
+        TaskText("Exists?", ("Is it there?", "Does it exist?")), "snapshot", "1.0",
+    )  # fmt: skip
+
+
+def test_the_cap_takes_yes_and_no_in_turn_and_keeps_the_generators_order() -> None:
+    given = _given()
+    items = [_exists(given, f"N{i}", False) for i in range(7)] + [
+        _exists(given, f"Y{i}", True) for i in range(3)
+    ]
+    four = capped(items, 4)
+    assert [i.reference.subject.symbol for i in four] == [  # type: ignore[union-attr]
+        "sample.N0", "sample.N1", "sample.Y0", "sample.Y1",
+    ]  # fmt: skip
+    assert capped(items, None) == capped(items, 10) == tuple(items)
+    assert capped(items, 8) == capped(list(items), 8)
+
+
+@pytest.mark.parametrize("library", ["urllib3", "trio", "hydra-zen"])
+def test_a_capped_level_keeps_yes_and_no_balanced(library: str) -> None:
+    given = _sphinx_given(EXAMPLES / library / "xml", library)
+    items = plan(given, Profile(levels=("L0", "L1"), per_level=10)).items
+    answers = [i.reference.exists for i in items if isinstance(i.reference, ExistsReference)]
+    assert answers and abs(answers.count(True) - answers.count(False)) <= 1
+    kinds = {i.question_kind for i in items if i.level == "L1"}
+    assert len(kinds) >= 2, kinds
+    assert items == plan(given, Profile(levels=("L0", "L1"), per_level=10)).items

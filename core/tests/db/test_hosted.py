@@ -3,6 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event
 
@@ -61,6 +62,19 @@ def archive(tmp_path):
     target = tmp_path / "input.tar.gz"
     pack_inputs(root / "notinspec.yaml", target)
     return target.read_bytes()
+
+
+@pytest.fixture
+def sphinx_archive(tmp_path):
+    from shutil import copytree
+
+    root = tmp_path / "sphinx-input"
+    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+    config = root / "notinspec.yaml"
+    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+    target = tmp_path / "sphinx-input.tar.gz"
+    pack_inputs(config, target)
+    return target
 
 
 def count(engine, model):
@@ -250,11 +264,20 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     assert service.work_one(recorded_chunks) == accepted["run_id"]
     status = service.status(accepted["run_id"])
     assert status["status"] == "done", status
-    assert count(service.engine, models.Claim) == 153
-    assert count(service.engine, models.LlmCall) == 8
+    assert count(service.engine, models.Claim) == 168
+    assert count(service.engine, models.LlmCall) == 4  # 2 requests (pages) per extractor
+    with Session(service.engine) as session:
+        batches = session.execute(select(models.LlmCall.chunk_key, models.LlmCall.chunk_keys))
+        # every chunk of a batch links to its raw call, in docs order; the first is chunk_key
+        assert sorted((key, tuple(keys)) for key, keys in batches) == [
+            ("00fb7285ec99b133", ("00fb7285ec99b133",)),
+            ("00fb7285ec99b133", ("00fb7285ec99b133",)),
+            ("dab80b5788c33002", ("dab80b5788c33002", "567cff0c95e2e342", "0f1fe6bd0dcdec3d")),
+            ("dab80b5788c33002", ("dab80b5788c33002", "567cff0c95e2e342", "0f1fe6bd0dcdec3d")),
+        ]
     assert count(service.engine, models.ClaimAnswer) == 8
     journal = service.uploads_dir / "calls" / f"{accepted['run_id']}.jsonl"
-    assert len(journal.read_text(encoding="utf-8").splitlines()) == 8
+    assert len(journal.read_text(encoding="utf-8").splitlines()) == 4
 
 
 def test_raw_journal_survives_database_failure(service, tmp_path, monkeypatch):
@@ -302,20 +325,13 @@ def test_invalid_metadata(text):
 
 
 def test_hosted_evaluation_resumes_result_write_after_response_commit(
-    service, identity, tmp_path, monkeypatch
+    service, identity, sphinx_archive, monkeypatch
 ):
-    from shutil import copytree
-
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.results import DbResultStore
     from notinspec.runner.openai_compat import parse_completion
 
-    root = tmp_path / "sphinx-input"
-    copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
-    config = root / "notinspec.yaml"
-    config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
-    target = tmp_path / "sphinx-input.tar.gz"
-    pack_inputs(config, target)
+    target = sphinx_archive
     accepted, _ = service.accept(identity, target.read_bytes(), META)
     run_id = accepted["run_id"]
 
@@ -375,6 +391,27 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.work_one(evaluation_runner=runner) is None
 
 
+def test_failed_evaluation_ends_the_run_even_when_run_json_cannot_be_rewritten(
+    service, identity, archive, monkeypatch
+):
+    """Review of #132: a broken run.json rewrite must not keep the run running."""
+    accepted, _ = service.accept(identity, archive, META)
+    run_id = accepted["run_id"]
+
+    def evaluate(run_id, folder):
+        raise RuntimeError("private diagnostic")
+
+    def broken(*args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(HostedService, "_run_document", staticmethod(broken))
+    assert service.work_one(evaluation_runner=evaluate) == run_id
+    failed = service.status(run_id)
+    assert (failed["status"], failed["error_kind"]) == ("error", "internal")
+    assert service.work_one(evaluation_runner=evaluate) is None  # not picked up again
+    assert set(evaluation_steps(service, run_id).values()) == {"not_implemented"}
+
+
 def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, identity, archive):
     first, _ = service.accept(identity, archive, META)
     second, _ = service.accept(replace(identity, github_run_id=457), archive, META)
@@ -398,11 +435,122 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     with Session(service.engine) as session:
         run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
         assert run.finished_at is not None
+    # the dashboard says the evaluation failed, not "not built yet" (review of #122)
+    assert set(evaluation_steps(service, first_id).values()) == {"failed"}
 
     assert service.work_one(evaluation_runner=evaluate) == second_id
     assert service.status(second_id)["status"] == "done"
     assert service.work_one(evaluation_runner=evaluate) is None
     assert attempted == [first_id, second_id]
+
+
+@pytest.mark.parametrize(
+    ("retry_after", "wait_for_quota"),
+    [(900, True), (86_400, True), (86_401, False), (None, False)],
+    ids=["quota-reset", "one-day-reset", "invalid-reset", "provider-outage"],
+)
+def test_worker_persists_retry_schedule_and_limits_stalled_passes(
+    service, identity, sphinx_archive, retry_after, wait_for_quota, monkeypatch
+):
+    from notinspec.db.hosted import MAX_STALLED_PASSES, PROVIDER_RETRY_DELAY
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.runner import Completion, ProviderConfig, ProviderError, RateLimited
+
+    now = datetime(2026, 12, 1, 23, 45, tzinfo=UTC)
+    make_limiters = ProviderConfig.limiters
+
+    def unexpected_sleep(seconds):
+        pytest.fail(f"the scheduled retry unexpectedly waited {seconds}s inside the limiter")
+
+    monkeypatch.setattr(
+        ProviderConfig,
+        "limiters",
+        lambda config: make_limiters(config, clock=lambda: now.timestamp(), sleep=unexpected_sleep),
+    )
+    service = HostedService(
+        service.engine,
+        service.uploads_dir,
+        service.runs_dir,
+        service.public_url,
+        clock=lambda: now,
+    )
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+
+    class Provider:
+        called = 0
+        recovered = False
+
+        def complete(self, request):
+            self.called += 1
+            if self.recovered:
+                return Completion(
+                    "yes",
+                    None,
+                    "stop",
+                    request.model,
+                    {
+                        "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+                    },
+                )
+            if retry_after is not None:
+                raise RateLimited("HTTP 429: daily limit", retry_after=retry_after)
+            raise ProviderError("HTTP 401: rejected")
+
+    provider = Provider()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    assert service.work_one(evaluation_runner=runner) is None
+    assert provider.called == 1
+    assert service.status(run_id)["status"] == "running"
+    assert evaluation_steps(service, run_id)["models"] == "running"
+    document = json.loads((service.runs_dir / run_id / "run.json").read_bytes())
+    models_step = next(step for step in document["steps"] if step["id"] == "models")
+    seconds = retry_after if wait_for_quota else PROVIDER_RETRY_DELAY.total_seconds()
+    assert (
+        f"paused until {now + timedelta(seconds=seconds):%Y-%m-%d %H:%M} UTC"
+        in models_step["detail"]
+    )
+    now += timedelta(seconds=10)
+    assert service.work_one(evaluation_runner=runner) is None
+    assert provider.called == 1
+
+    # Restart the service/client to verify that the delay lives in PostgreSQL.
+    service = HostedService(
+        service.engine,
+        service.uploads_dir,
+        service.runs_dir,
+        service.public_url,
+        clock=lambda: now,
+    )
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    if wait_for_quota:
+        assert "paused for quota" in service.status(run_id)["comment_md"]
+        now += timedelta(seconds=retry_after - 10)
+        provider.recovered = True
+        assert service.work_one(evaluation_runner=runner) == run_id
+        assert service.status(run_id)["status"] == "done"
+        assert provider.called == 5
+    else:
+        for attempt in range(2, MAX_STALLED_PASSES + 1):
+            now += PROVIDER_RETRY_DELAY
+            stopped = service.work_one(evaluation_runner=runner)
+            assert stopped == (run_id if attempt == MAX_STALLED_PASSES else None)
+        status = service.status(run_id)
+        assert (status["status"], status["error_kind"], status["verdict"]) == (
+            "error",
+            "provider",
+            None,
+        )
+        assert "without new results from the model provider" in status["comment_md"]
+        assert evaluation_steps(service, run_id)["models"] == "failed"
+        assert provider.called == MAX_STALLED_PASSES
+        assert service.work_one(evaluation_runner=runner) is None
+    with Session(service.engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+        assert run.started_at == datetime(2026, 12, 1, 23, 45, tzinfo=UTC)
+        assert run.finished_at == now
+        assert run.evaluation_retry_at is None
 
 
 def test_hosted_l2_generates_outside_a_transaction_and_resumes(
@@ -415,6 +563,7 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
 
     from notinspec.adapters.canonical import canonical_json
     from notinspec.claims import ExtractedClaim, GroundedClaim
+    from notinspec.db.hosted import EVALUATOR_RETRY_DELAY, MAX_STALLED_PASSES
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.hosted_l2 import HostedL2
     from notinspec.db.results import DbResultStore
@@ -427,6 +576,14 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
     target = tmp_path / "l2-input.tar.gz"
     pack_inputs(config, target)
+    now = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    service = HostedService(
+        service.engine,
+        service.uploads_dir,
+        service.runs_dir,
+        service.public_url,
+        clock=lambda: now,
+    )
     accepted, _ = service.accept(identity, target.read_bytes(), META)
     run_id = accepted["run_id"]
     text = "fixturelib.Connection.close() closes the connection."
@@ -519,9 +676,19 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
             service.work_one(claims, worker())
     assert fiit.calls == 1
 
-    # claims were turned off: the run pauses, it does not fail and loses nothing
-    assert service.work_one(claims, worker(with_l2=False)) is None
-    assert service.status(run_id)["status"] == "running"
+    # Claims/NLI are off across several retry deadlines. The run stays resumable.
+    paused_worker = worker(with_l2=False)
+    for _ in range(MAX_STALLED_PASSES + 1):
+        assert service.work_one(claims, paused_worker) is None
+        status = service.status(run_id)
+        assert status["status"] == "running"
+        assert status["error_kind"] is None
+        assert "waiting for the NLI evaluator" in status["comment_md"]
+        with Session(service.engine) as session:
+            run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+            assert run.evaluation_stalled_passes == 0
+            assert run.evaluation_retry_at == now + EVALUATOR_RETRY_DELAY
+        now += EVALUATOR_RETRY_DELAY
     paused = DbResultStore(service.engine, run_id).load()
     assert (paused.models[0].state, paused.models[0].reason) == (
         "stopped",
@@ -530,7 +697,7 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     assert "L2" in {i.level for i in paused.items}
     assert "L2" not in {r.level for r in paused.results}
 
-    # a new worker goes on: the item is frozen, so the writer is not asked again
+    # The item is frozen, so a new worker resumes without asking the writer again.
     assert service.work_one(claims, worker()) == run_id
     assert service.status(run_id)["status"] == "done"
     assert fiit.calls == 1

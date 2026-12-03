@@ -5,12 +5,15 @@ import os
 import shutil
 import statistics
 import sys
+import threading
 import uuid
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 from notinspec import __version__
@@ -24,6 +27,7 @@ from notinspec.chunking import (
 )
 from notinspec.claims import (
     DEFAULT_EXTRACTORS,
+    FIIT_WORKERS,
     GROQ_EXTRACTORS,
     PROMPT_VERSION,
     ClaimsRun,
@@ -34,10 +38,12 @@ from notinspec.claims import (
     extract_claims,
     extractor_for,
     run_claims,
+    sample_chunks,
 )
 from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.config import load_config
 from notinspec.demo import build_demo_run, new_run_id
+from notinspec.diagnosis import diagnose
 from notinspec.ingestion import ingest, plan_ingestion
 from notinspec.nli import NliModel, RecordingNli, TransformersNli
 from notinspec.pack import pack_inputs
@@ -51,6 +57,7 @@ from notinspec.runner import (
     PROVIDERS,
     ChatRequest,
     Completion,
+    FakeProvider,
     Message,
     ModelClient,
     ModelUnavailable,
@@ -61,6 +68,7 @@ from notinspec.runner import (
     RecordingProvider,
     TransientError,
 )
+from notinspec.timing import measure
 from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
 # bump when the shape of extracted-claims.json changes
@@ -174,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     demo.add_argument(
         "--source", action="append", help="claims only from chunks matching this glob; repeatable"
     )
+    _sample_option(demo)
     demo.add_argument("--extractor", action="append", metavar="MODEL", help="repeatable")
     demo.add_argument("--no-claims", action="store_true", help="ingestion only, no LLM or NLI")
     demo.add_argument(
@@ -202,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--level", action="append", choices=LEVELS[:4], help="repeatable")
     run.add_argument("--mode", action="append", choices=MODES, help="repeatable")
     run.add_argument("--model", help="model under test (default: the provider's)")
+    capture = run.add_mutually_exclusive_group()
+    capture.add_argument("--record", type=Path, help="save raw model replies for offline replay")
+    capture.add_argument("--replay", type=Path, help="use a recording without a live provider")
     _provider_option(run)
 
     db = commands.add_parser(
@@ -378,6 +390,14 @@ def _claims_options(command: argparse.ArgumentParser) -> None:
         + ")",
     )
     command.add_argument("--soft-limit", type=_positive_int, default=DEFAULT_SOFT_LIMIT)
+    _sample_option(command)
+    command.add_argument(
+        "--workers",
+        type=_positive_int,
+        help="requests in flight per extractor (default: "
+        + ", ".join(f"{k}: {v}" for k, v in sorted(_DEFAULT_WORKERS.items()))
+        + ", else 1)",
+    )
     command.add_argument(
         "--no-reuse",
         action="store_true",
@@ -390,6 +410,16 @@ def _claims_options(command: argparse.ArgumentParser) -> None:
     _provider_option(command, FIIT.name)
 
 
+def _sample_option(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--sample-chunks",
+        type=_positive_int,
+        metavar="N",
+        help="claims only from a fixed sample of N prose chunks (after --source), the same for "
+        "the same docs; for a run profile with a time limit (live demo)",
+    )
+
+
 def _provider_option(command: argparse.ArgumentParser, default: str = GROQ.name) -> None:
     """Models under test run on Groq for now; the claim extractors on the FIIT proxy (SPEC §8)."""
     command.add_argument(
@@ -399,6 +429,8 @@ def _provider_option(command: argparse.ArgumentParser, default: str = GROQ.name)
 
 # the extractors a provider runs when no `--extractor` is given; OpenRouter has none
 _DEFAULT_EXTRACTORS = {FIIT.name: DEFAULT_EXTRACTORS, GROQ.name: GROQ_EXTRACTORS}
+# requests in flight per extractor; Groq's free tier allows too few tokens per minute for more
+_DEFAULT_WORKERS = {FIIT.name: FIIT_WORKERS}
 
 
 def _default_extractors(provider: str) -> tuple[ExtractorSpec, ...]:
@@ -463,14 +495,17 @@ class _LazyProvider:
     def __init__(self, factory: Callable[[], Provider]) -> None:
         self._factory = factory
         self._provider: Provider | None = None
+        self._lock = threading.Lock()  # extractors ask from several threads
 
     def complete(self, request: ChatRequest) -> Completion:
-        if self._provider is None:
-            try:
-                self._provider = self._factory()
-            except ProviderError as e:
-                raise RuntimeError(str(e)) from e
-        return self._provider.complete(request)
+        with self._lock:
+            if self._provider is None:
+                try:
+                    self._provider = self._factory()
+                except ProviderError as e:
+                    raise RuntimeError(str(e)) from e
+            provider = self._provider
+        return provider.complete(request)
 
 
 def _live_provider(name: str) -> Provider:
@@ -505,6 +540,10 @@ class _ClaimsInput:
         ]
         if self.patterns and not self.chunks:
             raise ValueError(f"no chunk source matches {', '.join(self.patterns)}")
+        self.sample: int | None = args.sample_chunks
+        if self.sample is not None:
+            self.chunks = sample_chunks(self.chunks, self.sample)
+        self.workers: int = args.workers or _DEFAULT_WORKERS.get(args.provider, 1)
         args.out.mkdir(parents=True, exist_ok=True)
         self.calls = JsonlCallLog(args.out / "llm-calls.jsonl")
         self.store = JsonlClaimStore(args.out / "claims-store.jsonl")
@@ -523,14 +562,16 @@ class _ClaimsInput:
             "input_hash": self.ingestion.input_hash,
             "prompt_version": PROMPT_VERSION,
             "sources": sorted(self.patterns),
+            "sample_chunks": self.sample,
             "chunks": len(self.chunks),
         }
 
 
 def _print_extraction(result: ExtractionResult) -> None:
     print(
-        f"  {result.extractor.name}: {len(result.claims)} claims, {result.asked} chunks asked, "
-        f"{result.reused} reused, {result.without_prose} without prose, "
+        f"  {result.extractor.name}: {len(result.claims)} claims, {result.asked} chunks asked "
+        f"in {result.requests} requests, {result.reused} reused, "
+        f"{result.without_prose} without prose, "
         f"{len(result.failures)} failed, {len(result.problems)} claims skipped"
         + (f"; stopped: {result.stopped}" if result.stopped else ""),
         flush=True,
@@ -547,14 +588,27 @@ def _stopped(results: Sequence[ExtractionResult]) -> int:
 def _extract_claims(args: argparse.Namespace) -> int:
     run = _ClaimsInput(args)
     print(f"Extracting claims from {len(run.chunks)} chunks with {len(run.specs)} extractors.")
-    results = []
-    try:
-        for spec in run.specs:
-            result = extract_claims(
+    cancel = threading.Event()  # one extractor failing stops the others, as in `claims run`
+
+    def extract(spec: ExtractorSpec) -> ExtractionResult:
+        try:
+            return extract_claims(
                 run.chunks, spec, run.client, run.run_id, run.calls, store=run.store,
-                reuse=run.reuse,
+                reuse=run.reuse, workers=run.workers, cancel=cancel,
             )  # fmt: skip
-            results.append(result)
+        except BaseException:
+            cancel.set()
+            raise
+
+    try:
+        # the extractors at the same time, as in `claims run`
+        with ThreadPoolExecutor(len(run.specs) or 1) as pool:
+            futures = [pool.submit(extract, spec) for spec in run.specs]
+            try:
+                results = [f.result() for f in futures]
+            finally:  # Ctrl+C here too
+                cancel.set()
+        for result in results:
             _print_extraction(result)
     finally:  # a recording of the answers so far is worth keeping when a later step fails
         if run.record is not None:
@@ -597,6 +651,7 @@ def _claims_run(args: argparse.Namespace) -> ClaimsRun:
             store=run.store,
             reuse=run.reuse,
             on_extracted=_print_extraction,
+            workers=run.workers,
         )
     finally:  # recordings of the answers and scores so far are worth keeping on a failure
         if run.record is not None:
@@ -646,6 +701,8 @@ def _demo(args: argparse.Namespace) -> int:
             argparse.Namespace(
                 **common,
                 source=args.source,
+                sample_chunks=args.sample_chunks,
+                workers=None,
                 extractor=args.extractor,
                 no_reuse=False,
                 run_id=run_id,
@@ -676,6 +733,8 @@ def _demo(args: argparse.Namespace) -> int:
 def _run(args: argparse.Namespace) -> int:
     """`notinspec run`: the whole pipeline on one project, results as a file (SPEC §10: the
     worker stores the same results in Postgres)."""
+    started = perf_counter()
+    timings: dict[str, float] = {}
     config = load_config(args.config)
     profile = Profile(
         levels=tuple(args.level or DEMO.levels),
@@ -683,29 +742,54 @@ def _run(args: argparse.Namespace) -> int:
         per_level=None if args.all_items else args.per_level,
     )
     spec = PROVIDERS[args.provider]
-    model = args.model or spec.default_model
-    if model is None:
+    models = (args.model,) if args.model else config.pr_models
+    if not models and spec.default_model is not None:
+        models = (spec.default_model,)
+    if not models:
         print(f"error: {spec.name} has no default model; pass --model", file=sys.stderr)
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
-    ingestion = ingest(config, output=args.out)
+    with measure(timings, "ingestion"):
+        ingestion = ingest(config, output=args.out)
     run_id = new_run_id(config.project)
     created_at = datetime.now(UTC).isoformat(timespec="seconds")
-    client = ModelClient(
-        _LazyProvider(lambda: _live_provider(args.provider)), limits=spec.limiters()
-    )
-    plan, results = run_pipeline(
-        ingestion,
-        run_id,
-        created_at,
-        __version__,
-        (ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0}),),
-        clients={spec.name: client},
-        results=MemoryResultStore(),
-        calls=JsonlCallLog(args.out / "calls.jsonl"),
-        profile=profile,
-    )
+    provider: Provider
+    recorder = None
+    if args.replay is not None:
+        provider = FakeProvider.load(args.replay)
+    else:
+        provider = _LazyProvider(lambda: _live_provider(args.provider))
+        if args.record is not None:
+            recorder = RecordingProvider(provider)
+            provider = recorder
+    client = ModelClient(provider, limits=spec.limiters() if args.replay is None else None)
+    try:
+        plan, results = run_pipeline(
+            ingestion,
+            run_id,
+            created_at,
+            __version__,
+            tuple(
+                ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0})
+                for model in models
+            ),
+            clients={spec.name: client},
+            results=MemoryResultStore(),
+            calls=JsonlCallLog(args.out / "calls.jsonl"),
+            profile=profile,
+            timings=timings,
+        )
+    finally:
+        if recorder is not None:
+            recorder.save(args.record)
     save_results(args.out, results)
+    (args.out / "diagnoses.json").write_bytes(
+        canonical_json({"run_id": run_id, "diagnoses": diagnose(results)}, pretty=True)
+    )
+    timings["total"] = perf_counter() - started
+    (args.out / "timings.json").write_bytes(
+        canonical_json({"run_id": run_id, "seconds": timings}, pretty=True)
+    )
     print(f"Run {run_id}: {len(plan.items)} items, {len(results.results)} results")
     for state in results.levels:
         print(

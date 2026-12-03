@@ -2919,5 +2919,2040 @@
       "truncated": false
     },
     "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c48",
+      "text": "In urllib3, no backoff will ever be longer than backoff_max.",
+      "citation": "No backoff will ever be longer than backoff_max",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4075,
+      4122
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max. By default, backoff is disabled (factor set to 0).",
+    "premise_span": [
+      3951,
+      4177
+    ],
+    "nli": {
+      "entailment": 0.9976776242256165,
+      "neutral": 0.0020087265875190496,
+      "contradiction": 0.00031362450681626797,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c50",
+      "text": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.",
+      "citation": "`backoff_max` (float) – The maximum backoff time (in seconds) between retry attempts",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4181,
+      4265
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_max: backoff_max (float) – The maximum backoff time (in seconds) between retry attempts. This value caps the computed backoff from backoff_factor.",
+    "premise_span": [
+      4179,
+      4324
+    ],
+    "nli": {
+      "entailment": 0.9956018924713135,
+      "neutral": 0.0037617450580000877,
+      "contradiction": 0.0006364305736497045,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c51",
+      "text": "The backoff_max parameter of urllib3.util.Retry caps the computed backoff from backoff_factor.",
+      "citation": "This value caps the computed backoff from backoff_factor",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4267,
+      4323
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_max: backoff_max (float) – The maximum backoff time (in seconds) between retry attempts. This value caps the computed backoff from backoff_factor.",
+    "premise_span": [
+      4179,
+      4324
+    ],
+    "nli": {
+      "entailment": 0.9945057034492493,
+      "neutral": 0.004988532513380051,
+      "contradiction": 0.0005056966911070049,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c52",
+      "text": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.",
+      "citation": "`backoff_jitter` (float) – Random jitter amount (in seconds) added to the computed backoff",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4328,
+      4418
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "premise_span": [
+      4326,
+      4473
+    ],
+    "nli": {
+      "entailment": 0.9981901049613953,
+      "neutral": 0.0015046877088025212,
+      "contradiction": 0.0003051686508115381,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c53",
+      "text": "In urllib3, jitter is sampled uniformly from 0 to backoff_jitter.",
+      "citation": "Jitter is sampled uniformly from 0 to backoff_jitter",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4420,
+      4472
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "premise_span": [
+      4326,
+      4473
+    ],
+    "nli": {
+      "entailment": 0.9913181066513062,
+      "neutral": 0.008197673596441746,
+      "contradiction": 0.0004842551425099373,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c62",
+      "text": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.",
+      "citation": "`retry_after_max` (int) – Number of seconds to allow as the maximum for Retry-After headers",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      5378,
+      5469
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > retry_after_max: retry_after_max (int) – Number of seconds to allow as the maximum for Retry-After headers. Defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "premise_span": [
+      5376,
+      5515
+    ],
+    "nli": {
+      "entailment": 0.9969155788421631,
+      "neutral": 0.0026028635911643505,
+      "contradiction": 0.00048156242701224983,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c63",
+      "text": "The retry_after_max parameter of urllib3.util.Retry defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+      "citation": "Defaults to `Retry.DEFAULT_RETRY_AFTER_MAX`",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      5471,
+      5514
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > retry_after_max: retry_after_max (int) – Number of seconds to allow as the maximum for Retry-After headers. Defaults to Retry.DEFAULT_RETRY_AFTER_MAX. Any Retry-After headers larger than this value will be limited to this value.",
+    "premise_span": [
+      5376,
+      5593
+    ],
+    "nli": {
+      "entailment": 0.9938833713531494,
+      "neutral": 0.00501488009467721,
+      "contradiction": 0.0011016986100003123,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c64",
+      "text": "In urllib3, any Retry-After headers larger than retry_after_max will be limited to this value.",
+      "citation": "Any Retry-After headers larger than this value will be limited to this value",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "766369df0390048d05f4902f69fc5d60dad5eb208c3f96be75bbad507149f358",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      5516,
+      5592
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > retry_after_max: Defaults to Retry.DEFAULT_RETRY_AFTER_MAX. Any Retry-After headers larger than this value will be limited to this value.",
+    "premise_span": [
+      5471,
+      5593
+    ],
+    "nli": {
+      "entailment": 0.9967049956321716,
+      "neutral": 0.0028940695337951183,
+      "contradiction": 0.00040102272760123014,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c1",
+      "text": "The `urllib3.util.Timeout` class is used for timeout configuration.",
+      "citation": "Timeout configuration.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      126,
+      148
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Timeout configuration.",
+    "premise_span": [
+      126,
+      148
+    ],
+    "nli": {
+      "entailment": 0.9107458591461182,
+      "neutral": 0.08874503523111343,
+      "contradiction": 0.0005091284401714802,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c2",
+      "text": "Timeouts can be defined as a default for a pool in urllib3.",
+      "citation": "Timeouts can be defined as a default for a pool",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      150,
+      197
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Timeouts can be defined as a default for a pool:",
+    "premise_span": [
+      150,
+      198
+    ],
+    "nli": {
+      "entailment": 0.9985619187355042,
+      "neutral": 0.0012649389682337642,
+      "contradiction": 0.00017325094086118042,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c3",
+      "text": "Per-request timeouts in urllib3 override the default timeout for the pool.",
+      "citation": "Or per-request (which overrides the default for the pool)",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      402,
+      459
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Or per-request (which overrides the default for the pool):",
+    "premise_span": [
+      402,
+      460
+    ],
+    "nli": {
+      "entailment": 0.996024489402771,
+      "neutral": 0.0037345928139984608,
+      "contradiction": 0.00024095804837998003,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c4",
+      "text": "Timeouts in urllib3 can be disabled by setting all the parameters to `None`.",
+      "citation": "Timeouts can be disabled by setting all the parameters to `None`",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      553,
+      617
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Timeouts can be disabled by setting all the parameters to None:",
+    "premise_span": [
+      553,
+      618
+    ],
+    "nli": {
+      "entailment": 0.9964312314987183,
+      "neutral": 0.0032763031776994467,
+      "contradiction": 0.00029241640004329383,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c5",
+      "text": "The `total` parameter of `urllib3.util.Timeout` combines the connect and read timeouts into one.",
+      "citation": "This combines the connect and read timeouts into one",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      807,
+      859
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied.",
+    "premise_span": [
+      773,
+      1086
+    ],
+    "nli": {
+      "entailment": 0.9965301156044006,
+      "neutral": 0.0024938948918133974,
+      "contradiction": 0.0009759984677657485,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c6",
+      "text": "When the `total` parameter is specified in `urllib3.util.Timeout`, the read timeout is set to the time leftover from the connect attempt.",
+      "citation": "the read timeout will be set to the time leftover from the connect attempt",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      861,
+      935
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied.",
+    "premise_span": [
+      773,
+      1086
+    ],
+    "nli": {
+      "entailment": 0.9982245564460754,
+      "neutral": 0.0011752842692658305,
+      "contradiction": 0.0006000935682095587,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c7",
+      "text": "If both a connect timeout and a total timeout are specified in `urllib3.util.Timeout`, the shorter timeout is applied.",
+      "citation": "In the event that both a connect timeout and a total are specified... the shorter timeout will be applied",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "citation_not_found",
+    "citation_span": null,
+    "citation_matches": 0,
+    "premise_candidates": 0,
+    "premise": null,
+    "premise_span": null,
+    "nli": null,
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c8",
+      "text": "If both a read timeout and a total timeout are specified in `urllib3.util.Timeout`, the shorter timeout is applied.",
+      "citation": "or a read timeout and a total are specified, the shorter timeout will be applied",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1005,
+      1085
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied. Defaults to None.",
+    "premise_span": [
+      773,
+      1107
+    ],
+    "nli": {
+      "entailment": 0.866718053817749,
+      "neutral": 0.1269197314977646,
+      "contradiction": 0.006362196523696184,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c9",
+      "text": "The default value of the `total` parameter in `urllib3.util.Timeout` is None.",
+      "citation": "Defaults to None.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1090,
+      1107
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied. Defaults to None.",
+    "premise_span": [
+      937,
+      1107
+    ],
+    "nli": {
+      "entailment": 0.9982062578201294,
+      "neutral": 0.0014288637321442366,
+      "contradiction": 0.0003647856356110424,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c10",
+      "text": "The `connect` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.",
+      "citation": "The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1145,
+      1240
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: connect (int, float, or None) – The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed. Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py.",
+    "premise_span": [
+      1109,
+      1370
+    ],
+    "nli": {
+      "entailment": 0.9979689717292786,
+      "neutral": 0.0015514129772782326,
+      "contradiction": 0.00047960373922251165,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c11",
+      "text": "Omitting the `connect` parameter in `urllib3.util.Timeout` defaults the connect timeout to the system default.",
+      "citation": "Omitting the parameter will default the connect timeout to the system default",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1242,
+      1319
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: connect (int, float, or None) – The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed. Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout for connection attempts.",
+    "premise_span": [
+      1109,
+      1429
+    ],
+    "nli": {
+      "entailment": 0.9774140119552612,
+      "neutral": 0.020365746691823006,
+      "contradiction": 0.0022201731335371733,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c12",
+      "text": "The system default for the connect timeout in `urllib3.util.Timeout` is probably the global default timeout in socket.py.",
+      "citation": "probably the global default timeout in socket.py",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1321,
+      1369
+    ],
+    "citation_matches": 2,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: connect (int, float, or None) – The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed. Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout for connection attempts.",
+    "premise_span": [
+      1109,
+      1429
+    ],
+    "nli": {
+      "entailment": 0.9916497468948364,
+      "neutral": 0.007361728698015213,
+      "contradiction": 0.0009884474566206336,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c13",
+      "text": "Setting the `connect` parameter to None in `urllib3.util.Timeout` sets an infinite timeout for connection attempts.",
+      "citation": "None will set an infinite timeout for connection attempts",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1371,
+      1428
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout for connection attempts.",
+    "premise_span": [
+      1242,
+      1429
+    ],
+    "nli": {
+      "entailment": 0.9984763264656067,
+      "neutral": 0.0012567206285893917,
+      "contradiction": 0.0002669615496415645,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c14",
+      "text": "The `read` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.",
+      "citation": "The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1464,
+      1578
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py.",
+    "premise_span": [
+      1431,
+      1705
+    ],
+    "nli": {
+      "entailment": 0.9985100626945496,
+      "neutral": 0.0011039746459573507,
+      "contradiction": 0.00038595922524109483,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c15",
+      "text": "Omitting the `read` parameter in `urllib3.util.Timeout` defaults the read timeout to the system default.",
+      "citation": "Omitting the parameter will default the read timeout to the system default",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1580,
+      1654
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout.",
+    "premise_span": [
+      1431,
+      1740
+    ],
+    "nli": {
+      "entailment": 0.9942097663879395,
+      "neutral": 0.0047161635011434555,
+      "contradiction": 0.0010741715086624026,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c16",
+      "text": "The system default for the read timeout in `urllib3.util.Timeout` is probably the global default timeout in socket.py.",
+      "citation": "probably the global default timeout in socket.py",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1656,
+      1704
+    ],
+    "citation_matches": 2,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout.",
+    "premise_span": [
+      1431,
+      1740
+    ],
+    "nli": {
+      "entailment": 0.9952364563941956,
+      "neutral": 0.0033937753178179264,
+      "contradiction": 0.001369811245240271,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c17",
+      "text": "Setting the `read` parameter to None in `urllib3.util.Timeout` sets an infinite timeout.",
+      "citation": "None will set an infinite timeout",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1706,
+      1739
+    ],
+    "citation_matches": 2,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout.",
+    "premise_span": [
+      1580,
+      1740
+    ],
+    "nli": {
+      "entailment": 0.998674750328064,
+      "neutral": 0.0011112885549664497,
+      "contradiction": 0.00021392911730799824,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c18",
+      "text": "Many factors can affect the total amount of time for urllib3 to return an HTTP response.",
+      "citation": "Many factors can affect the total amount of time for urllib3 to return an HTTP response",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1748,
+      1835
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Note: Many factors can affect the total amount of time for urllib3 to return an HTTP response. For example, Python’s DNS resolver does not obey the timeout specified on the socket.",
+    "premise_span": [
+      1742,
+      1923
+    ],
+    "nli": {
+      "entailment": 0.9987369179725647,
+      "neutral": 0.0009511549724265933,
+      "contradiction": 0.0003119292377959937,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c19",
+      "text": "Python’s DNS resolver does not obey the timeout specified on the socket.",
+      "citation": "Python’s DNS resolver does not obey the timeout specified on the socket",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1851,
+      1922
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Note: Many factors can affect the total amount of time for urllib3 to return an HTTP response. For example, Python’s DNS resolver does not obey the timeout specified on the socket. Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors.",
+    "premise_span": [
+      1742,
+      2071
+    ],
+    "nli": {
+      "entailment": 0.9994702935218811,
+      "neutral": 0.0002994985261466354,
+      "contradiction": 0.00023015443002805114,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c20",
+      "text": "High CPU load can affect the total request time in urllib3.",
+      "citation": "Other factors that can affect total request time include high CPU load",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1924,
+      1994
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: For example, Python’s DNS resolver does not obey the timeout specified on the socket. Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors. In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response.",
+    "premise_span": [
+      1838,
+      2287
+    ],
+    "nli": {
+      "entailment": 0.9996590614318848,
+      "neutral": 0.00023000719374977052,
+      "contradiction": 0.00011091374472016469,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c21",
+      "text": "High swap can affect the total request time in urllib3.",
+      "citation": "high swap",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1996,
+      2005
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: For example, Python’s DNS resolver does not obey the timeout specified on the socket. Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors. In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response.",
+    "premise_span": [
+      1838,
+      2287
+    ],
+    "nli": {
+      "entailment": 0.9996658563613892,
+      "neutral": 0.000226143907639198,
+      "contradiction": 0.00010800390737131238,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c22",
+      "text": "The program running at a low priority level can affect the total request time in urllib3.",
+      "citation": "the program running at a low priority level",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2007,
+      2050
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: For example, Python’s DNS resolver does not obey the timeout specified on the socket. Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors. In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response.",
+    "premise_span": [
+      1838,
+      2287
+    ],
+    "nli": {
+      "entailment": 0.9996242523193359,
+      "neutral": 0.00026800562045536935,
+      "contradiction": 0.00010766622290248051,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c23",
+      "text": "The read and total timeouts in urllib3 measure the time between read operations on the socket connecting the client and the server.",
+      "citation": "the read and total timeouts only measure the time between read operations on the socket connecting the client and the server",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2086,
+      2210
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors. In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response. For most requests, the timeout is raised because the server has not sent the first byte in the specified time.",
+    "premise_span": [
+      1924,
+      2398
+    ],
+    "nli": {
+      "entailment": 0.9989922642707825,
+      "neutral": 0.000472952175186947,
+      "contradiction": 0.0005347895203158259,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c24",
+      "text": "The read and total timeouts in urllib3 do not measure the total amount of time for the request to return a complete response.",
+      "citation": "not the total amount of time for the request to return a complete response",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2212,
+      2286
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors. In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response. For most requests, the timeout is raised because the server has not sent the first byte in the specified time.",
+    "premise_span": [
+      1924,
+      2398
+    ],
+    "nli": {
+      "entailment": 0.9994365572929382,
+      "neutral": 0.00025425010244362056,
+      "contradiction": 0.00030911900103092194,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c25",
+      "text": "For most requests, the timeout in urllib3 is raised because the server has not sent the first byte in the specified time.",
+      "citation": "For most requests, the timeout is raised because the server has not sent the first byte in the specified time",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2288,
+      2397
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response. For most requests, the timeout is raised because the server has not sent the first byte in the specified time. This is not always the case; if a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger, even though the request will take several minutes to complete.",
+    "premise_span": [
+      2073,
+      2584
+    ],
+    "nli": {
+      "entailment": 0.999038815498352,
+      "neutral": 0.000576594437006861,
+      "contradiction": 0.00038472944288514555,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "qwen3.8-flash-next",
+      "local_id": "c26",
+      "text": "If a server streams one byte every fifteen seconds, a timeout of 20 seconds in urllib3 will not trigger.",
+      "citation": "if a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "37f5bb5a1555298dac099c2ff545cd6ee431d13207571e462113fa9ac3941bb9",
+      "model": "qwen3.8-flash-next"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2428,
+      2520
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: For most requests, the timeout is raised because the server has not sent the first byte in the specified time. This is not always the case; if a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger, even though the request will take several minutes to complete.",
+    "premise_span": [
+      2288,
+      2584
+    ],
+    "nli": {
+      "entailment": 0.9987643957138062,
+      "neutral": 0.0009068473009392619,
+      "contradiction": 0.0003287018625997007,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c43",
+      "text": "No backoff will ever be longer than backoff_max.",
+      "citation": "No backoff will ever be longer than `backoff_max`.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4075,
+      4123
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_factor: For example, if the backoff_factor is 0.1, then Retry.sleep() will sleep for [0.0s, 0.2s, 0.4s, 0.8s, …] between retries. No backoff will ever be longer than backoff_max. By default, backoff is disabled (factor set to 0).",
+    "premise_span": [
+      3951,
+      4177
+    ],
+    "nli": {
+      "entailment": 0.9963454604148865,
+      "neutral": 0.0031674497295171022,
+      "contradiction": 0.00048707594396546483,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c45",
+      "text": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.",
+      "citation": "`backoff_max` (float) – The maximum backoff time (in seconds) between retry attempts.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4181,
+      4266
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_max: backoff_max (float) – The maximum backoff time (in seconds) between retry attempts. This value caps the computed backoff from backoff_factor.",
+    "premise_span": [
+      4179,
+      4324
+    ],
+    "nli": {
+      "entailment": 0.9990076422691345,
+      "neutral": 0.0007629175670444965,
+      "contradiction": 0.00022950705897528678,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c46",
+      "text": "The backoff_max value caps the computed backoff from backoff_factor.",
+      "citation": "This value caps the computed backoff from backoff_factor.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4267,
+      4324
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_max: backoff_max (float) – The maximum backoff time (in seconds) between retry attempts. This value caps the computed backoff from backoff_factor.",
+    "premise_span": [
+      4179,
+      4324
+    ],
+    "nli": {
+      "entailment": 0.9988418221473694,
+      "neutral": 0.000918041740078479,
+      "contradiction": 0.00024018895055633038,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c47",
+      "text": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.",
+      "citation": "`backoff_jitter` (float) – Random jitter amount (in seconds) added to the computed backoff.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4328,
+      4419
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "premise_span": [
+      4326,
+      4473
+    ],
+    "nli": {
+      "entailment": 0.9993131160736084,
+      "neutral": 0.0005252850824035704,
+      "contradiction": 0.0001616414956515655,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c48",
+      "text": "Jitter is sampled uniformly from 0 to backoff_jitter.",
+      "citation": "Jitter is sampled uniformly from 0 to `backoff_jitter`.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      4420,
+      4473
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > backoff_jitter: backoff_jitter (float) – Random jitter amount (in seconds) added to the computed backoff. Jitter is sampled uniformly from 0 to backoff_jitter.",
+    "premise_span": [
+      4326,
+      4473
+    ],
+    "nli": {
+      "entailment": 0.9967693090438843,
+      "neutral": 0.002730799838900566,
+      "contradiction": 0.0004998673684895039,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c56",
+      "text": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.",
+      "citation": "`retry_after_max` (int) – Number of seconds to allow as the maximum for Retry-After headers.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      5378,
+      5470
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > retry_after_max: retry_after_max (int) – Number of seconds to allow as the maximum for Retry-After headers. Defaults to Retry.DEFAULT_RETRY_AFTER_MAX.",
+    "premise_span": [
+      5376,
+      5515
+    ],
+    "nli": {
+      "entailment": 0.9991601705551147,
+      "neutral": 0.0006546933436766267,
+      "contradiction": 0.00018510606605559587,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c57",
+      "text": "The default value for retry_after_max is Retry.DEFAULT_RETRY_AFTER_MAX.",
+      "citation": "Defaults to `Retry.DEFAULT_RETRY_AFTER_MAX`.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      5471,
+      5515
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > retry_after_max: retry_after_max (int) – Number of seconds to allow as the maximum for Retry-After headers. Defaults to Retry.DEFAULT_RETRY_AFTER_MAX. Any Retry-After headers larger than this value will be limited to this value.",
+    "premise_span": [
+      5376,
+      5593
+    ],
+    "nli": {
+      "entailment": 0.999573290348053,
+      "neutral": 0.00023892616445664316,
+      "contradiction": 0.000187758807442151,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "dab80b5788c33002",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c58",
+      "text": "Any Retry-After headers larger than retry_after_max will be limited to this value.",
+      "citation": "Any Retry-After headers larger than this value will be limited to this value.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "53a655d13912a2bf39c70dd7ca7cd2766704bf0384691abc12afe73dd069beca",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      5516,
+      5593
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Retry > retry_after_max: Defaults to Retry.DEFAULT_RETRY_AFTER_MAX. Any Retry-After headers larger than this value will be limited to this value.",
+    "premise_span": [
+      5471,
+      5593
+    ],
+    "nli": {
+      "entailment": 0.9978470802307129,
+      "neutral": 0.0015902071027085185,
+      "contradiction": 0.0005628160433843732,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c1",
+      "text": "Timeouts can be defined as a default for a pool.",
+      "citation": "Timeouts can be defined as a default for a pool:",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      150,
+      198
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Timeouts can be defined as a default for a pool:",
+    "premise_span": [
+      150,
+      198
+    ],
+    "nli": {
+      "entailment": 0.998807430267334,
+      "neutral": 0.0009717091452330351,
+      "contradiction": 0.0002208665682701394,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c2",
+      "text": "Per-request timeouts override the default timeout for the pool.",
+      "citation": "Or per-request (which overrides the default for the pool)",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      402,
+      459
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Or per-request (which overrides the default for the pool):",
+    "premise_span": [
+      402,
+      460
+    ],
+    "nli": {
+      "entailment": 0.9932369589805603,
+      "neutral": 0.006210247054696083,
+      "contradiction": 0.0005527855828404427,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c3",
+      "text": "Setting all parameters of urllib3.util.Timeout to None disables timeouts.",
+      "citation": "Timeouts can be disabled by setting all the parameters to `None`:",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      553,
+      618
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Timeouts can be disabled by setting all the parameters to None:",
+    "premise_span": [
+      553,
+      618
+    ],
+    "nli": {
+      "entailment": 0.9975650310516357,
+      "neutral": 0.002240645932033658,
+      "contradiction": 0.0001943212264450267,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c4",
+      "text": "The total parameter of urllib3.util.Timeout combines the connect and read timeouts into one.",
+      "citation": "`total` (int, float, or None) – This combines the connect and read timeouts into one",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      775,
+      859
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied.",
+    "premise_span": [
+      773,
+      1086
+    ],
+    "nli": {
+      "entailment": 0.9964587092399597,
+      "neutral": 0.002542725531384349,
+      "contradiction": 0.0009985138894990087,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c5",
+      "text": "When using the total parameter, the read timeout is set to the time leftover from the connect attempt.",
+      "citation": "the read timeout will be set to the time leftover from the connect attempt.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      861,
+      936
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied.",
+    "premise_span": [
+      773,
+      1086
+    ],
+    "nli": {
+      "entailment": 0.999538779258728,
+      "neutral": 0.0002866760769393295,
+      "contradiction": 0.00017457001376897097,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c6",
+      "text": "If both a connect timeout and a total are specified, the shorter timeout is applied.",
+      "citation": "In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      937,
+      1086
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied. Defaults to None.",
+    "premise_span": [
+      773,
+      1107
+    ],
+    "nli": {
+      "entailment": 0.9986555576324463,
+      "neutral": 0.0005213900585658848,
+      "contradiction": 0.0008229425875470042,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c7",
+      "text": "If a read timeout and a total are specified, the shorter timeout is applied.",
+      "citation": "In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      937,
+      1086
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: total (int, float, or None) – This combines the connect and read timeouts into one; the read timeout will be set to the time leftover from the connect attempt. In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied. Defaults to None.",
+    "premise_span": [
+      773,
+      1107
+    ],
+    "nli": {
+      "entailment": 0.9993410706520081,
+      "neutral": 0.00034373076050542295,
+      "contradiction": 0.0003151950368192047,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c8",
+      "text": "The default value for the total parameter is None.",
+      "citation": "Defaults to None.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1090,
+      1107
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > total: In the event that both a connect timeout and a total are specified, or a read timeout and a total are specified, the shorter timeout will be applied. Defaults to None.",
+    "premise_span": [
+      937,
+      1107
+    ],
+    "nli": {
+      "entailment": 0.9993163347244263,
+      "neutral": 0.0005180524312891066,
+      "contradiction": 0.00016555290494579822,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c9",
+      "text": "The connect parameter of urllib3.util.Timeout accepts an int, float, or None.",
+      "citation": "`connect` (int, float, or None)",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1111,
+      1142
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: connect (int, float, or None) – The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed. Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py.",
+    "premise_span": [
+      1109,
+      1370
+    ],
+    "nli": {
+      "entailment": 0.9994897842407227,
+      "neutral": 0.00021791963081341237,
+      "contradiction": 0.0002922955609392375,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c10",
+      "text": "The connect parameter specifies the maximum amount of time in seconds to wait for a connection attempt to a server to succeed.",
+      "citation": "The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1145,
+      1241
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: connect (int, float, or None) – The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed. Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py.",
+    "premise_span": [
+      1109,
+      1370
+    ],
+    "nli": {
+      "entailment": 0.9993916749954224,
+      "neutral": 0.0003440883010625839,
+      "contradiction": 0.00026419953792355955,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c11",
+      "text": "Omitting the connect parameter defaults the connect timeout to the system default, which is probably the global default timeout in socket.py.",
+      "citation": "Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1242,
+      1370
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: connect (int, float, or None) – The maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed. Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout for connection attempts.",
+    "premise_span": [
+      1109,
+      1429
+    ],
+    "nli": {
+      "entailment": 0.9994282126426697,
+      "neutral": 0.0003219072241336107,
+      "contradiction": 0.0002498537942301482,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c12",
+      "text": "Setting the connect parameter to None sets an infinite timeout for connection attempts.",
+      "citation": "None will set an infinite timeout for connection attempts.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1371,
+      1429
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > connect: Omitting the parameter will default the connect timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout for connection attempts.",
+    "premise_span": [
+      1242,
+      1429
+    ],
+    "nli": {
+      "entailment": 0.9981860518455505,
+      "neutral": 0.0013129343278706074,
+      "contradiction": 0.0005009742453694344,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c13",
+      "text": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+      "citation": "`read` (int, float, or None)",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1433,
+      1461
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py.",
+    "premise_span": [
+      1431,
+      1705
+    ],
+    "nli": {
+      "entailment": 0.9995730519294739,
+      "neutral": 0.00018502119928598404,
+      "contradiction": 0.00024191108241211623,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c14",
+      "text": "The read parameter specifies the maximum amount of time in seconds to wait between consecutive read operations for a response from the server.",
+      "citation": "The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1464,
+      1579
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py.",
+    "premise_span": [
+      1431,
+      1705
+    ],
+    "nli": {
+      "entailment": 0.9993109703063965,
+      "neutral": 0.00041566044092178345,
+      "contradiction": 0.00027337842038832605,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c15",
+      "text": "Omitting the read parameter defaults the read timeout to the system default, which is probably the global default timeout in socket.py.",
+      "citation": "Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1580,
+      1705
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: read (int, float, or None) – The maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server. Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout.",
+    "premise_span": [
+      1431,
+      1740
+    ],
+    "nli": {
+      "entailment": 0.9993062019348145,
+      "neutral": 0.00038129452150315046,
+      "contradiction": 0.0003125282237306237,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c16",
+      "text": "Setting the read parameter to None sets an infinite timeout.",
+      "citation": "None will set an infinite timeout.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1706,
+      1740
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout > read: Omitting the parameter will default the read timeout to the system default, probably the global default timeout in socket.py. None will set an infinite timeout.",
+    "premise_span": [
+      1580,
+      1740
+    ],
+    "nli": {
+      "entailment": 0.9969629645347595,
+      "neutral": 0.002232765080407262,
+      "contradiction": 0.0008042478002607822,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c17",
+      "text": "Python’s DNS resolver does not obey the timeout specified on the socket.",
+      "citation": "Python’s DNS resolver does not obey the timeout specified on the socket.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      1851,
+      1923
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Note: Many factors can affect the total amount of time for urllib3 to return an HTTP response. For example, Python’s DNS resolver does not obey the timeout specified on the socket. Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors.",
+    "premise_span": [
+      1742,
+      2071
+    ],
+    "nli": {
+      "entailment": 0.9994702935218811,
+      "neutral": 0.0002994985261466354,
+      "contradiction": 0.00023015443002805114,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c18",
+      "text": "The read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response.",
+      "citation": "the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2086,
+      2287
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: Other factors that can affect total request time include high CPU load, high swap, the program running at a low priority level, or other behaviors. In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response. For most requests, the timeout is raised because the server has not sent the first byte in the specified time.",
+    "premise_span": [
+      1924,
+      2398
+    ],
+    "nli": {
+      "entailment": 0.9937946796417236,
+      "neutral": 0.0019396840361878276,
+      "contradiction": 0.0042655677534639835,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c19",
+      "text": "For most requests, the timeout is raised because the server has not sent the first byte in the specified time.",
+      "citation": "For most requests, the timeout is raised because the server has not sent the first byte in the specified time.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2288,
+      2398
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: In addition, the read and total timeouts only measure the time between read operations on the socket connecting the client and the server, not the total amount of time for the request to return a complete response. For most requests, the timeout is raised because the server has not sent the first byte in the specified time. This is not always the case; if a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger, even though the request will take several minutes to complete.",
+    "premise_span": [
+      2073,
+      2584
+    ],
+    "nli": {
+      "entailment": 0.9978324770927429,
+      "neutral": 0.0010006451047956944,
+      "contradiction": 0.0011669219238683581,
+      "truncated": false
+    },
+    "missing": []
+  },
+  {
+    "claim": {
+      "chunk_id": "315936be29621cc3",
+      "extractor": "gemma4-26b-a4b-hpc",
+      "local_id": "c20",
+      "text": "If a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger, even though the request will take several minutes to complete.",
+      "citation": "if a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger, even though the request will take several minutes to complete.",
+      "type": "fact",
+      "run_id": "fiit-demo-1",
+      "prompt_hash": "20354d353e2854a02e4173fffc91c1c446af783f04aa59b7a8aa772fcf0358da",
+      "model": "gemma4-26b-a4b-hpc"
+    },
+    "prompt_version": 1,
+    "status": "kept",
+    "citation_span": [
+      2428,
+      2584
+    ],
+    "citation_matches": 1,
+    "premise_candidates": 1,
+    "premise": "urllib3 > Utilities > Timeout: For most requests, the timeout is raised because the server has not sent the first byte in the specified time. This is not always the case; if a server streams one byte every fifteen seconds, a timeout of 20 seconds will not trigger, even though the request will take several minutes to complete.",
+    "premise_span": [
+      2288,
+      2584
+    ],
+    "nli": {
+      "entailment": 0.9955071210861206,
+      "neutral": 0.0032731303945183754,
+      "contradiction": 0.0012197259347885847,
+      "truncated": false
+    },
+    "missing": []
   }
 ]

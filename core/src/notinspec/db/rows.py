@@ -198,12 +198,16 @@ def llm_call(call: Doc, run_id: int | None) -> models.LlmCall:
     """One `claims.store.LlmCall` (a line of llm-calls.jsonl)."""
     response = call.get("response")
     answered = response.get("model") if response else None
+    chunk_key = call.get("chunk_id")
+    # calls logged before batching have no chunk_ids: their one chunk is chunk_id
+    chunk_keys = list(call.get("chunk_ids") or ([chunk_key] if chunk_key else []))
     return models.LlmCall(
         run_id=run_id,
         run_ref=call["run_id"],
         role=call["role"],
         actor=call.get("extractor"),
-        chunk_key=call.get("chunk_id"),
+        chunk_key=chunk_key,
+        chunk_keys=chunk_keys,
         model=call["model"],
         answered_model=answered if isinstance(answered, str) else None,
         prompt_hash=call["prompt_hash"],

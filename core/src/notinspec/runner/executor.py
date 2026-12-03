@@ -3,7 +3,7 @@
 import logging
 import math
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -21,6 +21,7 @@ from notinspec.runner.provider import (
     ProviderError,
 )
 from notinspec.runner.ratelimit import TokenBudgetExceeded, completion_tokens
+from notinspec.timing import measure
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +53,9 @@ class EvaluatorUnavailable(Exception):
     pause, and no result is stored; the text is the reason and is shown on the web."""
 
 
+type StopReason = ProviderError | EvaluatorUnavailable
+
+
 @dataclass(frozen=True)
 class ExecutionItem:
     """An item's presentation and evaluation. The loop is independent of its level."""
@@ -70,7 +74,13 @@ class ExecutionItem:
         return tuple(order)
 
     def messages(
-        self, mode: Mode, paraphrase: int, option_order: tuple[str, ...] | None, *, project: str
+        self,
+        mode: Mode,
+        paraphrase: int,
+        option_order: tuple[str, ...] | None,
+        *,
+        project: str,
+        retrieve: Callable[[str], str] | None = None,
     ) -> tuple[Message, ...]:
         task = self.prompt(paraphrase, option_order)
         if mode == "none":
@@ -81,7 +91,14 @@ class ExecutionItem:
             )
         else:
             rule = _GOLD_CONTEXT_RULE
-            task = f"Reference documentation:\n\n{self.gold}\n\nQuestion:\n{task}"
+            if mode == "retrieved":
+                if retrieve is None:
+                    raise ValueError("retrieved mode requires a retrieval stage")
+                context = retrieve(task)
+            else:
+                context = self.gold
+            if context:
+                task = f"Reference documentation:\n\n{context}\n\nQuestion:\n{task}"
         return Message("system", rule), Message("user", task)
 
 
@@ -93,6 +110,9 @@ def execute(
     store: ResultStore,
     calls: CallLog,
     include_paraphrases: bool = False,
+    on_stop: Callable[[StopReason], None] | None = None,
+    retrieve: Callable[[str], str] | None = None,
+    timings: MutableMapping[str, float] | None = None,
 ) -> RunResults:
     """Resume from stored keys. A quota pause leaves work for the next invocation."""
 
@@ -101,7 +121,7 @@ def execute(
         key: item.info for key, item in by_id.items()
     }:
         raise ValueError("execution items do not match run metadata")
-    if "retrieved" in run.modes:
+    if "retrieved" in run.modes and retrieve is None:
         raise ValueError("retrieved mode requires a retrieval stage")
     if missing := {m.provider for m in run.models} - clients.keys():
         raise ValueError(f"missing model clients for: {', '.join(sorted(missing))}")
@@ -122,7 +142,9 @@ def execute(
                         order = item.option_order(paraphrase)
                         request = ChatRequest(
                             model.model,
-                            item.messages(mode, paraphrase, order, project=run.project),
+                            item.messages(
+                                mode, paraphrase, order, project=run.project, retrieve=retrieve
+                            ),
                             **model.params,
                         )
                         result = Result(
@@ -135,14 +157,17 @@ def execute(
                             option_order=order,
                             reason="pending",
                         )
-                        store.add((_answer(run.run_id, item, result, request, client, calls),))
+                        store.add(
+                            (_answer(run.run_id, item, result, request, client, calls, timings),)
+                        )
         except ModelUnavailable as error:
             store.update_model(replace(model, state="unavailable", reason=str(error)))
         except (ProviderError, EvaluatorUnavailable) as error:
-            # Keep provider-wide failures out of the append-only results. A later pass
-            # can ask the same item again after the provider or credentials recover.
+            # Keep unfinished items out of the append-only results so a later pass can resume.
             reason = str(error) or type(error).__name__
             store.update_model(replace(model, state="stopped", reason=reason))
+            if on_stop is not None:
+                on_stop(error)
         else:
             if model.state != "done":
                 store.update_model(replace(model, state="done", reason=None))
@@ -156,6 +181,7 @@ def _answer(
     request: ChatRequest,
     client: ModelClient,
     calls: CallLog,
+    timings: MutableMapping[str, float] | None,
 ) -> Result:
     prompt_hash = request.prompt_hash()
 
@@ -176,7 +202,8 @@ def _answer(
         )
 
     try:
-        completion = client.ask(run_id, request, on_attempt=log_attempt)
+        with measure(timings, "model_requests"):
+            completion = client.ask(run_id, request, on_attempt=log_attempt)
     except (PromptRejected, MalformedResponse, TokenBudgetExceeded) as error:
         return replace(result, reason=f"{type(error).__name__}: {error}")
 
@@ -194,7 +221,8 @@ def _answer(
     if item.evaluate is None:
         return answered
     try:
-        grade = item.evaluate(completion, result.option_order)
+        with measure(timings, "evaluation"):
+            grade = item.evaluate(completion, result.option_order)
     except EvaluatorUnavailable:
         raise
     except Exception as error:
