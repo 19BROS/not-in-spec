@@ -7,7 +7,7 @@ import pytest
 from notinspec.chunking import Document, chunk_document
 from notinspec.claims.store import MemoryCallLog
 from notinspec.inventory import Source
-from notinspec.nli import NliScores
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.pipeline import comprehension_items, evaluate
 from notinspec.results import MemoryResultStore, ModelRun, dumps, loads
 from notinspec.runner import ChatRequest, Completion, ModelClient
@@ -41,6 +41,7 @@ ENT, NEU, CON = NliScores(0.9, 0.05, 0.05), NliScores(0.1, 0.8, 0.1), NliScores(
 class Nli:
     model_id = "stub"
     revision = "0"
+    decision_rule = ARGMAX
 
     def __init__(self, by_answer: dict[str, NliScores]) -> None:
         self.by_answer = by_answer

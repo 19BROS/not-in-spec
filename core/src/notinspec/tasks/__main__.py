@@ -1,7 +1,8 @@
 """Local entry point: built Sphinx XML → inventory → unapproved task candidates.
 
 L2 also needs the grounded claims of the same docs (`claims.json` of `notinspec claims run`),
-the FIIT proxy for the question writer (FIIT_API_KEY) and the NLI model (notinspec[nli]).
+the FIIT proxy for the question writer (FIIT_API_KEY) and the NLI: jev on the same proxy, or
+the local model (notinspec[nli]) with NLI_PROVIDER=local.
 """
 
 import argparse
@@ -14,7 +15,7 @@ from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import chunk_blocks
 from notinspec.claims import CallLog, JsonlCallLog, load_grounded_claims
 from notinspec.inventory import build_inventory
-from notinspec.nli import NliModel, TransformersNli
+from notinspec.jev import NliSource, nli_source
 from notinspec.runner import ModelClient
 from notinspec.runner.openai_compat import FIIT, OpenAICompatProvider
 from notinspec.sphinx import read_sphinx_xml
@@ -39,11 +40,9 @@ def _l2_writer(run_id: str, calls: CallLog) -> ClaimQuestionWriter:
     return LlmClaimQuestionWriter(client, run_id=run_id, calls=calls)
 
 
-def _nli_model() -> NliModel:
-    """Seam for tests: CI never loads the real model."""
-    model = TransformersNli()
-    model.load()
-    return model
+def _nli_source() -> NliSource:
+    """`NLI_PROVIDER` (jev by default). Seam for tests: CI never calls jev or loads the model."""
+    return nli_source()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -97,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             chunks,
             context=context,
             writer=_l2_writer(run_id, calls),
-            nli=_nli_model(),
+            nli=_nli_source().for_run(run_id, calls),
             cap=args.cap,
             existing=existing,
         )

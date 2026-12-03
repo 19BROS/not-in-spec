@@ -107,7 +107,7 @@ class HostedEvaluation:
             plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
             plan = self._store(run_id, plan)
         # without NLI a started run with L2 items pauses there, it neither fails nor loses them
-        nli = self.l2.nli if self.l2 is not None else None
+        nli = self.l2.nli_for(run_id, calls) if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
         stops: list[StopReason] = []

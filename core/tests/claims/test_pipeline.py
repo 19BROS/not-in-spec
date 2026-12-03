@@ -17,7 +17,7 @@ from notinspec.claims import (
 )
 from notinspec.grounding import GROUNDING_VERSION, PREMISE_RULE
 from notinspec.inventory import Inventory
-from notinspec.nli import NliScores
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.report import claim_counts
 from notinspec.sphinx import read_sphinx_xml
 
@@ -34,6 +34,7 @@ class _FakeNli:
 
     model_id = "fake/nli"
     revision = "0" * 40
+    decision_rule = ARGMAX
 
     def __init__(self, contradict: frozenset[str] = frozenset()) -> None:
         self.contradict = contradict
@@ -112,6 +113,7 @@ def test_nli_keeps_it_but_an_identifier_is_missing() -> None:
 
     class Always:
         model_id, revision = "fake/nli", "0" * 40
+        decision_rule = ARGMAX
 
         def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
             return [ENTAIL] * len(pairs)

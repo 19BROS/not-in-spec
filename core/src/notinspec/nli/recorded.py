@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from notinspec.nli.local import MODEL_ID, REVISION
-from notinspec.nli.scores import NliModel, NliScores
+from notinspec.nli.scores import ARGMAX, DecisionRule, NliModel, NliScores
 
 type Key = tuple[str, str, str, str]  # (model, revision, premise, hypothesis)
 
@@ -52,10 +52,15 @@ class RecordedNli:
     """NliModel that replays recorded scores; an unknown pair is an error, never a guess."""
 
     def __init__(
-        self, scores: dict[Key, NliScores], model_id: str = MODEL_ID, revision: str = REVISION
+        self,
+        scores: dict[Key, NliScores],
+        model_id: str = MODEL_ID,
+        revision: str = REVISION,
+        decision_rule: DecisionRule = ARGMAX,
     ) -> None:
         self.model_id = model_id
         self.revision = revision
+        self.decision_rule = decision_rule
         self._scores = scores
         self.calls: list[tuple[str, str]] = []
 
@@ -82,9 +87,13 @@ class RecordingNli:
 
     def __init__(self, inner: NliModel) -> None:
         self.model_id = inner.model_id
-        self.revision = inner.revision
+        self.decision_rule = inner.decision_rule
         self._inner = inner
         self._scores: dict[Key, NliScores] = {}
+
+    @property
+    def revision(self) -> str:  # a model that is not pinned learns it from its answers
+        return self._inner.revision
 
     def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
         scores = self._inner.score(pairs)

@@ -12,7 +12,7 @@ from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.claims.store import JsonlCallLog, LlmCall
 from notinspec.db.stores import DbCallLog, DbClaimStore
 from notinspec.ingestion import Ingestion
-from notinspec.nli import NliModel
+from notinspec.jev import NliSource
 from notinspec.report import claim_counts, render_claims
 from notinspec.runner import ModelClient
 
@@ -29,7 +29,7 @@ class HostedCallLog:
 
 
 class HostedClaims:
-    def __init__(self, engine: Engine, client: ModelClient, nli: NliModel, log_dir: Path) -> None:
+    def __init__(self, engine: Engine, client: ModelClient, nli: NliSource, log_dir: Path) -> None:
         self.engine, self.client, self.nli = engine, client, nli
         self.log_dir = log_dir
 
@@ -43,13 +43,14 @@ class HostedClaims:
             raise RuntimeError("project allows none of the configured free FIIT extractors")
         self.log_dir.mkdir(parents=True, exist_ok=True)
         journal = self.log_dir / f"{run_id}.jsonl"
+        calls = HostedCallLog(self.engine, journal)
         result = run_claims(
             ingestion.chunks,
             specs,
             self.client,
-            self.nli,
+            self.nli.for_run(run_id, calls),  # jev's calls go to the same journal and table
             run_id,
-            HostedCallLog(self.engine, journal),
+            calls,
             sections=ingestion.chunks,
             inventory=ingestion.inventory,
             project=ingestion.project,

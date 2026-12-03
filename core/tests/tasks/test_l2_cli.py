@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from notinspec.claims import MemoryCallLog
-from notinspec.nli import NliScores
+from notinspec.jev import LocalNliSource
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.runner.openai_compat import FIIT
 from notinspec.tasks import GenerationResult, load
 from notinspec.tasks import __main__ as cli
@@ -27,6 +28,7 @@ class Writer:
 class Nli:
     model_id = "stub"
     revision = "0"
+    decision_rule = ARGMAX
 
     def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
         raise AssertionError("no claim should reach NLI")
@@ -35,7 +37,7 @@ class Nli:
 @pytest.fixture
 def fakes(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "_l2_writer", lambda run_id, calls: Writer())
-    monkeypatch.setattr(cli, "_nli_model", lambda: Nli())
+    monkeypatch.setattr(cli, "_nli_source", lambda: LocalNliSource(Nli()))
 
 
 def test_cli_l2_no_usable_claims(
