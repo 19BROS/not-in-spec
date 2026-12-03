@@ -82,6 +82,14 @@ def count(engine, model):
         return session.scalar(select(func.count()).select_from(model))
 
 
+def steps(service, run_id):
+    """`(status, detail, done, total)` of each pipeline step in the public status."""
+    return {
+        s["id"]: (s["status"], s["detail"], s["done"], s["total"])
+        for s in service.status(run_id)["steps"]
+    }
+
+
 def evaluation_steps(service, public_id):
     """The last three steps of the run.json stored in the database; the folder's must match."""
     with Session(service.engine) as session:
@@ -92,6 +100,12 @@ def evaluation_steps(service, public_id):
         )
     assert stored == (service.runs_dir / public_id / "run.json").read_bytes()
     return {s["id"]: s["status"] for s in json.loads(stored)["steps"][-3:]}
+
+
+def run_document_detail(service, public_id, step):
+    """The detail of one step of the run.json in the run folder."""
+    document = json.loads((service.runs_dir / public_id / "run.json").read_bytes())
+    return next(s["detail"] for s in document["steps"] if s["id"] == step)
 
 
 def test_api_worker_roundtrip(service, identity, archive):
@@ -109,12 +123,21 @@ def test_api_worker_roundtrip(service, identity, archive):
             accepted = post()
             assert accepted.status_code == 202
             public_id = accepted.json()["run_id"]
-            assert client.get(f"/runs/{public_id}").json()["status"] == "queued"
+            queued = client.get(f"/runs/{public_id}").json()
+            assert (queued["status"], queued["steps"], queued["started_at"]) == ("queued", [], None)
             assert post().status_code == 200
             assert post(archive + b"different").status_code == 409
             assert service.work_one() == public_id
             result = client.get(f"/runs/{public_id}").json()
             assert (result["status"], result["verdict"], result["error"]) == ("done", None, None)
+            assert [(s["id"], s["status"], s["detail"]) for s in result["steps"]] == [
+                ("read", "done", "1 files · 1 chunks · 0 symbols"),
+                ("claims", "skipped", "Claims are off on this server"),
+                ("tests", "skipped", "Evaluation is off on this server"),
+                ("models", "skipped", "Evaluation is off on this server"),
+            ]
+            read = result["steps"][0]
+            assert read["started_at"] <= read["finished_at"] <= result["finished_at"]
             assert result["comment_md"] and client.get("/runs/missing").status_code == 404
             assert set(evaluation_steps(service, public_id).values()) == {"skipped"}
             assert service.work_one() is None
@@ -130,6 +153,16 @@ def test_api_worker_roundtrip(service, identity, archive):
             assert run.commit_sha == identity.sha != META["head_sha"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_run_that_fails_on_its_inputs_shows_the_failed_step(service, identity, archive):
+    accepted, _ = service.accept(identity, archive, META)
+    (stored,) = service.uploads_dir.glob("*.tar.gz")
+    stored.write_bytes(b"not an archive any more")
+    assert service.work_one() == accepted["run_id"]
+    status = service.status(accepted["run_id"])
+    assert status["status"] == "error" and status["finished_at"] is not None
+    assert steps(service, accepted["run_id"])["read"] == ("failed", status["error"], None, None)
 
 
 def test_pr_closed_rejects_the_candidates_of_that_pr(service, identity):
@@ -265,6 +298,8 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     status = service.status(accepted["run_id"])
     assert status["status"] == "done", status
     assert count(service.engine, models.Claim) == 168
+    claims = steps(service, accepted["run_id"])["claims"]
+    assert claims[0] == "done" and claims[1].startswith("168 claims · ")
     assert count(service.engine, models.LlmCall) == 4  # 2 requests (pages) per extractor
     with Session(service.engine) as session:
         batches = session.execute(select(models.LlmCall.chunk_key, models.LlmCall.chunk_keys))
@@ -367,12 +402,19 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.status(run_id)["status"] == "running"
     assert count(service.engine, models.LlmCall) == 1
     assert count(service.engine, models.Result) == 0
+    assert steps(service, run_id) == {
+        "read": ("done", "5 files · 24 chunks · 13 symbols", None, None),
+        "claims": ("skipped", "Claims are off on this server", None, None),
+        "tests": ("done", "L0 1 · L1 1 · L2 skipped · L3 not-implemented", None, None),
+        "models": ("running", None, 0, 4),  # 2 items × 1 model × 2 modes
+    }
 
     # New worker/client: the successful answer must come from PostgreSQL's append-only log.
     runner = HostedEvaluation(service.engine, provider, per_level=1)
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     assert service.status(run_id)["verdict"] is None
+    assert steps(service, run_id)["models"] == ("done", None, 4, 4)
     assert evaluation_steps(service, run_id) == dict.fromkeys(
         ("tests", "models", "evaluate"), "done"
     )
@@ -432,6 +474,7 @@ def test_failed_evaluation_finishes_the_run_and_unblocks_the_queue(service, iden
     )
     assert "Evaluation failed" in failed["comment_md"]
     assert "private diagnostic" not in failed["error"]
+    assert steps(service, first_id)["tests"] == ("failed", failed["error"], None, None)
     with Session(service.engine) as session:
         run = session.scalars(select(models.Run).where(models.Run.public_id == first_id)).one()
         assert run.finished_at is not None
@@ -499,17 +542,26 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             raise ProviderError("HTTP 401: rejected")
 
     provider = Provider()
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
     assert service.status(run_id)["status"] == "running"
-    assert evaluation_steps(service, run_id)["models"] == "running"
-    document = json.loads((service.runs_dir / run_id / "run.json").read_bytes())
-    models_step = next(step for step in document["steps"] if step["id"] == "models")
-    seconds = retry_after if wait_for_quota else PROVIDER_RETRY_DELAY.total_seconds()
-    assert (
-        f"paused until {now + timedelta(seconds=seconds):%Y-%m-%d %H:%M} UTC"
-        in models_step["detail"]
+    paused = steps(service, run_id)["models"]
+    retry_at = (
+        now + timedelta(seconds=retry_after) if wait_for_quota else now + PROVIDER_RETRY_DELAY
+    )
+    detail = f"Paused, the worker retries at {retry_at:%Y-%m-%d %H:%M} UTC"
+    assert paused == ("running", detail, 0, 4)
+    by_id = {s["id"]: s for s in service.status(run_id)["steps"]}
+    tests_finished = by_id["tests"]["finished_at"]
+    assert by_id["models"]["retry_at"] == retry_at.isoformat()
+    assert by_id["models"]["started_at"] == now.isoformat()  # the service's clock
+    assert by_id["tests"]["retry_at"] is None
+    assert evaluation_steps(service, run_id) == dict.fromkeys(
+        ("tests", "models", "evaluate"), "running"
+    ) | {"tests": "done"}
+    assert f"paused until {retry_at:%Y-%m-%d %H:%M} UTC" in run_document_detail(
+        service, run_id, "models"
     )
     now += timedelta(seconds=10)
     assert service.work_one(evaluation_runner=runner) is None
@@ -523,13 +575,19 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         service.public_url,
         clock=lambda: now,
     )
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
     if wait_for_quota:
         assert "paused for quota" in service.status(run_id)["comment_md"]
         now += timedelta(seconds=retry_after - 10)
         provider.recovered = True
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
+        assert steps(service, run_id)["models"] == ("done", None, 4, 4)
+        models_step = service.status(run_id)["steps"][-1]
+        # the resumed pass leaves the time tests ended in the first pass
+        assert service.status(run_id)["steps"][-2]["finished_at"] == tests_finished
+        assert (models_step["retry_at"], models_step["finished_at"]) == (None, now.isoformat())
+        assert set(evaluation_steps(service, run_id).values()) == {"done"}
         assert provider.called == 5
     else:
         for attempt in range(2, MAX_STALLED_PASSES + 1):
@@ -543,7 +601,11 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             None,
         )
         assert "without new results from the model provider" in status["comment_md"]
-        assert evaluation_steps(service, run_id)["models"] == "failed"
+        assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 4)
+        assert evaluation_steps(service, run_id) == dict.fromkeys(
+            ("tests", "models", "evaluate"), "failed"
+        )
+        assert run_document_detail(service, run_id, "models") == status["error"]
         assert provider.called == MAX_STALLED_PASSES
         assert service.work_one(evaluation_runner=runner) is None
     with Session(service.engine) as session:
