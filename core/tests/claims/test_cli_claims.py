@@ -21,7 +21,10 @@ from notinspec.runner import (
 GUIDE_RECORDING = Path(__file__).parent / "fixtures" / "fiit-fixturelib-guide.json"
 OUTPUT = "extracted-claims.json"
 QWEN = "qwen3.8-flash-next"
-DEFAULT = [QWEN, "gemma4-26b-a4b-hpc"]  # on FIIT, the default provider
+GEMMA = "gemma4-26b-a4b-hpc"
+HAIKU = "claude-haiku-5.5-fiit"
+DEFAULT = [QWEN, GEMMA]  # the extractors of the recordings; the defaults on FIIT are qwen + Haiku
+RECORDED = ("--extractor", QWEN, "--extractor", GEMMA)
 
 
 def _fake(_: str) -> Provider:
@@ -32,10 +35,16 @@ def _no_provider(_: str) -> Provider:
     raise ProviderError("FIIT_API_KEY is not set")
 
 
-def _extract(config: Path, out: Path, *args: str) -> int:
+def _extract_defaults(config: Path, out: Path, *args: str) -> int:
     return main(
         ["claims", "extract", "--config", str(config), "--out", str(out), "--run-id", "t", *args]
     )
+
+
+def _extract(config: Path, out: Path, *args: str) -> int:
+    """With the extractors that were recorded, unless the test names its own or a provider."""
+    own = "--extractor" in args or "--provider" in args
+    return _extract_defaults(config, out, *args, *(() if own else RECORDED))
 
 
 def _lines(path: Path) -> list[str]:
@@ -86,6 +95,20 @@ def test_default_extractors_follow_the_provider(
     data = json.loads((out / OUTPUT).read_text(encoding="utf-8"))
     assert [e["name"] for e in data["extractors"]] == DEFAULT
     assert len(data["claims"]) == 30 and data["failures"] == []
+
+    # the defaults on FIIT: qwen (recorded) and Haiku (no recording: it stops on its first request)
+    class HaikuGone:
+        def complete(self, request: ChatRequest) -> Completion:
+            if request.model == HAIKU:
+                raise ModelUnavailable(request.model)
+            return _fake("fiit").complete(request)
+
+    monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or HaikuGone())
+    assert _extract_defaults(fixture_project, tmp_path / "defaults", "--source", "guide") == 2
+    printed = capsys.readouterr().out
+    assert f"{QWEN}: 15 claims, 8 chunks asked in 2 requests" in printed
+    assert f"{HAIKU}: 0 claims" in printed
+    providers.pop()
 
     # Groq's extractors; no recording of them, so both stop on their first request
     monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or _Gone())
@@ -260,4 +283,4 @@ def test_a_failing_extractor_stops_the_other(
     monkeypatch.setattr(cli, "_live_provider", lambda _: GemmaBreaks())
     assert _extract(fixture_project, tmp_path / "out", "--source", "guide", "--workers", "1") == 2
     assert "RuntimeError: bug in a provider" in capsys.readouterr().err
-    assert sorted(calls) == ["gemma4-26b-a4b-hpc", QWEN]  # qwen's second request not sent
+    assert sorted(calls) == [GEMMA, QWEN]  # qwen's second request not sent

@@ -14,7 +14,8 @@ import pytest
 from notinspec import cli
 from notinspec.chunking import Chunk
 from notinspec.claims import (
-    DEFAULT_EXTRACTORS,
+    GEMMA_EXTRACTOR,
+    QWEN_EXTRACTOR,
     ExtractorSpec,
     MemoryCallLog,
     extract_claims,
@@ -37,7 +38,8 @@ from notinspec.runner import (
 CORE = Path(__file__).parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
 GUIDE_RECORDING = FIXTURES / "fiit-fixturelib-guide.json"
-QWEN, GEMMA = (s.name for s in DEFAULT_EXTRACTORS)
+RECORDED = (QWEN_EXTRACTOR, GEMMA_EXTRACTOR)  # the recordings' extractors (runs 009-011)
+QWEN, GEMMA = (s.name for s in RECORDED)
 URLLIB3_RECORDING = FIXTURES / "fiit-urllib3-demo.json"
 NLI_RECORDING = FIXTURES / "nli-claims.json"  # see conftest.py
 URLLIB3_CHUNKS = ("567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133", "dab80b5788c33002")
@@ -56,8 +58,22 @@ def _recorded() -> NliModel:
 
 
 def _run(config: Path, out: Path, *args: str) -> int:
+    # the extractors of the recordings, unless the test names its own (gemma is no longer a default)
+    own = "--extractor" in args
+    extractors = () if own else ("--extractor", QWEN, "--extractor", GEMMA)
     return cli.main(
-        ["claims", "run", "--config", str(config), "--out", str(out), "--run-id", "t", *args]
+        [
+            "claims",
+            "run",
+            "--config",
+            str(config),
+            "--out",
+            str(out),
+            "--run-id",
+            "t",
+            *args,
+            *extractors,
+        ]  # fmt: skip
     )
 
 
@@ -135,7 +151,7 @@ def _nli_entries(fixture_project: Path, tmp_path: Path) -> int:
     ingestion = ingest(load_config(fixture_project), output=tmp_path / "count")
     guide = [c for c in ingestion.chunks if c.source == "guide"]
     result = extract_claims(
-        guide, DEFAULT_EXTRACTORS[0], ModelClient(FakeProvider.load(GUIDE_RECORDING)), "r",
+        guide, QWEN_EXTRACTOR, ModelClient(FakeProvider.load(GUIDE_RECORDING)), "r",
         MemoryCallLog(),
     )  # fmt: skip
     counting = _Counting(RecordedNli.load(NLI_RECORDING))
@@ -186,7 +202,7 @@ def _urllib3_run(ingestion: Ingestion, nli: NliModel, **kw: object) -> pipeline.
     by_id: dict[str, Chunk] = {c.id: c for c in ingestion.chunks}
     return run_claims(
         [by_id[i] for i in URLLIB3_CHUNKS],
-        DEFAULT_EXTRACTORS,
+        RECORDED,
         ModelClient(FakeProvider.load(URLLIB3_RECORDING), max_attempts=1),
         nli,
         "r",
@@ -232,10 +248,7 @@ def test_grounding_while_extracting_gives_the_same_result(urllib3: Ingestion) ->
     by_id = {c.id: c for c in urllib3.chunks}
     chunks = [by_id[i] for i in URLLIB3_CHUNKS]
     fake = FakeProvider.load(URLLIB3_RECORDING)
-    results = [
-        extract_claims(chunks, s, ModelClient(fake), "r", MemoryCallLog())
-        for s in DEFAULT_EXTRACTORS
-    ]
+    results = [extract_claims(chunks, s, ModelClient(fake), "r", MemoryCallLog()) for s in RECORDED]
     after = ground_claims(
         results, urllib3.chunks, urllib3.inventory, RecordedNli.load(NLI_RECORDING),
         project=urllib3.project,
@@ -257,7 +270,7 @@ def test_a_failing_extractor_stops_the_run_and_the_other_extractor(urllib3: Inge
     by_id = {c.id: c for c in urllib3.chunks}
     with pytest.raises(RuntimeError, match="bug in a provider"):
         run_claims(
-            [by_id[i] for i in URLLIB3_CHUNKS], DEFAULT_EXTRACTORS,
+            [by_id[i] for i in URLLIB3_CHUNKS], RECORDED,
             ModelClient(Broken(), max_attempts=1), RecordedNli.load(NLI_RECORDING), "r",
             MemoryCallLog(), sections=urllib3.chunks, inventory=urllib3.inventory,
             project=urllib3.project,
