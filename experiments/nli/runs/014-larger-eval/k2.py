@@ -10,11 +10,12 @@ usage: <venv>/python k2.py real MODEL...     MODEL: deberta, jev, or a Hugging F
 Never prints a model's decision on a single pair (the label sheets are blind).
 """
 
+import os
 import random
 import re
 import sys
 
-from common import OUT, PROJECTS, GpuNli, JevNli, load_project, read_jsonl, write_jsonl
+from common import CANDIDATES, OUT, PROJECTS, GpuNli, JevNli, load_project, read_jsonl, write_jsonl
 
 from notinspec.crosscheck import check_claims_against_signatures
 from notinspec.crosscheck.k5a import claim_ref
@@ -28,7 +29,9 @@ def model(name: str, task: str):
         return GpuNli("float16")
     if name == "jev":
         return JevNli(task)
-    return GpuNli("float16", model_id=name, revision="main")
+    revision, tokenizer = CANDIDATES[name]
+    batch = int(os.environ.get("NLI_BATCH", "32"))  # the 1.5 B model needs smaller batches in 4 GB
+    return GpuNli("float16", batch, model_id=name, revision=revision, tokenizer=tokenizer)
 
 
 def slug(name: str) -> str:

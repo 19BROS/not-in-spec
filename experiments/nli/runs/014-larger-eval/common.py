@@ -34,6 +34,14 @@ PROJECTS = {  # project -> claims of run 011 (whole urllib3 and hydra-zen, trio 
 OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
 
+CANDIDATES = {  # amendment 1 / PLAN: stronger local NLI, pinned; tokenizer None = the repo's own
+    "sileod/deberta-v3-large-tasksource-nli": ("212de447184bda8fb9415a2e5697846864ddf304", None),
+    "microsoft/deberta-v2-xxlarge-mnli": (
+        "8f8b43ddfc6f5e93a7abd1d1506d606b080a4c06",
+        str(OUT / "tok-deberta-v2-xxlarge-mnli"),  # spm_vocab.py build (no sentencepiece here)
+    ),
+}
+
 URL = "https://litellm.blockfinlab.xyz/v1/decisions"
 JEV = "jev-openrouter"
 JEV_LOG = HERE / "responses-jev.jsonl"
@@ -72,6 +80,7 @@ class GpuNli:
         device: str = "cuda",
         model_id: str = MODEL_ID,
         revision: str = REVISION,
+        tokenizer: str | None = None,
     ) -> None:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -81,7 +90,11 @@ class GpuNli:
         self.model_id, self.revision = model_id, revision
         self.dtype, self.batch_size, self.device = dtype, batch_size, device
         self._torch = torch
-        self._tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
+        self._tok = (
+            AutoTokenizer.from_pretrained(tokenizer)
+            if tokenizer
+            else AutoTokenizer.from_pretrained(model_id, revision=revision)
+        )
         self._model = (
             AutoModelForSequenceClassification.from_pretrained(
                 model_id, revision=revision, dtype=getattr(torch, dtype)
@@ -160,6 +173,9 @@ class JevNli:
             "input": f"Premise:\n{premise}\n\nHypothesis:\n{hypothesis}",
             "questions": [{"type": "choice", "instructions": INSTRUCTIONS, "choices": CHOICES}],
         }
+        return self._post(premise, hypothesis, body)
+
+    def _post(self, premise: str, hypothesis: str, body: dict[str, Any]) -> dict[str, Any]:
         error = ""
         for attempt in range(6):
             if self.spent > COST_CAP:
@@ -250,3 +266,50 @@ def load_project(project: str):
     config = load_config(ROOT / f"core/examples/sphinx/{project}/notinspec.yaml")
     chunks = list(ingest(config, output=OUT / "ingest" / project).chunks)
     return chunks, build_inventory(chunks).inventory, load_grounded_claims(PROJECTS[project])
+
+
+GRADES = ("correct", "wrong", "unclear")
+GRADE_INSTRUCTIONS = (  # amendment 1: E's labelling definition, word for word
+    "Grade the answer (with its question) against the claim as the reference."
+)
+GRADE_CHOICES = [
+    {"value": "correct", "description": "it gives the claim's fact"},
+    {"value": "wrong", "description": "it gives a different or incompatible answer"},
+    {
+        "value": "unclear",
+        "description": "no real answer (refusal, docs do not say, evasive, incomplete or not "
+        "judgeable from the claim)",
+    },
+]
+
+
+class JevGrade(JevNli):
+    """Amendment 1: jev asked E's grading question directly (not NLI). `grade` takes (question,
+    answer, claim) triples and returns the chosen grade; the log is responses-jev-<task>.jsonl
+    with the input in `premise` and the claim in `hypothesis` (so the cache key stays)."""
+
+    model_id = "jev-grade"
+
+    def _ask(self, premise: str, hypothesis: str) -> dict[str, Any]:
+        body = {
+            "model": JEV,
+            "input": f"{premise}\n\nReference claim:\n{hypothesis}",
+            "questions": [
+                {"type": "choice", "instructions": GRADE_INSTRUCTIONS, "choices": GRADE_CHOICES}
+            ],
+        }
+        return self._post(premise, hypothesis, body)
+
+    def grade(self, triples: Sequence[tuple[str, str, str]]) -> list[str]:
+        pairs = [(f"Question:\n{q}\n\nAnswer:\n{a}", c) for q, a, c in triples]
+
+        def one(pair: tuple[str, str]) -> dict[str, Any]:
+            key = (self.task, pair[0], pair[1], self.repeat)
+            if key not in self._cache:
+                self._cache[key] = self._ask(*pair)
+            return self._cache[key]
+
+        unique = list(dict.fromkeys(pairs))
+        with ThreadPoolExecutor(THREADS) as pool:
+            rows = dict(zip(unique, pool.map(one, unique), strict=True))
+        return [rows[p]["body"]["answers"][0]["choice"] for p in pairs]
