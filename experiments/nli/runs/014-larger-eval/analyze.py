@@ -22,7 +22,7 @@ def labels(task: str) -> dict[str, str]:
 
 
 def b() -> None:
-    gold, syn_gold = labels("k2"), labels("k2syn")
+    gold, syn_gold = labels("k2") | labels("k2extra"), labels("k2syn")
     print(
         f"== B K2: labelled pairs {len(gold)} {dict(Counter(gold.values()))}; synthetic {dict(Counter(syn_gold.values()))}"
     )
@@ -97,6 +97,13 @@ def d() -> None:
             f"  {a} vs DeBERTa: right only {a} {bb}, only DeBERTa {cc}, p = {mcnemar(bb, cc):.4f}"
         )
     print(f"  weighted {w}")
+    for a in MODELS[1:]:
+        for g, what in (("no", "false pass"), ("yes", "false fail")):
+            sub = [r for r in rows if gold[r["id"]] == g]
+            err = {m: [(pred[m][r["id"]] == "entailment") != (g == "yes") for r in sub] for m in ("deberta", a)}
+            bb = sum(x and not y for x, y in zip(err[a], err["deberta"], strict=True))
+            cc = sum(y and not x for x, y in zip(err[a], err["deberta"], strict=True))
+            print(f"  {a} vs DeBERTa, {what} (of {len(sub)}): only {a} {bb}, only DeBERTa {cc}, p = {mcnemar(bb, cc):.4f}")
 
 
 OUTCOME = {"entailment": "correct", "contradiction": "wrong", "neutral": "unclear"}

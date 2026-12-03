@@ -61,3 +61,17 @@ them after seeing data.
    013 `a_grounding.py`); label any K2 pairs they flag that `labels/k2.json` lacks (blind) before
    `analyze.py --models deberta,jev,<hf-id>`. Measure fp16 pairs/s (rule ≥ 30).
 6. Write `summary.md`, a `FINDINGS.md` entry and an `INDEX.md` line (as run 013), commit.
+
+## Update 2026-12-03, later the same evening
+
+- Both candidates downloaded (user's yes), SHA-256 equal to the Hub's LFS hashes, ESET: 0 detections.
+  The xxlarge tokenizer is built without `sentencepiece` by `spm_vocab.py build` (checked on
+  sileod: 0/787 pairs differ from its tokenizer.json).
+- **Amendment 1 in PLAN.md** (user: decide where NLI does not fit, use only jev there): `jev-grade`
+  for E, local fallback bar, B and C jev only. Committed before D and E were labelled.
+- Done: L2 items (250, 750 self-check pairs), answers (1 000), blind labels D (`labels/d.json`)
+  and E (`labels/e.json`), K2 extra labels; A, B, D scored for all four models; speed
+  (`out/speed.txt`); E scored with jev and jev-grade (+ repeats, run 013's set).
+- **Waiting:** E with deberta, sileod, xxlarge needs the GPU, which disappeared ("No CUDA GPUs are
+  available"). The user wants to be asked before any GPU run. Then: `de.py e deberta
+  sileod/... ` and `NLI_BATCH=8 de.py e microsoft/...`, `analyze.py e --models ...`, summary.
