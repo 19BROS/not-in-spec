@@ -1,0 +1,4296 @@
+{
+  "items": [
+    {
+      "chunk_id": "567cff0c95e2e342",
+      "chunk_ids": [
+        "567cff0c95e2e342"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "004c4ac4d96d6ed8933e0e52a9590648b1b97854690945ca7197492eb7aa1992",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "By default, the backoff factor for the sleep() method is 0.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.sleep"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "567cff0c95e2e342/gemma4-26b-a4b-hpc/c5",
+          "section_id": "fc7e328773125554",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "0",
+        "paraphrases": [
+          "What is the default backoff factor used by the sleep() method?",
+          "What value does the backoff factor default to in the sleep() method?"
+        ],
+        "text": "What is the default value of the backoff factor for the sleep() method?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "b91e5ff9d049e758",
+      "chunk_ids": [
+        "b91e5ff9d049e758"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "015a35fa502ec0daf76662ddb44046f6ff95951718d8645fe171d5bf1dbb9a16",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The wait_for_read() function waits for reading to be available on a given socket.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.wait_for_read"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "b91e5ff9d049e758/gemma4-26b-a4b-hpc/c1",
+          "section_id": "e560011b7a9cc367",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "reading to be available",
+        "paraphrases": [
+          "What condition does wait_for_read() wait for on a socket?",
+          "What availability does the wait_for_read() function check for on a socket?"
+        ],
+        "text": "What does the wait_for_read() function wait for on a given socket?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "7aed3aa8031bca82",
+      "chunk_ids": [
+        "7aed3aa8031bca82"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "01b33b8072d71dfcdb1b6cf67c69f8a2cbc2b5f9f389736611fcaa2abb3999e7",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The authority property of urllib3's Url class represents the authority component as defined in RFC 3986 3.2.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "7aed3aa8031bca82/qwen3.8-flash-next/c2",
+          "section_id": "5b0519353b31725c",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "RFC 3986 3.2",
+        "paraphrases": [
+          "What standard and section does the `authority` property of urllib3's `Url` class adhere to?",
+          "According to which RFC specification is the `authority` property of urllib3's `Url` class defined?"
+        ],
+        "text": "Which RFC section defines the authority component represented by the `authority` property of urllib3's `Url` class?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "7249241293885a9b",
+      "chunk_ids": [
+        "7249241293885a9b"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "026bbd80009348e34a9ca6eb41fdbc83e37296072af8393fd6c2a05927d9a298",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The user should use “utf-8” for proxy_basic_auth_encoding only when the proxy expects UTF-8 Basic authentication credentials.",
+        "kind": "claim",
+        "subject": {
+          "parameter": "proxy_basic_auth_encoding",
+          "symbol": "urllib3.util.make_headers"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "7249241293885a9b/gemma4-26b-a4b-hpc/c23",
+          "section_id": "4a44af754952ccb5",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "when the proxy expects UTF-8 Basic authentication credentials",
+        "paraphrases": [
+          "When is it appropriate to use “utf-8” for the proxy_basic_auth_encoding parameter?",
+          "What requirement must be met to use “utf-8” for proxy_basic_auth_encoding?"
+        ],
+        "text": "Under what condition should the user set the proxy_basic_auth_encoding parameter to “utf-8”?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "4b106715a267e6e4",
+      "chunk_ids": [
+        "4b106715a267e6e4"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "02d4dc2ac6a433891ad7dea172c56188679810d79eba1ef148f55b66d5f489aa",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "System CA certificates are loaded on default for urllib3.request().",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.request"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "4b106715a267e6e4/qwen3.8-flash-next/c11",
+          "section_id": "1a2d4f07cf7aa319",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "loaded on default",
+        "paraphrases": [
+          "How are System CA certificates handled by default in urllib3.request()?",
+          "What is the default state of System CA certificates in urllib3.request()?"
+        ],
+        "text": "What is the default behavior regarding System CA certificates for urllib3.request()?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "85b167682cf088da",
+      "chunk_ids": [
+        "85b167682cf088da"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "030e6036622e50c2f86eefb5550110057b8a260419d93e19a45249370131d826",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The increment() method of urllib3's Retry class returns a new Retry object with incremented retry counters.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.increment"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "85b167682cf088da/qwen3.8-flash-next/c1",
+          "section_id": "f41a743f507efe96",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "a new Retry object with incremented retry counters",
+        "paraphrases": [
+          "What is the return value of the increment() method in urllib3's Retry class?",
+          "What object does urllib3's Retry.increment() produce?"
+        ],
+        "text": "What does the increment() method of urllib3's Retry class return?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "dab80b5788c33002",
+      "chunk_ids": [
+        "dab80b5788c33002"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "04dfa3e771f0e8edffe2f81765eaca4f01bbf6fcbecfdd714eeeb593da1611e4",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The status parameter of urllib3.util.Retry specifies how many times to retry on bad status codes.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "dab80b5788c33002/qwen3.8-flash-next/c28",
+          "section_id": "f597d6c1111246df",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "how many times to retry on bad status codes",
+        "paraphrases": [
+          "What is the function of the `status` parameter in `urllib3.util.Retry`?",
+          "What does the `status` argument in `urllib3.util.Retry` control?"
+        ],
+        "text": "What does the `status` parameter of `urllib3.util.Retry` specify?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "597ab1b6b7b5dd67",
+      "chunk_ids": [
+        "597ab1b6b7b5dd67"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "05206ae235e8bc66f8a1285ebca74e9976eb265d3ca2d1fa27c981d368cec4e0",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The fingerprint parameter of assert_fingerprint() can be interspersed by colons.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.assert_fingerprint"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "597ab1b6b7b5dd67/gemma4-26b-a4b-hpc/c6",
+          "section_id": "7fa3f8fc2029d867",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "colons",
+        "paraphrases": [
+          "Which symbol is allowed to separate the hex digits in the fingerprint string?",
+          "What can be used to intersperse the fingerprint string in assert_fingerprint()?"
+        ],
+        "text": "What characters can intersperse the hexdigits in the fingerprint parameter of assert_fingerprint()?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "eefc47cfde210dc9",
+      "chunk_ids": [
+        "eefc47cfde210dc9"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "07011399e4b0a425b3cd56e26811390f8767668c7110f4b78e844a2f5777c592",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The ca_cert_data parameter of urllib3.util.ssl_wrap_socket() is an optional string containing CA certificates in PEM format.",
+        "kind": "claim",
+        "subject": {
+          "parameter": "ca_cert_data",
+          "symbol": "urllib3.util.ssl_wrap_socket"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "eefc47cfde210dc9/qwen3.8-flash-next/c9",
+          "section_id": "f0a3c41f48f085d5",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "PEM format",
+        "paraphrases": [
+          "In what format should the CA certificates provided via ca_cert_data be?",
+          "What is the expected format for the CA certificates in the ca_cert_data argument?"
+        ],
+        "text": "What format are the CA certificates in the ca_cert_data parameter of urllib3.util.ssl_wrap_socket() expected to be in?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "47581b7a65197128",
+      "chunk_ids": [
+        "47581b7a65197128"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "07451ec3b9ddf1a9850d6d3e721d4e4d4473f31e4eb0b443b3018c2f4bd863f9",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The SSL-related configuration options and data held by urllib3.util.SSLContext can include a private key.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.SSLContext"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "47581b7a65197128/qwen3.8-flash-next/c3",
+          "section_id": "da95206e86eac739",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "a private key",
+        "paraphrases": [
+          "Besides certificates, what else might urllib3.util.SSLContext store?",
+          "What optional data item is mentioned as being held by urllib3.util.SSLContext?"
+        ],
+        "text": "What specific type of cryptographic material can urllib3.util.SSLContext hold in addition to certificates?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "981266dab7439325",
+      "chunk_ids": [
+        "981266dab7439325"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "07a5acec4b96801a3e4d13960b9086e5a419e4c54dcd12f16573b11120e18546",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The request_uri property is an absolute path including the query string.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url.request_uri"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "981266dab7439325/gemma4-26b-a4b-hpc/c1",
+          "section_id": "b7349c68cc109206",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "Absolute path including the query string",
+        "paraphrases": [
+          "What is the definition of the `request_uri` attribute in the `Url` utility?",
+          "What kind of path does the `request_uri` property return?"
+        ],
+        "text": "What does the `request_uri` property of the `Url` class represent?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "4f9104953522bbda",
+      "chunk_ids": [
+        "4f9104953522bbda"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "07abe1d5c2263cb1c214a5f6771b0ad12490ba125c666775c9e0f1f20d47d4eb",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "urllib3.util.wait_for_write() waits for writing to be available on a given socket.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.wait_for_write"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "4f9104953522bbda/qwen3.8-flash-next/c1",
+          "section_id": "00aae58197e746ea",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "writing to be available",
+        "paraphrases": [
+          "What condition does urllib3.util.wait_for_write() check for on a socket?",
+          "What availability does urllib3.util.wait_for_write() wait for on a socket?"
+        ],
+        "text": "What does urllib3.util.wait_for_write() wait for on a given socket?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "315936be29621cc3",
+      "chunk_ids": [
+        "315936be29621cc3"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "0b17eeec50493706c8dbec3ff0d542efd2fda11ca1de683737cc86f70669ce82",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "315936be29621cc3/gemma4-26b-a4b-hpc/c13",
+          "section_id": "9da47f28a8d11f0e",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "int, float, or None",
+        "paraphrases": [
+          "Which types can be passed to the `read` argument in `urllib3.util.Timeout`?",
+          "What are the valid input types for the `read` parameter in `urllib3.util.Timeout`?"
+        ],
+        "text": "What data types are accepted for the `read` parameter of `urllib3.util.Timeout`?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "22ae584dc49be2ba",
+      "chunk_ids": [
+        "22ae584dc49be2ba"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "0d94dc2a631c8a79b2a85bc618c494d3f4569aa84b6b284194de552ccd58cad2",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The get_retry_after() function in urllib3 returns the value of the Retry-After header in seconds.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.get_retry_after"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "22ae584dc49be2ba/qwen3.8-flash-next/c1",
+          "section_id": "bd75639a7d367f11",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "seconds",
+        "paraphrases": [
+          "What is the unit of measurement for the value returned by get_retry_after()?",
+          "The get_retry_after() function returns the Retry-After header value in which unit?"
+        ],
+        "text": "In what unit does the get_retry_after() function return the value of the Retry-After header?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "239c4275dec79f16",
+      "chunk_ids": [
+        "239c4275dec79f16"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "0d94f32f429184201bbbc67254a46f9cb15164291e12f45bf17ecb11105220cd",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The default value for the candidate argument in resolve_cert_reqs() is ssl.CERT_REQUIRED.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.resolve_cert_reqs"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "239c4275dec79f16/gemma4-26b-a4b-hpc/c3",
+          "section_id": "dbbb249fb6b49b8d",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "ssl.CERT_REQUIRED",
+        "paraphrases": [
+          "What constant does resolve_cert_reqs() use by default for its candidate argument?",
+          "If no candidate is provided to resolve_cert_reqs(), what value is used?"
+        ],
+        "text": "What is the default value for the candidate argument in resolve_cert_reqs()?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "7a897b7b860d7108",
+      "chunk_ids": [
+        "7a897b7b860d7108"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1185099f52c3c845d480aa7e7ef5d164951bd22e1519370d886eddb4108d209f",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The verify_flags parameter of urllib3.util.create_urllib3_context() defaults to ssl.VERIFY_X509_PARTIAL_CHAIN and ssl.VERIFY_X509_STRICT for Python 3.13+.",
+        "kind": "claim",
+        "subject": {
+          "parameter": "verify_flags",
+          "symbol": "urllib3.util.create_urllib3_context"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "7a897b7b860d7108/qwen3.8-flash-next/c20",
+          "section_id": "b7537ead0839cc90",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "ssl.VERIFY_X509_PARTIAL_CHAIN and ssl.VERIFY_X509_STRICT",
+        "paraphrases": [
+          "Which SSL verification flags are used by default for verify_flags in urllib3.util.create_urllib3_context() on Python 3.13 and later?",
+          "In Python 3.13+, what does the verify_flags argument of urllib3.util.create_urllib3_context() default to?"
+        ],
+        "text": "What are the default values for the verify_flags parameter of urllib3.util.create_urllib3_context() for Python 3.13+?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "8b3528352f8e48e1",
+      "chunk_ids": [
+        "8b3528352f8e48e1"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "12a26fc18a770bf3a1d17c7aa0eb041d6557aa07c25c986d10dc03a76d658f41",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The parser logic and helper functions of urllib3.util.parse_url() are based heavily on work done in the rfc3986 module.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.parse_url"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "8b3528352f8e48e1/qwen3.8-flash-next/c6",
+          "section_id": "65c36b3c9ef74c5c",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "rfc3986",
+        "paraphrases": [
+          "What module is the basis for the parser logic in urllib3.util.parse_url()?",
+          "The helper functions of urllib3.util.parse_url() are based on work from which module?"
+        ],
+        "text": "Which module heavily influenced the parser logic and helper functions of urllib3.util.parse_url()?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "3df22caff4c85673",
+      "chunk_ids": [
+        "3df22caff4c85673"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "12aa5bc95c4db6574153b2b8fe0e4c1eaca084f897280946281c47a83373e378",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The retry policy can be specified at the `PoolManager` level so all requests are subject to the same policy.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.PoolManager"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "3df22caff4c85673/gemma4-26b-a4b-hpc/c11",
+          "section_id": "fff62b50ff0d12a6",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "PoolManager",
+        "paraphrases": [
+          "Where should you specify the retry policy to apply it to all requests?",
+          "Which object level allows setting a uniform retry policy for all requests?"
+        ],
+        "text": "At which level can the retry policy be specified to ensure all requests are subject to the same policy?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "b44acfa274aa1a44",
+      "chunk_ids": [
+        "b44acfa274aa1a44"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "13c9c3efae44db837059d006b57f8fa3ec8617b5ba112ef088bc3adf37ec9b9a",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The PoolManager raises SSLError if certificate verification fails.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.PoolManager"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c8",
+          "section_id": "f460cc2721f33b31",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "SSLError",
+        "paraphrases": [
+          "Which error is thrown by the PoolManager when certificate verification is unsuccessful?",
+          "If certificate verification fails, what type of exception does the PoolManager generate?"
+        ],
+        "text": "What exception does the PoolManager raise if certificate verification fails?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "bdcf36138f3f01dc",
+      "chunk_ids": [
+        "bdcf36138f3f01dc"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "176212f10c81b1db48b21be3ab38cf4a5677e7763b80f22926ee9f95f5e55429",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "urllib3.util.Timeout.from_float() creates a Timeout object that sets the individual timeouts to the timeout value passed to the function.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout.from_float"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "bdcf36138f3f01dc/qwen3.8-flash-next/c4",
+          "section_id": "cb4d22310507e263",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "Timeout object",
+        "paraphrases": [
+          "What type of object is instantiated by `urllib3.util.Timeout.from_float()`?",
+          "What does `urllib3.util.Timeout.from_float()` return?"
+        ],
+        "text": "What does the `from_float()` method of `urllib3.util.Timeout` create?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "8e0d08f6c98769b9",
+      "chunk_ids": [
+        "8e0d08f6c98769b9"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "17a4a43eac88019d28d032d24393a954bc4fb4443c6451793e1046aa43d3cd41",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The basic_auth_encoding or proxy_basic_auth_encoding parameters of urllib3.util.make_headers() are used when converting the string returned by auth_decoded_joined into Basic authentication bytes.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url.auth_decoded_joined"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "8e0d08f6c98769b9/qwen3.8-flash-next/c4",
+          "section_id": "8f0dab58b682fb1e",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "basic_auth_encoding or proxy_basic_auth_encoding",
+        "paraphrases": [
+          "What parameters from urllib3.util.make_headers() are required to convert the auth_decoded_joined string into Basic authentication bytes?",
+          "When converting the auth_decoded_joined string to Basic authentication bytes, which parameters of urllib3.util.make_headers() are used?"
+        ],
+        "text": "Which parameters of urllib3.util.make_headers() should be used when converting the string returned by auth_decoded_joined into Basic authentication bytes?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "d80b991432d22fce",
+      "chunk_ids": [
+        "d80b991432d22fce"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "18b12bab630c0813947a86da046b7edf9c0666a8f3f120c5f4181c05662a0bf3",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The auth parameter of urllib3.util.Url represents user information as defined in RFC 3986 3.2.1.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "d80b991432d22fce/gemma4-26b-a4b-hpc/c6",
+          "section_id": "fe28b30ee17124fc",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "RFC 3986 3.2.1",
+        "paraphrases": [
+          "Which RFC section specifies the format for the auth parameter in urllib3.util.Url?",
+          "According to which specification is the user information in the auth parameter of urllib3.util.Url defined?"
+        ],
+        "text": "What standard defines the user information represented by the auth parameter of urllib3.util.Url?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "511b023cc3d26663",
+      "chunk_ids": [
+        "511b023cc3d26663"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1a83ada19ce78ef5f7058a4b40abf058cc13325f7ed563d28d0b66b6a3feeba6",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The get_backoff_time() method in urllib3's Retry utility provides the formula for computing the current backoff.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.get_backoff_time"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "511b023cc3d26663/qwen3.8-flash-next/c1",
+          "section_id": "a196acd7669cd6bf",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "the formula for computing the current backoff",
+        "paraphrases": [
+          "What is the purpose of the get_backoff_time() method in the Retry class?",
+          "What calculation logic does get_backoff_time() supply in urllib3?"
+        ],
+        "text": "What does the get_backoff_time() method in urllib3's Retry utility provide?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "acea3ace92f50446",
+      "chunk_ids": [
+        "acea3ace92f50446"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1b99f2063fc196436f4f05b2de49184c7ed08c04ea00fb64bfffcfa4801d8f1d",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The get_connect_duration() function gets the time elapsed since the call to start_connect().",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout.get_connect_duration"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "acea3ace92f50446/gemma4-26b-a4b-hpc/c1",
+          "section_id": "9fdc4aee60537449",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "the time elapsed since the call to start_connect()",
+        "paraphrases": [
+          "What duration does get_connect_duration() return?",
+          "What time interval is calculated by get_connect_duration()?"
+        ],
+        "text": "What does the get_connect_duration() function measure?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "27e9016a11fc13d3",
+      "chunk_ids": [
+        "27e9016a11fc13d3"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1c4f0bc68b3d8384c3c827ac7bc576002861cfcc924dbb32fd8ed7ecaa0e4daf",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The DEFAULT_RETRY_AFTER_MAX constant is the default maximum allowed value for Retry-After headers in seconds.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.DEFAULT_RETRY_AFTER_MAX"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "27e9016a11fc13d3/gemma4-26b-a4b-hpc/c1",
+          "section_id": "6a0c2336137b2df3",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "default maximum allowed value for Retry-After headers in seconds",
+        "paraphrases": [
+          "What is the purpose of the DEFAULT_RETRY_AFTER_MAX constant?",
+          "What limit does DEFAULT_RETRY_AFTER_MAX define for Retry-After headers?"
+        ],
+        "text": "What does the DEFAULT_RETRY_AFTER_MAX constant represent in urllib3?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "55a40051ac0e3a06",
+      "chunk_ids": [
+        "55a40051ac0e3a06"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1dadfad336d8cdd91987e2547dde52fee74d33d79e1506c5982b15d14e45492c",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "Timeout properties are stored per-pool.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "55a40051ac0e3a06/gemma4-26b-a4b-hpc/c2",
+          "section_id": "59d9c591e5c21bb1",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "per-pool",
+        "paraphrases": [
+          "Where are Timeout properties stored according to the urllib3 documentation?",
+          "What is the storage scope for Timeout properties in urllib3?"
+        ],
+        "text": "In the context of the urllib3 Timeout class, how are Timeout properties stored?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "f536563f6f8a522a",
+      "chunk_ids": [
+        "f536563f6f8a522a"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "243a4a26945514bae6b67d34564a87a3785c71e70e98166361b7d609d3a3cf3a",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The start_connect() method raises urllib3.exceptions.TimeoutStateError if a timer that has been started already is attempted to be started.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout.start_connect"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "f536563f6f8a522a/qwen3.8-flash-next/c3",
+          "section_id": "9be6034bdf25780c",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "urllib3.exceptions.TimeoutStateError",
+        "paraphrases": [
+          "Which error is thrown by `start_connect()` when trying to start an already active timer?",
+          "What type of exception occurs in `start_connect()` if the timer is already running?"
+        ],
+        "text": "What exception does the `start_connect()` method raise if a timer that has already been started is attempted to be started again?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "e1726e8f38d96ea4",
+      "chunk_ids": [
+        "e1726e8f38d96ea4"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "27cdd914a16e626a6284380ff85c3861507329a57b8f149ca341cb742730fafe",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "urllib3.util.is_connection_dropped() returns True if the connection is dropped and should be closed.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.is_connection_dropped"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "e1726e8f38d96ea4/qwen3.8-flash-next/c1",
+          "section_id": "cd2215acd3549541",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "True",
+        "paraphrases": [
+          "What is the return value of urllib3.util.is_connection_dropped() when the connection is dropped?",
+          "If the connection is dropped, what does urllib3.util.is_connection_dropped() return?"
+        ],
+        "text": "What does urllib3.util.is_connection_dropped() return if the connection is dropped and should be closed?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "51f3339e949a5e6c",
+      "chunk_ids": [
+        "51f3339e949a5e6c"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "28aa5ddb47c71f774b506c275faa05708512ffb78aaebdc450d74ba1fc9d79c4",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The function urllib3.util.is_fp_closed(obj) checks whether a given file-like object is closed.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.is_fp_closed"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "51f3339e949a5e6c/gemma4-26b-a4b-hpc/c1",
+          "section_id": "9e042c0f03555a68",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "whether a given file-like object is closed",
+        "paraphrases": [
+          "What condition does urllib3.util.is_fp_closed(obj) verify for the input object?",
+          "What state of a file-like object does urllib3.util.is_fp_closed(obj) determine?"
+        ],
+        "text": "What does the function urllib3.util.is_fp_closed(obj) check?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "0f1fe6bd0dcdec3d",
+      "chunk_ids": [
+        "0f1fe6bd0dcdec3d"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "2c0c3d25b8ddad11982fbb35e26ffc7590b11265f42e06489b5638d127d10c97",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "A `urllib3.exceptions.TimeoutStateError` is raised if `start_connect()` has not yet been called on the object.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.exceptions.TimeoutStateError"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "0f1fe6bd0dcdec3d/gemma4-26b-a4b-hpc/c5",
+          "section_id": "4556b7752e7967fa",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "urllib3.exceptions.TimeoutStateError",
+        "paraphrases": [
+          "Which error occurs when accessing `read_timeout` before `start_connect()` is invoked?",
+          "What type of exception is thrown if `start_connect()` hasn't been called yet regarding `read_timeout`?"
+        ],
+        "text": "What exception is raised by the `read_timeout` property if `start_connect()` has not yet been called on the object?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "b17d244630a138bb",
+      "chunk_ids": [
+        "b17d244630a138bb"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "302f3ffa0dd9b39714f02677e3a12a2364723f1a915bd0e4bd61b26f58f5df4c",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "`HTTPSConnection` can be used starting from urllib3 1.25.9.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.connection.HTTPSConnection"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "b17d244630a138bb/gemma4-26b-a4b-hpc/c5",
+          "section_id": "701116b26bb1a8ef",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "urllib3 1.25.9",
+        "paraphrases": [
+          "What is the minimum urllib3 version required to use HTTPSConnection?",
+          "Starting from which urllib3 release is HTTPSConnection available?"
+        ],
+        "text": "From which version of urllib3 can the HTTPSConnection class be used?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "3b06f87565f579fc",
+      "chunk_ids": [
+        "3b06f87565f579fc"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "36e1cdf0992fdf47577799848fb56ba25eba122e9081abd1145267f8d4590580",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "URLs with a blank port will have the colon removed in the output of the url property of urllib3.util.Url.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "3b06f87565f579fc/qwen3.8-flash-next/c5",
+          "section_id": "17903ed3e51847a7",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "removed",
+        "paraphrases": [
+          "What is done to the colon in URLs with a blank port when using the url property of urllib3.util.Url?",
+          "How is the colon treated for URLs with a blank port in the url property of urllib3.util.Url?"
+        ],
+        "text": "In the output of the url property of urllib3.util.Url, what happens to the colon for URLs with a blank port?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "e5974b8348cde80a",
+      "chunk_ids": [
+        "e5974b8348cde80a"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "3c7613ae6cacdc5f1fe52ad505c4ab5fc121635a71d48c83b96dd93a2c68684e",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The `auto_close` attribute of `HTTPResponse` can be used to make `HTTPResponse` data play nice with `io.TextIOWrapper` or similar objects like a CSV reader.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.response.HTTPResponse"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "e5974b8348cde80a/gemma4-26b-a4b-hpc/c1",
+          "section_id": "02e3faaf723e1254",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "auto_close",
+        "paraphrases": [
+          "What attribute must be used to allow `HTTPResponse` data to work with `io.TextIOWrapper`?",
+          "To use `io.TextIOWrapper` directly with `HTTPResponse` data, which attribute needs to be set?"
+        ],
+        "text": "Which attribute of `HTTPResponse` is required to make its data compatible with `io.TextIOWrapper` or similar objects?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "a9e60097d5b8c7fe",
+      "chunk_ids": [
+        "a9e60097d5b8c7fe"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "3f4276fab01723ef6c7046fb518cc0c04d420b2949e5d7b75e9657507246a70a",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The auth_decoded property returns a (username, password) tuple.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url.auth_decoded"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "a9e60097d5b8c7fe/gemma4-26b-a4b-hpc/c2",
+          "section_id": "8dee50fa6fdc4d19",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "(username, password) tuple",
+        "paraphrases": [
+          "In what format is the user information provided by the auth_decoded property?",
+          "What type of object is returned by the auth_decoded property?"
+        ],
+        "text": "What data structure does the auth_decoded property of the Url class return?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "5b5044b5594eb16d",
+      "chunk_ids": [
+        "5b5044b5594eb16d"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "5442e66bc292c701fa310624041bd6d44338ff21f0458218edcbd83493e46973",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The netloc property of urllib3's Url class returns the network location including host and port.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "5b5044b5594eb16d/qwen3.8-flash-next/c1",
+          "section_id": "e21f771f023c6280",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "Network location including host and port",
+        "paraphrases": [
+          "What information is contained in the netloc attribute of a Url object in urllib3?",
+          "Which components make up the network location returned by the Url class's netloc property?"
+        ],
+        "text": "What does the netloc property of urllib3's Url class return?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "aa0b73129092fb4b",
+      "chunk_ids": [
+        "aa0b73129092fb4b"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "56e58e004b643efc7e40fff34d99cefd5cedee20e13e9bce3e563b4005a56ccf",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The connect_timeout value can be None, which means it will never timeout.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout.connect_timeout"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "aa0b73129092fb4b/gemma4-26b-a4b-hpc/c4",
+          "section_id": "9c77341858bf8c9a",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "never timeout",
+        "paraphrases": [
+          "What is the effect of assigning `None` to the `connect_timeout` argument in `urllib3`'s `Timeout` class?",
+          "If `connect_timeout` is set to `None` in `urllib3`, what happens to the timeout behavior?"
+        ],
+        "text": "In the `urllib3` `Timeout` utility, what does setting the `connect_timeout` parameter to `None` signify?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "0c987dda5db82797",
+      "chunk_ids": [
+        "0c987dda5db82797"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "5c447d287a7b7be6b7a4d89e3ac77042ade5c5ab723defb43e28fbfd631f139d",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The API interfaces `BaseHTTPResponse` and `BaseHTTPConnection` ensure compatibility and minimize breakages down the road.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.response.BaseHTTPResponse"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "0c987dda5db82797/qwen3.8-flash-next/c6",
+          "section_id": "aa8575e9b0a18efc",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "ensure compatibility and minimize breakages down the road",
+        "paraphrases": [
+          "Why were BaseHTTPResponse and BaseHTTPConnection added to urllib3 v2?",
+          "What benefit do the new API interfaces provide regarding future updates?"
+        ],
+        "text": "What is the stated purpose of adding API interfaces like BaseHTTPResponse and BaseHTTPConnection in urllib3 v2?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "2c0a726ae49b6ebe",
+      "chunk_ids": [
+        "2c0a726ae49b6ebe"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "5cbd78f2de262830fae612fbaaf026bedb2fbc98ffe5f4fa8a36b2953f276734",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "DEFAULT_TIMEOUT in urllib3 is a sentinel object.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Timeout.DEFAULT_TIMEOUT"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "2c0a726ae49b6ebe/qwen3.8-flash-next/c1",
+          "section_id": "5c2cc5f2e22ddbb0",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "sentinel object",
+        "paraphrases": [
+          "How is the DEFAULT_TIMEOUT constant in urllib3 classified?",
+          "What kind of object does urllib3's DEFAULT_TIMEOUT represent?"
+        ],
+        "text": "What type of object is DEFAULT_TIMEOUT in urllib3?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "00fb7285ec99b133",
+      "chunk_ids": [
+        "00fb7285ec99b133"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "66897ca4088f458915fb3791c744cd03222bf2dc95e88114419dfbe9028d031e",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "A timeout can be specified at the PoolManager level to apply to all requests.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.PoolManager"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "00fb7285ec99b133/qwen3.8-flash-next/c5",
+          "section_id": "b9c0a7d750eec644",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "PoolManager",
+        "paraphrases": [
+          "Where should you set a timeout in urllib3 if you want it to affect every request?",
+          "Which object level allows specifying a timeout for all requests in urllib3?"
+        ],
+        "text": "At which level can a timeout be specified in urllib3 to apply to all requests?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "1016a056b08a12f3",
+      "chunk_ids": [
+        "1016a056b08a12f3"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "861cfd32fe9c77d3a94e8533035f76cace25c0b84fce91d3b30d8eab68214e71",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The hostname property of urllib3's Url class exists for backwards-compatibility with urlparse.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Url"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "1016a056b08a12f3/qwen3.8-flash-next/c1",
+          "section_id": "044034c3e5efae53",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "backwards-compatibility with urlparse",
+        "paraphrases": [
+          "Why does the Url class in urllib3 include a hostname property?",
+          "What compatibility issue does the hostname property in urllib3's Url class address?"
+        ],
+        "text": "What is the stated reason for the existence of the hostname property in urllib3's Url class?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "dd115d2851eb4422",
+      "chunk_ids": [
+        "dd115d2851eb4422"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "913400f92a76af0aa1bae1d0922ed19c21725ddde57da81d00d849b66ad8df11",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "Previously, the highest-level API available for urllib3 was a PoolManager.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.PoolManager"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "dd115d2851eb4422/gemma4-26b-a4b-hpc/c1",
+          "section_id": "8e755b6fc64d9ff2",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "PoolManager",
+        "paraphrases": [
+          "Which API served as the highest-level interface for urllib3 prior to the v2 migration?",
+          "Before the new top-level function, what was the most abstract API provided by urllib3?"
+        ],
+        "text": "What was the highest-level API available for urllib3 before the introduction of the top-level request function?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "e84355de7e0e6e6d",
+      "chunk_ids": [
+        "e84355de7e0e6e6d"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "919c18908357121d7b14adaa287078e08dda972b2696e5bb88c16d154441dfed",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "DEFAULT_REMOVE_HEADERS_ON_REDIRECT are the default headers to be used for remove_headers_on_redirect.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.DEFAULT_REMOVE_HEADERS_ON_REDIRECT"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "e84355de7e0e6e6d/gemma4-26b-a4b-hpc/c1",
+          "section_id": "da0e7e478887790b",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "Default headers to be used for `remove_headers_on_redirect`",
+        "paraphrases": [
+          "Which headers does `DEFAULT_REMOVE_HEADERS_ON_REDIRECT` specify for the `remove_headers_on_redirect` parameter?",
+          "What does `DEFAULT_REMOVE_HEADERS_ON_REDIRECT` define in the context of `remove_headers_on_redirect`?"
+        ],
+        "text": "What is the purpose of the `DEFAULT_REMOVE_HEADERS_ON_REDIRECT` constant in `urllib3.util.retry.Retry`?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "e1f336bda438ba2e",
+      "chunk_ids": [
+        "e1f336bda438ba2e"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "982fc8cec8c2b5d1b5260af509bbd8c9f85bb13434f1b552d79e292294ab7a6d",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "urllib3.util.resolve_ssl_version() behaves like resolve_cert_reqs.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.resolve_ssl_version"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "e1f336bda438ba2e/qwen3.8-flash-next/c1",
+          "section_id": "c90c8b86eeaf60b9",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "resolve_cert_reqs",
+        "paraphrases": [
+          "What function does `resolve_ssl_version()` resemble in its behavior according to the docs?",
+          "Which utility function is `resolve_ssl_version()` compared to in the urllib3 utilities section?"
+        ],
+        "text": "In the urllib3 documentation, which function is `resolve_ssl_version()` described as behaving like?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "79ff22f9e621a7cd",
+      "chunk_ids": [
+        "79ff22f9e621a7cd"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "9acb99a0401ba3fc859a033cb3abd254e8a93b24cb63f74c342920214ab1504b",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The DEFAULT_ALLOWED_METHODS constant contains the default methods to be used for allowed_methods.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.DEFAULT_ALLOWED_METHODS"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "79ff22f9e621a7cd/gemma4-26b-a4b-hpc/c1",
+          "section_id": "f93e1b060304ef3a",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "the default methods to be used for allowed_methods",
+        "paraphrases": [
+          "What is the content of the DEFAULT_ALLOWED_METHODS constant?",
+          "What methods does DEFAULT_ALLOWED_METHODS provide by default?"
+        ],
+        "text": "What does the DEFAULT_ALLOWED_METHODS constant contain?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "01168d1955916c92",
+      "chunk_ids": [
+        "01168d1955916c92"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "a331e292991de46150ea6c7b07a6b848c48e871bc060695eb075c763bc71d375",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The from_int() method of urllib3's Retry class provides backwards-compatibility for the old retries format.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.from_int"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "01168d1955916c92/qwen3.8-flash-next/c1",
+          "section_id": "6c76ca7b0fbf913f",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "backwards-compatibility for the old retries format",
+        "paraphrases": [
+          "What is the purpose of the from_int() method in urllib3's Retry class?",
+          "What compatibility feature does the from_int() method offer in urllib3's Retry class?"
+        ],
+        "text": "What does the from_int() method of urllib3's Retry class provide?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "0eada5a8c3c3cabf",
+      "chunk_ids": [
+        "0eada5a8c3c3cabf"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "b06cff4430f38bb86ade98923b826b7df5ec143f7e97e168823e78e71f021c1a",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The DEFAULT_BACKOFF_MAX value is the default maximum backoff time.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.DEFAULT_BACKOFF_MAX"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "0eada5a8c3c3cabf/gemma4-26b-a4b-hpc/c1",
+          "section_id": "6804314e619eb253",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "default maximum backoff time",
+        "paraphrases": [
+          "What is the definition of DEFAULT_BACKOFF_MAX in the Retry class?",
+          "What time limit does DEFAULT_BACKOFF_MAX specify by default?"
+        ],
+        "text": "What does the DEFAULT_BACKOFF_MAX attribute represent in urllib3's Retry utility?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "ca3798f7e4e3121b",
+      "chunk_ids": [
+        "ca3798f7e4e3121b"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "e3823c09b62c64f1bfc4465258c3820b5f2e693ff5f95d0af343cc1ca0a6a3bb",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "RETRY_AFTER_STATUS_CODES contains the default status codes that trigger a retry when a Retry-After header is present and `respect_retry_after_header` is enabled.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.RETRY_AFTER_STATUS_CODES"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "ca3798f7e4e3121b/gemma4-26b-a4b-hpc/c1",
+          "section_id": "0e1af9769f78e0e9",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "default status codes that trigger a retry when a Retry-After header is present and `respect_retry_after_header` is enabled",
+        "paraphrases": [
+          "Which status codes are included in RETRY_AFTER_STATUS_CODES?",
+          "What is the content of the RETRY_AFTER_STATUS_CODES list?"
+        ],
+        "text": "What does the RETRY_AFTER_STATUS_CODES attribute in urllib3's Retry utility contain?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "becd0efdfa1b47fb",
+      "chunk_ids": [
+        "becd0efdfa1b47fb"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run009",
+      "format": "python",
+      "generator_version": 4,
+      "id": "e825922a4dd27c8421d5361f2822118a07f96a1ea44b560292f5516d21020b6a",
+      "input_snapshot_hash": "run013",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "urllib3",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The is_exhausted() method of urllib3's Retry utility checks if retries are exhausted.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "urllib3.util.Retry.is_exhausted"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "becd0efdfa1b47fb/qwen3.8-flash-next/c1",
+          "section_id": "0705ec9d088c4bd7",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "retries are exhausted",
+        "paraphrases": [
+          "What condition does the is_exhausted() method in urllib3's Retry class verify?",
+          "What state does the is_exhausted() method of the Retry utility determine?"
+        ],
+        "text": "What does the is_exhausted() method of urllib3's Retry utility check?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    }
+  ],
+  "schema_version": 3,
+  "skipped": [
+    {
+      "symbol": "00fb7285ec99b133/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "00fb7285ec99b133/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "00fb7285ec99b133/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "00fb7285ec99b133/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "00fb7285ec99b133/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "00fb7285ec99b133/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "00fb7285ec99b133/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "00fb7285ec99b133/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "0695e919a8c099d1/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0695e919a8c099d1/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0695e919a8c099d1/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0695e919a8c099d1/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0695e919a8c099d1/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0695e919a8c099d1/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0695e919a8c099d1/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0695e919a8c099d1/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0695e919a8c099d1/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0c987dda5db82797/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0c987dda5db82797/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "0c987dda5db82797/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0c987dda5db82797/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "0c987dda5db82797/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0c987dda5db82797/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0c987dda5db82797/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0c987dda5db82797/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "0eada5a8c3c3cabf/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "0f1fe6bd0dcdec3d/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "0f1fe6bd0dcdec3d/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "14d81ff65611794d/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "14d81ff65611794d/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "14d81ff65611794d/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "14d81ff65611794d/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "14d81ff65611794d/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "14d81ff65611794d/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "1f8f3b209f893e31/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "1f8f3b209f893e31/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "239c4275dec79f16/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "239c4275dec79f16/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "239c4275dec79f16/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "239c4275dec79f16/gemma4-26b-a4b-hpc/c8",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "295262a8eff5f72e/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "295262a8eff5f72e/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "295262a8eff5f72e/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "295262a8eff5f72e/qwen3.8-flash-next/c9",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c14",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c15",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c16",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c17",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c18",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c19",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c20",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/gemma4-26b-a4b-hpc/c8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c18",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c19",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c20",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c21",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c22",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c23",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c24",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c25",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c26",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "315936be29621cc3/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c12",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/gemma4-26b-a4b-hpc/c8",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c11",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c13",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "3df22caff4c85673/qwen3.8-flash-next/c8",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "42766add097cdb07/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44f45c09c0c7587c/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4b106715a267e6e4/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4b106715a267e6e4/gemma4-26b-a4b-hpc/c13",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4b106715a267e6e4/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "4b106715a267e6e4/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "4b106715a267e6e4/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "4b106715a267e6e4/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "4b106715a267e6e4/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "4b106715a267e6e4/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "4b106715a267e6e4/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "511b023cc3d26663/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "5127febd2f0a270c/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5127febd2f0a270c/qwen3.8-flash-next/c8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "51f3339e949a5e6c/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "55a40051ac0e3a06/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "55a40051ac0e3a06/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "597ab1b6b7b5dd67/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "5a1eab098fcc666a/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "5a1eab098fcc666a/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5a1eab098fcc666a/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "5a1eab098fcc666a/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5b5044b5594eb16d/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "5b5044b5594eb16d/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "639d761e261bdd05/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "639d761e261bdd05/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "6607a0df96196cb0/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "6607a0df96196cb0/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "6607a0df96196cb0/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "6607a0df96196cb0/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "6607a0df96196cb0/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "691aa4a8aff32f96/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "writer-answer-not-in-claim"
+    },
+    {
+      "symbol": "691aa4a8aff32f96/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "691aa4a8aff32f96/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "writer-other-answers"
+    },
+    {
+      "symbol": "691aa4a8aff32f96/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "writer-answer-not-in-claim"
+    },
+    {
+      "symbol": "7249241293885a9b/gemma4-26b-a4b-hpc/c11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7249241293885a9b/gemma4-26b-a4b-hpc/c25",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "7249241293885a9b/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "7249241293885a9b/qwen3.8-flash-next/c11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7249241293885a9b/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "7249241293885a9b/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "7a897b7b860d7108/gemma4-26b-a4b-hpc/c12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7a897b7b860d7108/gemma4-26b-a4b-hpc/c13",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7a897b7b860d7108/gemma4-26b-a4b-hpc/c14",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7a897b7b860d7108/gemma4-26b-a4b-hpc/c15",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7a897b7b860d7108/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "7a897b7b860d7108/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "7aed3aa8031bca82/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "7aed3aa8031bca82/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7aed3aa8031bca82/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "7d8928d6e3c2b074/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7d8928d6e3c2b074/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7d8928d6e3c2b074/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "7d8928d6e3c2b074/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "82602eb6a11f46a6/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "88cbf399a65a6f68/qwen3.8-flash-next/c9",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "8a7245545e6ff89d/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "8a7245545e6ff89d/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "8a7245545e6ff89d/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "8a7245545e6ff89d/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "8b3528352f8e48e1/qwen3.8-flash-next/c9",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "8c185645bb6ab2db/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "writer-other-answers"
+    },
+    {
+      "symbol": "8c185645bb6ab2db/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "8c185645bb6ab2db/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "8c185645bb6ab2db/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "writer-other-answers"
+    },
+    {
+      "symbol": "8c185645bb6ab2db/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "writer-leak-answer"
+    },
+    {
+      "symbol": "8dcc1dd896188012/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "8dcc1dd896188012/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "8dcc1dd896188012/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "8dcc1dd896188012/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "8dcc1dd896188012/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "8dcc1dd896188012/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "974bfceea7c3ef70/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "974bfceea7c3ef70/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "974bfceea7c3ef70/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "974bfceea7c3ef70/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c10",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c11",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c12",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c13",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c14",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c15",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c16",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c17",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c18",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/gemma4-26b-a4b-hpc/c9",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c10",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c11",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c12",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c13",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c14",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c15",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c16",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c17",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c18",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a03f896210a2e403/qwen3.8-flash-next/c9",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "aa0b73129092fb4b/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "writer-other-answers"
+    },
+    {
+      "symbol": "ab5b2df6afed2e27/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "acea3ace92f50446/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "acea3ace92f50446/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "b17d244630a138bb/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "b17d244630a138bb/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b17d244630a138bb/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b17d244630a138bb/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b17d244630a138bb/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b17d244630a138bb/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b17d244630a138bb/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b17d244630a138bb/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b17d244630a138bb/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/gemma4-26b-a4b-hpc/c9",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c8",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "b44acfa274aa1a44/qwen3.8-flash-next/c9",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b53260cd4aa15d4a/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b53260cd4aa15d4a/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "b7de9228e41a1e41/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "bdcf36138f3f01dc/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "bdcf36138f3f01dc/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "bdcf36138f3f01dc/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bdcf36138f3f01dc/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "writer-other-answers"
+    },
+    {
+      "symbol": "becd0efdfa1b47fb/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "c34d2509e8bf7c39/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c34d2509e8bf7c39/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c34d2509e8bf7c39/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c34d2509e8bf7c39/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c3911b30278401ab/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c3911b30278401ab/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "c54ece2d2cdd5ac1/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c54ece2d2cdd5ac1/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c54ece2d2cdd5ac1/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c54ece2d2cdd5ac1/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "c54ece2d2cdd5ac1/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ca3798f7e4e3121b/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ce0261ef5a165d2f/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d34ef2a195a95a78/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d80b991432d22fce/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "d9fd62ec8c9c7107/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d9fd62ec8c9c7107/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "d9fd62ec8c9c7107/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "d9fd62ec8c9c7107/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c14",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c15",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c16",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c17",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c18",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c19",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c20",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c21",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c22",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c23",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c25",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c27",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c28",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c29",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c30",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c31",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c32",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c34",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c40",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c41",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c44",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c52",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c53",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/gemma4-26b-a4b-hpc/c8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c16",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c17",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c20",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c21",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c25",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c32",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c33",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c34",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c38",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c39",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c45",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c46",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c47",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c49",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "dab80b5788c33002/qwen3.8-flash-next/c9",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "db499224854663e8/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "db499224854663e8/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "db499224854663e8/gemma4-26b-a4b-hpc/c3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "db499224854663e8/gemma4-26b-a4b-hpc/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "db499224854663e8/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "db499224854663e8/gemma4-26b-a4b-hpc/c6",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "db499224854663e8/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "db499224854663e8/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "db499224854663e8/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "db499224854663e8/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "db499224854663e8/qwen3.8-flash-next/c5",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "dcfb8badaca0fb3c/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "writer-leak-answer"
+    },
+    {
+      "symbol": "dcfb8badaca0fb3c/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "writer-leak-answer"
+    },
+    {
+      "symbol": "dd115d2851eb4422/gemma4-26b-a4b-hpc/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "dd115d2851eb4422/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "dd115d2851eb4422/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "e5974b8348cde80a/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "e5974b8348cde80a/qwen3.8-flash-next/c3",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "e831f399b02913dd/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "e831f399b02913dd/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "e84355de7e0e6e6d/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "writer-answer-not-in-claim"
+    },
+    {
+      "symbol": "eefc47cfde210dc9/gemma4-26b-a4b-hpc/c5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "f536563f6f8a522a/qwen3.8-flash-next/c4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "f9e19e3bcefa49c8/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "f9e19e3bcefa49c8/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "f9e19e3bcefa49c8/qwen3.8-flash-next/c2",
+      "question_kind": "claim",
+      "reason": "ambiguous-subject"
+    },
+    {
+      "symbol": "fa6803fb6c5fcbe7/gemma4-26b-a4b-hpc/c1",
+      "question_kind": "claim",
+      "reason": "writer-leak-answer"
+    },
+    {
+      "symbol": "fa6803fb6c5fcbe7/qwen3.8-flash-next/c1",
+      "question_kind": "claim",
+      "reason": "writer-leak-answer"
+    }
+  ]
+}

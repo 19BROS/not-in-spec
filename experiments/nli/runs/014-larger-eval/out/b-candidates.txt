@@ -1,0 +1,11 @@
+== B K2: labelled pairs 235 {'no': 209, 'borderline': 18, 'yes': 8}; synthetic {'yes': 51, 'no': 49}
+  deberta         : 1814 pairs, flagged 119 {'no': 112, 'yes': 6, 'borderline': 1}; synthetic 48/51
+  deberta + code  : 1814 pairs, flagged 123 {'no': 115, 'yes': 6, 'borderline': 2}; synthetic 48/51
+  jev             : 1814 pairs, flagged 44 {'no': 21, 'borderline': 17, 'yes': 6}; synthetic 51/51
+  jev + code      : 1814 pairs, flagged 49 {'no': 24, 'borderline': 17, 'yes': 8}; synthetic 51/51
+  sileod/deberta-v3-large-tasksource-nli: 1814 pairs, flagged 92 {'no': 86, 'borderline': 2, 'yes': 4}; synthetic 42/51
+  sileod/deberta-v3-large-tasksource-nli + code: 1814 pairs, flagged 98 {'no': 89, 'borderline': 3, 'yes': 6}; synthetic 42/51
+  microsoft/deberta-v2-xxlarge-mnli: 1814 pairs, flagged 107 {'no': 99, 'borderline': 2, 'yes': 6}; synthetic 47/51
+  microsoft/deberta-v2-xxlarge-mnli + code: 1814 pairs, flagged 111 {'no': 102, 'borderline': 3, 'yes': 6}; synthetic 47/51
+  code check alone: 6 pairs {'no': 3, 'yes': 2, 'borderline': 1}
+  RULE jev + code vs DeBERTa: true 8 vs 6, synthetic 51 vs 48, false 24 vs 112 -> CONFIRMED

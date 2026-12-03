@@ -402,3 +402,94 @@ First `notinspec claims run`: real Groq extractors (`qwen/qwen3.8-27b`, `openai/
 Open:
 1. Grounding fixes for (2), with a `GROUNDING_VERSION` bump, checked on labelled data first (#64, #26).
 2. Recall of the extractors is not measured (#52). It is the open question before deciding on paid extractors.
+
+## 012-fiit-decision-models: the FIIT proxy's decision models as NLI (2026-12-02)
+
+`decision-local` (free, local on FIIT) and `jev-openrouter` (paid, OpenRouter) through LiteLLM's `/v1/decisions`, on the 223 human pairs (local-block premise) and the 719 reference pairs of 19BROS/NLI-inference. Details, caveats and every raw response are in the run's `summary.md`; 0.13 $ of jev in all.
+
+1. **Both are better than large wanli on the human pairs:** wrong claims kept 35/129 (wanli), 24 (`decision-local`), 14 (`jev`), with correct claims kept about the same (87, 88, 86 of 94).
+2. **Speed against the extractors (run 011, 1.8–7.5 pairs/s):** `jev` 12.4 pairs/s with 4 parallel requests; `decision-local` 4.5 pairs/s with HTTP 429 from its parallel-request limit; wanli on the VM CPU 0.88.
+3. **Beyond NLI:** a whole section as the premise hurts them far less than wanli (no 512-token cut), but the local block is still best for all three. Many claims in one request work; only `jev` gets faster from it. Sibling-identifier swaps fool wanli 8/39, `decision-local` 5/39, `jev` 2/39.
+4. **Prompt wording does not matter for `jev`** (6 variants, dev/test split). A `predicate` question gives soft probabilities, so a threshold works: ≥ 0.95 kept no wrong claim and dropped about a quarter of the correct ones.
+
+Against them: neither is pinned; `jev` is paid, not quite deterministic (1 of 290 decisions changed on a repeat), sends the docs to OpenRouter and is an alpha API; `decision-local` shares one FIIT server. One project and 223 labels only.
+
+Open:
+1. A team decision on `jev` (FIIT rule on paid models, docs sent to a third party).
+2. Check on a second labelled project, with the `predicate` threshold and its repeatability.
+
+## 013-jev-vs-deberta: jev or DeBERTa per NLI task (2026-12-03)
+
+Rules fixed before the data (`PLAN.md`); core's own K2, K5a, L2 self-check and L2 evaluation run with each model on urllib3 run 009, 48 new L2 items and 192 answers of two FIIT models, plus synthetic contradictions. Labels by Claude, blind (not yet checked by a human). 0.076 $ of jev.
+
+1. **Grounding: jev alone.** jev AND DeBERTa drops 2 more wrong and 2 correct claims (p = 0.50).
+2. **K2: DeBERTa by the rule; jev after the decision below.** jev has fewer false flags (6 vs 10) and 33/33 synthetic, but misses the one real error in the docs (`is_connection_dropped`, #42: the prose names `HTTPConnection`, the signature `BaseHTTPConnection`). Decided 2026-12-03: a prose type narrower than the signature is its own finding, found by code (a prototype flags both claims and one borderline pair), so the NLI part of K2 can use jev.
+3. **K5a: jev.** Synthetic both-way contradictions 131/143 vs 89/143, false both-way 6 vs 20, relation right on 120 vs 88 of 176 labelled pairs. A DeBERTa prefilter would catch 94 % of jev's contradictions (rule 95 %): not adopted.
+4. **L2 evaluation and self-check: DeBERTa (pinned).** jev 80 % vs 78 % (p = 0.55); both turn most of their errors into `unclear`, which the LLM judge must handle.
+5. **Fallback:** DeBERTa fp16 on a GPU gives fp32's labels (1 near tie of 942), 134 pairs/s on an RTX 3050 Laptop.
+
+Open: a second project (more L2 answers and K2 truths); the code check for a narrower prose type in `core`. The user chose not to check a sample of Claude's labels.
+
+## 014-larger-eval: jev vs DeBERTa on three projects, where NLI does not fit, stronger local NLI (2026-12-03)
+
+The rules were fixed before the data (`PLAN.md`; amendment 1 before D and E). The data: all of
+urllib3 and hydra-zen plus the trio sample, 1 814 K2 pairs, 250 L2 items, 750 self-check pairs
+and 1 000 answers. Labels by Claude, blind. 0.115 $ of jev.
+
+1. **K2: jev + code check, no local fallback.** True 8 vs 6, synthetic 51/51 vs 48/51, false
+   flags 24 vs 112. Larger cross-encoders do not help (89 and 102 false flags).
+2. **E is not an NLI task.** Every NLI model (jev too) sends 92–131 of 229 wrong answers to
+   `unclear`. jev asked the grading question directly (`jev-grade`) gets 91.7 % against 72.6–75.9 %.
+   But it has 24 false `correct` against jev NLI's 6, so the pre-written rule does not adopt it.
+   Exploratory: jev-grade with `correct` confirmed by jev NLI gets 84.7 % with 2 false `correct`.
+   On run 013's held-out 192 answers it gets 162/192 with 1 false `correct`. Adopting it needs a
+   decision.
+3. **Stronger local model: `microsoft/deberta-v2-xxlarge-mnli` replaces wanli by the rule.** E +2.8
+   points (p = 0.008), D false pass 1 vs 10, nothing significantly worse, 34.5 pairs/s fp16 on an
+   RTX 3050. It is GPU-only: our VM has no GPU. `sileod/deberta-v3-large-tasksource-nli` is better on
+   grounding (20 vs 36 wrong kept) but far too lenient on D (43 false passes) and E (45 false
+   `correct`).
+4. **Grounding stays on jev.** The local fallback bar (≤ 1.5× jev's wrong kept) is passed by
+   xxlarge (21) and sileod (20), not by wanli (36).
+5. **D (self-check):** jev 55, xxlarge 63, wanli 69 weighted errors. By the rule D follows E (the
+   local model).
+
+Decided by the user on 2026-12-03 (amendment 2): E uses the jev-grade + jev NLI combination, and D follows it with jev. Open: whether the T4 is available for xxlarge
+(otherwise the local model stays wanli on CPU, and there is no grounding fallback that passes the bar).
+
+Later (run 016): run 014's A section says the local-block premise stays best even for jev (13 vs 27 wrong kept for the whole section, run 012's E1). That holds for the whole section as an NLI premise. Asked as `stated` with the annotation guideline as criteria and prose and code as fields, the whole section keeps 13 wrong claims, as V0 on the local block (14). Decided 2026-12-03 (the user): for the live demo the fallback is DeBERTa wanli on the VM's CPU (slow), not xxlarge.
+
+## 015-decision-questions: the TypeSafe skill's advice on jev as NLI (2026-12-03)
+
+A side study to runs 013–014. `jev-openrouter` only (`decision-local` is no longer a candidate), on run 012's dev/test split and E3 pairs, through LiteLLM's native `/v1/systemone` endpoint (JSON state, `noul` with true/false criteria). 0.036 $. Details in the run's `summary.md`.
+
+1. **Nothing beats run 012's V0** (one 3-way `choice`, string state). A truth table over yes/no questions (`supported`, `contradicted`, `same_subject`, thresholds 0.7 / 0.3 fixed in advance) is within 1 pair of it in both halves.
+2. **Criteria on a `noul` matter:** with true/false criteria, `supported ≥ 0.5` keeps 20 wrong claims; without them it keeps 34. The cookbook's citation-check question (`supports` / `contradicts` / `says_nothing`) is much looser than entailment: 37 wrong claims against V0's 14.
+3. **No effect:** the JSON state (a few more identifier swaps through, if anything), a `same_subject` question, and the order of the options (no first-option bias; changes at noise level).
+4. Most wrong claims still kept are close paraphrases from a neighbouring section (borderline labels). The table's unsettled band is almost all wrong claims (3 correct of 25), so a second opinion would win back little.
+
+## 016-jev-native-grounding: grounding asked the way jev is built for (2026-12-03)
+
+A side study to runs 013–014. `jev-openrouter` on run 012's 290 items. The question follows the gold, not NLI: "does the prose of this section state the claim?", with the annotation guideline as the `noul`'s true/false criteria. 0.038 $. Details in the run's `summary.md`.
+
+1. **The guideline as criteria beats V0:** on the local block it keeps the same correct claims (86/94) and 8 wrong ones instead of 14 (p = 0.03, both halves). Our own criteria in run 015 gave nothing.
+2. **The whole section (prose and code as separate fields) is as good as the local block** (87 correct, 13 wrong), against 27 wrong for the whole section as an NLI premise in run 012. With jev, no premise rule and no 512-token cut are needed.
+3. **All claims of a section in one request give the same decisions** (3/290 differ) with 6 requests instead of 290, at 0.007 $ per 1 000 claims.
+4. The extractor's citation adds little. `extra_detail` helps a little on the whole section and drops too many correct claims on the local block.
+5. The wrong claims still kept are mostly borderline cross labels (TLS for HTTPS proxies). At least 2 dropped "correct" claims look like label errors.
+
+Open: a second labelled project before switching; repeatability of `stated`; K5, K2, the perturbation check and the L2 judge are still NLI-shaped and have no labels to test jev on.
+
+Later (run 017): "no labels" was wrong. Runs 013 and 014 have blind labels for K2 (`014-larger-eval/labels/k2*.json`), K5a (`013-jev-vs-deberta/labels/k5a*.json`), the L2 self-check (`014/labels/d.json`, 750) and L2 evaluation (`014/labels/e.json`, 1 000; `013/labels/e.json`, 192), so jev's own-question form can be tried on all of them without new labels. Only the perturbation check has none.
+
+## 017-jev-grade-noul: L2 evaluation as `noul` questions (2026-12-03)
+
+Does run 016's form (a `noul` with the labelling definition as criteria) help E, with one request per answer instead of amendment 2's two? On run 014's 1 000 and run 013's 192 labelled answers, rule committed before the data. 0.036 $. Details in the run's `summary.md`.
+
+1. **No: amendment 2 (jev-grade, `correct` confirmed by jev NLI) stays.** G (`gives_fact` ≥ 0.7 → correct, else `contradicts` ≥ 0.7 → wrong) gets 81.1 % with 5 false `correct` against A2's 84.7 % and 2 (p = 0.010); it fails every condition of the rule, the repeat too (2.5 %).
+2. **A yes/no "is it incompatible?" misses wrong answers** (108 of 229 against the grading `choice`'s 216): the same failure as NLI. For E the 3-way grading `choice` is the right question.
+3. **Exploratory:** `gives_fact` as the check of jev-grade's `correct` (instead of jev NLI) gets 89.1 % / 3 false `correct` and 88.0 % / 4 on the held-out 192 (A2: 84.7 % / 2, 84.4 % / 1). Both questions fit one request. A candidate to test in the core, not adopted.
+
+## Status after runs 012–017 (2026-12-03)
+
+Decided by the user: jev replaces the local NLI model in the core (`docs/JEV_MIGRATION.md`). Grounding asks `stated` with the annotation guideline as criteria (run 016); L2 evaluation uses amendment 2 of run 014 (run 017); K2 (+ the code check for a narrower prose class) and K5a use jev (runs 013–014). The local DeBERTa wanli stays as the fallback on CPU for the demo. Open: grounding on a second labelled project; `stated` on K2, K5a and the self-check with the existing labels; A3.

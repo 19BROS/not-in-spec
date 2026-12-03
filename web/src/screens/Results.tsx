@@ -511,6 +511,14 @@ function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mod
         {rs.length === 0 && <p className="muted">This model was not asked this item in this mode.</p>}
         {rs.map((r) => {
           const o = outcome(r)
+          const { diagnosis, ...evaluationDetail } = r.detail
+          const explanation =
+            typeof diagnosis === 'object' &&
+            diagnosis !== null &&
+            'explanation' in diagnosis &&
+            typeof diagnosis.explanation === 'string'
+              ? diagnosis.explanation
+              : null
           return (
             <div key={`${r.paraphrase}|${r.repeat}`} className="answer">
               <div className="detail-status">
@@ -530,10 +538,16 @@ function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mod
                 <pre className="code">{r.answer}</pre>
               ) : null}
               {r.reason && <p className="small">{r.reason}</p>}
-              {Object.keys(r.detail).length > 0 && (
+              {explanation && (
+                <>
+                  <h3 className="label">Diagnosis</h3>
+                  <p className="small">{explanation}</p>
+                </>
+              )}
+              {Object.keys(evaluationDetail).length > 0 && (
                 <>
                   <h3 className="label">What the evaluator found</h3>
-                  <pre className="code small">{JSON.stringify(r.detail, null, 2)}</pre>
+                  <pre className="code small">{JSON.stringify(evaluationDetail, null, 2)}</pre>
                 </>
               )}
               <p className="small muted">

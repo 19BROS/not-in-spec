@@ -1,0 +1,15 @@
+== D self-check: 750 labelled pairs, {'yes': 667, 'no': 83}
+  deberta                     : false pass 14, false fail 41, weighted 69; right per project {'urllib3': 424, 'hydra-zen': 211, 'trio': 60}
+  jev                         : false pass 5, false fail 45, weighted 55; right per project {'urllib3': 419, 'hydra-zen': 222, 'trio': 59}
+  sileod/deberta-v3-large-tasksource-nli: false pass 43, false fail 14, weighted 100; right per project {'urllib3': 424, 'hydra-zen': 213, 'trio': 56}
+  microsoft/deberta-v2-xxlarge-mnli: false pass 5, false fail 53, weighted 63; right per project {'urllib3': 420, 'hydra-zen': 210, 'trio': 62}
+  jev vs DeBERTa: right only jev 32, only DeBERTa 27, p = 0.6029
+  sileod/deberta-v3-large-tasksource-nli vs DeBERTa: right only sileod/deberta-v3-large-tasksource-nli 33, only DeBERTa 35, p = 0.9036
+  microsoft/deberta-v2-xxlarge-mnli vs DeBERTa: right only microsoft/deberta-v2-xxlarge-mnli 23, only DeBERTa 26, p = 0.7754
+  weighted {'deberta': 69, 'jev': 55, 'sileod/deberta-v3-large-tasksource-nli': 100, 'microsoft/deberta-v2-xxlarge-mnli': 63}
+  jev vs DeBERTa, false pass (of 83): only jev 3, only DeBERTa 12, p = 0.0352
+  jev vs DeBERTa, false fail (of 667): only jev 24, only DeBERTa 20, p = 0.6516
+  sileod/deberta-v3-large-tasksource-nli vs DeBERTa, false pass (of 83): only sileod/deberta-v3-large-tasksource-nli 30, only DeBERTa 1, p = 0.0000
+  sileod/deberta-v3-large-tasksource-nli vs DeBERTa, false fail (of 667): only sileod/deberta-v3-large-tasksource-nli 5, only DeBERTa 32, p = 0.0000
+  microsoft/deberta-v2-xxlarge-mnli vs DeBERTa, false pass (of 83): only microsoft/deberta-v2-xxlarge-mnli 1, only DeBERTa 10, p = 0.0117
+  microsoft/deberta-v2-xxlarge-mnli vs DeBERTa, false fail (of 667): only microsoft/deberta-v2-xxlarge-mnli 25, only DeBERTa 13, p = 0.0730
