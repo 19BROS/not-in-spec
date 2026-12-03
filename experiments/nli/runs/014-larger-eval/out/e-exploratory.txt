@@ -1,0 +1,2 @@
+== E exploratory (not ruled): jev-grade, 'correct' kept only if jev NLI also says entailment, else unclear
+  accuracy 847/1000, false correct 2, sent to unclear 115 {('correct', 'correct'): 611, ('correct', 'unclear'): 84, ('correct', 'wrong'): 17, ('unclear', 'unclear'): 20, ('unclear', 'wrong'): 39, ('wrong', 'correct'): 2, ('wrong', 'unclear'): 11, ('wrong', 'wrong'): 216}
