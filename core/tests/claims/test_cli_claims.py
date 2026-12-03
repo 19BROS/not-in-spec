@@ -108,7 +108,7 @@ def test_default_extractors_follow_the_provider(
     printed = capsys.readouterr().out
     assert f"{QWEN}: 15 claims, 8 chunks asked in 2 requests" in printed
     assert f"{HAIKU}: 0 claims" in printed
-    providers.pop()
+    assert providers == ["fiit", "fiit"]
 
     # Groq's extractors; no recording of them, so both stop on their first request
     monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or _Gone())
@@ -118,7 +118,7 @@ def test_default_extractors_follow_the_provider(
     printed = capsys.readouterr().out
     assert "qwen/qwen3.8-27b: 0 claims, 4 chunks asked in 1 requests" in printed
     assert "openai/gpt-oss-20b: 0 claims, 4 chunks asked in 1 requests" in printed
-    assert providers == ["fiit", "groq"]
+    assert providers == ["fiit", "fiit", "groq"]
 
 
 class _Gone:

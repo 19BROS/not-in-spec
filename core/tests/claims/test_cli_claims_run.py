@@ -73,7 +73,7 @@ def _run(config: Path, out: Path, *args: str) -> int:
             "t",
             *args,
             *extractors,
-        ]  # fmt: skip
+        ]
     )
 
 

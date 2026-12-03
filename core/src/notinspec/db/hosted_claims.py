@@ -1,5 +1,6 @@
 """The hosted worker's live claim pipeline, using the same core entry points as the CLI."""
 
+import logging
 import shutil
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,8 @@ from notinspec.ingestion import Ingestion
 from notinspec.nli import NliModel
 from notinspec.report import claim_counts, render_claims
 from notinspec.runner import ModelClient
+
+log = logging.getLogger(__name__)
 
 
 class HostedCallLog:
@@ -40,7 +43,17 @@ class HostedClaims:
             s for s in DEFAULT_EXTRACTORS if not allowed_models or s.model in allowed_models
         )
         if not specs:
-            raise RuntimeError("project allows none of the configured free FIIT extractors")
+            raise RuntimeError(
+                "project allows none of the default FIIT extractors: "
+                + ", ".join(s.model for s in DEFAULT_EXTRACTORS)
+            )
+        if skipped := [s.model for s in DEFAULT_EXTRACTORS if s not in specs]:
+            # e.g. a project registered before Haiku replaced gemma (2026-12-03)
+            log.warning(
+                "run %s: extractors not in the project's allowed models, skipped: %s",
+                run_id,
+                ", ".join(skipped),
+            )
         self.log_dir.mkdir(parents=True, exist_ok=True)
         journal = self.log_dir / f"{run_id}.jsonl"
         result = run_claims(

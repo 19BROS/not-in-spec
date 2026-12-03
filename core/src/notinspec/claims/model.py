@@ -54,10 +54,12 @@ class ExtractorSpec:
 # there is asked again chunk by chunk (`claims.extract`).
 FIIT_MAX_TOKENS = 8192
 # Requests in flight per FIIT extractor (`claims.extract`); both extractors run at once, each on
-# its own server. Run 011 (hydra-zen, 30 sampled chunks, 16 requests per extractor): with 1 / 2 /
-# 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma (llama.cpp) in 99 / 89 / 86 s. gemma
-# generates one answer at a time (~95 tokens/s), so it sets the time and more workers only
-# queue on its server, which the team shares; 2 gives most of qwen's gain.
+# its own server. Measured with qwen and gemma, before Haiku (Anthropic's API, not a shared
+# server) replaced gemma; not measured with Haiku. Run 011 (hydra-zen, 30 sampled chunks, 16
+# requests per extractor): with 1 / 2 / 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma
+# (llama.cpp) in 99 / 89 / 86 s. gemma generates one answer at a time (~95 tokens/s), so it set
+# the time and more workers only queued on its server, which the team shares; 2 gives most of
+# qwen's gain.
 FIIT_WORKERS = 2
 QWEN_EXTRACTOR = ExtractorSpec(
     "qwen3.8-flash-next", "qwen3.8-flash-next", max_tokens=FIIT_MAX_TOKENS, thinking=False
