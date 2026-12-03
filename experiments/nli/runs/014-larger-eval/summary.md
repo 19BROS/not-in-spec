@@ -70,6 +70,10 @@ sileod vs wanli: 22 fewer wrong and 6 more (p = 0.004), correct −1. xxlarge: 1
 Run 012 already measured the whole section as the premise (E1): the ±1-sentence premise stays
 best even for jev (13 vs 27 wrong kept). The exploratory item of amendment 1 is answered there.
 
+Later (run 016): that holds for the whole section as an NLI premise. Asked as `stated` with the
+annotation guideline as criteria and prose and code as fields, jev keeps 13 wrong claims on the whole
+section, as V0 on the local block (14).
+
 ## B K2 (`k2.py`, `analyze.py b`, `out/b-candidates.txt`)
 
 | | flagged (of 1 814) | true / borderline / false | synthetic (of 51) |

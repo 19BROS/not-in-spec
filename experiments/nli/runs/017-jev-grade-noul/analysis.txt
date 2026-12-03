@@ -1,0 +1,34 @@
+requests ok 1392, failed attempts 0, cost 0.0361 $, median 0.42 s, p95 0.66 s
+answered by {'typesafe/jev-1.14-20261014'}
+
+== run 014's 1 000 answers: 1000 answers, gold {'wrong': 229, 'correct': 712, 'unclear': 59}
+  DeBERTa wanli (NLI)      accuracy 726/1000 (72.6%), false correct 15, correct lost 121, wrong->wrong 98, wrong->unclear 122
+  xxlarge (NLI)            accuracy 754/1000 (75.4%), false correct 11, correct lost 118, wrong->wrong 130, wrong->unclear 92
+  jev NLI                  accuracy 747/1000 (74.7%), false correct 6, correct lost 99, wrong->wrong 93, wrong->unclear 131
+  jev-grade                accuracy 917/1000 (91.7%), false correct 24, correct lost 18, wrong->wrong 216, wrong->unclear 2
+  A2                       accuracy 847/1000 (84.7%), false correct 2, correct lost 101, wrong->wrong 216, wrong->unclear 11
+  G 0.5                    accuracy 860/1000 (86.0%), false correct 13, correct lost 38, wrong->wrong 153, wrong->unclear 69
+  G 0.7                    accuracy 811/1000 (81.1%), false correct 5, correct lost 54, wrong->wrong 108, wrong->unclear 117
+  G 0.9                    accuracy 695/1000 (69.5%), false correct 0, correct lost 127, wrong->wrong 55, wrong->unclear 174
+  G 0.7 vs A2: right only G 75, only A2 111, McNemar p = 0.0101
+
+== run 013's 192 answers (held out in 014): 192 answers, gold {'correct': 142, 'wrong': 31, 'unclear': 19}
+  DeBERTa wanli (NLI)      accuracy 150/192 (78.1%), false correct 2, correct lost 23, wrong->wrong 18, wrong->unclear 13
+  jev NLI                  accuracy 153/192 (79.7%), false correct 1, correct lost 20, wrong->wrong 16, wrong->unclear 15
+  jev-grade                accuracy 173/192 (90.1%), false correct 8, correct lost 3, wrong->wrong 31, wrong->unclear 0
+  A2                       accuracy 162/192 (84.4%), false correct 1, correct lost 21, wrong->wrong 31, wrong->unclear 0
+  G 0.5                    accuracy 167/192 (87.0%), false correct 6, correct lost 8, wrong->wrong 24, wrong->unclear 7
+  G 0.7                    accuracy 166/192 (86.5%), false correct 4, correct lost 10, wrong->wrong 21, wrong->unclear 10
+  G 0.9                    accuracy 152/192 (79.2%), false correct 0, correct lost 18, wrong->wrong 9, wrong->unclear 22
+  G 0.7 vs A2: right only G 17, only A2 13, McNemar p = 0.5847
+
+repeat: 5/200 G grades changed; noul moved on 112, max 0.11
+
+rule: accuracy >= A2 - 1 point (1 000): NO; false correct <= A2 + 2 (1 000): NO; false correct <= A2 + 1 (192): NO; repeat <= 1 %: NO
+=> A2 stays
+
+== exploratory (not ruled): A3 = jev-grade, `correct` kept only if gives_fact >= t, else unclear
+  e014 t=0.5: accuracy 903/1000 (90.3%), false correct 7, correct lost 42
+  e014 t=0.7: accuracy 891/1000 (89.1%), false correct 3, correct lost 56
+  e013 t=0.5: accuracy 169/192 (88.0%), false correct 6, correct lost 9
+  e013 t=0.7: accuracy 169/192 (88.0%), false correct 4, correct lost 11

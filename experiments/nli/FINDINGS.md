@@ -457,6 +457,8 @@ and 1 000 answers. Labels by Claude, blind. 0.115 $ of jev.
 Decided by the user on 2026-12-03 (amendment 2): E uses the jev-grade + jev NLI combination, and D follows it with jev. Open: whether the T4 is available for xxlarge
 (otherwise the local model stays wanli on CPU, and there is no grounding fallback that passes the bar).
 
+Later (run 016): run 014's A section says the local-block premise stays best even for jev (13 vs 27 wrong kept for the whole section, run 012's E1). That holds for the whole section as an NLI premise. Asked as `stated` with the annotation guideline as criteria and prose and code as fields, the whole section keeps 13 wrong claims, as V0 on the local block (14). Decided 2026-12-03 (the user): for the live demo the fallback is DeBERTa wanli on the VM's CPU (slow), not xxlarge.
+
 ## 015-decision-questions: the TypeSafe skill's advice on jev as NLI (2026-12-03)
 
 A side study to runs 013–014. `jev-openrouter` only (`decision-local` is no longer a candidate), on run 012's dev/test split and E3 pairs, through LiteLLM's native `/v1/systemone` endpoint (JSON state, `noul` with true/false criteria). 0.036 $. Details in the run's `summary.md`.
@@ -477,3 +479,17 @@ A side study to runs 013–014. `jev-openrouter` on run 012's 290 items. The que
 5. The wrong claims still kept are mostly borderline cross labels (TLS for HTTPS proxies). At least 2 dropped "correct" claims look like label errors.
 
 Open: a second labelled project before switching; repeatability of `stated`; K5, K2, the perturbation check and the L2 judge are still NLI-shaped and have no labels to test jev on.
+
+Later (run 017): "no labels" was wrong. Runs 013 and 014 have blind labels for K2 (`014-larger-eval/labels/k2*.json`), K5a (`013-jev-vs-deberta/labels/k5a*.json`), the L2 self-check (`014/labels/d.json`, 750) and L2 evaluation (`014/labels/e.json`, 1 000; `013/labels/e.json`, 192), so jev's own-question form can be tried on all of them without new labels. Only the perturbation check has none.
+
+## 017-jev-grade-noul: L2 evaluation as `noul` questions (2026-12-03)
+
+Does run 016's form (a `noul` with the labelling definition as criteria) help E, with one request per answer instead of amendment 2's two? On run 014's 1 000 and run 013's 192 labelled answers, rule committed before the data. 0.036 $. Details in the run's `summary.md`.
+
+1. **No: amendment 2 (jev-grade, `correct` confirmed by jev NLI) stays.** G (`gives_fact` ≥ 0.7 → correct, else `contradicts` ≥ 0.7 → wrong) gets 81.1 % with 5 false `correct` against A2's 84.7 % and 2 (p = 0.010); it fails every condition of the rule, the repeat too (2.5 %).
+2. **A yes/no "is it incompatible?" misses wrong answers** (108 of 229 against the grading `choice`'s 216): the same failure as NLI. For E the 3-way grading `choice` is the right question.
+3. **Exploratory:** `gives_fact` as the check of jev-grade's `correct` (instead of jev NLI) gets 89.1 % / 3 false `correct` and 88.0 % / 4 on the held-out 192 (A2: 84.7 % / 2, 84.4 % / 1). Both questions fit one request. A candidate to test in the core, not adopted.
+
+## Status after runs 012–017 (2026-12-03)
+
+Decided by the user: jev replaces the local NLI model in the core (`docs/JEV_MIGRATION.md`). Grounding asks `stated` with the annotation guideline as criteria (run 016); L2 evaluation uses amendment 2 of run 014 (run 017); K2 (+ the code check for a narrower prose class) and K5a use jev (runs 013–014). The local DeBERTa wanli stays as the fallback on CPU for the demo. Open: grounding on a second labelled project; `stated` on K2, K5a and the self-check with the existing labels; A3.
