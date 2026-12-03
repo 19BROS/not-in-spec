@@ -49,6 +49,7 @@ from notinspec.tasks.l2 import (
     WriterSkip,
     generate_l2,
 )
+from notinspec.tasks.l3 import generate_l3
 from notinspec.tasks.models import ExistsReference, GenerationResult, TestItem
 from notinspec.timing import measure
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
@@ -279,7 +280,11 @@ def _paused_l2_items(
 
 # A level without a generator is `not-implemented`; L3 joins when its generator is merged.
 # L2 needs inputs of the run: add it with `l2_generator` and `l2_presenter`.
-GENERATORS: Mapping[Level, Generator] = {"L0": _l0_l1(generate_l0), "L1": _l0_l1(generate_l1)}
+GENERATORS: Mapping[Level, Generator] = {
+    "L0": _l0_l1(generate_l0),
+    "L1": _l0_l1(generate_l1),
+    "L3": generate_l3,
+}
 # How the executor asks and evaluates the items of a level.
 PRESENTERS: Mapping[Level, Presenter] = {"L0": recall_items, "L1": recall_items}
 

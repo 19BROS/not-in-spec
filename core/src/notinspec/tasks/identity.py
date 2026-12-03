@@ -12,22 +12,37 @@ if TYPE_CHECKING:
 
 
 def identity_key(
-    project: str, chunk_id: str, level: str, operator_version: int, reference: Reference
+    project: str,
+    chunk_id: str,
+    level: str,
+    operator_version: int,
+    reference: Reference,
+    *,
+    operator: str | None = None,
+    source_example_id: str | None = None,
 ) -> dict[str, object]:
     return {
         "project": project,
         "chunk_id": chunk_id,
         "level": level,
-        "operator": None,
+        "operator": operator,
         "operator_version": operator_version,
         "format": "python",
         "difficulty": "explicit-single-step",
-        "source_example_id": None,
+        "source_example_id": source_example_id,
         "reference": asdict(reference),
     }
 
 
 def item_id(item: TestItem) -> str:
     return content_hash(
-        identity_key(item.project, item.chunk_id, item.level, item.operator_version, item.reference)
+        identity_key(
+            item.project,
+            item.chunk_id,
+            item.level,
+            item.operator_version,
+            item.reference,
+            operator=item.operator,
+            source_example_id=item.source_example_id,
+        )
     )

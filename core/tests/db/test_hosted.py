@@ -405,7 +405,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert steps(service, run_id) == {
         "read": ("done", "5 files · 24 chunks · 13 symbols", None, None),
         "claims": ("skipped", "Claims are off on this server", None, None),
-        "tests": ("done", "L0 1 · L1 1 · L2 skipped · L3 not-implemented", None, None),
+        "tests": ("done", "L0 1 · L1 1 · L2 skipped · L3 no-items", None, None),
         "models": ("running", None, 0, 4),  # 2 items × 1 model × 2 modes
     }
 

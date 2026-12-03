@@ -1,6 +1,6 @@
 """Local templates only; an LLM-backed TaskTextWriter can replace this after QC integration."""
 
-from notinspec.tasks.models import Question, TaskText
+from notinspec.tasks.models import Question, ReferenceCall, TaskText
 
 
 class TemplateWriter:
@@ -27,4 +27,18 @@ class TemplateWriter:
             text,
             (f"Using the documentation: {text}", f"For this API, {text}"),
             writer="template-v4" if question.kind in ("exists", "choice") else "template-v2",
+        )
+
+    def write_call(self, call: ReferenceCall) -> TaskText:
+        arguments = "; ".join(
+            f"{name} = {', '.join(repr(v) for v in values)}" for name, values in call.args
+        )
+        goal = f"call `{call.symbol}` with explicitly supplied arguments: {arguments or 'none'}"
+        return TaskText(
+            f"Write Python code to {goal}. Return code only.",
+            (
+                f"Using the documented API, {goal}. Answer with Python code.",
+                f"Provide a Python snippet to {goal}. Include every specified argument.",
+            ),
+            "l3-template-v1",
         )
