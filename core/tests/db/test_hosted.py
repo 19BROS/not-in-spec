@@ -623,7 +623,6 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
 def test_evaluation_retry_deadline(
     service, identity, archive, monkeypatch, waiting_for_nli, error_kind, waiting_for
 ):
-    from notinspec.db import progress
     from notinspec.db.hosted import MAX_EVALUATION_RETRY_AGE, EvaluationPass
     from notinspec.results import LEVELS, LevelState, ModelRun, RunResults
 
@@ -638,8 +637,8 @@ def test_evaluation_retry_deadline(
         nonlocal now, passes
         with Session(service.engine) as session:
             row_id = session.scalar(select(models.Run.id).where(models.Run.public_id == public_id))
-        progress.finish(service.engine, row_id, "tests", None)
-        progress.start(service.engine, row_id, "models")
+        service.progress.finish(row_id, "tests", None)
+        service.progress.start(row_id, "models")
         passes += 1
         if passes == 1:
             # Exercise a run that has already spent nearly its entire retry window.
