@@ -58,3 +58,52 @@ to beat or keep.
 
 K5a and grounding with jev (settled in run 013 with clear margins), the perturbation check (not
 implemented), a second labelled grounding set.
+
+## Amendment 1 (2026-12-03, before any D or E label or score): where NLI does not fit
+
+The user approved downloading both candidates, and asked to reconsider for which purposes NLI
+does not fit at all, and to use only jev there. Written before D and E were labelled or scored
+(B was already scored; nothing below changes B's rule or its outcome).
+
+A 3-class NLI cross-encoder answers one question: does a short text P entail, contradict or say
+neither about a short text H. It was trained on everyday English (MNLI and similar) and sees 512
+tokens. A task can use it only if (1) the task's question is that question, (2) its texts fit the
+window, (3) its typical errors do not turn into findings or verdicts. Per task:
+
+| Task | (1) the question is NLI? | (2) fits? | (3) measured errors | Decision |
+|---|---|---|---|---|
+| A grounding | yes (does the premise support the claim) | yes, the premise is cut to ±1 sentence (SPEC §6.1) | wrong kept 36 vs jev 14 (run 013) | jev; local model only as a fallback if it passes the bar below |
+| B K2 | no: type logic between prose and code (`HTTPConnection` is a `BaseHTTPConnection`, `TLSVersion` is an `IntEnum`), facts rendered from code | yes | false flags 112 vs jev + code 24 (this run) | **jev + code only, no local fallback** |
+| C K5a | partly: "cannot both be true" between two claims of one section; list items and before/after pairs are not contradictions, which NLI does not know | yes | false both-way 20 vs 6 (run 013) | **jev only, no local fallback** |
+| D L2 self-check | yes (does the claim follow from Q + A) | yes | 22 vs 14 weighted (run 013) | by the rule of D (below) |
+| E L2 evaluation | **no**: a grade of an answer against a reference. A wrong answer gives another value, which usually does not contradict the claim's words; an answer that adds to the claim is `neutral` but correct. Run 013: 13–15 of 31 wrong answers came out `unclear` with **both** models, a limit of NLI itself | yes | 78 % vs 80 % (run 013) | **new variant `jev-grade`**: jev asked the grading question itself, not NLI |
+
+**`jev-grade` (E).** `/v1/decisions`, one `choice` question. Input: `Question:\n<question>\n\n
+Answer:\n<answer>\n\nReference claim:\n<claim>`. Instructions and choices are the labelling
+definition of E, word for word (fixed in `common.py` `JevGrade` before scoring): correct = it
+gives the claim's fact; wrong = it gives a different or incompatible answer; unclear = no real
+answer (refusal, docs do not say, evasive, incomplete or not judgeable from the claim). Scored on
+this run's E labels and, as a second set, on run 013's 192 labelled answers (labels committed
+there before).
+
+**Rules added.**
+
+- **E:** `jev-grade` replaces NLI for L2 evaluation iff its accuracy is higher than the better of
+  DeBERTa and jev (NLI) with McNemar p < 0.05, its false `correct` is ≤ that model's, and ≤ 1 %
+  of a 200-answer repeat changes. Otherwise E is ruled as before. Caveat kept in the summary:
+  labels by an LLM with the same definition, so `jev-grade` may agree with them more than a human
+  would.
+- **D:** unchanged ("follows E unless E's model has ≥ 2× the other's weighted errors"); when E
+  goes to `jev-grade`, E's model for this rule is jev (NLI framing, D is an NLI question).
+- **Local fallback bar.** Where jev is the primary model, a local model may stand in when jev is
+  unavailable only if, on that task's labelled set, its errors that reach a user (A: wrong kept;
+  D: weighted errors; E: errors) are ≤ 1.5× jev's and it loses ≤ 5 % more of the true ones (A:
+  correct kept; E: accuracy points). B and C have no local fallback (above). A task without a
+  valid fallback does not run when jev is unavailable, and the run records that it did not; a
+  silently worse result is not an option.
+- **Stronger local candidates** are ruled only on A, D and E (the tasks where a local model can
+  still have a role); B is scored and reported, not ruled. The rest of their rule is unchanged.
+- **Exploratory, not ruled:** jev grounding with the whole section as the premise (no 512-token
+  limit) on the 223 human pairs, against the ±1-sentence premise. If it is clearly better, that is
+  a reason the premise rule was made for the local model and could change; a decision would need
+  its own run.
