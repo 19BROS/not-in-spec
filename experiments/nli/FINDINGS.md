@@ -429,3 +429,30 @@ Rules fixed before the data (`PLAN.md`); core's own K2, K5a, L2 self-check and L
 5. **Fallback:** DeBERTa fp16 on a GPU gives fp32's labels (1 near tie of 942), 134 pairs/s on an RTX 3050 Laptop.
 
 Open: a second project (more L2 answers and K2 truths); the code check for a narrower prose type in `core`. The user chose not to check a sample of Claude's labels.
+
+## 014-larger-eval: jev vs DeBERTa on three projects, where NLI does not fit, stronger local NLI (2026-12-03)
+
+The rules were fixed before the data (`PLAN.md`; amendment 1 before D and E). The data: all of
+urllib3 and hydra-zen plus the trio sample, 1 814 K2 pairs, 250 L2 items, 750 self-check pairs
+and 1 000 answers. Labels by Claude, blind. 0.115 $ of jev.
+
+1. **K2: jev + code check, no local fallback.** True 8 vs 6, synthetic 51/51 vs 48/51, false
+   flags 24 vs 112. Larger cross-encoders do not help (89 and 102 false flags).
+2. **E is not an NLI task.** Every NLI model (jev too) sends 92–131 of 229 wrong answers to
+   `unclear`. jev asked the grading question directly (`jev-grade`) gets 91.7 % against 72.6–75.9 %.
+   But it has 24 false `correct` against jev NLI's 6, so the pre-written rule does not adopt it.
+   Exploratory: jev-grade with `correct` confirmed by jev NLI gets 84.7 % with 2 false `correct`.
+   On run 013's held-out 192 answers it gets 162/192 with 1 false `correct`. Adopting it needs a
+   decision.
+3. **Stronger local model: `microsoft/deberta-v2-xxlarge-mnli` replaces wanli by the rule.** E +2.8
+   points (p = 0.008), D false pass 1 vs 10, nothing significantly worse, 34.5 pairs/s fp16 on an
+   RTX 3050. It is GPU-only: our VM has no GPU. `sileod/deberta-v3-large-tasksource-nli` is better on
+   grounding (20 vs 36 wrong kept) but far too lenient on D (43 false passes) and E (45 false
+   `correct`).
+4. **Grounding stays on jev.** The local fallback bar (≤ 1.5× jev's wrong kept) is passed by
+   xxlarge (21) and sileod (20), not by wanli (36).
+5. **D (self-check):** jev 55, xxlarge 63, wanli 69 weighted errors. By the rule D follows E (the
+   local model).
+
+Open: the decision on the jev-grade combination for E; whether the T4 is available for xxlarge
+(otherwise the local model stays wanli on CPU, and there is no grounding fallback that passes the bar).

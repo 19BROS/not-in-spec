@@ -60,8 +60,12 @@ def report(names: list[str]) -> None:
     bad = [r for r in rows if r["gold"] != "entailment"]
     keep = {"jev": {r["i"]: r["jev"] == "entailment" for r in rows}}
     for name in names:
-        keep[name] = {x["i"]: x["label"] == "entailment" for x in read_jsonl(OUT / f"a-{slug(name)}.jsonl")}
-    print(f"== A grounding: 223 human pairs ({len(good)} correct, {len(bad)} wrong; local-block premise)")
+        keep[name] = {
+            x["i"]: x["label"] == "entailment" for x in read_jsonl(OUT / f"a-{slug(name)}.jsonl")
+        }
+    print(
+        f"== A grounding: 223 human pairs ({len(good)} correct, {len(bad)} wrong; local-block premise)"
+    )
     for name, k in keep.items():
         print(f"  {name:42} correct kept {sum(k[r['i']] for r in good)}/{len(good)}, wrong kept {sum(k[r['i']] for r in bad)}/{len(bad)}"
               f" (other section {sum(k[r['i']] for r in bad if r['cross'])})")  # fmt: skip
@@ -69,7 +73,10 @@ def report(names: list[str]) -> None:
     for name in names:
         if name == base:
             continue
-        right = {m: {r["i"]: keep[m][r["i"]] == (r["gold"] == "entailment") for r in rows} for m in (name, base)}
+        right = {
+            m: {r["i"]: keep[m][r["i"]] == (r["gold"] == "entailment") for r in rows}
+            for m in (name, base)
+        }
         b = sum(right[name][i] and not right[base][i] for i in right[name])
         c = sum(right[base][i] and not right[name][i] for i in right[name])
         wb = sum(keep[base][r["i"]] and not keep[name][r["i"]] for r in bad)

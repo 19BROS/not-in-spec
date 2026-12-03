@@ -28,9 +28,17 @@ def run(task: str, names: list[str]) -> None:
             from common import JevGrade
 
             assert task == "e"
-            grades = JevGrade("e-grade").grade([(r["question"], r["answer"], r["claim"]) for r in rows])
+            grades = JevGrade("e-grade").grade(
+                [(r["question"], r["answer"], r["claim"]) for r in rows]
+            )
             as_nli = {"correct": "entailment", "wrong": "contradiction", "unclear": "neutral"}
-            write_jsonl(path, [{"id": r["id"], "grade": g, "label": as_nli[g]} for r, g in zip(rows, grades, strict=True)])
+            write_jsonl(
+                path,
+                [
+                    {"id": r["id"], "grade": g, "label": as_nli[g]}
+                    for r, g in zip(rows, grades, strict=True)
+                ],
+            )
             print(f"{task} {name}: {len(rows)} graded", flush=True)
             continue
         s = model(name, task).score(pairs)
@@ -48,7 +56,9 @@ def repeat() -> None:
     flips = sum(first[r["id"]] != s.label for r, s in zip(sample, again, strict=True))
     print(f"E: jev repeat {flips}/{len(sample)} labels changed")
     first = {r["id"]: r["grade"] for r in read_jsonl(OUT / "e-jev-grade.jsonl")}
-    again_g = JevGrade("e-grade", repeat=1).grade([(r["question"], r["answer"], r["claim"]) for r in sample])
+    again_g = JevGrade("e-grade", repeat=1).grade(
+        [(r["question"], r["answer"], r["claim"]) for r in sample]
+    )
     flips = sum(first[r["id"]] != g for r, g in zip(sample, again_g, strict=True))
     print(f"E: jev-grade repeat {flips}/{len(sample)} grades changed")
 

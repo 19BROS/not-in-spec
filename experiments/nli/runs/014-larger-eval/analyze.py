@@ -100,10 +100,15 @@ def d() -> None:
     for a in MODELS[1:]:
         for g, what in (("no", "false pass"), ("yes", "false fail")):
             sub = [r for r in rows if gold[r["id"]] == g]
-            err = {m: [(pred[m][r["id"]] == "entailment") != (g == "yes") for r in sub] for m in ("deberta", a)}
+            err = {
+                m: [(pred[m][r["id"]] == "entailment") != (g == "yes") for r in sub]
+                for m in ("deberta", a)
+            }
             bb = sum(x and not y for x, y in zip(err[a], err["deberta"], strict=True))
             cc = sum(y and not x for x, y in zip(err[a], err["deberta"], strict=True))
-            print(f"  {a} vs DeBERTa, {what} (of {len(sub)}): only {a} {bb}, only DeBERTa {cc}, p = {mcnemar(bb, cc):.4f}")
+            print(
+                f"  {a} vs DeBERTa, {what} (of {len(sub)}): only {a} {bb}, only DeBERTa {cc}, p = {mcnemar(bb, cc):.4f}"
+            )
 
 
 OUTCOME = {"entailment": "correct", "contradiction": "wrong", "neutral": "unclear"}

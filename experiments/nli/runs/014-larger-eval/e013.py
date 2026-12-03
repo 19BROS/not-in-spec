@@ -37,4 +37,6 @@ for m, p in pred.items():
 for base in ("deberta", "jev"):
     b = sum(right["jev-grade"][i] and not right[base][i] for i in ids)
     c = sum(right[base][i] and not right["jev-grade"][i] for i in ids)
-    print(f"  jev-grade vs {base}: right only jev-grade {b}, only {base} {c}, p = {mcnemar(b, c):.4f}")
+    print(
+        f"  jev-grade vs {base}: right only jev-grade {b}, only {base} {c}, p = {mcnemar(b, c):.4f}"
+    )

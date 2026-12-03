@@ -14,7 +14,6 @@ import sys
 from pathlib import Path
 
 from common import OUT, read_jsonl
-
 from transformers import AutoTokenizer
 from transformers.models.deberta_v2.tokenization_deberta_v2 import DebertaV2Tokenizer
 
@@ -85,7 +84,9 @@ def texts() -> list[tuple[str, str]]:
 
 if __name__ == "__main__":
     if sys.argv[1] == "check":
-        d = snapshot("sileod/deberta-v3-large-tasksource-nli", "212de447184bda8fb9415a2e5697846864ddf304")
+        d = snapshot(
+            "sileod/deberta-v3-large-tasksource-nli", "212de447184bda8fb9415a2e5697846864ddf304"
+        )
         ref = AutoTokenizer.from_pretrained(str(d))
         mine = from_spm(d / "spm.model")
         pairs = texts()
@@ -96,10 +97,22 @@ if __name__ == "__main__":
             if a != b:
                 diff += 1
                 if diff <= 3:
-                    print("DIFF", ref.convert_ids_to_tokens(a)[:40], mine.convert_ids_to_tokens(b)[:40], sep="\n")
-        print(f"{len(spm_vocab(d / 'spm.model'))} pieces; {diff}/{len(pairs)} pairs tokenized differently")
+                    print(
+                        "DIFF",
+                        ref.convert_ids_to_tokens(a)[:40],
+                        mine.convert_ids_to_tokens(b)[:40],
+                        sep="\n",
+                    )
+        print(
+            f"{len(spm_vocab(d / 'spm.model'))} pieces; {diff}/{len(pairs)} pairs tokenized differently"
+        )
     else:
-        d = snapshot("microsoft/deberta-v2-xxlarge-mnli", "8f8b43ddfc6f5e93a7abd1d1506d606b080a4c06")
+        d = snapshot(
+            "microsoft/deberta-v2-xxlarge-mnli", "8f8b43ddfc6f5e93a7abd1d1506d606b080a4c06"
+        )
         tok = from_spm(d / "spm.model")
         tok.save_pretrained(OUT / "tok-deberta-v2-xxlarge-mnli")
-        print(len(tok), tok.convert_ids_to_tokens(tok("The default is None.", "It is 3.")["input_ids"]))
+        print(
+            len(tok),
+            tok.convert_ids_to_tokens(tok("The default is None.", "It is 3.")["input_ids"]),
+        )
