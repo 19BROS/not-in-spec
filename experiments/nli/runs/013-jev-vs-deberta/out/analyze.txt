@@ -1,0 +1,43 @@
+﻿== B K2: labelled flagged pairs 24: {'yes': 4, 'no': 16, 'borderline': 4}
+  deberta : 462 pairs, 14 flagged {'borderline': 1, 'no': 10, 'yes': 3}; 9 findings
+           true findings found: is_connection_dropped True, connect_timeout True
+           findings: ['urllib3.util.Retry', 'urllib3.util.Timeout.connect_timeout', 'urllib3.util.Timeout.get_connect_duration', 'urllib3.util.Url.auth_decoded', 'urllib3.util.Url.auth_decoded', 'urllib3.util.Url.authority', 'urllib3.util.create_urllib3_context', 'urllib3.util.is_connection_dropped', 'urllib3.util.resolve_cert_reqs']
+  jev     : 462 pairs, 11 flagged {'borderline': 3, 'yes': 2, 'no': 6}; 7 findings
+           true findings found: is_connection_dropped False, connect_timeout True
+           findings: ['urllib3.util.Retry', 'urllib3.util.Retry', 'urllib3.util.Retry.increment', 'urllib3.util.Timeout.DEFAULT_TIMEOUT', 'urllib3.util.Timeout.connect_timeout', 'urllib3.util.create_urllib3_context', 'urllib3.util.create_urllib3_context']
+  synthetic deberta : contradiction found 32/33
+  synthetic jev     : contradiction found 33/33
+== C K5a: labelled pairs 176: {'duplicate': 34, 'different': 122, 'b_more_specific': 13, 'contradiction-extraction': 4, 'a_more_specific': 3}
+           duplicates: found 11/34 gold, said duplicate 17 of which gold duplicate 11
+  deberta : 1385 pairs, relations {'b_more_specific': 50, 'different': 947, 'duplicate': 127, 'a_more_specific': 241, 'contradiction': 20}
+           both-way contradictions 20 (gold: {'different': 19, 'contradiction-extraction': 1}), one-way or more 70
+           relation right on the labelled pairs 88/176
+           duplicates: found 11/34 gold, said duplicate 12 of which gold duplicate 11
+  jev     : 1385 pairs, relations {'duplicate': 122, 'different': 966, 'a_more_specific': 233, 'b_more_specific': 58, 'contradiction': 6}
+           both-way contradictions 6 (gold: {'different': 3, 'contradiction-extraction': 3}), one-way or more 22
+           relation right on the labelled pairs 120/176
+  synthetic deberta : both-way 89/143, at least one way 129/143
+  synthetic jev     : both-way 131/143, at least one way 141/143
+  cascade: DeBERTa one-way flag covers 123/131 of jev's both-way synthetic contradictions
+== D self-check: 144 pairs, gold yes 127, no 17
+  deberta : pass 117/144, false pass 4, false fail 14, weighted 22, labels {'entailment': 117, 'neutral': 27}
+  jev     : pass 122/144, false pass 3, false fail 8, weighted 14, labels {'entailment': 122, 'neutral': 22}
+  jev right & DeBERTa wrong 9, the reverse 2, McNemar p = 0.0654
+  deberta : questions kept 36/48 (all wordings pass)
+  jev     : questions kept 36/48 (all wordings pass)
+  gold   : questions with all wordings 'yes' 38/48
+  weighted errors {'deberta': 22, 'jev': 14}; D follows E unless E's model has >= 2x the other's
+== E L2 evaluation: 192 labelled answers, gold {'correct': 142, 'unclear': 19, 'wrong': 31}
+  deberta : accuracy 150/192 (78%), false correct 2
+           gold -> predicted: correct->correct 119, correct->unclear 21, correct->wrong 2, unclear->correct 2, unclear->unclear 13, unclear->wrong 4, wrong->unclear 13, wrong->wrong 18
+           gemma4-26b-a4b-hpc   74/96
+           qwen3.8-flash-next   76/96
+           none                 67/96
+           gold                 83/96
+  jev     : accuracy 153/192 (80%), false correct 1
+           gold -> predicted: correct->correct 122, correct->unclear 19, correct->wrong 1, unclear->correct 1, unclear->unclear 15, unclear->wrong 3, wrong->unclear 15, wrong->wrong 16
+           gemma4-26b-a4b-hpc   75/96
+           qwen3.8-flash-next   78/96
+           none                 67/96
+           gold                 86/96
+  jev right & DeBERTa wrong 7, the reverse 4, McNemar p = 0.5488

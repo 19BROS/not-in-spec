@@ -1,0 +1,36 @@
+{"id": "6010554df2", "claim": "The response parameter of increment() is a BaseHTTPResponse object, or None if the server did not return a response.", "fact": "The response parameter of Retry.increment() has type int."}
+{"id": "ca1c0a67a7", "claim": "The read parameter of urllib3.util.Timeout accepts an int, float, or None.", "fact": "The read parameter of Timeout has type str, float, or None."}
+{"id": "356c694ea1", "claim": "The remove_headers_on_redirect parameter is a collection of headers to remove from the request when a redirect response is returned before firing the redirected request.", "fact": "The remove_headers_on_redirect parameter of Retry has type int."}
+{"id": "10b6ee8c41", "claim": "The ssl_context parameter of urllib3.util.ssl_wrap_socket() accepts a pre-made SSLContext object.", "fact": "The ssl_context parameter of ssl_wrap_socket() has type int or None."}
+{"id": "3bd1605a7a", "claim": "The backoff_factor parameter is a float applied between attempts after the second try.", "fact": "The backoff_factor parameter of Retry has type int."}
+{"id": "7548b2b80e", "claim": "The retry_after_max parameter of urllib3.util.Retry is the number of seconds to allow as the maximum for Retry-After headers.", "fact": "The unit of the retry_after_max parameter of Retry is milliseconds."}
+{"id": "b81c2c0942", "claim": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.", "fact": "The backoff_jitter parameter of Retry has type int."}
+{"id": "3dfe1eaa28", "claim": "The get_retry_after() function accepts a response parameter of type BaseHTTPResponse.", "fact": "The response parameter of Retry.get_retry_after() has type int."}
+{"id": "4b630908d1", "claim": "The parameter obj of urllib3.util.is_fp_closed(obj) is the file-like object to check.", "fact": "The obj parameter of is_fp_closed() has type int."}
+{"id": "9bbf55e031", "claim": "The cert parameter of urllib3.util.assert_fingerprint() is a certificate as a bytes object.", "fact": "The cert parameter of assert_fingerprint() has type int or None."}
+{"id": "3f862ca5c0", "claim": "The `connect` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait for a connection attempt to a server to succeed.", "fact": "The unit of the connect parameter of Timeout is milliseconds."}
+{"id": "e8b22b849d", "claim": "The `read` parameter of `urllib3.util.Timeout` specifies the maximum amount of time (in seconds) to wait between consecutive read operations for a response from the server.", "fact": "The unit of the read parameter of Timeout is milliseconds."}
+{"id": "88f6e0b7d4", "claim": "The `timeout` parameter for `from_float()` accepts an integer, float, `urllib3.util.Timeout.DEFAULT_TIMEOUT`, or `None`.", "fact": "The timeout parameter of Timeout.from_float() has type int, float, urllib3.util.Timeout.DEFAULT_TIMEOUT, or None."}
+{"id": "6fff31c68b", "claim": "The backoff_max parameter of urllib3.util.Retry is the maximum backoff time in seconds between retry attempts.", "fact": "The unit of the backoff_max parameter of Retry is milliseconds."}
+{"id": "cf0b81492e", "claim": "The fingerprint parameter of assert_fingerprint() is of type str.", "fact": "The fingerprint parameter of assert_fingerprint() has type int."}
+{"id": "f30cf1f5fd", "claim": "The connect parameter of urllib3.util.Timeout accepts an int, float, or None.", "fact": "The connect parameter of Timeout has type str, float, or None."}
+{"id": "8b758c6e36", "claim": "The clone() method returns a copy of the timeout object.", "fact": "int.clone() returns Timeout."}
+{"id": "c0ae7f31e0", "claim": "The cert parameter of assert_fingerprint() is of type bytes or None.", "fact": "The cert parameter of assert_fingerprint() has type int or None."}
+{"id": "e627bd7570", "claim": "The read parameter specifies the maximum amount of time in seconds to wait between consecutive read operations for a response from the server.", "fact": "The unit of the read parameter of Timeout is milliseconds."}
+{"id": "870014308e", "claim": "The create_urllib3_context() function returns a constructed SSLContext object with specified options.", "fact": "create_urllib3_context() returns int."}
+{"id": "773e8b28e3", "claim": "The backoff_jitter parameter of urllib3.util.Retry is a random jitter amount in seconds added to the computed backoff.", "fact": "The unit of the backoff_jitter parameter of Retry is milliseconds."}
+{"id": "f117993505", "claim": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.", "fact": "The backoff_max parameter of Retry has type int."}
+{"id": "df11be10b7", "claim": "The retry_after_max parameter is an integer representing the maximum number of seconds to allow for Retry-After headers.", "fact": "The unit of the retry_after_max parameter of Retry is milliseconds."}
+{"id": "c6943d8cca", "claim": "The candidate argument can be of type None, int, or str.", "fact": "The candidate parameter of resolve_cert_reqs() has type None, bytes or str."}
+{"id": "8c57f20f77", "claim": "The history parameter is a tuple containing the history of the request encountered during each call to increment().", "fact": "The history parameter of Retry has type int."}
+{"id": "a5ea876cc1", "claim": "The backoff_jitter parameter is a float representing the random jitter amount in seconds added to the computed backoff.", "fact": "The unit of the backoff_jitter parameter of Retry is milliseconds."}
+{"id": "d7591d4b8c", "claim": "urllib3.util.parse_url() returns a parsed Url namedtuple given a url.", "fact": "parse_url() returns int."}
+{"id": "7a872f4b04", "claim": "The `urllib3.util.parse_url()` function returns a parsed `Url` namedtuple given a url.", "fact": "parse_url() returns int."}
+{"id": "5ac3f5d7db", "claim": "urllib3.util.Timeout.from_float() returns a Timeout object.", "fact": "int.from_float() returns Timeout."}
+{"id": "0136672d15", "claim": "The error parameter of increment() is an Exception, or None if the response was received successfully.", "fact": "The error parameter of Retry.increment() has type int."}
+{"id": "efd09fb9d1", "claim": "The obj parameter of urllib3.util.is_fp_closed() is the file-like object to check.", "fact": "The obj parameter of is_fp_closed() has type int."}
+{"id": "19e77b73d9", "claim": "The ssl_context parameter accepts a pre-made SSLContext object.", "fact": "The ssl_context parameter of ssl_wrap_socket() has type int or None."}
+{"id": "e5542558a0", "claim": "The connect parameter specifies the maximum amount of time in seconds to wait for a connection attempt to a server to succeed.", "fact": "The unit of the connect parameter of Timeout is milliseconds."}
+{"id": "d328f273e1", "claim": "The cert parameter of assert_fingerprint() is the certificate as a bytes object.", "fact": "The cert parameter of assert_fingerprint() has type int or None."}
+{"id": "a0af57f8a8", "claim": "The backoff_max parameter is a float representing the maximum backoff time in seconds between retry attempts.", "fact": "The unit of the backoff_max parameter of Retry is milliseconds."}
+{"id": "7a17aeb85c", "claim": "urllib3.util.create_urllib3_context() returns a constructed SSLContext object with specified options.", "fact": "create_urllib3_context() returns int."}
