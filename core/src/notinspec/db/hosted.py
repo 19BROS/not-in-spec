@@ -39,6 +39,7 @@ ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
 MAX_STALLED_PASSES = 3
 PROVIDER_RETRY_DELAY = timedelta(minutes=1)
 EVALUATOR_RETRY_DELAY = timedelta(minutes=1)
+MAX_EVALUATION_RETRY_AGE = timedelta(hours=48)
 
 
 @dataclass(frozen=True)
@@ -432,18 +433,31 @@ class HostedService:
         now = self._clock()
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
+            assert run.started_at is not None
+            deadline = run.started_at + MAX_EVALUATION_RETRY_AGE
             made_progress = len(outcome.results.results) > before
-            if outcome.waiting_for_evaluator:
+            retry_at = None
+            error_kind = "provider"
+
+            if now >= deadline:
+                if outcome.waiting_for_evaluator:
+                    error_kind = "internal"
+                    waiting_for = "the NLI evaluator"
+                else:
+                    waiting_for = "the model provider"
+                message = (
+                    f"Evaluation reached its retry deadline while waiting for {waiting_for} "
+                    f"(run {public_id})."
+                )
+            elif outcome.waiting_for_evaluator:
                 if made_progress:
                     run.evaluation_stalled_passes = 0
-                run.evaluation_retry_at = now + EVALUATOR_RETRY_DELAY
+                retry_at = min(now + EVALUATOR_RETRY_DELAY, deadline)
                 message = "Evaluation paused while waiting for the NLI evaluator."
             elif outcome.quota_delay is not None:
                 run.evaluation_stalled_passes = 0
-                run.evaluation_retry_at = now + timedelta(seconds=max(30, outcome.quota_delay))
-                message = (
-                    f"Evaluation paused for quota until {run.evaluation_retry_at.isoformat()}."
-                )
+                retry_at = min(now + timedelta(seconds=max(30, outcome.quota_delay)), deadline)
+                message = f"Evaluation paused for quota. Next retry at {retry_at.isoformat()}."
             else:
                 run.evaluation_stalled_passes = (
                     0 if made_progress else run.evaluation_stalled_passes + 1
@@ -453,13 +467,16 @@ class HostedService:
                         f"Evaluation failed after {MAX_STALLED_PASSES} passes without new "
                         f"results from the model provider (run {public_id})."
                     )
-                    run.status, run.error_kind, run.error = "error", "provider", message
-                    run.finished_at, run.evaluation_retry_at = now, None
                 else:
-                    run.evaluation_retry_at = now + PROVIDER_RETRY_DELAY
+                    retry_at = min(now + PROVIDER_RETRY_DELAY, deadline)
                     message = "Evaluation paused after a provider error. The worker will retry."
-            failed = run.status == "error"
-            if not failed:
+
+            run.evaluation_retry_at = retry_at
+            failed = retry_at is None
+            if failed:
+                run.status, run.error_kind, run.error = "error", error_kind, message
+                run.finished_at = now
+            else:
                 message += " Completed results are stored."
             run.comment_md = comment.replace(NOT_EVALUATED, message)
             try:
@@ -467,8 +484,8 @@ class HostedService:
                     self.runs_dir / public_id,
                     outcome.results,
                     enabled=True,
-                    paused_until=run.evaluation_retry_at,
-                    failed=run.error if failed else None,
+                    paused_until=retry_at,
+                    failed=message if failed else None,
                 )
             except (OSError, ValueError):
                 # Reporting must not undo the retry schedule or leave a failed run waiting.
