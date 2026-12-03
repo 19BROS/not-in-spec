@@ -3,6 +3,7 @@
 from notinspec.examples.calls import (
     ExampleCallRecords,
     ExampleCalls,
+    example_call_records,
     normalize_example,
     read_calls,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "ExampleCallRecords",
     "ExampleCalls",
     "chunk_examples",
+    "example_call_records",
     "extract_examples",
     "normalize_example",
     "read_calls",

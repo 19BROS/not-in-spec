@@ -52,5 +52,7 @@ class RecordingProvider:
         return completion
 
     def save(self, path: Path) -> None:
-        text = json.dumps(self._entries, indent=2, ensure_ascii=False, sort_keys=True)
+        # sorted, so answers that arrived in another order (parallel requests) save the same
+        entries = sorted(self._entries, key=lambda e: (e["model"], e["prompt_hash"]))
+        text = json.dumps(entries, indent=2, ensure_ascii=False, sort_keys=True)
         path.write_text(text + "\n", encoding="utf-8", newline="\n")  # same bytes on every OS

@@ -9,9 +9,19 @@ reused while the chunk's text, its breadcrumb (which is in the prompt), the extr
 its reasoning effort, the prompt version and the parser version stay the same. Only parsed
 answers are stored, with their skipped claims and the call that produced them; a failed chunk is
 asked again by the next run.
+
+A request carries several chunks of a page (`claims.extract`), but the store keeps one answer
+per chunk: a changed chunk is asked again alone (with the other chunks of its page that are not
+stored), the rest stays. Known limit: the chunks a stored answer was asked with are not part of
+the key, so the same chunk asked with other neighbours may get other claims; each section is
+read on its own (`claims.prompt`), so this should be rare.
+
+Every store and log here may be called from several threads at once (extractors run in
+parallel).
 """
 
 import json
+import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -24,13 +34,16 @@ class LlmCall:
     run_id: str
     role: str  # "claim-extractor" (SPEC §8 roles)
     extractor: str
-    chunk_id: str
+    chunk_id: str  # the first chunk of the request; all of them are in `chunk_ids`
     model: str  # requested model ID
     prompt_hash: str
     request: dict[str, Any]  # the whole ChatRequest
     response: dict[str, Any] | None  # the provider's raw body; None when no answer came back
     error: str | None  # why there is no answer
     time: str  # UTC, ISO 8601, when the answer (or the error) arrived
+    # every chunk of the request, in section order (s1, s2, ...); () in calls logged before
+    # requests carried several chunks
+    chunk_ids: tuple[str, ...] = ()
 
 
 class CallLog(Protocol):
@@ -40,9 +53,11 @@ class CallLog(Protocol):
 class MemoryCallLog:
     def __init__(self) -> None:
         self.calls: list[LlmCall] = []
+        self._lock = threading.Lock()
 
     def append(self, call: LlmCall) -> None:
-        self.calls.append(call)
+        with self._lock:
+            self.calls.append(call)
 
 
 class JsonlCallLog:
@@ -50,10 +65,11 @@ class JsonlCallLog:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self._lock = threading.Lock()
 
     def append(self, call: LlmCall) -> None:
         line = json.dumps(asdict(call), ensure_ascii=False, sort_keys=True)
-        with self.path.open("a", encoding="utf-8", newline="\n") as f:
+        with self._lock, self.path.open("a", encoding="utf-8", newline="\n") as f:
             f.write(line + "\n")
 
 
@@ -98,7 +114,7 @@ class MemoryClaimStore:
         return self._items.get(key)
 
     def put(self, key: ReuseKey, answer: StoredAnswer) -> None:
-        self._items[key] = answer
+        self._items[key] = answer  # one dict assignment: atomic
 
 
 class JsonlClaimStore:
@@ -111,6 +127,7 @@ class JsonlClaimStore:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self._lock = threading.Lock()
         self.warnings: list[str] = []
         self._items: dict[ReuseKey, StoredAnswer] = {}
         if not path.exists():
@@ -143,9 +160,9 @@ class JsonlClaimStore:
         return self._items.get(key)
 
     def put(self, key: ReuseKey, answer: StoredAnswer) -> None:
-        self._items[key] = answer
         entry = {"key": asdict(key), "answer": asdict(answer)}
-        with self.path.open("a", encoding="utf-8", newline="\n") as f:
+        with self._lock, self.path.open("a", encoding="utf-8", newline="\n") as f:
+            self._items[key] = answer
             f.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
 
 

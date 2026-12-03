@@ -7,8 +7,9 @@ which takes minutes.
 import json
 import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -59,10 +60,12 @@ class HostedEvaluation:
         *,
         per_level: int | None = None,
         l2: HostedL2 | None = None,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         if per_level is not None and per_level < 1:
             raise ValueError("evaluation item cap must be positive")
         self.engine = engine
+        self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
         self.l2 = l2
         self.client = ModelClient(
@@ -109,14 +112,15 @@ class HostedEvaluation:
                 )
             plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
             plan = self._store(run_id, plan)
-        progress.finish(self.engine, row_id, "tests", _tests_detail(plan))
+        # a pass after a pause: tests ended in the first pass, keep that time
+        self.progress.finish(row_id, "tests", _tests_detail(plan), unless_done=True)
         # without NLI a started run with L2 items pauses there, it neither fails nor loses them
         nli = self.l2.nli if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
         # one answer per item × model × mode (no paraphrases here)
         total = len(items) * len(model_runs) * len(modes)
-        progress.start(self.engine, row_id, "models", total=total)
+        self.progress.start(row_id, "models", total=total)
         stops: list[StopReason] = []
         results = evaluate(
             run_id,

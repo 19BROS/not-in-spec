@@ -18,8 +18,9 @@ type ExtractionCause = Literal[
 ]
 
 # bump when the prompt text or the answer schema change; parsing rules have their own version
-# (`claims.parse.PARSER_VERSION`)
-PROMPT_VERSION = 1
+# (`claims.parse.PARSER_VERSION`). 2: a system message, several chunks per request, rules from
+# the audit of runs 009 and 010 (`claims.prompt`)
+PROMPT_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -42,8 +43,17 @@ class ExtractorSpec:
 # chunk Groq cut off at 2048 tokens): with thinking off qwen gave 54 claims (21 s of generation)
 # and gemma 57 (62 s); with thinking on qwen gave 61 claims in 7.4k tokens, and gemma never
 # finished: it thought 5.5k tokens for one claim on a trivial chunk, 16k with effort "low".
-# The longest answer was 4.8k tokens, so 16384 leaves room.
-FIIT_MAX_TOKENS = 16384
+# Completion limit, not a thinking budget (thinking is off). Run 011: the longest of ~820 answers
+# had 6.4k tokens (qwen, 3 chunks), and two gemma answers looped on one unfinished claim until
+# the 16384 then in use, ~3 min of gemma each. 8192 halves what a loop costs; a request cut off
+# there is asked again chunk by chunk (`claims.extract`).
+FIIT_MAX_TOKENS = 8192
+# Requests in flight per FIIT extractor (`claims.extract`); both extractors run at once, each on
+# its own server. Run 011 (hydra-zen, 30 sampled chunks, 16 requests per extractor): with 1 / 2 /
+# 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma (llama.cpp) in 99 / 89 / 86 s. gemma
+# generates one answer at a time (~95 tokens/s), so it sets the time and more workers only
+# queue on its server, which the team shares; 2 gives most of qwen's gain.
+FIIT_WORKERS = 2
 DEFAULT_EXTRACTORS = (
     ExtractorSpec(
         "qwen3.8-flash-next", "qwen3.8-flash-next", max_tokens=FIIT_MAX_TOKENS, thinking=False
@@ -133,7 +143,8 @@ class ExtractionResult:
     claims: tuple[ExtractedClaim, ...]  # chunk order, then answer order
     failures: tuple[ExtractionFailure, ...]
     problems: tuple[ExtractionProblem, ...]
-    asked: int  # chunks sent to the model in this run
+    asked: int  # chunks sent to the model in this run (a chunk asked twice counts once)
     reused: int  # chunks whose claims came from the store
     without_prose: int  # chunks skipped because they have no prose (nothing to claim)
     stopped: ExtractionCause | None = None  # set when the run stopped early
+    requests: int = 0  # requests sent; one carries several chunks (`claims.extract`)

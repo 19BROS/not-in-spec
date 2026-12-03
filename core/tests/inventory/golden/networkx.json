@@ -1,0 +1,1387 @@
+{
+  "build": {
+    "inventory": {
+      "symbols": [
+        {
+          "path": "networkx.algorithms.community.louvain.louvain_communities",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "4ef468b79d06ae45",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "4ef468b79d06ae45",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "NetworkX graph",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "weight",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "4ef468b79d06ae45",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "string or None, optional (default=”weight”)",
+                  "default": "'weight'",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "resolution",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "4ef468b79d06ae45",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float, optional (default=1)",
+                  "default": "1",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "threshold",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "4ef468b79d06ae45",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float, optional (default=0.0000001)",
+                  "default": "1e-07",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "max_level",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "4ef468b79d06ae45",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int or None, optional (default=None)",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "seed",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "4ef468b79d06ae45",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "integer, random_state, or None (default)",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "4ef468b79d06ae45",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.algorithms.community.louvain.louvain_communities(G, weight='weight', resolution=1, threshold=1e-07, max_level=None, seed=None)",
+              "returns": {
+                "type": "list",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "4ef468b79d06ae45",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.algorithms.shortest_paths.generic.shortest_path",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "b4cdecdb6a228764",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "b4cdecdb6a228764",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "NetworkX graph",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "source",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "b4cdecdb6a228764",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "node, optional",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "target",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "b4cdecdb6a228764",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "node, optional",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "weight",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "b4cdecdb6a228764",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "None, string or function, optional (default = None)",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "method",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "b4cdecdb6a228764",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "string, optional (default = ‘dijkstra’)",
+                  "default": "'dijkstra'",
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "enum",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "b4cdecdb6a228764",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [
+                        "'dijkstra'",
+                        "'bellman-ford'"
+                      ],
+                      "minimum": null,
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "b4cdecdb6a228764",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.algorithms.shortest_paths.generic.shortest_path(G, source=None, target=None, weight=None, method='dijkstra')",
+              "returns": {
+                "type": "path: list or dictionary or iterator",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "b4cdecdb6a228764",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.algorithms.similarity.graph_edit_distance",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "2d0af09f0a55f094",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G1",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "G2",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "node_match",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "callable",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "edge_match",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "callable",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "node_subst_cost",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "node_del_cost",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "node_ins_cost",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "edge_subst_cost",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "edge_del_cost",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "edge_ins_cost",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": null,
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "roots",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "2-tuple",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "upper_bound",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "numeric",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "timeout",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "2d0af09f0a55f094",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "numeric",
+                  "default": "None",
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "unit",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "2d0af09f0a55f094",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": null,
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": "seconds",
+                      "format": null
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "2d0af09f0a55f094",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.algorithms.similarity.graph_edit_distance(G1, G2, node_match=None, edge_match=None, node_subst_cost=None, node_del_cost=None, node_ins_cost=None, edge_subst_cost=None, edge_del_cost=None, edge_ins_cost=None, roots=None, upper_bound=None, timeout=None)",
+              "returns": null
+            }
+          ]
+        },
+        {
+          "path": "networkx.algorithms.walks.number_of_walks",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "c76ecf52075946f0",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "c76ecf52075946f0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "NetworkX graph",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "walk_length",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "c76ecf52075946f0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": null,
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "range",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "c76ecf52075946f0",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": "0",
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "c76ecf52075946f0",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.algorithms.walks.number_of_walks(G, walk_length)",
+              "returns": {
+                "type": "dict",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "c76ecf52075946f0",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.convert_matrix.to_numpy_array",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "6ed5dd482f86b2e0",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "graph",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "nodelist",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "list, optional",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "dtype",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "NumPy data type, optional",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "order",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "{‘C’, ‘F’}, optional",
+                  "default": "None",
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "enum",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "6ed5dd482f86b2e0",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [
+                        "'C'",
+                        "'F'"
+                      ],
+                      "minimum": null,
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                },
+                {
+                  "name": "multigraph_weight",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "callable, optional",
+                  "default": "<built-in function sum>",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "weight",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "string or None optional (default = ‘weight’)",
+                  "default": "'weight'",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "nonedge",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "6ed5dd482f86b2e0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "array_like (default = 0.0)",
+                  "default": "0.0",
+                  "location": null,
+                  "constraints": []
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "6ed5dd482f86b2e0",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.convert_matrix.to_numpy_array(G, nodelist=None, dtype=None, order=None, multigraph_weight=<built-in function sum>, weight='weight', nonedge=0.0)",
+              "returns": {
+                "type": "NumPy ndarray",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "6ed5dd482f86b2e0",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.generators.classic.circular_ladder_graph",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "580e5a6e6afca3f0",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "n",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "580e5a6e6afca3f0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": null,
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "range",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "580e5a6e6afca3f0",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": "2",
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                },
+                {
+                  "name": "create_using",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "580e5a6e6afca3f0",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "NetworkX graph constructor, optional (default=nx.Graph)",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "580e5a6e6afca3f0",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.generators.classic.circular_ladder_graph(n, create_using=None)",
+              "returns": {
+                "type": "Graph",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "580e5a6e6afca3f0",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.generators.community.LFR_benchmark_graph",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "ee0f07582d73123e",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "n",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "tau1",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "tau2",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "mu",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float",
+                  "default": null,
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "range",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "ee0f07582d73123e",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": "0",
+                      "maximum": "1",
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                },
+                {
+                  "name": "average_degree",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "min_degree",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "max_degree",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "min_community",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "max_community",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "tol",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "float",
+                  "default": "1e-07",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "max_iters",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": "500",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "seed",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "ee0f07582d73123e",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "integer, random_state, or None (default)",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "ee0f07582d73123e",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.generators.community.LFR_benchmark_graph(n, tau1, tau2, mu, average_degree=None, min_degree=None, max_degree=None, min_community=None, max_community=None, tol=1e-07, max_iters=500, seed=None)",
+              "returns": {
+                "type": "NetworkX graph",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "ee0f07582d73123e",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.generators.mycielski.mycielskian",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "8f8838c1c5cb725d",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "8f8838c1c5cb725d",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "graph",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "iterations",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "8f8838c1c5cb725d",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "int",
+                  "default": "1",
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "range",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "8f8838c1c5cb725d",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": "0",
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "8f8838c1c5cb725d",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.generators.mycielski.mycielskian(G, iterations=1)",
+              "returns": {
+                "type": "graph",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "8f8838c1c5cb725d",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.linalg.laplacianmatrix.directed_laplacian_matrix",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "561cd9c9e1d61c95",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "G",
+                  "kind": "positional_or_keyword",
+                  "required": true,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "561cd9c9e1d61c95",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "DiGraph",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "nodelist",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "561cd9c9e1d61c95",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "list, optional",
+                  "default": "None",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "weight",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "561cd9c9e1d61c95",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "string or None, optional (default=’weight’)",
+                  "default": "'weight'",
+                  "location": null,
+                  "constraints": []
+                },
+                {
+                  "name": "walk_type",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "561cd9c9e1d61c95",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "string or None, optional (default=None)",
+                  "default": "None",
+                  "location": null,
+                  "constraints": [
+                    {
+                      "kind": "enum",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "561cd9c9e1d61c95",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [
+                        "\"random\"",
+                        "\"lazy\"",
+                        "\"pagerank\""
+                      ],
+                      "minimum": null,
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    }
+                  ]
+                },
+                {
+                  "name": "alpha",
+                  "kind": "positional_or_keyword",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "561cd9c9e1d61c95",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "real",
+                  "default": "0.95",
+                  "location": null,
+                  "constraints": []
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "561cd9c9e1d61c95",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.linalg.laplacianmatrix.directed_laplacian_matrix(G, nodelist=None, weight='weight', walk_type=None, alpha=0.95)",
+              "returns": {
+                "type": "NumPy matrix",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "561cd9c9e1d61c95",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "path": "networkx.utils.decorators.not_implemented_for",
+          "kind": "function",
+          "sources": [
+            {
+              "type": "signature",
+              "section_id": "606253c6ad2b06fe",
+              "pointer": null
+            }
+          ],
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "graph_types",
+                  "kind": "var_positional",
+                  "required": false,
+                  "sources": [
+                    {
+                      "type": "signature",
+                      "section_id": "606253c6ad2b06fe",
+                      "pointer": null
+                    }
+                  ],
+                  "type": "container of strings",
+                  "default": null,
+                  "location": null,
+                  "constraints": []
+                }
+              ],
+              "sources": [
+                {
+                  "type": "signature",
+                  "section_id": "606253c6ad2b06fe",
+                  "pointer": null
+                }
+              ],
+              "text": "networkx.utils.decorators.not_implemented_for(*graph_types)",
+              "returns": {
+                "type": "function",
+                "sources": [
+                  {
+                    "type": "signature",
+                    "section_id": "606253c6ad2b06fe",
+                    "pointer": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "changes": []
+    },
+    "conflicts": [],
+    "warnings": []
+  },
+  "builder_version": 2
+}

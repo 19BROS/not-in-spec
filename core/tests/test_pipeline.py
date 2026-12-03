@@ -7,12 +7,13 @@ from typing import Any
 import pytest
 
 from notinspec import cli
-from notinspec.chunking import Document, chunk_document
+from notinspec.chunking import Document, chunk_blocks, chunk_document
 from notinspec.inventory import Source, build_inventory
 from notinspec.pipeline import (
     GenerationInput,
     Plan,
     Profile,
+    capped,
     execution_items,
     generation_input,
 )
@@ -20,6 +21,7 @@ from notinspec.pipeline import plan_items as plan
 from notinspec.results import LevelState, load
 from notinspec.runner import ChatRequest, Completion
 from notinspec.runner.openai_compat import parse_completion
+from notinspec.sphinx import read_sphinx_xml
 from notinspec.tasks.models import (
     ExistsReference,
     GenerationResult,
@@ -30,6 +32,7 @@ from notinspec.tasks.models import TestItem as Item
 
 EXAMPLES = Path(__file__).parents[1] / "examples" / "sphinx"
 RECORDED = Path(__file__).parent / "runner" / "fixtures" / "groq-qwen.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "sphinx" / "xml-plain"
 
 
 def _given() -> GenerationInput:
@@ -238,3 +241,97 @@ def test_run_uses_project_models_setting(tmp_path: Path, monkeypatch: pytest.Mon
     assert [row.model for row in load(tmp_path).models] == ["test/backup"]
     assert cli.main([*args, "--model", "test/override"]) == 0
     assert [row.model for row in load(tmp_path).models] == ["test/override"]
+
+
+def _sphinx_given(xml: Path, project: str) -> GenerationInput:
+    sphinx = read_sphinx_xml(xml)
+    chunks = [c for d in sphinx.documents for c in chunk_blocks(d, project=project)]
+    built = build_inventory(chunks)
+    return generation_input(built.inventory, built.conflicts, chunks, project, "0" * 64)
+
+
+def test_generation_input_carries_the_examples_and_their_call_records() -> None:
+    given = _sphinx_given(FIXTURE, "fixturelib")
+    rows = [
+        (
+            example.lang,
+            example.code.splitlines()[0],
+            [
+                (
+                    c.symbol,
+                    c.resolved_by,
+                    {a.parameter: [v.literal for v in a.values] for a in c.args},
+                )
+                for c in records.calls
+            ],
+            [u.reason for u in records.unresolved],
+        )
+        for example, records in given.examples
+    ]
+    assert rows == [
+        ("pycon", ">>> receive(4)", [("fixturelib.receive", "name", {"size": [4]})], []),
+        ("python", "conn.close()", [], ["unknown-type"]),
+        (
+            "python",
+            'conn = connect("example.com", timeout=2.5)',
+            [("fixturelib.connect", "name", {"host": ["example.com"], "timeout": [2.5]})],
+            [],
+        ),
+        ("default", "    def close(self) -> None:", [], []),
+        (
+            "python",
+            'connect("example.com")',
+            [("fixturelib.connect", "name", {"host": ["example.com"]})],
+            [],
+        ),
+    ]  # fmt: skip
+    assert all(records.example_id == example.id for example, records in given.examples)
+    assert given.examples == _sphinx_given(FIXTURE, "fixturelib").examples
+
+
+@pytest.mark.parametrize(
+    ("library", "calls", "symbols"),
+    [("urllib3", 116, 21), ("trio", 224, 58), ("hydra-zen", 379, 22)],
+)
+def test_generation_input_has_call_records_of_the_example_libraries(
+    library: str, calls: int, symbols: int
+) -> None:
+    """What L3 builds on; symbols only examples call stay out of the inventory."""
+    given = _sphinx_given(EXAMPLES / library / "xml", library)
+    records = [call for _, r in given.examples for call in r.calls]
+    assert (len(records), len({call.symbol for call in records})) == (calls, symbols)
+    assert {call.symbol for call in records} <= {s.path for s in given.inventory.symbols}
+
+
+def _exists(given: GenerationInput, name: str, exists: bool) -> Item:
+    chunk = given.chunks[0]
+    reference = ExistsReference(Subject(f"sample.{name}"), exists)
+    return Item(
+        "sample", chunk.id, (chunk.id,), "L0", reference.kind, reference,
+        (Source("signature", section_id=chunk.section_id),),
+        TaskText("Exists?", ("Is it there?", "Does it exist?")), "snapshot", "1.0",
+    )  # fmt: skip
+
+
+def test_the_cap_takes_yes_and_no_in_turn_and_keeps_the_generators_order() -> None:
+    given = _given()
+    items = [_exists(given, f"N{i}", False) for i in range(7)] + [
+        _exists(given, f"Y{i}", True) for i in range(3)
+    ]
+    four = capped(items, 4)
+    assert [i.reference.subject.symbol for i in four] == [  # type: ignore[union-attr]
+        "sample.N0", "sample.N1", "sample.Y0", "sample.Y1",
+    ]  # fmt: skip
+    assert capped(items, None) == capped(items, 10) == tuple(items)
+    assert capped(items, 8) == capped(list(items), 8)
+
+
+@pytest.mark.parametrize("library", ["urllib3", "trio", "hydra-zen"])
+def test_a_capped_level_keeps_yes_and_no_balanced(library: str) -> None:
+    given = _sphinx_given(EXAMPLES / library / "xml", library)
+    items = plan(given, Profile(levels=("L0", "L1"), per_level=10)).items
+    answers = [i.reference.exists for i in items if isinstance(i.reference, ExistsReference)]
+    assert answers and abs(answers.count(True) - answers.count(False)) <= 1
+    kinds = {i.question_kind for i in items if i.level == "L1"}
+    assert len(kinds) >= 2, kinds
+    assert items == plan(given, Profile(levels=("L0", "L1"), per_level=10)).items

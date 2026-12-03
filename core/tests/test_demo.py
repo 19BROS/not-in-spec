@@ -1,14 +1,18 @@
 import json
 import re
+from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from notinspec import results
 from notinspec.cli import main
-from notinspec.demo import build_demo_run, new_run_id
+from notinspec.demo import build_demo_run, new_run_id, with_evaluation
 
 TRIO = Path(__file__).parents[1] / "examples" / "sphinx" / "trio" / "notinspec.yaml"
+WEB_SAMPLE = Path(__file__).parents[2] / "web" / "src" / "fixtures" / "run-results.sample.json"
 STEP_IDS = ["read", "inventory", "claims", "grounding", "tests", "models", "evaluate"]
 
 INGESTION: dict[str, Any] = {
@@ -140,3 +144,51 @@ def test_cli_demo_without_claims(tmp_path: Path, capsys: pytest.CaptureFixture[s
     assert run["id"] == folder.name and run["project"] == "trio"
     assert run["claims"] is None and run["counts"]["symbols"] > 0
     assert f"#/runs/{folder.name}" in capsys.readouterr().out
+
+
+def evaluation_steps(run: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    return {s["id"]: (s["status"], s["detail"]) for s in run["steps"][-3:]}
+
+
+def test_evaluation_steps_from_results() -> None:
+    """#116: after evaluation the last three steps say what ran, with counts only."""
+    sample = results.loads(WEB_SAMPLE.read_bytes())
+    finished = replace(
+        sample, models=tuple(replace(m, state="done", reason=None) for m in sample.models)
+    )
+    before = build_demo_run(INGESTION, RESULTS, None, "r1")
+    after = with_evaluation(before, finished)
+    assert [s["id"] for s in after["steps"]] == [s["id"] for s in before["steps"]]
+    assert after["steps"][:-3] == before["steps"][:-3]
+    assert evaluation_steps(after) == {
+        "tests": ("done", "8 items · L0, L1, L3"),
+        "models": ("done", "18 answers · 2 models · none, gold"),
+        "evaluate": (
+            "done",
+            "17 results evaluated · 1 no answer · 1 not evaluated"
+            " · per level, model and mode on the results page",
+        ),
+    }
+    assert with_evaluation(after, finished) == after  # each pass sets them again
+
+
+def test_evaluation_steps_while_paused_for_quota() -> None:
+    sample = results.loads(WEB_SAMPLE.read_bytes())  # one model stopped on Groq's daily limit
+    run = build_demo_run(INGESTION, RESULTS, None, "r1")
+    until = datetime(2026, 12, 2, 0, 15, tzinfo=UTC)
+    steps = evaluation_steps(with_evaluation(run, sample, paused_until=until))
+    assert steps["models"][0] == steps["evaluate"][0] == "running"
+    assert steps["models"][1].startswith("paused until 2026-12-02 00:15 UTC: Groq: 1 000 requests")
+    assert steps["evaluate"][1].endswith("so far")
+    without_time = evaluation_steps(with_evaluation(run, sample))
+    assert without_time["models"][1].startswith("paused, the worker will retry: ")
+
+
+def test_evaluation_steps_without_evaluation() -> None:
+    run = build_demo_run(INGESTION, RESULTS, None, "r1")
+    off = evaluation_steps(with_evaluation(run, None, enabled=False))
+    assert set(off.values()) == {("skipped", "evaluation is off on this instance")}
+    none = evaluation_steps(with_evaluation(run, None))
+    assert set(none.values()) == {("skipped", "not evaluated in this run")}
+    failed = evaluation_steps(with_evaluation(run, None, failed="Evaluation failed (run r1)."))
+    assert set(failed.values()) == {("failed", "Evaluation failed (run r1).")}

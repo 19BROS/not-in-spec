@@ -367,7 +367,42 @@
                   "type": "int",
                   "default": "1024",
                   "location": null,
-                  "constraints": []
+                  "constraints": [
+                    {
+                      "kind": "range",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "7c943bb7e5e6dd2b",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": "0",
+                      "maximum": null,
+                      "exclusive_minimum": true,
+                      "exclusive_maximum": false,
+                      "unit": null,
+                      "format": null
+                    },
+                    {
+                      "kind": "unit",
+                      "sources": [
+                        {
+                          "type": "signature",
+                          "section_id": "7c943bb7e5e6dd2b",
+                          "pointer": null
+                        }
+                      ],
+                      "values": [],
+                      "minimum": null,
+                      "maximum": null,
+                      "exclusive_minimum": false,
+                      "exclusive_maximum": false,
+                      "unit": "bytes",
+                      "format": null
+                    }
+                  ]
                 }
               ],
               "sources": [
@@ -538,5 +573,5 @@
     "conflicts": [],
     "warnings": []
   },
-  "builder_version": 1
+  "builder_version": 2
 }

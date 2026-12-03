@@ -1,8 +1,9 @@
 import { RESULTS_SCHEMA, RESULTS_SCHEMA_VERSION, type DemoRun, type RunResults, type RunSummary } from './types'
 
-// Data for the demo screens. Real runs come from the API (GET /api/demo/runs[/<id>]).
-// If the API is unreachable, or the URL has ?fixture, the committed sample run is used and the
-// screens show a "sample data" badge.
+// Runs come from the database first (GET /api/runs, /api/runs/<id>/run.json), then from the
+// demo run folders (GET /api/demo/runs[/<id>]) while the database has none. If the API is
+// unreachable, or the URL has ?fixture, the committed sample run is used and the screens show a
+// "sample data" badge.
 
 export interface Loaded<T> {
   data: T
@@ -41,6 +42,12 @@ async function getJson<T>(url: string): Promise<T> {
 export async function listRuns(): Promise<Loaded<RunSummary[]>> {
   if (!fixtureForced()) {
     try {
+      const stored = await getJson<RunSummary[]>('/api/runs')
+      if (stored.length > 0) return { data: stored, sample: false }
+    } catch {
+      // no database configured, or it is down: the demo folders below
+    }
+    try {
       return { data: await getJson<RunSummary[]>('/api/demo/runs'), sample: false }
     } catch {
       // API down or without the demo endpoints: fall back to the sample
@@ -55,8 +62,14 @@ export async function getRun(id: string): Promise<Loaded<DemoRun>> {
     if (sample.id !== id) throw new NotFoundError(id)
     return { data: sample, sample: true }
   }
+  const path = encodeURIComponent(id)
   try {
-    return { data: await getJson<DemoRun>(`/api/demo/runs/${encodeURIComponent(id)}`), sample: false }
+    return { data: await getJson<DemoRun>(`/api/runs/${path}/run.json`), sample: false }
+  } catch {
+    // not in the database (or no database): the demo folders below
+  }
+  try {
+    return { data: await getJson<DemoRun>(`/api/demo/runs/${path}`), sample: false }
   } catch (e) {
     const fallback = await loadSample()
     if (fallback.id === id) return { data: fallback, sample: true }

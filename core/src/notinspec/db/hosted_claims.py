@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from notinspec.adapters.canonical import canonical_json
-from notinspec.claims import DEFAULT_EXTRACTORS, run_claims
+from notinspec.claims import DEFAULT_EXTRACTORS, FIIT_WORKERS, run_claims
 from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.claims.store import JsonlCallLog, LlmCall
 from notinspec.db.stores import DbCallLog, DbClaimStore
@@ -54,6 +54,7 @@ class HostedClaims:
             inventory=ingestion.inventory,
             project=ingestion.project,
             store=DbClaimStore(self.engine),
+            workers=FIIT_WORKERS,
         )
         doc = {
             "schema_version": GROUNDED_SCHEMA_VERSION,

@@ -1,7 +1,8 @@
 // Contract: run.json v0 (docs/plans/demo-cli-web.md). Field names are binding for core and web.
 
 export type StepId = 'read' | 'inventory' | 'claims' | 'grounding' | 'tests' | 'models' | 'evaluate'
-export type StepStatus = 'done' | 'skipped' | 'failed' | 'not_implemented'
+// running: evaluation paused (quota) and the worker will retry; the detail says until when
+export type StepStatus = 'done' | 'running' | 'skipped' | 'failed' | 'not_implemented'
 
 export interface Step {
   id: StepId
@@ -104,12 +105,25 @@ export interface DemoRun {
 }
 
 /** One row of GET /api/demo/runs. */
+export type RunStatus = 'queued' | 'running' | 'done' | 'error'
+
 export interface RunSummary {
   id: string
   project: string
   created_at: string
   commit: string
-  counts: RunCounts
+  /** null while the run has no run.json yet (queued, running, failed input) */
+  counts: RunCounts | null
+  // only runs from the database (GET /api/runs, notinspec.db.reads.RunSummary) have these
+  trigger?: string
+  status?: RunStatus
+  /** the regression gate's verdict; null while not gated */
+  verdict?: 'pass' | 'fail' | null
+  error?: string | null
+  /** the run has a run.json: link to the dashboard (queued runs and failed inputs have none) */
+  document?: boolean
+  /** the run has results: link to the results screen */
+  results?: boolean
 }
 
 // Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
