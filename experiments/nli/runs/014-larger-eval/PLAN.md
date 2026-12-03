@@ -107,3 +107,12 @@ there before).
   limit) on the 223 human pairs, against the ±1-sentence premise. If it is clearly better, that is
   a reason the premise rule was made for the local model and could change; a decision would need
   its own run.
+
+## Amendment 2 (2026-12-03, after E was scored): E uses jev-grade confirmed by jev NLI
+
+Decided by the user after seeing the results (not a rule fixed in advance). L2 evaluation: jev is
+asked the grading question (`jev-grade`). A `correct` grade stands only if jev NLI (premise Q + A,
+hypothesis the claim) also says entailment; otherwise the answer is `unclear` and goes to the LLM
+judge. `wrong` and `unclear` grades stand as they are. Measured: 847/1000 with 2 false `correct` (this
+run), 162/192 with 1 false `correct` on run 013's answers, which were not used to design it.
+D (self-check) follows E's model: jev.

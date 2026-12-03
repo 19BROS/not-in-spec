@@ -18,6 +18,10 @@ Every label was made blind and committed before the scores it judges.
 | D L2 self-check | follows E unless E's model has ≥ 2× the other's weighted errors | 63 (xxlarge) vs 55 (jev) | **follows E: local model** |
 | Local fallback bar (amendment 1) | errors ≤ 1.5× jev's, ≤ 5 % more true ones lost | A: xxlarge 21 ≤ 21 and sileod 20 pass, wanli 36 fails | **grounding fallback: xxlarge** |
 
+**Amendment 2 (the user's decision after the results):** E uses `jev-grade` with `correct`
+confirmed by jev NLI (below). D follows E's model, so D uses jev. The local model is then only the
+fallback for grounding.
+
 So by the rules written in advance: **jev for grounding, K2 (+ code check) and K5a, with no local
 fallback for K2 and K5a. The local model (now xxlarge) is used for the L2 self-check and the L2
 evaluation, and as the fallback for grounding.**

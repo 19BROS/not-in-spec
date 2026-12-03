@@ -454,5 +454,5 @@ and 1 000 answers. Labels by Claude, blind. 0.115 $ of jev.
 5. **D (self-check):** jev 55, xxlarge 63, wanli 69 weighted errors. By the rule D follows E (the
    local model).
 
-Open: the decision on the jev-grade combination for E; whether the T4 is available for xxlarge
+Decided by the user on 2026-12-03 (amendment 2): E uses the jev-grade + jev NLI combination, and D follows it with jev. Open: whether the T4 is available for xxlarge
 (otherwise the local model stays wanli on CPU, and there is no grounding fallback that passes the bar).
