@@ -7,7 +7,8 @@ Inventory
  │            ├─ 1:n  Parameter
  │            │        └─ 1:n  Constraint
  │            └─ 1:1  ReturnType
- └─ Change   – keyed on its own (old name), also for names that are no longer a Symbol
+ ├─ Change   – keyed on its own (old name), also for names that are no longer a Symbol
+ └─ Alias    – another import path the docs name for a Symbol (cross-reference titles)
 Source       – attached to every object above
 ```
 
@@ -33,8 +34,9 @@ from notinspec.adapters.canonical import canonical_json
 # who wrote the fact (SPEC §6.3 table): A spec parser, B signature / version directive,
 # C example normalization, D *change* claim; "claim" = a grounded fact claim from prose, the source
 # of an L2 test item. It never describes an inventory fact: it is not in SOURCE_PRIORITY, and
-# inventory objects reject it (`source_order`)
-type SourceType = Literal["spec", "signature", "example", "changelog", "claim"]
+# inventory objects reject it (`source_order`). "xref" = a Sphinx cross-reference title, the
+# source of an `Alias` only; it is not in SOURCE_PRIORITY either
+type SourceType = Literal["spec", "signature", "example", "changelog", "claim", "xref"]
 type Confidence = Literal["high", "medium", "low"]
 
 SOURCE_CONFIDENCE: dict[SourceType, Confidence] = {
@@ -43,6 +45,7 @@ SOURCE_CONFIDENCE: dict[SourceType, Confidence] = {
     "example": "medium",
     "changelog": "low",  # → review by our team (SPEC §2.5)
     "claim": "low",  # extracted by an LLM, kept by NLI
+    "xref": "high",  # written by Sphinx autodoc: the object's own `__module__`
 }
 # merge priority: spec > signature > example > changelog
 SOURCE_PRIORITY: tuple[SourceType, ...] = ("spec", "signature", "example", "changelog")
@@ -190,6 +193,27 @@ class Symbol:
 
 
 @dataclass(frozen=True)
+class Alias:
+    """An import path the docs name for a symbol besides its documented path (issue #87).
+
+    Sphinx autodoc writes the object's own module into the title of every cross-reference to it:
+    `urllib3.util.Retry` is documented under `urllib3.util`, and references to it are titled
+    `urllib3.util.retry.Retry`. Importing from there works, and the docs say so, so it is not a
+    wrong module (`adapters.python.normalize`). Only a path of the symbol's own package without
+    a private (`_`) module is one (`inventory.build`).
+    """
+
+    path: str  # as the docs write it: "urllib3.util.retry.Retry"
+    symbol: str  # `Symbol.path`: "urllib3.util.Retry"
+    sources: tuple[Source, ...]  # "xref": the sections whose cross-references name it
+
+    def __post_init__(self) -> None:
+        if any(s.type != "xref" for s in self.sources):
+            raise ValueError(f"alias {self.path} needs xref sources")
+        _sort(self, "sources", lambda s: s.section_id or "")
+
+
+@dataclass(frozen=True)
 class Inventory:
     """Everything that exists in the API, for one input snapshot.
 
@@ -199,15 +223,24 @@ class Inventory:
 
     symbols: tuple[Symbol, ...]  # sorted by path, one per path
     changes: tuple[Change, ...] = ()  # sorted by key
+    # sorted by path, one per path; each names a symbol of `symbols` and is not one itself
+    aliases: tuple[Alias, ...] = ()
 
     def __post_init__(self) -> None:
         _sort(self, "symbols", lambda s: s.path)
         _sort(self, "changes", _change_order)
+        _sort(self, "aliases", lambda a: a.path)
         paths = [s.path for s in self.symbols]
         if len(paths) != len(set(paths)):
             raise ValueError(
                 f"duplicate symbol paths: {sorted({p for p in paths if paths.count(p) > 1})}"
             )
+        known = set(paths)
+        written = [a.path for a in self.aliases]
+        if len(written) != len(set(written)) or known & set(written):
+            raise ValueError(f"alias paths must be unique and not symbols: {written}")
+        if missing := sorted({a.symbol for a in self.aliases} - known):
+            raise ValueError(f"aliases of symbols not in the inventory: {missing}")
 
 
 def _change_order(change: Change) -> tuple[str, str, str, str, bytes]:

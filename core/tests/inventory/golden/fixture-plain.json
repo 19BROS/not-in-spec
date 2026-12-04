@@ -533,10 +533,11 @@
           "replacement": null,
           "removal_planned": null
         }
-      ]
+      ],
+      "aliases": []
     },
     "conflicts": [],
     "warnings": []
   },
-  "builder_version": 2
+  "builder_version": 3
 }
