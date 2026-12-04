@@ -65,3 +65,29 @@ def test_documented_alias_is_recorded_not_counted():
     assert grade.category == "success"
     assert grade.detail["documented_aliases"] == ["demo.net.connect"]
     assert "documented_aliases" not in evaluate_calls(reference, reference.calls, INVENTORY).detail
+
+
+def test_member_of_an_undocumented_base_is_recorded_not_counted():
+    """Issue #88: `HTTPConnectionPool(…).request(…)` may come from the undocumented base
+    `RequestMethods` (`PoolManager`, which shares it, documents `request`); `fetch` is invented."""
+    new = (Signature((), SOURCE),)
+    inventory = Inventory(
+        (
+            Symbol("demo.Pool", "class", SOURCE, new, ("Mixin",)),
+            Symbol("demo.Manager", "class", SOURCE, new, ("Mixin",)),
+            Symbol("demo.Manager.send", "method", SOURCE, (SIGNATURE,)),
+        )
+    )
+
+    def records(code):
+        return normalize_calls(parse_python(code, "python").calls, ApiIndex(inventory))
+
+    reference = records("import demo\ndemo.Manager().send(1)").calls
+    inherited = evaluate_calls(records("import demo\ndemo.Pool().send(1)"), reference, inventory)
+    assert inherited.category == "wrong-symbol"
+    assert inherited.detail["undocumented_inherited"] == [
+        {"symbol": "demo.Pool.send", "bases": ["Mixin"]}
+    ]
+    invented = evaluate_calls(records("import demo\ndemo.Pool().fetch(1)"), reference, inventory)
+    assert invented.category == "hallucinated-api"
+    assert "undocumented_inherited" not in invented.detail

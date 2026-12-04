@@ -131,7 +131,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.algorithms.shortest_paths.generic.shortest_path",
@@ -267,7 +268,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.algorithms.similarity.graph_edit_distance",
@@ -519,7 +521,8 @@
               "text": "networkx.algorithms.similarity.graph_edit_distance(G1, G2, node_match=None, edge_match=None, node_subst_cost=None, node_del_cost=None, node_ins_cost=None, edge_subst_cost=None, edge_del_cost=None, edge_ins_cost=None, roots=None, upper_bound=None, timeout=None)",
               "returns": null
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.algorithms.walks.number_of_walks",
@@ -604,7 +607,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.convert_matrix.to_numpy_array",
@@ -772,7 +776,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.generators.classic.circular_ladder_graph",
@@ -857,7 +862,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.generators.community.LFR_benchmark_graph",
@@ -1102,7 +1108,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.generators.mycielski.mycielskian",
@@ -1187,7 +1194,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.linalg.laplacianmatrix.directed_laplacian_matrix",
@@ -1324,7 +1332,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "networkx.utils.decorators.not_implemented_for",
@@ -1375,7 +1384,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         }
       ],
       "changes": [],
@@ -1384,5 +1394,5 @@
     "conflicts": [],
     "warnings": []
   },
-  "builder_version": 3
+  "builder_version": 4
 }
