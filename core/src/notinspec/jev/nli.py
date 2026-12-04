@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from notinspec.claims.store import CallLog, LlmCall
-from notinspec.jev.client import Budget, JevAttempt, JevClient, JevError
+from notinspec.jev.client import Budget, JevAnswer, JevAttempt, JevClient, JevError
 from notinspec.nli.scores import ARGMAX, LABELS, NliScores
 
 ROLE = "decision"  # `db.models.LLM_ROLES`
@@ -81,7 +81,11 @@ class JevNli:
 
     def _ask(self, pair: tuple[str, str]) -> NliScores:
         answer = self.client.ask(
-            v0_state(*pair), {QUESTION: V0}, budget=self.budget, on_attempt=self._log
+            v0_state(*pair),
+            {QUESTION: V0},
+            budget=self.budget,
+            on_attempt=self._log,
+            check=_readable,  # an unreadable answer is logged with its reason
         )
         with self._lock:
             self._answered.setdefault(answer.model, None)
@@ -103,6 +107,10 @@ class JevNli:
                 cost_usd=attempt.cost_usd,
             )
         )
+
+
+def _readable(answer: JevAnswer) -> None:
+    scores_of(answer.answers[QUESTION], answer.model)
 
 
 def scores_of(answer: dict[str, Any], model: str) -> NliScores:

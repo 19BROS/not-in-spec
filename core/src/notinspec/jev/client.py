@@ -13,8 +13,9 @@ question of a request is answered on its own. It is a paid model on the team's s
 
 408, 429, 5xx and transport errors are retried with backoff. A request that fails for good
 raises `JevError`: the stage stops with an error; a decision is never read as "neutral" or
-"drop" because jev did not answer. Every attempt, failed ones too, goes to `on_attempt`, which
-the caller appends to the call log (SPEC §10).
+"drop" because jev did not answer. An answer the caller cannot read is not retried either.
+Every attempt, failed ones too, goes to `on_attempt` once its answer is checked, which the
+caller appends to the call log (SPEC §10): an unusable answer is logged with its reason.
 """
 
 import hashlib
@@ -169,8 +170,12 @@ class JevClient:
         budget: Budget,
         on_attempt: Callable[[JevAttempt], None],
         model: str | None = None,
+        check: Callable[[JevAnswer], object] | None = None,
     ) -> JevAnswer:
-        """Asks `questions` about `state`; every question must come back answered."""
+        """Asks `questions` about `state`; every question must come back answered. `check`
+        raises `JevError` when the caller cannot read an answer (e.g. a `choice` without numeric
+        probabilities): that attempt is logged with the reason and the error is raised, without
+        a retry."""
         model = model or self.config.model
         if model not in self.config.allowed_models:
             raise JevError(
@@ -193,9 +198,21 @@ class JevClient:
                 )
             if charged:
                 budget.charge(charged)
-            on_attempt(JevAttempt(body, digest, raw, error, cost, datetime.now(UTC).isoformat()))
+            answer: JevAnswer | None = None
+            unusable: JevError | None = None
             if error is None and raw is not None:
-                return _answer(raw, questions, charged or 0.0)
+                try:
+                    answer = _answer(raw, questions, charged or 0.0)
+                    if check is not None:
+                        check(answer)
+                except JevError as e:
+                    unusable, error = e, f"unusable answer: {e}"
+            # the call log gets what was sent, what came back, and why it cannot be used
+            on_attempt(JevAttempt(body, digest, raw, error, cost, datetime.now(UTC).isoformat()))
+            if unusable is not None:
+                raise unusable
+            if answer is not None:
+                return answer
             if wait is None or attempt + 1 == self.config.attempts:
                 break
             self._sleep(min(wait if wait > 0 else 2.0**attempt, self.config.max_backoff))
