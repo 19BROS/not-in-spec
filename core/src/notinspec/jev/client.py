@@ -43,7 +43,10 @@ class JevConfig:
     # its own allowlist: a paid model on the team's key, allowed for this endpoint only
     # (team decision of 2026-12-03, docs/JEV_MIGRATION.md)
     allowed_models: frozenset[str] = frozenset({JEV_MODEL})
-    timeout: float = 120.0  # seconds per request; a median request took 0.3-0.8 s
+    # seconds per request: a median request took 0.3-0.8 s (experiments/nli runs 013-016), so
+    # a proxy that takes the connection and never answers fails a stage after at most
+    # 6 x 30 s + backoff (1+2+4+8+16 s), about 3.5 minutes, instead of 12.5 at 120 s
+    timeout: float = 30.0
     attempts: int = 6
     max_backoff: float = 30.0
     workers: int = 8  # requests in flight per stage: ~18 pairs/s (experiments/nli run 013)

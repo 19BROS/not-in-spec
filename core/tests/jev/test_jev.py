@@ -120,6 +120,12 @@ def test_cost_falls_back_to_the_usage_of_the_body() -> None:
     assert answer.cost_usd == 3e-05
 
 
+def test_a_hanging_proxy_fails_a_stage_within_minutes() -> None:
+    """Review of #141, point 5: a median request took 0.3-0.8 s."""
+    assert JEV.timeout == 30.0
+    assert JEV.timeout * JEV.attempts + sum(2.0**i for i in range(JEV.attempts - 1)) < 4 * 60
+
+
 def test_only_jev_is_allowed_and_nothing_is_sent_for_another_model() -> None:
     server = Server()
     with pytest.raises(JevError, match="not allowed"):
