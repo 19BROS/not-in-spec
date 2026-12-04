@@ -108,6 +108,14 @@ def test_an_answer_without_a_probability_is_an_error(answer: dict[str, Any]) -> 
         stated_scores(answer, JEV_ANSWERED)
 
 
+def test_an_unreadable_answer_is_logged_with_its_reason() -> None:
+    calls = MemoryCallLog()
+    with pytest.raises(JevError, match="no probability"):
+        _stated(Server({"noul": "high"}), calls).score_sections([(SECTION, EXCERPT, CLAIM)])
+    (call,) = calls.calls  # not retried
+    assert call.error is not None and "no probability" in call.error
+
+
 def test_the_rule_keeps_from_0_7() -> None:
     assert STATED.decide(stated_scores({"noul": 0.7}, "m")) == "entailment"
     assert STATED.decide(stated_scores({"noul": 0.69}, "m")) == "neutral"
