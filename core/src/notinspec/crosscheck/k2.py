@@ -39,14 +39,22 @@ Two checks, both reported as `Finding(check="K2")`:
    A parameter name that is a plain word (`read`, `method`, `total`) counts only in backticks,
    next to "parameter" / "argument", or as `name=`.
 
-   **Decision:** NLI in both directions (premise = fact, hypothesis = claim, and back), argmax.
-   A contradiction in **either** direction is a contradiction. Unlike K5, one direction is
+   **Decision:** NLI in both directions (premise = fact, hypothesis = claim, and back), by the
+   model's decision rule: jev's V0 question (`JevNli`) or the local model, both argmax. A
+   contradiction in **either** direction is a contradiction. Unlike K5, one direction is
    enough: on run 009 the one real error in the docs that K2 finds (urllib3's
    `is_connection_dropped()` prose says `HTTPConnection`, the parameter entry
    `BaseHTTPConnection`) is a contradiction only from claim to fact. A K2 finding still has
    `low` confidence: most of them are not errors in the docs (see SPEC §6.5), so they go to
    review by our team. Facts that quote the same signature text (the default and the type of
    `blocksize: int = 16384`) are one finding, as `Finding.key` sees them.
+
+   **Narrower class** (code, `narrower_class`): a claim that states a class for a parameter or
+   return value ("is a `HTTPConnection` object", "accepts a Retry") which the type of the fact
+   does not name is its own finding, kind `narrower-class`, also `low`. NLI reads class versus
+   subclass as type logic, not as a contradiction (runs 013–014: on three projects jev with
+   this check flags all 8 true pairs and 24 false ones, jev alone 6 and 21). A pair that both
+   checks flag is reported once, as `narrower-class`, which names the class.
 
 2. **Annotation vs. documented type** (deterministic, `check_documented_types`): within one API
    description, each symbol's annotation and the type its `Parameters` entry or `Return type`
@@ -72,16 +80,18 @@ from typing import Literal
 from notinspec.chunking import Block, Chunk, SignatureParameter
 from notinspec.claims import GroundedClaim
 from notinspec.crosscheck.k5a import claim_ref
-from notinspec.findings import Evidence, EvidenceKind, Finding, NliEvidence
+from notinspec.findings import Evidence, EvidenceKind, Finding, FindingKind, NliEvidence
 from notinspec.grounding import normalize
 from notinspec.inventory import Constraint, Inventory, Parameter, Symbol
 from notinspec.nli import NliModel, NliScores
 
 # bump when a result can change for the same input (facts, prefilter, decision, grouping)
-K2_VERSION = 2  # 2: unit sentence "The unit of … is …"
+# 2: unit sentence "The unit of … is …"; 3: the narrower-class check (SCRUM-102)
+K2_VERSION = 3
 PREFILTER_RULE = "own-section+names-fact"
 PREMISE_RULE = "fact-sentence"  # the templates in `_sentence` and friends
 TYPE_RULE = "type-names"  # `type_names`
+CLASS_RULE = "states-class"  # `narrower_class`
 
 type FactKind = Literal["default", "type", "returns", "enum", "range", "unit", "format"]
 
@@ -114,7 +124,8 @@ class FactPair:
     fact: str  # SignatureFact.ref, in the claim's section
     fact_to_claim: NliScores  # premise = fact sentence, hypothesis = claim
     claim_to_fact: NliScores
-    contradiction: bool  # argmax contradiction in either direction
+    contradiction: bool  # a contradiction in either direction, by the model's decision rule
+    narrower: tuple[str, ...]  # classes the claim states that the fact's type does not name
 
 
 @dataclass(frozen=True)
@@ -125,9 +136,11 @@ class K2Versions:
     nli_model: str
     nli_revision: str
     decision_rule: str
+    class_rule: str = CLASS_RULE
 
     def pairs(self) -> tuple[tuple[str, str], ...]:
         return (
+            ("class_rule", self.class_rule),
             ("decision_rule", self.decision_rule),
             ("k2", str(self.check)),
             ("nli_model", self.nli_model),
@@ -142,7 +155,8 @@ class K2Result:
     facts: tuple[SignatureFact, ...]  # sections in docs order, then signature order
     pairs: tuple[FactPair, ...]  # input order of the claims, then fact order
     findings: tuple[Finding, ...]  # sorted by key
-    # claims in a contradiction, sorted: no test material until review (as K5's `contradicted`)
+    # claims in a contradiction or stating a narrower class, sorted: no test material until
+    # review (as K5's `contradicted`)
     contradicted: tuple[str, ...]
     versions: K2Versions
 
@@ -455,6 +469,45 @@ def names_parameter(claim: str, name: str) -> bool:
     )
 
 
+# a class as the prose names one: `urllib3.connection.HTTPConnection`, Retry (capitalised)
+_STATED_CLASS = r"`?((?:[a-z_]\w*\.)*[A-Z]\w*)`?"
+_STATES_CLASS = tuple(
+    re.compile(p)
+    for p in (
+        rf"\b(?:is|are) (?:a|an) {_STATED_CLASS} (?:object|instance)",
+        rf"\bof (?:class|type) {_STATED_CLASS}",
+        rf"\baccepts? (?:a|an) {_STATED_CLASS}(?:\s+(?:object|instance))?\b",
+        rf"\breturns? (?:a|an) {_STATED_CLASS} (?:object|instance)",
+    )
+)
+
+
+def narrower_class(claim: str, fact: SignatureFact) -> tuple[str, ...]:
+    """The classes the claim states for the fact's parameter or return value that the fact's
+    type does not name, sorted; () when it states none, or one the type names. Compared by
+    the class's last name (`urllib3.connection.HTTPConnection` = `HTTPConnection`). The
+    patterns are run 014's (`experiments/nli/runs/014-larger-eval/k2.py`); new is only that
+    `Self` names the method's class ("returns a Retry object" for `-> Self` of `Retry`)."""
+    if fact.kind not in ("type", "returns"):
+        return ()
+    stated = {m.rsplit(".", 1)[-1] for p in _STATES_CLASS for m in p.findall(claim)}
+    names = _class_names(fact.value)
+    if "Self" in names and fact.symbol.count(".") >= 2:
+        names.add(fact.symbol.rsplit(".", 2)[-2])
+    if not stated or stated & names:
+        return ()
+    return tuple(sorted(stated))
+
+
+def _class_names(value: str) -> set[str]:
+    """The last names of the types in a type text, type arguments dropped."""
+    return {
+        t.strip().strip("`").split(".")[-1].split("[")[0]
+        for t in re.split(r"\s*(?:\||,|\bor\b)\s*", value)
+        if t.strip()
+    }
+
+
 def check_claims_against_signatures(
     claims: Sequence[GroundedClaim],
     chunks: Sequence[Chunk],
@@ -496,13 +549,14 @@ def check_claims_against_signatures(
         forward = scores[(f.sentence, kept[i].claim.text)]
         back = scores[(kept[i].claim.text, f.sentence)]
         contradiction = "contradiction" in (decide(forward), decide(back))
-        pairs.append(FactPair(refs[i], f.ref, forward, back, contradiction))
+        narrower = narrower_class(kept[i].claim.text, f)
+        pairs.append(FactPair(refs[i], f.ref, forward, back, contradiction, narrower))
 
     versions = K2Versions(
         K2_VERSION, PREFILTER_RULE, PREMISE_RULE, nli.model_id, nli.revision, rule.name
     )
     findings = _findings(kept, refs, by_id, candidates, pairs, versions)
-    contradicted = tuple(sorted({p.claim for p in pairs if p.contradiction}))
+    contradicted = tuple(sorted({p.claim for p in pairs if p.contradiction or p.narrower}))
     return K2Result(facts, tuple(pairs), findings, contradicted, versions)
 
 
@@ -514,41 +568,51 @@ def _findings(
     pairs: Sequence[FactPair],
     versions: K2Versions,
 ) -> tuple[Finding, ...]:
-    """One finding per quoted signature text and docs text: claims that contradict facts with
-    the same quote (the default and the type of `blocksize: int = 16384`) and quote the same
-    text, or overlapping text of one chunk, are one problem in the docs, so one `Finding.key`.
-    On run 009, qwen quoted ":param conn: `…HTTPConnection` object." and gemma "`param conn:
-    …`", and one of them ended a quote with a full stop where the other did not."""
-    by_quote: dict[tuple[str, str, str], list[tuple[int, SignatureFact, FactPair]]] = {}
+    """One finding per kind, quoted signature text and docs text: claims that contradict facts
+    with the same quote (the default and the type of `blocksize: int = 16384`) and quote the
+    same text, or overlapping text of one chunk, are one problem in the docs, so one
+    `Finding.key`. On run 009, qwen quoted ":param conn: `…HTTPConnection` object." and gemma
+    "`param conn: …`", and one of them ended a quote with a full stop where the other did not.
+    A pair with a narrower class is a `narrower-class` finding, also when NLI found a
+    contradiction in it; the other pairs NLI flags are `contradiction` findings."""
+    type Member = tuple[int, SignatureFact, FactPair]
+    by_quote: dict[tuple[FindingKind, str, str, str], list[Member]] = {}
     for (i, f), p in zip(candidates, pairs, strict=True):
-        if p.contradiction:
-            side = (f.section_id, f.evidence, normalize(f.quote))
+        if p.narrower or p.contradiction:
+            kind: FindingKind = "narrower-class" if p.narrower else "contradiction"
+            side = (kind, f.section_id, f.evidence, normalize(f.quote))
             by_quote.setdefault(side, []).append((i, f, p))
-    groups: list[list[tuple[int, SignatureFact, FactPair]]] = []
-    for members in by_quote.values():
-        groups += _same_text(kept, members)
+    groups: list[tuple[FindingKind, list[Member]]] = []
+    for (kind, *_), members in by_quote.items():
+        groups += [(kind, group) for group in _same_text(kept, members)]
     findings = []
-    for group in groups:
+    for kind, group in groups:
         # the message names the claim that comes first in the docs, in any input order
         def place(k: int) -> tuple[int, tuple[int, int], str]:
             span = kept[k].citation_span or (-1, -1)
             return (by_id[kept[k].claim.chunk_id].part, span, refs[k])
 
         members = sorted(group, key=lambda m: (place(m[0]), m[1].ref))
-        i, f, _ = members[0]
+        i, f, first = members[0]
         facts = {m[1].ref: m[1] for m in sorted(members, key=lambda m: m[1].ref)}
         order = list(dict.fromkeys(k for k, _, _ in members))
         claims = [_claim_evidence(kept[k], refs[k], by_id[kept[k].claim.chunk_id]) for k in order]
-        more = len(order) - 1
+        more = f" (+{len(order) - 1} more claims)" if len(order) > 1 else ""
+        claim = kept[i].claim.text
+        if kind == "narrower-class":
+            message = (
+                f"a claim names a class the signature of {f.symbol} does not give "
+                f"({', '.join(first.narrower)}): “{claim}” vs `{f.quote}`{more}"
+            )
+        else:
+            message = f"a claim contradicts the signature of {f.symbol}: “{claim}” vs `{f.quote}`"
+            message += more
         findings.append(
             Finding(
                 check="K2",
-                kind="contradiction",
+                kind=kind,
                 subject=f.symbol,
-                message=(
-                    f"a claim contradicts the signature of {f.symbol}: “{kept[i].claim.text}” "
-                    f"vs `{f.quote}`" + (f" (+{more} more claims)" if more else "")
-                ),
+                message=message,
                 confidence="low",
                 evidence=(*(_fact_evidence(x) for x in facts.values()), *claims),
                 nli=tuple(
