@@ -7,7 +7,9 @@ question of a request is answered on its own. It is a paid model on the team's s
 - the client asks only the models of `JevConfig.allowed_models` (`jev-openrouter`); the chat
   client's `FIIT.allowed_models` stays the two free models;
 - it reads what each answer cost from `x-litellm-response-cost` and stops a run at its cap
-  (`Budget`; `NOTINSPEC_JEV_COST_CAP_USD`, default 1 $), checked before every request.
+  (`Budget`; `NOTINSPEC_JEV_COST_CAP_USD`, default 1 $), checked before every request. An
+  answer that says no cost is charged a fixed estimate (`JevConfig.unknown_cost_usd`), so the
+  cap still stops a run when the proxy stops reporting costs.
 
 408, 429, 5xx and transport errors are retried with backoff. A request that fails for good
 raises `JevError`: the stage stops with an error; a decision is never read as "neutral" or
@@ -17,6 +19,7 @@ the caller appends to the call log (SPEC §10).
 
 import hashlib
 import json
+import logging
 import os
 import threading
 import time
@@ -28,6 +31,8 @@ from typing import Any
 import httpx2
 
 from notinspec.runner.openai_compat import FIIT
+
+log = logging.getLogger(__name__)
 
 JEV_MODEL = "jev-openrouter"
 COST_CAP_ENV = "NOTINSPEC_JEV_COST_CAP_USD"
@@ -51,6 +56,10 @@ class JevConfig:
     max_backoff: float = 30.0
     workers: int = 8  # requests in flight per stage: ~18 pairs/s (experiments/nli run 013)
     cost_cap_usd: float = 1.0  # per run; a demo run costs well under 0.10 $
+    # charged when a 200 answer says no cost (no `x-litellm-response-cost`, no `usage.cost`):
+    # above every single request of runs 013-016 (median 1.6e-05 $ for V0, 3.6-3.8e-05 $ for
+    # the `stated` and 015 forms, max 7.7e-05 $), so the cap errs on stopping early
+    unknown_cost_usd: float = 0.0001
 
 
 JEV = JevConfig()
@@ -110,7 +119,7 @@ class JevAttempt:
 class JevAnswer:
     answers: dict[str, dict[str, Any]]  # per question name, as jev gave it
     model: str  # the model that answered, e.g. `typesafe/jev-1.14-20261014`
-    cost_usd: float
+    cost_usd: float  # charged to the budget: the reported cost, else the estimate
     raw: dict[str, Any]
 
 
@@ -175,11 +184,18 @@ class JevClient:
         for attempt in range(self.config.attempts):
             budget.check()
             raw, cost, error, wait = self._post(body)
-            if cost:
-                budget.charge(cost)
+            charged = cost
+            if error is None and cost is None:
+                charged = self.config.unknown_cost_usd
+                log.warning(
+                    "jev answered without a cost; %g $ charged to the run's budget instead",
+                    charged,
+                )
+            if charged:
+                budget.charge(charged)
             on_attempt(JevAttempt(body, digest, raw, error, cost, datetime.now(UTC).isoformat()))
             if error is None and raw is not None:
-                return _answer(raw, questions, cost or 0.0)
+                return _answer(raw, questions, charged or 0.0)
             if wait is None or attempt + 1 == self.config.attempts:
                 break
             self._sleep(min(wait if wait > 0 else 2.0**attempt, self.config.max_backoff))

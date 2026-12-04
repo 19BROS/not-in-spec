@@ -120,6 +120,28 @@ def test_cost_falls_back_to_the_usage_of_the_body() -> None:
     assert answer.cost_usd == 3e-05
 
 
+@pytest.mark.parametrize("usage", [{"input_tokens": 300}, {"cost": "n/a"}, None])
+def test_an_answer_without_a_cost_charges_the_estimate(
+    usage: dict[str, Any] | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Review of #141, point 2: the cap must still stop a run when the proxy reports no cost."""
+    body: dict[str, Any] = {"model": JEV_ANSWERED, "answers": {QUESTION: _answer()}}
+    if usage is not None:
+        body["usage"] = usage
+    budget = Budget(1.0)
+    answer, (attempt,) = _ask(_client(Server(httpx2.Response(200, json=body))), budget)
+    assert budget.spent_usd == answer.cost_usd == JEV.unknown_cost_usd == 0.0001
+    assert attempt.cost_usd is None and attempt.error is None  # the log keeps what jev said
+    assert "without a cost" in caplog.text
+
+
+def test_a_failed_request_without_a_cost_charges_nothing() -> None:
+    budget = Budget(1.0)
+    with pytest.raises(JevError):
+        _ask(_client(Server(httpx2.Response(401, json={"error": "bad key"}))), budget)
+    assert budget.spent_usd == 0.0
+
+
 def test_a_hanging_proxy_fails_a_stage_within_minutes() -> None:
     """Review of #141, point 5: a median request took 0.3-0.8 s."""
     assert JEV.timeout == 30.0
