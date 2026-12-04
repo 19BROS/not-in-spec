@@ -121,6 +121,14 @@ Role 7 owns the evaluator/presenter. Until it is registered, generation is avail
 `plan_items` but `execution_items` reports that no L3 evaluator is enabled. This PR therefore
 does not claim complete model evaluation. Adaptation/leave-one-out remain outside this task.
 
+Leave-one-out groundwork: `GoldContext.render(item.chunk_ids,
+leave_out_id=item.source_example_id)` resolves the example from the current snapshot and
+omits only its code block. It retains the surrounding prose and other examples, including
+identical code in a different block. Missing or out-of-context IDs raise an error instead
+of returning the unmodified context. This helper does not enable leave-one-out in a run:
+persisting the context policy in item identity/results and wiring the L3 presenter remain
+to be agreed with the lead and evaluator owner.
+
 ## L0/L1 generation
 
 From the repository root, using the committed built Sphinx fixture:

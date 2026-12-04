@@ -16,7 +16,7 @@ from functools import partial
 from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
-from notinspec.examples import Example, ExampleCallRecords, example_call_records
+from notinspec.examples import Example, ExampleCallRecords, chunk_examples, example_call_records
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Conflict, Inventory
 from notinspec.nli import NliModel
@@ -106,11 +106,35 @@ class GoldContext:
 
     def __init__(self, chunks: Sequence[Chunk]) -> None:
         self.chunks = {chunk.id: chunk for chunk in chunks}
+        self._examples: dict[str, Example] | None = None
         self._sections: dict[str, list[Chunk]] = defaultdict(list)
         for chunk in sorted(chunks, key=lambda c: (c.section_id, c.part)):
             self._sections[chunk.section_id].append(chunk)
 
-    def render(self, chunk_ids: Sequence[str], *, leave_out: Example | None = None) -> str:
+    def render(
+        self,
+        chunk_ids: Sequence[str],
+        *,
+        leave_out: Example | None = None,
+        leave_out_id: str | None = None,
+    ) -> str:
+        """Render gold context, optionally omitting a current snapshot example by ID.
+
+        A presenter can resolve a persisted source_example_id without retaining old
+        Example objects or guessing a block from its code text. Unknown IDs fail closed.
+        This helper does not choose which items use leave-one-out.
+        """
+        if leave_out_id is not None:
+            if leave_out is not None:
+                raise ValueError("specify either leave_out or leave_out_id")
+            if self._examples is None:
+                self._examples = {
+                    e.id: e for chunk in self.chunks.values() for e in chunk_examples(chunk)
+                }
+            try:
+                leave_out = self._examples[leave_out_id]
+            except KeyError:
+                raise ValueError("source example is missing from this snapshot") from None
         sources = [self.chunks[key] for key in chunk_ids]
         section_ids = {chunk.section_id for chunk in sources}
         if leave_out is not None and leave_out.section_id not in section_ids:
