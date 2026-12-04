@@ -25,7 +25,7 @@ from notinspec.tasks.models import (
     TestItem,
 )
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 _REFERENCES: dict[str, type[Reference]] = {
     "exists": ExistsReference,
     "choice": ChoiceReference,
@@ -143,9 +143,14 @@ def loads(data: bytes | str) -> GenerationResult:
     value = json.loads(data, object_pairs_hook=_unique_pairs)
     if not isinstance(value, dict) or set(value) != {"schema_version", "items", "skipped"}:
         raise ValueError("invalid task export")
-    if type(value["schema_version"]) is not int or value["schema_version"] != SCHEMA_VERSION:
+    if type(value["schema_version"]) is not int or value["schema_version"] not in (
+        4,
+        SCHEMA_VERSION,
+    ):
         raise ValueError("unsupported task schema version")
     items = tuple(_item(item) for item in _array(value["items"]))
+    if value["schema_version"] == 4 and any(i.operator == "adaptation" for i in items):
+        raise ValueError("adaptation needs task schema 5")
     if len({item.id for item in items}) != len(items):
         raise ValueError("duplicate item identity")
     skipped = tuple(SkippedTask(**_record(s, SkippedTask)) for s in _array(value["skipped"]))
