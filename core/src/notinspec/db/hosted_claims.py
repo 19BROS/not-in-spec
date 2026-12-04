@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import Engine
 
 from notinspec.adapters.canonical import canonical_json
-from notinspec.claims import DEFAULT_EXTRACTORS, FIIT_WORKERS, run_claims
+from notinspec.claims import DEFAULT_EXTRACTORS, FIIT_WORKERS, ExtractorSpec, run_claims
 from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.claims.store import JsonlCallLog, LlmCall
 from notinspec.db.stores import DbCallLog, DbClaimStore
@@ -32,22 +32,29 @@ class HostedCallLog:
 
 
 class HostedClaims:
-    def __init__(self, engine: Engine, client: ModelClient, nli: NliModel, log_dir: Path) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        client: ModelClient,
+        nli: NliModel,
+        log_dir: Path,
+        extractors: tuple[ExtractorSpec, ...] = DEFAULT_EXTRACTORS,
+    ) -> None:
         self.engine, self.client, self.nli = engine, client, nli
         self.log_dir = log_dir
+        # tests pass the extractors of their recordings; the worker keeps the defaults
+        self.extractors = extractors
 
     def __call__(
         self, ingestion: Ingestion, out: Path, run_id: str, allowed_models: tuple[str, ...]
     ) -> dict[str, Any]:
-        specs = tuple(
-            s for s in DEFAULT_EXTRACTORS if not allowed_models or s.model in allowed_models
-        )
+        specs = tuple(s for s in self.extractors if not allowed_models or s.model in allowed_models)
         if not specs:
             raise RuntimeError(
-                "project allows none of the default FIIT extractors: "
-                + ", ".join(s.model for s in DEFAULT_EXTRACTORS)
+                "project allows none of the FIIT extractors: "
+                + ", ".join(s.model for s in self.extractors)
             )
-        if skipped := [s.model for s in DEFAULT_EXTRACTORS if s not in specs]:
+        if skipped := [s.model for s in self.extractors if s not in specs]:
             # e.g. a project registered before Haiku replaced gemma (2026-12-03)
             log.warning(
                 "run %s: extractors not in the project's allowed models, skipped: %s",

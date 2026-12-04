@@ -262,6 +262,7 @@ def test_recovery_after_artifact_publication(service, identity, archive, monkeyp
 
 def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity, tmp_path):
     """Real FIIT responses and a fake NLI classifier: test storage, not NLI accuracy."""
+    from notinspec.claims import GEMMA_EXTRACTOR, QWEN_EXTRACTOR
     from notinspec.db.hosted_claims import HostedClaims
     from notinspec.nli import NliScores
     from notinspec.runner import FakeProvider, ModelClient
@@ -284,6 +285,7 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
         ModelClient(FakeProvider.load(fixtures / "fiit-urllib3-demo.json"), max_attempts=1),
         FakeNli(),
         service.uploads_dir / "calls",
+        extractors=(QWEN_EXTRACTOR, GEMMA_EXTRACTOR),  # the recording's (runs 009-011)
     )
     chunk_ids = {"567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133", "dab80b5788c33002"}
 
