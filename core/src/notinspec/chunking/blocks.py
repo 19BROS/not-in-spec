@@ -84,6 +84,11 @@ class Block:
     # text, field: Sphinx version directives in it, (type, version):
     # ("deprecated", "2.0.0"); type is deprecated | versionadded | versionchanged | versionremoved
     directives: tuple[tuple[str, str], ...] = ()
+    # Sphinx: internal cross-references to a Python object whose title is another dotted path
+    # than their target, (title, target), sorted: ("urllib3.util.retry.Retry",
+    # "urllib3.util.Retry"). Autodoc writes the object's own module into the title, so the
+    # docs name an import path the symbol is not documented under (`Inventory.aliases`)
+    xrefs: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
