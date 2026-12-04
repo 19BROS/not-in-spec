@@ -55,6 +55,8 @@ class ProviderConfig:
     # the only models this provider may be asked; None = any. A request for another model fails
     # before it is sent
     allowed_models: frozenset[str] | None = None
+    # models that reject a `temperature` (the request is sent without one)
+    no_temperature_models: frozenset[str] = frozenset()
 
     token_budgets: Mapping[str, TokenBudget] = field(default_factory=dict)
 
@@ -109,10 +111,11 @@ OPENROUTER = ProviderConfig(
 
 # The faculty's LiteLLM proxy (fiit-ba.github.io/docs/litellm-quickstart, read 2026-11-21). One key
 # for the whole team, with a budget the paid models (Claude, GPT, OpenRouter) draw from;
-# `openrouter-free` may log prompts. The local models did not change the key's spend, so only
-# they are allowed (SPEC §8). The proxy publishes no rate limits: the limiter is a guess. A
-# request waited up to 85 s in the queue of the shared server, and a long reasoning answer ran
-# past 10 minutes.
+# `openrouter-free` may log prompts. The local models did not change the key's spend, so they are
+# allowed, and of the paid ones only `claude-haiku-5.5-fiit` (the second claim extractor, $0.10 /
+# $0.50 per million tokens, team decision 2026-12-03; SPEC §8). The proxy publishes no rate
+# limits: the limiter is a guess. A request waited up to 85 s in the queue of the shared server,
+# and a long reasoning answer ran past 10 minutes.
 FIIT = ProviderConfig(
     name="fiit",
     base_url="https://litellm.blockfinlab.xyz/v1",
@@ -120,10 +123,14 @@ FIIT = ProviderConfig(
     per_minute=20,
     per_day=5000,
     per_model_limits=True,
-    # confirmed live 2026-11-21 (`Retry`, valid JSON from both)
-    structured_output_models=frozenset({"qwen3.8-flash-next", "gemma4-26b-a4b-hpc"}),
+    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both)
+    structured_output_models=frozenset(
+        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit"}
+    ),
     timeout=900.0,
-    allowed_models=frozenset({"qwen3.8-flash-next", "gemma4-26b-a4b-hpc"}),
+    allowed_models=frozenset({"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit"}),
+    # checked live 2026-12-03: HTTP 400 "anthropic does not support parameters: ['temperature']"
+    no_temperature_models=frozenset({"claude-haiku-5.5-fiit"}),
 )
 
 PROVIDERS = {c.name: c for c in (GROQ, OPENROUTER, FIIT)}
@@ -167,9 +174,12 @@ class OpenAICompatProvider:
             # not served to us: the extractor stops instead of failing chunk by chunk
             raise ModelUnavailable(
                 f"{self.config.name}: model {request.model!r} is not allowed here; allowed: "
-                f"{', '.join(sorted(allowed))} (paid models share the team's budget, SPEC §8)"
+                f"{', '.join(sorted(allowed))} (other paid models share the team's budget, SPEC §8)"
             )
-        body = self._send("POST", "/chat/completions", json=chat_payload(request))
+        payload = chat_payload(request)
+        if request.model in self.config.no_temperature_models:
+            del payload["temperature"]
+        body = self._send("POST", "/chat/completions", json=payload)
         try:
             return parse_completion(body, request.model)
         except ProviderError as error:
