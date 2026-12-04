@@ -33,7 +33,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -49,7 +50,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -87,7 +89,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -122,7 +125,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -138,7 +142,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -154,7 +159,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -170,7 +176,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -186,7 +193,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -202,7 +210,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -218,7 +227,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -234,7 +244,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -250,7 +261,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -266,7 +278,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -282,7 +295,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -298,7 +312,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -336,7 +351,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -371,7 +387,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -387,7 +404,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "list",
@@ -403,7 +421,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -441,7 +460,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -464,7 +484,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -480,7 +501,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -519,7 +541,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "list",
@@ -535,7 +558,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -574,7 +598,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "list",
@@ -590,7 +615,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -629,7 +655,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "list",
@@ -645,7 +672,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -684,7 +712,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "code",
@@ -700,7 +729,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -738,7 +768,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -761,7 +792,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -777,7 +809,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -793,7 +826,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -809,7 +843,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -848,7 +883,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -864,7 +900,8 @@
           "objtype": "py:attribute",
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -880,7 +917,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -919,7 +957,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -935,7 +974,8 @@
           "objtype": "py:method",
           "parameters": [],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -951,7 +991,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -972,7 +1013,8 @@
               "1.1"
             ]
           ],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "admonition",
@@ -988,7 +1030,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1027,7 +1070,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1043,7 +1087,8 @@
           "objtype": "py:class",
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1059,7 +1104,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1099,7 +1145,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1115,7 +1162,8 @@
           "objtype": "py:method",
           "parameters": [],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1131,7 +1179,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1168,7 +1217,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1184,7 +1234,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "admonition",
@@ -1200,7 +1251,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "admonition",
@@ -1216,7 +1268,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "code",
@@ -1232,7 +1285,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1270,7 +1324,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1291,7 +1346,8 @@
               "1.1"
             ]
           ],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1307,7 +1363,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1323,7 +1380,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "code",
@@ -1339,7 +1397,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "code",
@@ -1355,7 +1414,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "table",
@@ -1371,7 +1431,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1387,7 +1448,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "list",
@@ -1403,7 +1465,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1441,7 +1504,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1457,7 +1521,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "admonition",
@@ -1473,7 +1538,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1489,7 +1555,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1505,7 +1572,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1544,7 +1612,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1573,7 +1642,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1589,7 +1659,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1605,7 +1676,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -1621,7 +1693,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -1637,7 +1710,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1653,7 +1727,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "field",
@@ -1669,7 +1744,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1708,7 +1784,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1731,7 +1808,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1747,7 +1825,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1787,7 +1866,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1803,7 +1883,8 @@
           "objtype": "py:method",
           "parameters": [],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1819,7 +1900,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1859,7 +1941,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1882,7 +1965,8 @@
             }
           ],
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1898,7 +1982,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -1938,7 +2023,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "signature",
@@ -1954,7 +2040,8 @@
           "objtype": "py:attribute",
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -1970,7 +2057,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -2007,7 +2095,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -2023,7 +2112,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -2060,7 +2150,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "text",
@@ -2076,7 +2167,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "admonition",
@@ -2092,7 +2184,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     },
@@ -2130,7 +2223,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "list",
@@ -2146,7 +2240,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "code",
@@ -2162,7 +2257,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         },
         {
           "kind": "table",
@@ -2178,7 +2274,8 @@
           "objtype": null,
           "parameters": null,
           "directives": [],
-          "xrefs": []
+          "xrefs": [],
+          "bases": []
         }
       ]
     }
@@ -2205,7 +2302,7 @@
       "8e15577b08be27c1b84c3ae7ea0d4ecfa185d20cf2dff124a311bc5645e4228a"
     ]
   ],
-  "reader_version": 6,
+  "reader_version": 7,
   "sphinx_version": "9.1.1",
   "warnings": [
     "source path outside the Sphinx source folder in guide (1x)"

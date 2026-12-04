@@ -17,7 +17,12 @@ Structure:
   (`py:method`), `parameters` from the `desc_parameter` node types (name with `*` / `**`,
   annotation, default; `*` and `/` separators as their own entries), `type` = `-> X` or the
   `: X` of an attribute.
-  `desc_content` is transparent.
+  `desc_content` is transparent. A Python class or exception whose `desc_content` starts with
+  autodoc's `Bases: …` paragraph (`show-inheritance`) also gets its bases on every signature
+  block (`Block.bases`): a cross-reference gives its target (`refid`, or the `#` anchor of
+  `refuri`, also to another project), anything else its text; a type argument in brackets
+  (`Generic[T]`) is no base. Only the English label is read: in translated docs autodoc writes
+  another word, and the class has no bases. The paragraph itself stays a `text` block.
 - **Order inside a section or `desc_content`:** first all its own body content in document
   order, then nested `desc`s, then subsections. Prose that follows a `desc` in the source
   stays in the section's own chunk instead of being attached to the last API description.
@@ -133,6 +138,8 @@ _ADMONITIONS = {
     "admonition": "",  # generic: its own title
 }
 _CALLABLE = frozenset({"function", "method", "classmethod", "staticmethod", "decorator"})
+_CLASSES = frozenset({"py:class", "py:exception"})
+_BASES_LABEL = "Bases: "  # autodoc's label in English docs; translated docs are not read
 
 
 def render_document(
@@ -183,8 +190,9 @@ class _Renderer:
             title += "()"
         out = [Piece("heading", [f"{'#' * min(level, 6)} {title}"], heading=(level, title))]
         objtype = ":".join(filter(None, (el.get("domain"), el.get("objtype")))) or None
-        out += [_signature_piece(s, objtype) for s in signatures]
         content = el.find("desc_content")
+        bases = _bases(content) if objtype in _CLASSES else ()
+        out += [_signature_piece(s, objtype, bases) for s in signatures]
         if content is not None:
             self.in_desc += 1
             out += self.ordered(list(content), level)  # nested descs: level + 1
@@ -412,7 +420,7 @@ class _Renderer:
         return cells
 
 
-def _signature_piece(sig: Element, objtype: str | None) -> Piece:
+def _signature_piece(sig: Element, objtype: str | None, bases: tuple[str, ...] = ()) -> Piece:
     """One `desc_signature`: the line to show, plus its path, parameters and type as data."""
     params = _find(sig, "desc_parameterlist")
     return Piece(
@@ -423,7 +431,26 @@ def _signature_piece(sig: Element, objtype: str | None) -> Piece:
         objtype=objtype,
         parameters=None if params is None else tuple(_parameters(params, optional=False)),
         xrefs=[pair for ref in sig.iter("reference") if (pair := xref(ref)) is not None],
+        bases=bases,
     )
+
+
+def _bases(content: Element | None) -> tuple[str, ...]:
+    """The bases of autodoc's `Bases: A, B` paragraph, the first child of a class's content."""
+    first = content[0] if content is not None and len(content) else None
+    if first is None or first.tag != "paragraph" or first.text != _BASES_LABEL:
+        return ()
+    out: list[str] = []
+    depth = 0  # inside `[...]`: type arguments of a generic base
+    for child in first:
+        if depth == 0 and child.tag in ("reference", "literal"):
+            target = child.get("refid") or child.get("refuri", "").partition("#")[2]
+            name = target if _module_name(target) else collapse(text(child))
+            if name:
+                out.append(name)
+        tail = child.tail or ""
+        depth += tail.count("[") - tail.count("]")
+    return tuple(out)
 
 
 def _path(sig: Element) -> str | None:
@@ -652,6 +679,7 @@ def _layout(docname: str, pieces: list[Piece], count_tokens: Callable[[str], int
             parameters=_nfc_parameters(piece.parameters),
             directives=tuple(piece.directives),
             xrefs=tuple(sorted(set(piece.xrefs))),
+            bases=_nfc_tuple(piece.bases),
         )
         nested = tuple(
             Block(
@@ -672,6 +700,10 @@ def _layout(docname: str, pieces: list[Piece], count_tokens: Callable[[str], int
 
 def _nfc(value: str) -> str:
     return unicodedata.normalize("NFC", value)
+
+
+def _nfc_tuple(values: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(_nfc(value) for value in values)
 
 
 def _nfc_or_none(value: str | None) -> str | None:
