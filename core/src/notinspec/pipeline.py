@@ -19,6 +19,7 @@ from notinspec.claims.store import CallLog
 from notinspec.examples import Example, ExampleCallRecords, example_call_records
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Conflict, Inventory
+from notinspec.jev.client import CostCapReached
 from notinspec.nli import NliModel
 from notinspec.results import (
     LEVELS,
@@ -330,7 +331,8 @@ def plan_items(
     *,
     generators: Mapping[Level, Generator] = GENERATORS,
 ) -> Plan:
-    """Items of each level in the profile, capped. One level failing never stops the others."""
+    """Items of each level in the profile, capped. One level failing never stops the others;
+    only a spent jev budget (`CostCapReached`) stops them all."""
     items: list[TestItem] = []
     states: list[LevelState] = []
     for level in LEVELS:
@@ -349,6 +351,10 @@ def plan_items(
         except LevelSkipped as reason:
             states.append(LevelState(level, "skipped", str(reason)))
             continue
+        except CostCapReached:
+            # the run's jev budget is spent (L2 self-check): the run ends with this error, as in
+            # evaluation; another level would only hit the cap again in L2 evaluation
+            raise
         except Exception as error:
             log.exception("%s generation failed", level)
             states.append(LevelState(level, "failed", _one_line(f"{level} generation", error)))

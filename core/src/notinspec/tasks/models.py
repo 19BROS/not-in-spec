@@ -316,12 +316,18 @@ class TaskText:
     # for review. It is not reference: it is outside the identity, and evaluation compares the
     # model's answer with the whole claim, never with this phrase
     answer: str | None = None
+    # L2 only: the NLI that ran the self-check of this text, `<model>@<revision> <decision rule>`;
+    # for jev the revision is the model that answered (`jev-openrouter@typesafe/jev-… argmax`).
+    # Not reference, outside the identity; None on items frozen before it was recorded
+    self_check: str | None = None
 
     def __post_init__(self) -> None:
         nonempty(self.text)
         nonempty(self.writer)
         if self.answer is not None:
             nonempty(self.answer)
+        if self.self_check is not None:
+            nonempty(self.self_check)
         if not isinstance(self.paraphrases, tuple):
             raise ValueError("paraphrases must be an immutable tuple")
         if len(self.paraphrases) not in (2, 3):

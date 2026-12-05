@@ -10,6 +10,7 @@ from notinspec.claims import GroundedClaim, load_grounded_claims
 from notinspec.claims.store import MemoryCallLog
 from notinspec.config import load_config
 from notinspec.ingestion import Ingestion, ingest
+from notinspec.jev import CostCapReached, JevError
 from notinspec.nli import ARGMAX, NliScores
 from notinspec.pipeline import (
     GENERATORS,
@@ -167,6 +168,42 @@ def test_l2_failure_does_not_stop_l0(urllib3: Ingestion, claims: tuple[GroundedC
     assert states["L0"] == ("available", None)
     assert states["L2"] == ("failed", "L2 generation failed: RuntimeError: no key")
     assert {i.level for i in plan.items} == {"L0"}
+
+
+class FailingNli(Nli):
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+        raise self.error
+
+
+def test_jev_down_in_the_self_check_fails_only_l2(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    """A jev that did not answer (after its retries) fails L2; the other levels go on."""
+    down = l2_generator(claims, Writer(), FailingNli(JevError("jev gave no answer")), cap=2)
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L0", "L2"), per_level=2),
+        generators={**GENERATORS, "L2": down},
+    )
+    states = {s.level: (s.availability, s.reason) for s in plan.levels}
+    assert states["L0"] == ("available", None)
+    assert states["L2"] == ("failed", "L2 generation failed: JevError: jev gave no answer")
+
+
+def test_a_spent_jev_budget_in_the_self_check_ends_the_run(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    """As in evaluation: the budget is per run, so the run ends with the error that names it."""
+    spent = FailingNli(CostCapReached("jev cost cap of 1 $ for this run reached"))
+    with pytest.raises(CostCapReached, match="cost cap"):
+        plan_items(
+            given(urllib3),
+            Profile(levels=("L0", "L2"), per_level=2),
+            generators={**GENERATORS, "L2": l2_generator(claims, Writer(), spent, cap=2)},
+        )
 
 
 def test_without_a_cap_every_section_with_a_claim_gets_an_item(
