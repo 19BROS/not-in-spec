@@ -193,17 +193,25 @@ def test_jev_down_in_the_self_check_fails_only_l2(
     assert states["L2"] == ("failed", "L2 generation failed: JevError: jev gave no answer")
 
 
-def test_a_spent_jev_budget_in_the_self_check_ends_the_run(
+def test_a_spent_jev_budget_in_the_self_check_fails_only_l2(
     urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
 ) -> None:
-    """As in evaluation: the budget is per run, so the run ends with the error that names it."""
+    """L0, L1 and L3 never call jev, so they are still built; L2's reason names the cap."""
     spent = FailingNli(CostCapReached("jev cost cap of 1 $ for this run reached"))
-    with pytest.raises(CostCapReached, match="cost cap"):
-        plan_items(
-            given(urllib3),
-            Profile(levels=("L0", "L2"), per_level=2),
-            generators={**GENERATORS, "L2": l2_generator(claims, Writer(), spent, cap=2)},
-        )
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L0", "L1", "L2", "L3"), per_level=2),
+        generators={**GENERATORS, "L2": l2_generator(claims, Writer(), spent, cap=2)},
+    )
+    states = {s.level: (s.availability, s.reason) for s in plan.levels}
+    assert states["L2"] == (
+        "failed",
+        "L2 generation stopped: jev cost cap of 1 $ for this run reached",
+    )
+    assert {level: states[level][0] for level in ("L0", "L1", "L3")} == dict.fromkeys(
+        ("L0", "L1", "L3"), "available"
+    )
+    assert {i.level for i in plan.items} == {"L0", "L1", "L3"}
 
 
 def test_without_a_cap_every_section_with_a_claim_gets_an_item(

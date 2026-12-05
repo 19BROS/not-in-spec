@@ -331,8 +331,8 @@ def plan_items(
     *,
     generators: Mapping[Level, Generator] = GENERATORS,
 ) -> Plan:
-    """Items of each level in the profile, capped. One level failing never stops the others;
-    only a spent jev budget (`CostCapReached`) stops them all."""
+    """Items of each level in the profile, capped. One level failing never stops the others,
+    a spent jev budget (`CostCapReached`, in the L2 self-check) included."""
     items: list[TestItem] = []
     states: list[LevelState] = []
     for level in LEVELS:
@@ -351,10 +351,12 @@ def plan_items(
         except LevelSkipped as reason:
             states.append(LevelState(level, "skipped", str(reason)))
             continue
-        except CostCapReached:
-            # the run's jev budget is spent (L2 self-check): the run ends with this error, as in
-            # evaluation; another level would only hit the cap again in L2 evaluation
-            raise
+        except CostCapReached as error:
+            # the run's jev budget is spent (L2 self-check): only L2 fails. L0, L1 and L3 never
+            # call jev, and a failed L2 has no items for L2 evaluation to grade
+            log.warning("%s generation stopped: %s", level, error)
+            states.append(LevelState(level, "failed", _cap_reached(level, error)))
+            continue
         except Exception as error:
             log.exception("%s generation failed", level)
             states.append(LevelState(level, "failed", _one_line(f"{level} generation", error)))
@@ -526,6 +528,12 @@ def _no_items(level: Level) -> str:
     if level == "L2":
         return "No claim of this documentation gives a question"
     return "No eligible tasks in this documentation"
+
+
+def _cap_reached(level: Level, error: CostCapReached) -> str:
+    """Public reason of a level stopped by the run's jev cost cap; the error names the cap."""
+    text = " ".join(str(error).split())[:200] or "the run's jev cost cap was reached"
+    return f"{level} generation stopped: {text}"
 
 
 def _one_line(stage: str, error: Exception) -> str:
