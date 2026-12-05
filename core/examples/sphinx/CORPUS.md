@@ -140,6 +140,8 @@ inventory or examples; `notinspec ci` and the offline L0/L1 survey
 
 ### Builds that fail or stop part way
 
+Both for the builder, #165.
+
 - **tox**: its docs dependency group needs Python ≥ 3.15 (`release-creator`), which the
   workflow does not offer, and then `conf.py` imports `truststore`, which nothing installed. The
   job summary showed Sphinx's "please report this error" line instead of the
@@ -172,13 +174,13 @@ inventory or examples; `notinspec ci` and the offline L0/L1 survey
   warning instead of becoming symbols and L0 / L1 subjects.
 - **Hosted claims on every chunk.** Django has 7,933 chunks with prose, 2,279 extraction
   requests per extractor (pytest 684, SQLAlchemy 1,190, urllib3 116); the hosted worker asked
-  for all of them. Separate PR.
-- Left for issues: Django's flattened index documents 13 classes without a module
+  for all of them. Fixed in a separate PR (a fixed sample of 80 chunks).
+- Left for #166: Django's flattened index documents 13 classes without a module
   (`CreateView` besides `django.views.generic.edit.CreateView`); pytest's plugin list is one
   table of 72,261 tokens in one chunk (tables are never cut; no prose, so no claims); pytest's
   hooks and fixtures are functions in `_pytest.*`, so L1 asks for `_pytest.hookspec.…` paths;
   MyST-NB notebook outputs keep ANSI colour codes as `[93m` (the builder drops only the escape
-  character).
+  character; #165).
 - Unknown fields and nodes, left as warnings: SQLAlchemy `Raise` (a typo), `Attribute impl`,
   `Attribute op`, `decoration`, `footer_topic`; pytest `param msg`, `param kwargs` (fields after
   a section inside a docstring, so outside the parameter list); MyST-NB `Setter accepts`.
