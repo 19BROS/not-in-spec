@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { NotFoundError, getProgress } from '../api'
-import { formatDate, num, runHref, type Tone } from '../format'
-import type { ProgressStatus, ProgressStep, RunProgress, RunStatus } from '../types'
+import { NotFoundError, getProgress, getResults } from '../api'
+import { formatDate, num, pct, runHref, type Tone } from '../format'
+import { LEVELS, type ProgressStatus, type ProgressStep, type RunProgress, type RunResults, type RunStatus } from '../types'
 import { Bar, Card, Message, Pill } from '../ui'
 
 // Run progress (design screen 2, docs/design/README.md): the steps of a hosted run while the
 // worker goes, read from GET /api/runs/<id> (notinspec.db.progress, #121) and polled until the
-// run is done or failed. Counts only, never a score.
+// run is done or failed. Counts only, never a score. Once models answer, the results so far are
+// read too (GET /api/runs/<id>/results) each time the answer count grows, so every level shows its
+// numbers as soon as it has them, per model and mode, never averaged.
 
 const POLL_MS = 3000
 
@@ -125,10 +127,105 @@ function Overall(props: { progress: RunProgress }) {
   )
 }
 
+const MODE_LABEL: Record<string, string> = { none: 'no context', retrieved: 'retrieved context', gold: 'gold context' }
+
+function LevelResults(props: { results: RunResults; running: boolean }) {
+  const r = props.results
+  const columns = r.models.flatMap((m) =>
+    r.modes
+      .filter((mode) => r.cells.some((c) => c.model === m.model && c.mode === mode && c.tally.results > 0))
+      .map((mode) => ({ model: m.model, mode })),
+  )
+  const levels = LEVELS.map((lv) => r.levels.find((l) => l.level === lv)).filter((l) => l !== undefined)
+  return (
+    <Card
+      title={props.running ? 'Results so far' : 'Results'}
+      sub="Passed of evaluated answers, per level, model and mode; never averaged"
+      flush
+    >
+      {columns.length === 0 ? (
+        <p className="muted pad">No answers evaluated yet.</p>
+      ) : (
+        <div className="table-scroll">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Level</th>
+                {columns.map((c) => (
+                  <th key={`${c.model}|${c.mode}`} className="num">
+                    <span className="mono">{c.model}</span>
+                    <div>{MODE_LABEL[c.mode]}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {levels.map((l) => (
+                <tr key={l.level}>
+                  <td className="strong">{l.level}</td>
+                  {l.availability !== 'available' ? (
+                    <td colSpan={columns.length} className="small muted">
+                      {l.reason ?? l.availability}
+                    </td>
+                  ) : (
+                    columns.map((c) => {
+                      const t = r.cells.find((x) => x.level === l.level && x.model === c.model && x.mode === c.mode)?.tally
+                      return (
+                        <td key={`${c.model}|${c.mode}`} className="num">
+                          {!t || t.results === 0 ? (
+                            <span className="muted">{props.running ? 'waiting' : '–'}</span>
+                          ) : (
+                            <>
+                              <span className="strong" title={t.categories.unclear ? 'some L2 answers are unclear (no LLM judge yet), so this is a lower bound' : undefined}>
+                                {t.categories.unclear ? '≥ ' : ''}
+                                {pct(t.success_rate)}
+                              </span>{' '}
+                              <span className="muted small">
+                                {num(t.passed)}/{num(t.evaluated)}
+                              </span>
+                            </>
+                          )}
+                        </td>
+                      )
+                    })
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/** Answers so far: the models step's count, or -1 before any model was asked. */
+function answered(p: RunProgress | null): number {
+  const step = p?.steps.find((s) => s.id === 'models')
+  if (!step || step.status === 'pending' || step.status === 'skipped') return -1
+  return step.done ?? 0
+}
+
 export function Progress(props: { runId: string }) {
   const { runId } = props
   const [progress, setProgress] = useState<RunProgress | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [results, setResults] = useState<RunResults | null>(null)
+  const count = answered(progress)
+  const ended = progress?.status === 'done' || progress?.status === 'error'
+
+  // the results again whenever the answer count grows, and once more when the run ends
+  useEffect(() => {
+    if (count < 0) return
+    let live = true
+    getResults(runId).then(
+      (loaded) => live && !loaded.sample && setResults(loaded.data),
+      () => undefined, // no results stored yet, or a passing outage: the next count change retries
+    )
+    return () => {
+      live = false
+    }
+  }, [runId, count, ended])
 
   useEffect(() => {
     let live = true
@@ -174,7 +271,6 @@ export function Progress(props: { runId: string }) {
     return <p className="muted">Loading progress…</p>
   }
 
-  const ended = progress.status === 'done' || progress.status === 'error'
   return (
     <>
       <div className="page-head">
@@ -202,6 +298,11 @@ export function Progress(props: { runId: string }) {
         <Pipeline steps={progress.steps} />
         <Activity steps={progress.steps} />
       </div>
+      {results && (
+        <div className="stack-top">
+          <LevelResults results={results} running={!ended} />
+        </div>
+      )}
     </>
   )
 }
