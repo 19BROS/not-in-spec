@@ -7,6 +7,7 @@ selection, not validation of a complete call or a generated TestItem.
 import ast
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -57,7 +58,9 @@ def _same(left: Scalar, right: Scalar) -> bool:
     return (type(left) is type(right) or (_numeric(left) and _numeric(right))) and left == right
 
 
-def select_parameter_value(parameter: Parameter, *, variation: bool = True) -> ValueSelection:
+def select_parameter_value(
+    parameter: Parameter, *, variation: bool = True, excluding: Sequence[Scalar] = ()
+) -> ValueSelection:
     """Variation: bool flip, enum values, then numeric inclusive endpoints, excluding default.
 
     Every candidate must satisfy every supplied constraint. Supported annotations
@@ -172,6 +175,8 @@ def select_parameter_value(parameter: Parameter, *, variation: bool = True) -> V
         except ValueError:
             continue
         if variation and has_default and _same(value, default):
+            continue
+        if any(_same(value, previous) for previous in excluding):
             continue
         name = "None" if value is None else type(value).__name__
         if types is not None and name not in types and not (name == "int" and "float" in types):
