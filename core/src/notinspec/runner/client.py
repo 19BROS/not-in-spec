@@ -26,6 +26,9 @@ class CacheKey:
     run_id: str
     model: str
     prompt_hash: str
+    # who serves the model ("groq", …): the same model ID on another provider is another
+    # answer. None: unknown, an earlier run's answer is never reused
+    provider: str | None = None
 
 
 class ResponseCache(Protocol):
@@ -79,9 +82,15 @@ class ModelClient:
         self._paused: dict[str, tuple[float, str]] = {}
 
     def ask(
-        self, run_id: str, request: ChatRequest, *, on_attempt: AttemptObserver | None = None
+        self,
+        run_id: str,
+        request: ChatRequest,
+        *,
+        on_attempt: AttemptObserver | None = None,
+        provider: str | None = None,
     ) -> Completion:
-        key = CacheKey(run_id, request.model, request.prompt_hash())
+        """`provider`: who serves the model, part of the cache key (`CacheKey.provider`)."""
+        key = CacheKey(run_id, request.model, request.prompt_hash(), provider)
         if (cached := self._cache.get(key)) is not None:
             return cached
         if (paused := self._paused.get(request.model)) is not None:

@@ -694,6 +694,9 @@ class LlmCall(Base):
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_out: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    # who served a model under test ("groq", …): an answer is reused across runs only from the
+    # same provider (`DbResponseCache`). NULL for other roles and rows before migration 0007
+    provider: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # when it came back
 
 

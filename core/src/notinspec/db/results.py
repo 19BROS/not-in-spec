@@ -109,8 +109,11 @@ class DbResultStore:
         with Session(self.engine) as session, session.begin():
             run = self._run(session)
             items = _run_items(session, run.id)
-            params = {m.model: m.params for m in _models(session, run.id)}
-            calls = _calls(session, run.id, {r.call for r in results if r.call is not None})
+            run_models = _models(session, run.id)
+            params = {m.model: m.params for m in run_models}
+            providers = {m.model: m.provider for m in run_models}
+            hashes = {r.call for r in results if r.call is not None}
+            calls = _calls(session, run.id, hashes, providers)
             for r in results:
                 item = items.get(r.item_id)
                 if item is None or item[1] != r.level:
@@ -293,14 +296,17 @@ def _run_items(session: Session, run_id: int) -> dict[str, tuple[int, str]]:
     return {key: (row_id, level) for key, row_id, level in found}
 
 
-def _calls(session: Session, run_id: int, hashes: set[str]) -> dict[tuple[str, str], int]:
+def _calls(
+    session: Session, run_id: int, hashes: set[str], providers: dict[str, str]
+) -> dict[tuple[str, str], int]:
     """(model, prompt hash) → the call with the answer: the run's own latest (a retry appends
-    rows), else the latest of any run, which `DbResponseCache` reused. Never copied."""
+    rows), else the latest of any run from the model's provider in this run (`providers`), which
+    `DbResponseCache` reused. Never copied."""
     if not hashes:
         return {}
     c = models.LlmCall
     found = session.execute(
-        select(c.model, c.prompt_hash, c.id)
+        select(c.model, c.prompt_hash, c.id, c.run_id, c.provider)
         .where(
             c.prompt_hash.in_(hashes),
             c.role == CALL_ROLE,
@@ -310,7 +316,15 @@ def _calls(session: Session, run_id: int, hashes: set[str]) -> dict[tuple[str, s
         # ascending, the run's own calls last: the last one per key wins
         .order_by(case((c.run_id == run_id, 1), else_=0), c.id)
     )
-    return {(model, prompt_hash): call_id for model, prompt_hash, call_id in found}
+    out: dict[tuple[str, str], int] = {}
+    for model, prompt_hash, call_id, call_run, provider in found:
+        wanted = providers.get(model)
+        if call_run == run_id:
+            if provider is None or provider == wanted:
+                out[model, prompt_hash] = call_id
+        elif provider is not None and provider == wanted:
+            out[model, prompt_hash] = call_id
+    return out
 
 
 def _load_items(session: Session, run: models.Run) -> tuple[ItemInfo, ...]:

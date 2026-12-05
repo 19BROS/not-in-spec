@@ -8,7 +8,7 @@ not know the difference (SPEC §18: pipeline code never imports `notinspec.db`).
 from collections.abc import Sequence
 from dataclasses import replace
 
-from sqlalchemy import Engine, case, select
+from sqlalchemy import Engine, and_, case, or_, select
 from sqlalchemy.orm import Session
 
 from notinspec.claims.model import RawClaim
@@ -48,10 +48,13 @@ class DbResponseCache:
     The key is the requested model and the prompt hash, which covers the whole request: the
     messages (gold context included), temperature, max tokens and the other parameters
     (`ChatRequest.prompt_hash`). This run's own answer wins (a resumed run), then the latest
-    answer of any run, so a rerun of unchanged docs asks the provider nothing (SPEC §7, §10).
-    Only answers that came back without an error count. Nothing is copied: the new run's result
-    links the original `llm_call` (`DbResultStore`), and an answer of another run comes back
-    `reused`, so the executor charges this run nothing for it.
+    answer of any run from the same provider, so a rerun of unchanged docs asks the provider
+    nothing (SPEC §7, §10). The provider is part of the key because one model ID can be served by
+    several (`qwen/qwen3.8-27b` on Groq and OpenRouter); a call without a provider (logged before
+    migration 0007, or a key without one) is never reused by another run. Only answers that came
+    back without an error count. Nothing is copied: the new run's result links the original
+    `llm_call` (`DbResultStore`), and an answer of another run comes back `reused`, so the
+    executor charges this run nothing for it.
     """
 
     def __init__(self, engine: Engine) -> None:
@@ -59,6 +62,14 @@ class DbResponseCache:
 
     def get(self, key: CacheKey) -> Completion | None:
         call = models.LlmCall
+        own = call.run_ref == key.run_id
+        if key.provider is not None:
+            # this run's own answer from the same provider (or logged without one: before 0007),
+            # else another run's from the same provider
+            own = and_(own, or_(call.provider.is_(None), call.provider == key.provider))
+            source = or_(own, call.provider == key.provider)
+        else:
+            source = own
         with Session(self.engine) as session:
             found = session.execute(
                 select(call.response, call.run_ref)
@@ -68,6 +79,7 @@ class DbResponseCache:
                     call.role == CALL_ROLE,
                     call.error.is_(None),
                     call.response.is_not(None),
+                    source,
                 )
                 .order_by(case((call.run_ref == key.run_id, 0), else_=1), call.id.desc())
                 .limit(1)

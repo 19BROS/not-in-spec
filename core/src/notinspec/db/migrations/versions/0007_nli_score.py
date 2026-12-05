@@ -1,7 +1,12 @@
-"""`nli_score`: NLI scores reused across runs (`nli.cache`, SPEC §6.4, SCRUM-105).
+"""`nli_score`: NLI scores reused across runs (`nli.cache`, SPEC §6.4, SCRUM-105), and
+`llm_call.provider`: who served a model under test, so an answer is reused across runs only from
+the same provider (`db.stores.DbResponseCache`).
 
-A new append-only table, with the trigger of migration 0001. The application role's grants come
-from `notinspec db upgrade` (`db.grants`), computed from the models. No existing row changes.
+`nli_score` is a new append-only table, with the trigger of migration 0001. The application
+role's grants come from `notinspec db upgrade` (`db.grants`), computed from the models.
+`llm_call.provider` is nullable without a default: adding it only changes the catalog, and the
+append-only trigger stays on. No existing row changes; rows logged before keep NULL and are
+never reused by another run.
 
 Revision ID: 0007
 Revises: 0006
@@ -20,6 +25,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column("llm_call", sa.Column("provider", sa.Text(), nullable=True))
     op.create_table(
         "nli_score",
         sa.Column("id", sa.BigInteger(), sa.Identity(always=False), nullable=False),
@@ -61,3 +67,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index(op.f("ix_nli_score_key_hash"), table_name="nli_score")
     op.drop_table("nli_score")  # its triggers go with it
+    op.drop_column("llm_call", "provider")

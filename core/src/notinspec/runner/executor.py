@@ -158,9 +158,17 @@ def execute(
                             option_order=order,
                             reason="pending",
                         )
-                        store.add(
-                            (_answer(run.run_id, item, result, request, client, calls, timings),)
+                        answer = _answer(
+                            run.run_id,
+                            item,
+                            result,
+                            request,
+                            client,
+                            calls,
+                            timings,
+                            provider=model.provider,
                         )
+                        store.add((answer,))
         except ModelUnavailable as error:
             store.update_model(replace(model, state="unavailable", reason=str(error)))
         except (ProviderError, EvaluatorUnavailable) as error:
@@ -183,6 +191,8 @@ def _answer(
     client: ModelClient,
     calls: CallLog,
     timings: MutableMapping[str, float] | None,
+    *,
+    provider: str,
 ) -> Result:
     prompt_hash = request.prompt_hash()
 
@@ -199,12 +209,13 @@ def _answer(
                 response=attempt.raw,
                 error=str(attempt) if isinstance(attempt, ProviderError) else None,
                 time=datetime.now(UTC).isoformat(),
+                provider=provider,
             )
         )
 
     try:
         with measure(timings, "model_requests"):
-            completion = client.ask(run_id, request, on_attempt=log_attempt)
+            completion = client.ask(run_id, request, on_attempt=log_attempt, provider=provider)
     except (PromptRejected, MalformedResponse, TokenBudgetExceeded) as error:
         return replace(result, reason=f"{type(error).__name__}: {error}")
 

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from notinspec.claims.store import LlmCall
 from notinspec.db import models
+from notinspec.db.results import _calls
 from notinspec.db.stores import DbCallLog, DbNliStore, DbResponseCache
 from notinspec.nli import ARGMAX, MemoryNliStore, NliKey, NliScores, cached_nli
 from notinspec.runner import CacheKey, ChatRequest, Message
@@ -89,7 +90,14 @@ def test_a_second_run_scores_only_new_pairs_through_the_database(engine: Engine)
     assert MemoryNliStore().get_many([KEY]) == {}
 
 
-def _call(run_id: str, *, error: str | None = None, role: str = CALL_ROLE, content: str = "Yes"):
+def _call(
+    run_id: str,
+    *,
+    error: str | None = None,
+    role: str = CALL_ROLE,
+    content: str = "Yes",
+    provider: str | None = "groq",
+) -> LlmCall:
     response = {
         "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
         "model": REQUEST.model,
@@ -105,6 +113,7 @@ def _call(run_id: str, *, error: str | None = None, role: str = CALL_ROLE, conte
         response=None if error else response,
         error=error,
         time="2026-12-05T10:00:00+00:00",
+        provider=provider,
     )
 
 
@@ -113,7 +122,7 @@ def test_an_answer_of_an_earlier_run_is_reused(engine: Engine) -> None:
         _run(engine, run)
     log = DbCallLog(engine)
     cache = DbResponseCache(engine)
-    key = CacheKey("run-2", REQUEST.model, REQUEST.prompt_hash())
+    key = CacheKey("run-2", REQUEST.model, REQUEST.prompt_hash(), "groq")
     assert cache.get(key) is None
     log.append(_call("run-1", error="HTTP 503"))  # a failed call is never reused
     log.append(_call("run-1", role="decision"))  # neither is another role's
@@ -124,6 +133,34 @@ def test_an_answer_of_an_earlier_run_is_reused(engine: Engine) -> None:
     log.append(_call("run-2", content="No"))  # the run's own answer wins (a resumed run)
     own = cache.get(key)
     assert own is not None and not own.reused and own.content == "No"
-    other = cache.get(CacheKey("run-3", REQUEST.model, REQUEST.prompt_hash()))
+    other = cache.get(CacheKey("run-3", REQUEST.model, REQUEST.prompt_hash(), "groq"))
     assert other is not None and other.reused and other.content == "No"  # the latest
-    assert cache.get(CacheKey("run-3", "other/model", REQUEST.prompt_hash())) is None
+    assert cache.get(CacheKey("run-3", "other/model", REQUEST.prompt_hash(), "groq")) is None
+
+
+def test_an_answer_from_another_provider_or_without_one_is_not_reused(engine: Engine) -> None:
+    """`qwen/qwen3.8-27b` is on Groq and OpenRouter: an OpenRouter answer, or one logged without
+    a provider (an imported CLI run, a call before migration 0007), is not a Groq run's answer."""
+    for run in ("cli-run", "openrouter-run", "groq-run"):
+        _run(engine, run)
+    log = DbCallLog(engine)
+    log.append(_call("cli-run", content="Imported", provider=None))
+    log.append(_call("openrouter-run", content="OpenRouter", provider="openrouter"))
+    cache = DbResponseCache(engine)
+    hash_ = REQUEST.prompt_hash()
+    assert cache.get(CacheKey("groq-run", REQUEST.model, hash_, "groq")) is None
+    assert cache.get(CacheKey("groq-run", REQUEST.model, hash_)) is None  # provider unknown
+    reused = cache.get(CacheKey("groq-run", REQUEST.model, hash_, "openrouter"))
+    assert reused is not None and reused.reused and reused.content == "OpenRouter"
+    # a run's own answer logged without a provider (before 0007) still resumes it
+    own = cache.get(CacheKey("cli-run", REQUEST.model, hash_, "groq"))
+    assert own is not None and not own.reused and own.content == "Imported"
+
+    with Session(engine) as session:
+        groq_run = session.scalar(select(models.Run.id).where(models.Run.public_id == "groq-run"))
+        assert groq_run is not None
+        hashes = {hash_}
+        assert _calls(session, groq_run, hashes, {REQUEST.model: "groq"}) == {}
+        linked = _calls(session, groq_run, hashes, {REQUEST.model: "openrouter"})
+        call = session.get_one(models.LlmCall, linked[REQUEST.model, hash_])
+        assert call.run_ref == "openrouter-run"

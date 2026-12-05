@@ -48,6 +48,9 @@ class LlmCall:
     chunk_ids: tuple[str, ...] = ()
     # what the provider charged, when it says (jev: `x-litellm-response-cost`); None otherwise
     cost_usd: float | None = None
+    # who served a model under test (`runner.openai_compat.PROVIDERS`: "groq", "openrouter"):
+    # the same model ID can be on several. None for other roles and calls logged before it
+    provider: str | None = None
 
 
 class CallLog(Protocol):
