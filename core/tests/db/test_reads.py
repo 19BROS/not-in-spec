@@ -106,3 +106,28 @@ def test_newest_first_by_creation_time_not_by_id(engine: Engine) -> None:
             )
         )  # fmt: skip
     assert [r["id"] for r in reads.runs(engine)] == ["r-upload", "r-imported"]
+
+
+def test_a_run_json_postgres_jsonb_refuses_does_not_break_the_list(engine: Engine) -> None:
+    """#136: JSON allows the escape of NUL, Postgres jsonb does not; that run gets counts None."""
+    with Session(engine) as session, session.begin():
+        project = save.project(session, "lib")
+        for public_id, citation in (("r-nul", "we\x00"), ("r-ok", "we")):
+            run = models.Run(
+                public_id=public_id, project_id=project.id, trigger="cli", status="done",
+                tool_version="0",
+            )  # fmt: skip
+            session.add(run)
+            session.flush()
+            content = json.dumps({"counts": {"files": 1}, "citation": citation}).encode()
+            session.add(
+                models.RunArtifact(
+                    run_id=run.id, name="run.json", media_type="application/json",
+                    content=content, sha256="0" * 64,
+                )
+            )  # fmt: skip
+    assert r"\u0000" in json.dumps("we\x00")  # the escape Postgres refuses
+    by_id = {r["id"]: r for r in reads.runs(engine)}
+    assert (by_id["r-nul"]["counts"], by_id["r-nul"]["document"]) == (None, True)
+    assert by_id["r-ok"]["counts"] == {"files": 1}
+    assert reads.run_document(engine, "r-nul") is not None  # the dashboard still opens it
