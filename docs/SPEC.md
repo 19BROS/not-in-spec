@@ -402,10 +402,10 @@ NLI = local cross-encoder classifying (premise, hypothesis) → entailment / con
 
 | Check | Between | Question | Technique |
 |---|---|---|---|
-| **K1** | `CallRecord` ↔ `Signature` | does the call in the example match the signature (existing parameters, argument count, types)? | deterministic |
+| **K1** | `CallRecord` ↔ `Signature` | does the call in the example match the signature (existing parameters, argument count; types later, [§18](#18-open-items))? | deterministic |
 | **K2** | `Claim` ↔ `Signature` / `Constraint`; annotation ↔ documented type | does a claim contradict the signature (other default, type, range)? Does the annotation disagree with the type the docs text states? | NLI either direction; deterministic |
 | **K3** | SDK `CallRecord` ↔ REST `CallRecord` | does the SDK example match the same OpenAPI operation? | deterministic |
-| **K4** | `CallRecord` ↔ `Change` | does the example use a removed or replaced symbol / parameter? | deterministic |
+| **K4** | `CallRecord` ↔ `Change` | does the example use a removed symbol / parameter? (A replaced name that still works is deprecated: [§18](#18-open-items)) | deterministic |
 | **K5** | `Claim` ↔ `Claim` | duplicates and contradictions within a chunk (K5a) and across chunks (K5b) | NLI both directions |
 | **K6** | format ↔ format | does the model manage the task in one format (REST) but not another (SDK)? | comparing model results |
 | **K7** | curl `Example` ↔ OpenAPI | is the request from the example valid per the spec? | Prism validation |
