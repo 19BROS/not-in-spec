@@ -416,7 +416,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     assert service.status(run_id)["verdict"] is None
-    assert steps(service, run_id)["models"] == ("done", None, 4, 4)
+    assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
     assert evaluation_steps(service, run_id) == dict.fromkeys(
         ("tests", "models", "evaluate"), "done"
     )
@@ -584,7 +584,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         provider.recovered = True
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
-        assert steps(service, run_id)["models"] == ("done", None, 4, 4)
+        assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
         models_step = service.status(run_id)["steps"][-1]
         # the resumed pass leaves the time tests ended in the first pass
         assert service.status(run_id)["steps"][-2]["finished_at"] == tests_finished
@@ -869,3 +869,184 @@ def test_hosted_l2_is_skipped_with_a_reason_when_claims_are_off(service, identit
         "skipped",
         "Claims are off on this server",
     )
+
+
+# --- reuse across runs, baseline and changed sections (SCRUM-105) ------------------------------
+
+MAIN_SHA = "d" * 40
+
+
+def main_identity(github_run_id: int = 900) -> WorkflowIdentity:
+    return WorkflowIdentity(
+        123,
+        github_run_id,
+        1,
+        "push",
+        "refs/heads/main",
+        MAIN_SHA,
+        "team/repo/.github/workflows/check.yml@refs/heads/main",
+        None,
+        {"repository_visibility": "public"},
+    )
+
+
+def pr_identity(identity, github_run_id: int) -> WorkflowIdentity:
+    return replace(identity, github_run_id=github_run_id)
+
+
+def markdown_archive(tmp_path, name: str, timeout: str) -> bytes:
+    root = tmp_path / name
+    root.mkdir()
+    (root / "notinspec.yaml").write_text('project: test\ndocs: {paths: ["docs.md"]}\n')
+    (root / "docs.md").write_text(
+        f"# API\n\nThe timeout is {timeout} seconds.\n\n## Retries\n\nThree retries.\n",
+        encoding="utf-8",
+    )
+    target = tmp_path / f"{name}.tar.gz"
+    pack_inputs(root / "notinspec.yaml", target)
+    return target.read_bytes()
+
+
+def run_row(engine, public_id):
+    with Session(engine) as session:
+        return session.scalars(select(models.Run).where(models.Run.public_id == public_id)).one()
+
+
+def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identity, sphinx_archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.runner.openai_compat import parse_completion
+
+    class Replay:
+        def __init__(self):
+            self.requests = []
+
+        def complete(self, request):
+            self.requests.append(request)
+            raw = {
+                "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                "model": request.model,
+                "usage": {"prompt_tokens": 300, "completion_tokens": 1, "cost": 0.001},
+            }
+            return parse_completion(raw, request.model)
+
+    provider = Replay()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    data = sphinx_archive.read_bytes()
+    main, _ = service.accept(main_identity(), data, META)
+    assert service.work_one(evaluation_runner=runner) == main["run_id"]
+    assert steps(service, main["run_id"])["models"][1] == "4 answers · 0 reused · 4 new"
+    assert len(provider.requests) == 4
+
+    meta = META | {"base_sha": MAIN_SHA}
+    pr, _ = service.accept(pr_identity(identity, 901), data, meta)
+    runner = HostedEvaluation(service.engine, provider, per_level=1)  # a restarted worker
+    assert service.work_one(evaluation_runner=runner) == pr["run_id"]
+    assert len(provider.requests) == 4  # nothing asked again
+    assert count(service.engine, models.LlmCall) == 4  # nothing logged or copied
+    assert steps(service, pr["run_id"])["models"] == ("done", "4 answers · 4 reused · 0 new", 4, 4)
+    assert "4 reused · 0 new" in run_document_detail(service, pr["run_id"], "models")
+    first, second = run_row(service.engine, main["run_id"]), run_row(service.engine, pr["run_id"])
+    with Session(service.engine) as session:
+        calls = set(
+            session.scalars(select(models.LlmCall.id).where(models.LlmCall.run_id == first.id))
+        )
+        results = session.scalars(
+            select(models.Result).where(models.Result.run_id == second.id)
+        ).all()
+    assert len(results) == 4 and {r.llm_call_id for r in results} == calls
+    assert all(r.cost_usd == 0 and r.status == "evaluated" for r in results)
+    # the baseline: the main run of the base commit, where nothing changed
+    assert second.baseline_run_id == first.id and second.verdict is None
+    assert (
+        f"No section changed since the [main run](https://example.org/#/runs/{main['run_id']}) "
+        "of the base commit `ddddddd`" in second.comment_md
+    )
+    assert "Evaluation completed" in second.comment_md
+
+
+def test_a_pr_run_lists_the_sections_changed_since_its_baseline(service, identity, tmp_path):
+    main, _ = service.accept(main_identity(), markdown_archive(tmp_path, "main", "30"), META)
+    assert service.work_one() == main["run_id"]
+    changed = markdown_archive(tmp_path, "pr", "60")
+    pr, _ = service.accept(pr_identity(identity, 901), changed, META | {"base_sha": MAIN_SHA})
+    assert service.work_one() == pr["run_id"]
+    run = run_row(service.engine, pr["run_id"])
+    assert run.baseline_run_id == run_row(service.engine, main["run_id"]).id
+    assert "**1 of 2 sections changed** since the [main run]" in run.comment_md
+    assert "- `test > API` (changed)" in run.comment_md
+    assert "Retries" not in run.comment_md
+
+    # no main run of the base commit: one line, and no baseline
+    other, _ = service.accept(pr_identity(identity, 902), changed, META | {"base_sha": "e" * 40})
+    assert service.work_one() == other["run_id"]
+    run = run_row(service.engine, other["run_id"])
+    assert run.baseline_run_id is None
+    assert (
+        "No main run of the base commit `eeeeeee` yet: the whole documentation was checked."
+        in run.comment_md
+    )
+
+
+def test_a_main_run_has_no_baseline_part(service, tmp_path):
+    main, _ = service.accept(main_identity(), markdown_archive(tmp_path, "main", "30"), META)
+    assert service.work_one() == main["run_id"]
+    run = run_row(service.engine, main["run_id"])
+    assert run.baseline_run_id is None and "whole documentation" not in run.comment_md
+
+
+def test_a_rerun_reuses_claims_and_nli_scores(service, identity, tmp_path):
+    """Real FIIT responses and a fake NLI classifier, as above: the second run asks nothing."""
+    from notinspec.db.hosted_claims import HostedClaims
+    from notinspec.db.stores import DbNliStore
+    from notinspec.jev import LocalNliSource
+    from notinspec.nli import ARGMAX, CachedNliSource, NliScores
+    from notinspec.runner import FakeProvider, ModelClient
+
+    core = Path(__file__).parents[2]
+    fixtures = core / "tests" / "claims" / "fixtures"
+    archive = tmp_path / "urllib3.tar.gz"
+    pack_inputs(core / "examples" / "sphinx" / "urllib3" / "notinspec.yaml", archive)
+
+    class FakeNli:
+        model_id = "fake/nli"
+        revision = "0" * 40
+        score_version = "fake-1"
+        decision_rule = ARGMAX
+
+        def __init__(self):
+            self.asked = 0
+
+        def score(self, pairs):
+            self.asked += len(pairs)
+            return [NliScores(0.9, 0.05, 0.05) for _ in pairs]
+
+    nli = FakeNli()
+    provider = FakeProvider.load(fixtures / "fiit-urllib3-demo.json")
+    runner = HostedClaims(
+        service.engine,
+        ModelClient(provider, max_attempts=1),
+        CachedNliSource(LocalNliSource(nli), DbNliStore(service.engine)),
+        service.uploads_dir / "calls",
+    )
+    chunk_ids = {"567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133", "dab80b5788c33002"}
+
+    def recorded_chunks(ingestion, out, run_id, allowed):
+        selected = replace(
+            ingestion, chunks=tuple(c for c in ingestion.chunks if c.id in chunk_ids)
+        )
+        return runner(selected, out, run_id, allowed)
+
+    details = []
+    for github_run_id in (901, 902):
+        accepted, _ = service.accept(
+            pr_identity(identity, github_run_id), archive.read_bytes(), META
+        )
+        assert service.work_one(recorded_chunks) == accepted["run_id"]
+        details.append(steps(service, accepted["run_id"])["claims"][1])
+    pairs = nli.asked
+    assert pairs > 0
+    assert details[0].endswith(f" · 4 new chunks, 0 reused · NLI {pairs} new, 0 reused")
+    assert details[1].endswith(f" · 0 new chunks, 4 reused · NLI 0 new, {pairs} reused")
+    assert details[0].split(" · ")[:2] == details[1].split(" · ")[:2]  # the same claims
+    assert nli.asked == pairs and count(service.engine, models.NliScore) == pairs
+    assert count(service.engine, models.LlmCall) == 4  # the first run's requests only

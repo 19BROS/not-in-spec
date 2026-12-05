@@ -7,12 +7,13 @@ from typing import Any
 from sqlalchemy import Engine
 
 from notinspec.adapters.canonical import canonical_json
-from notinspec.claims import DEFAULT_EXTRACTORS, FIIT_WORKERS, run_claims
+from notinspec.claims import DEFAULT_EXTRACTORS, FIIT_WORKERS, ClaimsRun, run_claims
 from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.claims.store import JsonlCallLog, LlmCall
 from notinspec.db.stores import DbCallLog, DbClaimStore
 from notinspec.ingestion import Ingestion
 from notinspec.jev import NliSource
+from notinspec.nli import NliModel, nli_reuse
 from notinspec.report import claim_counts, render_claims
 from notinspec.runner import ModelClient
 
@@ -44,11 +45,12 @@ class HostedClaims:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         journal = self.log_dir / f"{run_id}.jsonl"
         calls = HostedCallLog(self.engine, journal)
+        nli = self.nli.for_run(run_id, calls)  # jev's calls go to the same journal and table
         result = run_claims(
             ingestion.chunks,
             specs,
             self.client,
-            self.nli.for_run(run_id, calls),  # jev's calls go to the same journal and table
+            nli,
             run_id,
             calls,
             sections=ingestion.chunks,
@@ -82,4 +84,19 @@ class HostedClaims:
             )
         import json
 
-        return dict(json.loads(canonical_json(doc)))
+        # not in claims.json: how much this run recomputed, for the `claims` step (SCRUM-105)
+        return dict(json.loads(canonical_json(doc))) | {"reuse": claims_reuse(result, nli)}
+
+
+def claims_reuse(result: ClaimsRun, nli: NliModel) -> dict[str, int | None]:
+    """Chunks asked vs. reused (the extractor that asked most, the one that reused least) and
+    NLI pairs scored vs. reused (None: the NLI is not cached)."""
+    asked = [r.asked for r in result.results]
+    reused = [r.reused for r in result.results]
+    scores = nli_reuse(nli)
+    return {
+        "chunks_new": max(asked, default=0),
+        "chunks_reused": min(reused, default=0),
+        "nli_new": scores[0] if scores else None,
+        "nli_reused": scores[1] if scores else None,
+    }
