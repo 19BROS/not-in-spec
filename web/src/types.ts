@@ -242,3 +242,36 @@ export interface RunResults {
   cells: Cell[]
   sections: SectionCell[]
 }
+
+/** One side of a finding's comparison (notinspec.findings.Evidence). */
+export interface FindingEvidence {
+  kind: string // claim, signature, parameter, constraint, change, call_record, example
+  ref: string
+  text: string
+  section_id: string | null
+  pointer: string | null
+  chunk_id: string | null
+  quote: string | null // the docs text the author can search for
+  span: [number, number] | null
+}
+
+export interface FindingNli {
+  premise: string // an evidence ref
+  hypothesis: string
+  scores: { entailment: number; neutral: number; contradiction: number }
+}
+
+export type FindingConfidence = 'high' | 'medium' | 'low'
+
+/** GET /api/runs/<id>/findings (notinspec.db.reads.FindingView), most trusted first. */
+export interface Finding {
+  key: string
+  check: string // K1 … K7
+  kind: string
+  subject: string
+  message: string
+  confidence: FindingConfidence
+  evidence: FindingEvidence[]
+  nli: FindingNli[]
+  versions: Record<string, string>
+}

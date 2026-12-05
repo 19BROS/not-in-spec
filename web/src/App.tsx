@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { NotFoundError, getResults, getRun, listRuns, sampleResultsId, type Loaded } from './api'
+import { NotFoundError, getFindings, getResults, getRun, listRuns, sampleResultsId, type Loaded } from './api'
 import { runHref } from './format'
 import { Claims } from './screens/Claims'
+import { Findings } from './screens/Findings'
 import { Results } from './screens/Results'
 import { RunDashboard } from './screens/RunDashboard'
 import { Runs } from './screens/Runs'
 import { Symbols } from './screens/Symbols'
-import type { DemoRun, RunResults, RunSummary } from './types'
+import type { DemoRun, Finding, RunResults, RunSummary } from './types'
 import { Layout, Message, type NavItem } from './ui'
 
 // Tiny hash router (no dependency):
@@ -15,8 +16,9 @@ import { Layout, Message, type NavItem } from './ui'
 //   #/runs/<id>/claims     claims (+ ?status=&extractor=&source=&q=&claim=)
 //   #/runs/<id>/symbols    symbols
 //   #/runs/<id>/results    results (per level, model and mode)
+//   #/runs/<id>/findings   findings of the cross-checks (+ ?finding=<key>)
 
-type RunPage = 'run' | 'claims' | 'symbols' | 'results'
+type RunPage = 'run' | 'claims' | 'symbols' | 'results' | 'findings'
 type Route =
   | { page: 'runs' }
   | { page: RunPage; id: string; query: URLSearchParams; qs: string }
@@ -38,7 +40,11 @@ function parseHash(hash: string): Route {
     }
     const sub = parts[2] ?? ''
     const page: RunPage | null =
-      sub === '' ? 'run' : sub === 'claims' || sub === 'symbols' || sub === 'results' ? sub : null
+      sub === ''
+        ? 'run'
+        : sub === 'claims' || sub === 'symbols' || sub === 'results' || sub === 'findings'
+          ? sub
+          : null
     if (page) return { page, id, query: new URLSearchParams(qs), qs }
   }
   return { page: 'notfound' }
@@ -66,17 +72,25 @@ function errorText(e: unknown): string {
 function App() {
   const route = useRoute()
   const runId =
-    route.page === 'run' || route.page === 'claims' || route.page === 'symbols' || route.page === 'results'
+    route.page === 'run' ||
+    route.page === 'claims' ||
+    route.page === 'symbols' ||
+    route.page === 'results' ||
+    route.page === 'findings'
       ? route.id
       : null
   // results are their own document (GET /api/runs/<id>/results), not part of the demo run
   const onResults = route.page === 'results'
-  const demoRunId = onResults ? null : runId
+  // findings too (GET /api/runs/<id>/findings); the page reads the results for sections and impact
+  const onFindings = route.page === 'findings'
+  const needsResults = onResults || onFindings
+  const demoRunId = needsResults ? null : runId
   const onRuns = route.page === 'runs'
 
   const [runs, setRuns] = useState<Async<RunSummary[]> | null>(null)
   const [run, setRun] = useState<Async<DemoRun> | null>(null)
   const [results, setResults] = useState<Async<RunResults> | null>(null)
+  const [findings, setFindings] = useState<Async<Finding[]> | null>(null)
   const [sampleId, setSampleId] = useState<string | null>(null)
 
   // the list is reloaded every time it is opened, so a new CLI run shows up
@@ -105,7 +119,19 @@ function App() {
   }, [demoRunId])
 
   useEffect(() => {
-    if (!onResults || !runId) return
+    if (!onFindings || !runId) return
+    let live = true
+    getFindings(runId).then(
+      (data) => live && setFindings({ key: runId, data }),
+      (error: unknown) => live && setFindings({ key: runId, error }),
+    )
+    return () => {
+      live = false
+    }
+  }, [onFindings, runId])
+
+  useEffect(() => {
+    if (!needsResults || !runId) return
     let live = true
     getResults(runId).then(
       (data) => live && setResults({ key: runId, data }),
@@ -122,10 +148,11 @@ function App() {
     return () => {
       live = false
     }
-  }, [onResults, runId])
+  }, [needsResults, runId])
 
   const current = demoRunId && run?.key === demoRunId ? run : null
-  const currentResults = onResults && runId && results?.key === runId ? results : null
+  const currentResults = needsResults && runId && results?.key === runId ? results : null
+  const currentFindings = onFindings && runId && findings?.key === runId ? findings : null
   const loaded = current?.data?.data ?? currentResults?.data?.data ?? null
 
   useEffect(() => {
@@ -138,13 +165,22 @@ function App() {
       { label: loaded?.project ?? 'Run', href: '', active: false },
       { label: 'Dashboard', href: runHref(runId), active: route.page === 'run' },
       { label: 'Results', href: runHref(runId, 'results'), active: onResults },
+      { label: 'Findings', href: runHref(runId, 'findings'), active: onFindings },
       { label: 'Claims', href: runHref(runId, 'claims'), active: route.page === 'claims' },
       { label: 'Symbols', href: runHref(runId, 'symbols'), active: route.page === 'symbols' },
     )
   }
 
   const pageName =
-    route.page === 'claims' ? 'Claims' : route.page === 'symbols' ? 'Symbols' : onResults ? 'Results' : null
+    route.page === 'claims'
+      ? 'Claims'
+      : route.page === 'symbols'
+        ? 'Symbols'
+        : onResults
+          ? 'Results'
+          : onFindings
+            ? 'Findings'
+            : null
   const crumbs = (
     <>
       <a href="#/">Runs</a>
@@ -177,6 +213,35 @@ function App() {
     else {
       sample = runs.data.sample
       body = <Runs runs={runs.data.data} />
+    }
+  } else if (onFindings) {
+    // the results are optional here: a run without them still shows its findings
+    if (!currentFindings || !currentResults) body = <p className="muted">Loading findings…</p>
+    else if (currentFindings.error || !currentFindings.data)
+      body = (
+        <Message title={currentFindings.error instanceof NotFoundError ? 'Run not found' : 'Could not load the findings'}>
+          <p className="muted">
+            {currentFindings.error instanceof NotFoundError ? (
+              <>
+                No run <code>{runId}</code>. <a href="#/">Back to runs</a>
+              </>
+            ) : (
+              <>{errorText(currentFindings.error)}. Is the API running?</>
+            )}
+          </p>
+        </Message>
+      )
+    else {
+      sample = currentFindings.data.sample
+      body = (
+        <Findings
+          key={runId}
+          runId={runId ?? ''}
+          findings={currentFindings.data.data}
+          results={currentResults.data?.data ?? null}
+          selected={route.query.get('finding')}
+        />
+      )
     }
   } else if (onResults) {
     if (!currentResults) body = <p className="muted">Loading results…</p>
