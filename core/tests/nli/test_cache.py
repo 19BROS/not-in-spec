@@ -8,7 +8,7 @@ import httpx2
 import pytest
 
 from notinspec.claims.store import MemoryCallLog
-from notinspec.jev import Budget, JevClient, JevNli, LocalNliSource
+from notinspec.jev import Budget, JevClient, JevError, JevNli, LocalNliSource
 from notinspec.jev.nli import QUESTION
 from notinspec.nli import (
     ARGMAX,
@@ -24,7 +24,7 @@ from notinspec.nli import (
     cached_nli,
     nli_reuse,
 )
-from notinspec.nli.cache import CachedSectionNli
+from notinspec.nli.cache import SLICE, CachedSectionNli
 
 PAIR = ("The pool keeps idle connections.", "Idle connections are kept by the pool.")
 OTHER = ("The pool is closed.", "The pool is open.")
@@ -108,6 +108,37 @@ def test_a_failure_is_never_stored() -> None:
     model.fail = False
     nli.score([PAIR])  # asked again
     assert model.asked == [PAIR] and len(store.items) == 1
+
+
+def test_a_failing_slice_keeps_the_slices_before_it() -> None:
+    """One failing pair (jev's proxy down, the budget spent) must not throw away the scores
+    already paid for: each slice is stored as it returns, and the error still propagates."""
+
+    class FailsOnSecondSlice(Counting):
+        def __init__(self) -> None:
+            super().__init__()
+            self.calls = 0
+
+        def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+            self.calls += 1
+            if self.calls == 2:
+                raise JevError("HTTP 503: the proxy is down")
+            return super().score(pairs)
+
+    pairs = [(f"Premise {i}.", f"Hypothesis {i}.") for i in range(SLICE + 10)]
+    store = MemoryNliStore()
+    model = FailsOnSecondSlice()
+    nli = cached_nli(model, store, "run-1")
+    with pytest.raises(JevError, match="503"):
+        nli.score(pairs)
+    assert model.asked == pairs[:SLICE]  # the first slice came back
+    assert len(store.items) == SLICE and nli_reuse(nli) == (SLICE, 0)
+
+    rerun_model = Counting()
+    rerun = cached_nli(rerun_model, store, "run-2")
+    assert len(rerun.score(pairs)) == len(pairs)
+    assert rerun_model.asked == pairs[SLICE:]  # only the rest
+    assert nli_reuse(rerun) == (10, SLICE)
 
 
 def test_a_model_without_a_score_version_is_not_cached() -> None:

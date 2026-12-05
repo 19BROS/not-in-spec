@@ -9,8 +9,10 @@ The key is everything a score depends on: the premise, the hypothesis (and the s
 model that reads it apart), `model_id`, the model's `score_version` (the local model: its pinned
 revision and token limit; jev: its question's wording), and the decision rule. A model without a
 `score_version` is not cached: its scores could change under the same name. Only scores the model
-returned are stored; a failed request stores nothing, so the next run asks again. A stored score
-keeps the model that answered (jev), so a run that reused it still records that model.
+returned are stored, a slice of `SLICE` pairs at a time: a failure stores nothing of its slice,
+so the next run asks for that slice and the ones after it again, and keeps the slices before it.
+A stored score keeps the model that answered (jev) and the hash of jev's request, so a run that
+reused it still records that model and links the raw response.
 
 The deterministic checks around NLI (citation, identifiers, premise choice) are not cached: they
 are cheap and read the whole section and the inventory.
@@ -32,6 +34,9 @@ if TYPE_CHECKING:
 
 # bumped when the key's shape changes, so old entries are never read with a new meaning
 KEY_VERSION = 1
+# pairs asked and stored at a time (as `claims.pipeline.NLI_STEP`): one failing pair loses at
+# most its slice; the scores of the slices before it are stored
+SLICE = 64
 
 
 @dataclass(frozen=True)
@@ -154,15 +159,22 @@ class CachedNli:
             if key.hash not in found and key.hash not in todo:
                 todo[key.hash] = (key, value)
         scored: dict[str, NliScores] = {}
-        if todo:
-            new = ask([value for _, value in todo.values()])  # raises: nothing is stored
-            entries = [(key, s) for (key, _), s in zip(todo.values(), new, strict=True)]
-            self.store.put_many(entries, self.run_id)
-            scored = {key.hash: s for key, s in entries}
+        pending = list(todo.values())
+        try:
+            # in slices, each stored as it returns: a failure (jev's proxy down, the run's
+            # budget spent) loses only its slice, not the scores already paid for
+            for start in range(0, len(pending), SLICE):
+                part = pending[start : start + SLICE]
+                new = ask([value for _, value in part])  # raises: this slice is not stored
+                entries = [(key, s) for (key, _), s in zip(part, new, strict=True)]
+                self.store.put_many(entries, self.run_id)
+                scored.update((key.hash, s) for key, s in entries)
+        finally:
+            with self._lock:
+                self.scored += len(scored)
         out = [found[k.hash] if k.hash in found else scored[k.hash] for k in keys]
         with self._lock:
             self.reused += len({k.hash for k in keys if k.hash in found})
-            self.scored += len(todo)
             for s in out:
                 if s.answered_model:
                     self._answered.setdefault(s.answered_model, None)
