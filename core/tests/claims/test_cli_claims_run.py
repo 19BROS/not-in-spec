@@ -26,7 +26,15 @@ from notinspec.claims import (
 from notinspec.config import load_config
 from notinspec.ingestion import Ingestion, ingest
 from notinspec.jev import JevClient, JevNliSource, LocalNliSource, NliSource
-from notinspec.nli import MODEL_ID, REVISION, NliModel, NliScores, NliUnavailable, RecordedNli
+from notinspec.nli import (
+    MODEL_ID,
+    REVISION,
+    NliModel,
+    NliScores,
+    NliUnavailable,
+    RecordedNli,
+    SectionNli,
+)
 from notinspec.runner import (
     ChatRequest,
     Completion,
@@ -150,12 +158,13 @@ def test_jev_is_the_default_nli_and_needs_the_key(
 def test_run_on_jev_logs_its_decisions_with_the_run(
     fixture_project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Wiring, not accuracy: a stand-in for jev says entailment to every pair."""
+    """Wiring, not accuracy: a stand-in for jev says `stated` 0.9 to every claim."""
+    states: list[dict[str, str]] = []
 
     def jev(request: httpx2.Request) -> httpx2.Response:
-        probabilities = {"entailment": 0.9, "neutral": 0.1, "contradiction": 0.0}
-        answer = {"type": "choice", "choice": "entailment", "probabilities": probabilities}
-        body = {"model": "typesafe/jev-1.14-20261014", "answers": {"nli": answer}}
+        sent = json.loads(request.content)
+        states.append(sent["state"])
+        body = {"model": "typesafe/jev-1.14-20261014", "answers": {"stated": {"noul": 0.9}}}
         return httpx2.Response(200, json=body, headers={"x-litellm-response-cost": "0.00002"})
 
     client = JevClient("k", transport=httpx2.MockTransport(jev), sleep=lambda _: None)
@@ -164,16 +173,38 @@ def test_run_on_jev_logs_its_decisions_with_the_run(
     out = tmp_path / "out"
     assert _run(fixture_project, out, "--source", "guide", "--extractor", QWEN) == 0
     data = json.loads((out / "claims.json").read_text(encoding="utf-8"))
-    assert data["versions"]["nli_model"] == "jev-openrouter"
+    assert data["versions"]["nli_model"] == "jev-openrouter/stated-v1"
     assert data["versions"]["nli_revision"] == "typesafe/jev-1.14-20261014"
-    scored = [c["nli"] for c in data["claims"] if c["nli"]]
-    assert scored and {s["answered_model"] for s in scored} == {"typesafe/jev-1.14-20261014"}
+    assert data["versions"]["decision_rule"] == "stated>=0.7"
+    scored = [c for c in data["claims"] if c["nli"]]
+    assert scored and {c["nli"]["answered_model"] for c in scored} == {"typesafe/jev-1.14-20261014"}
+    assert {c["nli"]["entailment"] for c in scored} == {0.9}
+    assert {c["status"] for c in scored} <= {"kept", "id_missing"}
+    # the section and the excerpt apart; the premise text joins them with ": "
+    by_premise = {c["premise"]: c for c in scored}
+    for state in states:
+        assert state["project"] == "fixturelib" and state["docs_section"].startswith("fixturelib")
+        assert f"{state['docs_section']}: {state['docs_excerpt']}" in by_premise
     calls = [json.loads(line) for line in (out / "llm-calls.jsonl").read_text("utf-8").splitlines()]
     decisions = [c for c in calls if c["role"] == "decision"]
-    assert len(decisions) == _nli_entries(fixture_project, tmp_path)
-    assert {(c["run_id"], c["model"], c["cost_usd"]) for c in decisions} == {
-        ("t", "jev-openrouter", 0.00002)
+    assert len(decisions) == len(states) == _nli_entries(fixture_project, tmp_path)
+    assert {(c["run_id"], c["model"], c["extractor"], c["cost_usd"]) for c in decisions} == {
+        ("t", "jev-openrouter", "stated", 0.00002)
     }
+
+
+def test_record_nli_is_for_the_local_model(
+    fixture_project: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = JevClient("k", transport=httpx2.MockTransport(print), sleep=lambda _: None)
+    monkeypatch.setattr(cli, "_live_provider", _fake)
+    monkeypatch.setattr(cli, "_nli_source", lambda: JevNliSource(client))
+    args = ("--source", "guide", "--record-nli", str(tmp_path / "nli.json"))
+    assert _run(fixture_project, tmp_path / "out", *args) == 2
+    assert "--record-nli records the local model" in capsys.readouterr().err
 
 
 def _nli_entries(fixture_project: Path, tmp_path: Path) -> int:
@@ -269,6 +300,34 @@ class _Counting:
         self.pairs.extend(pairs)
         self.threads.add(threading.current_thread().name)
         return self.inner.score(pairs)
+
+
+class _Sections(_Counting):
+    """A `SectionNli` on recorded scores: the section and the excerpt must join to the premise
+    text, and `score` must never be called."""
+
+    def __init__(self, inner: NliModel) -> None:
+        super().__init__(inner)
+        self.items: list[tuple[str, str, str]] = []
+
+    def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+        raise AssertionError("a SectionNli gets the section and the excerpt apart")
+
+    def score_sections(self, items: Sequence[tuple[str, str, str]]) -> list[NliScores]:
+        self.items.extend(items)
+        return self.inner.score([(f"{s}: {e}", c) for s, e, c in items])
+
+
+def test_a_section_nli_gets_the_section_and_the_excerpt_apart(urllib3: Ingestion) -> None:
+    """Grounding asks jev's `stated` about the section and the excerpt as two fields; with the
+    same scores, the decisions are the same as from the premise text."""
+    nli = _Sections(RecordedNli.load(NLI_RECORDING))
+    assert isinstance(nli, SectionNli)
+    sections = _urllib3_run(urllib3, nli)
+    assert sections.claims == _urllib3_run(urllib3, RecordedNli.load(NLI_RECORDING)).claims
+    assert len(nli.items) == len(set(nli.items)) > 0
+    with_parameter = [s for s, _, _ in nli.items if s.endswith(" > total")]
+    assert with_parameter  # a parameter entry's name is part of the section (`Retry > total`)
 
 
 def test_grounding_while_extracting_gives_the_same_result(urllib3: Ingestion) -> None:

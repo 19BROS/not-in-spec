@@ -30,7 +30,13 @@ class Premise:
     text: str  # "<breadcrumb>: <sentences>"
     span: tuple[int, int]  # from the first to the last sentence used, offsets into chunk.text
     rule: str  # PREMISE_RULE
+    section: str  # the breadcrumb of `text`, with the parameter entry if there is one
     parameter: str | None = None  # the parameter entry added to the breadcrumb, if any
+
+    @property
+    def excerpt(self) -> str:
+        """`text` without the breadcrumb: the sentences (jev's `docs_excerpt`)."""
+        return self.text[len(self.section) + 2 :]
 
 
 @dataclass(frozen=True)
@@ -82,7 +88,8 @@ class ChunkPremises:
             crumb = f"{crumb}{BREADCRUMB_SEPARATOR}{parameter}"
         used = [sentences[i] for i in picked]
         text = f"{crumb}: " + " ".join(s.text for s in used)
-        return Premise(text, (used[0].start, max(s.end for s in used)), PREMISE_RULE, parameter)
+        span = (used[0].start, max(s.end for s in used))
+        return Premise(text, span, PREMISE_RULE, crumb, parameter)
 
 
 def prose_units(chunk: Chunk, sentences: Sequence[Sentence]) -> list[ProseUnit]:

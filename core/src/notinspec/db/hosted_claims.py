@@ -48,7 +48,7 @@ class HostedClaims:
             ingestion.chunks,
             specs,
             self.client,
-            self.nli.for_run(run_id, calls),  # jev's calls go to the same journal and table
+            self.nli.stated_for_run(run_id, calls),  # jev's calls: same journal and table
             run_id,
             calls,
             sections=ingestion.chunks,

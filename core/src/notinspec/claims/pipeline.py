@@ -5,7 +5,10 @@ comes out with a status, the dropped ones too, with what decided it:
 
 - `citation_not_found`: the citation is not in the chunk;
 - `not_checkable`: the citation is only outside prose (code, table, signature);
-- `nli_neutral` / `nli_contradiction`: NLI did not find the claim in its premise;
+- `nli_neutral` / `nli_contradiction`: NLI did not find the claim in its premise. On jev's
+  `stated` question (`NLI_PROVIDER=jev`, the default) `nli_neutral` means "not stated", and
+  `nli_contradiction` does not occur: the question has no contradiction. Only the local model
+  (`NLI_PROVIDER=local`) gives it;
 - `id_missing`: NLI kept it, but the section never names an identifier, number or version of
   the claim (SPEC §18);
 - `kept`: everything passed.
@@ -16,8 +19,11 @@ so the two checks can be measured separately.
 A citation that is in the prose more than once (a docstring repeats sentences across parameter
 entries) has one premise per match. Matches inside a parameter entry whose name the claim uses
 come first; among the rest, NLI decides: a premise that entails the claim (by the model's
-decision rule) wins over one that does not, then the highest entailment (on a tie, the earlier
-one in the chunk).
+decision rule) wins over one that does not, then the highest entailment, which is `stated` on
+jev (on a tie, the earlier one in the chunk).
+
+A model that reads the section and the excerpt apart (`SectionNli`: jev's `JevStated`) gets
+them apart; others get the premise text.
 
 Pairs are scored in groups of `NLI_STEP` as claims arrive, so which pairs share a padded NLI
 batch depends on timing. A score can then differ in its last float bits between two runs of the
@@ -46,7 +52,7 @@ from notinspec.grounding import (
     section_reference,
 )
 from notinspec.inventory import Inventory
-from notinspec.nli import DecisionRule, NliModel, NliScores
+from notinspec.nli import DecisionRule, NliModel, NliScores, SectionNli
 from notinspec.runner import ModelClient
 
 type GroundingStatus = Literal[
@@ -259,7 +265,9 @@ class _Grounder:
         self.premises: dict[str, ChunkPremises] = {}
         self.claims: dict[ExtractedClaim, GroundedClaim | _Pending] = {}
         self.scores: dict[tuple[str, str], NliScores] = {}
-        self.queued: dict[tuple[str, str], None] = {}  # pairs to score, in arrival order
+        # pairs to score, in arrival order, with what a `SectionNli` reads: (section, excerpt,
+        # claim)
+        self.queued: dict[tuple[str, str], tuple[str, str, str]] = {}
 
     @property
     def waiting(self) -> bool:
@@ -298,14 +306,18 @@ class _Grounder:
         for _, premise in candidates:
             pair = (premise.text, claim.text)
             if pair not in self.scores:
-                self.queued[pair] = None
+                self.queued[pair] = (premise.section, premise.excerpt, claim.text)
 
     def score(self, limit: int | None = None) -> None:
         """Scores the queued pairs, at most `limit` of them (None: all)."""
         pairs = list(self.queued)[:limit]
         if not pairs:
             return
-        self.scores.update(zip(pairs, self.nli.score(pairs), strict=True))
+        if isinstance(self.nli, SectionNli):
+            scores = self.nli.score_sections([self.queued[p] for p in pairs])
+        else:
+            scores = self.nli.score(pairs)
+        self.scores.update(zip(pairs, scores, strict=True))
         for pair in pairs:
             del self.queued[pair]
 

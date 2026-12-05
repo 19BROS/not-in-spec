@@ -27,7 +27,9 @@ from notinspec.grounding.premise import PREMISE_RULE, ChunkPremises, Premise, nl
 # bump when any result can change for the same input (normalization, premise, identifier rules).
 # Results also depend on chunking's sentence splitter (`prose_sentences`), so a claim stores
 # WINDOWS_VERSION and CHUNKER_VERSION next to this one (`notinspec.claims.GroundingVersions`).
-GROUNDING_VERSION = 2  # 2: hyphen variants, control characters, list marker after a colon, ...
+# 2: hyphen variants, control characters, list marker after a colon, ...
+# 3: on jev, the `stated` question on the section and the excerpt apart (SCRUM-102)
+GROUNDING_VERSION = 3
 
 __all__ = [
     "GROUNDING_VERSION",
