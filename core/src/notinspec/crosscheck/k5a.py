@@ -53,7 +53,7 @@ from typing import Literal
 from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim
 from notinspec.findings import Evidence, Finding, NliEvidence, finding_key
-from notinspec.nli import DECISION_RULE, NliModel, NliScores
+from notinspec.nli import ARGMAX, DecisionRule, NliModel, NliScores
 
 # bump when a result can change for the same claims and scores (rule, prefilter, resolution)
 K5A_VERSION = 1
@@ -119,9 +119,9 @@ def claim_ref(claim: GroundedClaim) -> str:
     return f"{c.chunk_id}/{c.extractor}/{c.local_id}"
 
 
-def relation(a_to_b: NliScores, b_to_a: NliScores) -> Relation:
-    """The relation of two claims from the NLI scores of both directions (argmax)."""
-    ab, ba = a_to_b.label, b_to_a.label
+def relation(a_to_b: NliScores, b_to_a: NliScores, rule: DecisionRule = ARGMAX) -> Relation:
+    """The relation of two claims from the NLI scores of both directions."""
+    ab, ba = rule.decide(a_to_b), rule.decide(b_to_a)
     if ab == ba == "contradiction":
         return "contradiction"
     if ab == ba == "entailment":
@@ -171,13 +171,15 @@ def check_claims_within_chunks(
     texts = list(dict.fromkeys(texts))  # one batch, each ordered pair once
     scores = dict(zip(texts, nli.score(texts), strict=True)) if texts else {}
     pairs = [
-        _pair(refs[i], refs[j], scores[(a, b)], scores[(b, a)])
+        _pair(refs[i], refs[j], scores[(a, b)], scores[(b, a)], nli.decision_rule)
         for i, j in candidates
         for a, b in [(kept[i].claim.text, kept[j].claim.text)]
     ]
 
     statuses = _resolve(kept, refs, rank, candidates, pairs)
-    versions = K5aVersions(K5A_VERSION, PREFILTER_RULE, nli.model_id, nli.revision, DECISION_RULE)
+    versions = K5aVersions(
+        K5A_VERSION, PREFILTER_RULE, nli.model_id, nli.revision, nli.decision_rule.name
+    )
     findings = _findings(kept, refs, by_id, candidates, pairs, versions)
     return K5aResult(statuses, tuple(pairs), findings, versions)
 
@@ -186,8 +188,8 @@ def _overlap(a: tuple[int, int] | None, b: tuple[int, int] | None) -> bool:
     return a is not None and b is not None and a[0] < b[1] and b[0] < a[1]
 
 
-def _pair(a: str, b: str, a_to_b: NliScores, b_to_a: NliScores) -> ClaimPair:
-    return ClaimPair(a, b, a_to_b, b_to_a, relation(a_to_b, b_to_a))
+def _pair(a: str, b: str, a_to_b: NliScores, b_to_a: NliScores, rule: DecisionRule) -> ClaimPair:
+    return ClaimPair(a, b, a_to_b, b_to_a, relation(a_to_b, b_to_a, rule))
 
 
 def _resolve(

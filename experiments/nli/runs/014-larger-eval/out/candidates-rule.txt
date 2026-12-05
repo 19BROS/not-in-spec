@@ -1,0 +1,6 @@
+== E false 'correct' (of 288 not-correct answers), vs DeBERTa
+  sileod/deberta-v3-large-tasksource-nli: false correct only it 33, only DeBERTa 3, p = 0.0000
+  microsoft/deberta-v2-xxlarge-mnli: false correct only it 4, only DeBERTa 8, p = 0.3877
+== A correct claims lost vs DeBERTa (of 94)
+  sileod/deberta-v3-large-tasksource-nli: lost 3, gained 2, p = 1.0000
+  microsoft/deberta-v2-xxlarge-mnli: lost 5, gained 1, p = 0.2188

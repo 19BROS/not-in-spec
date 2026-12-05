@@ -15,7 +15,8 @@ import pytest
 
 from notinspec.chunking import Chunk
 from notinspec.claims import (
-    DEFAULT_EXTRACTORS,
+    GEMMA_EXTRACTOR,
+    QWEN_EXTRACTOR,
     ExtractorSpec,
     MemoryCallLog,
     MemoryClaimStore,
@@ -38,7 +39,9 @@ from notinspec.runner import (
 FIXTURES = Path(__file__).parent / "fixtures"
 GUIDE_RECORDING = FIXTURES / "fiit-fixturelib-guide.json"  # see conftest.py
 URLLIB3_RECORDING = FIXTURES / "fiit-urllib3-demo.json"
-QWEN, GEMMA = DEFAULT_EXTRACTORS
+# the extractors of the recordings (runs 009-011); gemma is no longer a default
+QWEN, GEMMA = QWEN_EXTRACTOR, GEMMA_EXTRACTOR
+RECORDED = (QWEN, GEMMA)
 SPEC = ExtractorSpec("x", "acme/model")
 
 
@@ -114,8 +117,7 @@ def test_recorded_urllib3_chunks(
     """Docstrings and a guide section of urllib3; `Retry` answered whole in a batch."""
     fake = FakeProvider.load(URLLIB3_RECORDING)
     results = [
-        extract_claims(fiit_chunks, s, _client(fake), "r", MemoryCallLog())
-        for s in DEFAULT_EXTRACTORS
+        extract_claims(fiit_chunks, s, _client(fake), "r", MemoryCallLog()) for s in RECORDED
     ]
     assert not any(r.failures or r.problems for r in results)
     assert [r.requests for r in results] == [2, 2]  # one per page

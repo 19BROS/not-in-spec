@@ -1,0 +1,28 @@
+﻿== A: 223 human pairs (local-block premise)
+DeBERTa                            correct kept 87/94 | wrong kept 36/129 (own section 13/88, other 23/41)
+jev                                correct kept 86/94 | wrong kept 14/129 (own section 4/88, other 10/41)
+jev AND DeBERTa (primary)          correct kept 84/94 | wrong kept 12/129 (own section 3/88, other 9/41)
+jev unless DeBERTa contradiction   correct kept 86/94 | wrong kept 14/129 (own section 4/88, other 10/41)
+jev OR DeBERTa                     correct kept 89/94 | wrong kept 38/129 (own section 14/88, other 24/41)
+
+PRIMARY AND vs jev: wrong claims dropped additionally 2, p = 0.5000; correct claims lost 2 (rule: p < 0.05 and lost <= 2)
+  -> keep jev alone
+  wrong claims AND drops (gold | jev | DeBERTa | claim):
+    neut enta neut cross=False urllib3's HTTPResponse.stream() method accepts an amt parameter that controls how many bytes are rea
+    neut enta neut cross=True  Configurations relying on HTTPS proxy TLS configuration being ignored or overridden by destination s
+  correct claims AND loses:
+    neut A pool-level retry policy set on PoolManager can be overridden by specifying retries for request().
+    neut Specifying a timeout at the PoolManager level sets a default timeout for all requests made by that pool.
+
+== exploratory: predicate thresholds (objective on dev: 2 x wrong kept + correct lost)
+  dev  >= 0.5: correct kept 44/47, wrong kept 8/66, objective 19
+  dev  >= 0.6: correct kept 44/47, wrong kept 8/66, objective 19
+  dev  >= 0.7: correct kept 42/47, wrong kept 7/66, objective 19
+  dev  >= 0.8: correct kept 40/47, wrong kept 6/66, objective 19
+  dev  >= 0.9: correct kept 35/47, wrong kept 2/66, objective 16
+  dev  >= 0.95: correct kept 32/47, wrong kept 0/66, objective 15
+  test predicate >= 0.95 (chosen on dev) : correct kept 37/47, wrong kept 0/63 | E3 swaps kept 1/67
+  test V0 choice                         : correct kept 44/47, wrong kept 6/63 | E3 swaps kept 1/67
+  test V0 choice AND DeBERTa             : correct kept 43/47, wrong kept 5/63 | E3 swaps kept 1/67
+  test predicate >= 0.95 AND DeBERTa     : correct kept 37/47, wrong kept 0/63 | E3 swaps kept 1/67
+  test DeBERTa                           : correct kept 43/47, wrong kept 19/63 | E3 swaps kept 8/67

@@ -8,6 +8,7 @@ from typing import Any
 from notinspec.adapters.canonical import canonical_json
 from notinspec.inventory import Source
 from notinspec.tasks.models import (
+    CallsReference,
     ChoiceReference,
     ClaimReference,
     DefaultReference,
@@ -16,6 +17,7 @@ from notinspec.tasks.models import (
     Option,
     PathReference,
     Reference,
+    ReferenceCall,
     RequiredParametersReference,
     SkippedTask,
     Subject,
@@ -23,7 +25,7 @@ from notinspec.tasks.models import (
     TestItem,
 )
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 5
 _REFERENCES: dict[str, type[Reference]] = {
     "exists": ExistsReference,
     "choice": ChoiceReference,
@@ -31,6 +33,7 @@ _REFERENCES: dict[str, type[Reference]] = {
     "default": DefaultReference,
     "path": PathReference,
     "claim": ClaimReference,
+    "calls": CallsReference,
 }
 
 
@@ -64,6 +67,24 @@ def _reference(value: Any) -> Reference:
         data["options"] = tuple(Option(**_record(o, Option)) for o in _array(data["options"]))
     if cls is RequiredParametersReference:
         data["names"] = tuple(_array(data["names"]))
+    if cls is CallsReference:
+        calls = []
+
+        def literal(value: Any) -> Any:
+            if isinstance(value, dict):
+                return {k: literal(v) for k, v in value.items()}
+            return tuple(literal(v) for v in value) if isinstance(value, list) else value
+
+        for value in _array(data["calls"]):
+            call = _record(value, ReferenceCall)
+            pairs = []
+            for pair in _array(call["args"]):
+                pair = _array(pair)
+                if len(pair) != 2:
+                    raise ValueError("invalid argument pair")
+                pairs.append((pair[0], tuple(literal(v) for v in _array(pair[1]))))
+            calls.append(ReferenceCall(call["symbol"], tuple(pairs)))
+        data["calls"] = tuple(calls)
     return cls(**data)
 
 
@@ -122,9 +143,14 @@ def loads(data: bytes | str) -> GenerationResult:
     value = json.loads(data, object_pairs_hook=_unique_pairs)
     if not isinstance(value, dict) or set(value) != {"schema_version", "items", "skipped"}:
         raise ValueError("invalid task export")
-    if type(value["schema_version"]) is not int or value["schema_version"] != SCHEMA_VERSION:
+    if type(value["schema_version"]) is not int or value["schema_version"] not in (
+        4,
+        SCHEMA_VERSION,
+    ):
         raise ValueError("unsupported task schema version")
     items = tuple(_item(item) for item in _array(value["items"]))
+    if value["schema_version"] == 4 and any(i.operator == "adaptation" for i in items):
+        raise ValueError("adaptation needs task schema 5")
     if len({item.id for item in items}) != len(items):
         raise ValueError("duplicate item identity")
     skipped = tuple(SkippedTask(**_record(s, SkippedTask)) for s in _array(value["skipped"]))

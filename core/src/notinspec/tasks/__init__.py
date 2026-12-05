@@ -3,7 +3,9 @@
 from notinspec.tasks.generation import GenerationContext
 from notinspec.tasks.l0 import generate_l0
 from notinspec.tasks.l1 import generate_l1
+from notinspec.tasks.l3 import generate_l3
 from notinspec.tasks.models import (
+    CallsReference,
     ChoiceReference,
     ClaimReference,
     DefaultReference,
@@ -15,6 +17,7 @@ from notinspec.tasks.models import (
     PathReference,
     Question,
     Reference,
+    ReferenceCall,
     RequiredParametersReference,
     SkippedTask,
     Subject,
@@ -26,6 +29,9 @@ from notinspec.tasks.serialization import dumps, load, loads, save
 from notinspec.tasks.text import TemplateWriter
 
 __all__ = [
+    "CallsReference",
+    "ReferenceCall",
+    "generate_l3",
     "ChoiceReference",
     "ClaimReference",
     "DefaultReference",

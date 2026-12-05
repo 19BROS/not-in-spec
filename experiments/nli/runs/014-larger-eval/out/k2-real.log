@@ -1,0 +1,6 @@
+﻿urllib3 deberta: 990 pairs, 42 findings
+urllib3 jev: 990 pairs, 16 findings
+hydra-zen deberta: 807 pairs, 36 findings
+hydra-zen jev: 807 pairs, 10 findings
+trio deberta: 17 pairs, 1 findings
+trio jev: 17 pairs, 0 findings

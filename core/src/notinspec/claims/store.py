@@ -32,9 +32,11 @@ from notinspec.claims.model import RawClaim
 @dataclass(frozen=True)
 class LlmCall:
     run_id: str
-    role: str  # "claim-extractor" (SPEC §8 roles)
-    extractor: str
-    chunk_id: str  # the first chunk of the request; all of them are in `chunk_ids`
+    role: str  # "claim-extractor", "decision", … (SPEC §8 roles; `db.models.LLM_ROLES`)
+    extractor: str  # who asked: the extractor's name; for a jev decision, the question's name
+    # the first chunk of the request; all of them are in `chunk_ids`. None: the request is not
+    # about one chunk (a jev decision)
+    chunk_id: str | None
     model: str  # requested model ID
     prompt_hash: str
     request: dict[str, Any]  # the whole ChatRequest
@@ -44,6 +46,8 @@ class LlmCall:
     # every chunk of the request, in section order (s1, s2, ...); () in calls logged before
     # requests carried several chunks
     chunk_ids: tuple[str, ...] = ()
+    # what the provider charged, when it says (jev: `x-litellm-response-cost`); None otherwise
+    cost_usd: float | None = None
 
 
 class CallLog(Protocol):

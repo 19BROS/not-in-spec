@@ -1,0 +1,32 @@
+{
+ "_meta": {
+  "labeller": "Claude (claude-opus-5-5), blind to model outputs, 2026-12-03",
+  "question": "Is this a real contradiction between the docs claim and the signature fact? yes / no / borderline"
+ },
+ "labels": {
+  "0097d57d3d": "yes",
+  "4ca2297761": "no",
+  "837e0a547b": "no",
+  "150601b134": "no",
+  "b908442442": "borderline",
+  "826f148ca7": "no",
+  "f15fa422c3": "no",
+  "f26c35021f": "yes",
+  "0ab076dc44": "borderline",
+  "98722c2e56": "no",
+  "741aa0c394": "no",
+  "48576c74da": "borderline",
+  "a01de1f522": "no",
+  "e3617a8f7f": "yes",
+  "1dd1dba892": "borderline",
+  "516d792c93": "no",
+  "cf8ec5342a": "no",
+  "439786e5d5": "no",
+  "3a476387f3": "no",
+  "cce53cf46b": "yes",
+  "f6050facfd": "no",
+  "c09763323e": "no",
+  "6be95bf929": "no",
+  "90c4ab6993": "no"
+ }
+}

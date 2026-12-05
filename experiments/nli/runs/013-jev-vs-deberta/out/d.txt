@@ -1,0 +1,8 @@
+﻿== D self-check: 144 pairs, gold yes 127, no 17
+  deberta : pass 117/144, false pass 4, false fail 14, weighted 22, labels {'entailment': 117, 'neutral': 27}
+  jev     : pass 122/144, false pass 3, false fail 8, weighted 14, labels {'entailment': 122, 'neutral': 22}
+  jev right & DeBERTa wrong 9, the reverse 2, McNemar p = 0.0654
+  deberta : questions kept 36/48 (all wordings pass)
+  jev     : questions kept 36/48 (all wordings pass)
+  gold   : questions with all wordings 'yes' 38/48
+  weighted errors {'deberta': 22, 'jev': 14}; D follows E unless E's model has >= 2x the other's

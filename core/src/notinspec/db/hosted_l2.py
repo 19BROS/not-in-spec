@@ -1,9 +1,10 @@
-"""L2 in the hosted worker: the run's claims, the question writer on FIIT, the shared NLI model."""
+"""L2 in the hosted worker: the run's claims, the question writer on FIIT, the shared NLI."""
 
 from dataclasses import dataclass
 from pathlib import Path
 
 from notinspec.claims import CallLog, GroundedClaim, load_grounded_claims
+from notinspec.jev import NliSource
 from notinspec.nli import NliModel
 from notinspec.pipeline import (
     GenerationInput,
@@ -18,11 +19,16 @@ from notinspec.tasks.models import GenerationResult
 
 @dataclass(frozen=True)
 class HostedL2:
-    """Built once per worker. The client and the NLI model are the ones the claims use: one
-    rate limit for FIIT, and the NLI model (about 3 GB) is in memory once."""
+    """Built once per worker. The client and the NLI source are the ones the claims use: one
+    rate limit for FIIT, one jev budget per run, and the local NLI model (about 3 GB) is in
+    memory once."""
 
     client: ModelClient
-    nli: NliModel
+    nli: NliSource
+
+    def nli_for(self, run_id: str, calls: CallLog) -> NliModel:
+        """The run's NLI model, for the self-check here and for L2 evaluation."""
+        return self.nli.for_run(run_id, calls)
 
     def generator(
         self,
@@ -39,7 +45,8 @@ class HostedL2:
             if allowed_models and L2_WRITER_MODEL not in allowed_models:
                 raise LevelSkipped(f"The project does not allow {L2_WRITER_MODEL}")
             writer = LlmClaimQuestionWriter(self.client, run_id=run_id, calls=calls)
-            return l2_generator(_claims(folder), writer, self.nli, cap=cap)(given)
+            nli = self.nli_for(run_id, calls)
+            return l2_generator(_claims(folder), writer, nli, cap=cap)(given)
 
         return run
 
