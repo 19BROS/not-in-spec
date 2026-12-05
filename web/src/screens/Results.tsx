@@ -70,12 +70,33 @@ function topFailure(t: Tally): string | null {
   return failed.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
 }
 
+/** An evaluated answer that surely failed. Unclear (L2, no judge yet) is not counted as failed. */
+function isFailure(r: Result): boolean {
+  return r.status === 'evaluated' && r.category !== 'success' && r.category !== 'unclear'
+}
+
+/** The items with at least one failed answer of this model in this mode. */
+function failedItems(run: RunResults, model: string, mode: Mode): Set<string> {
+  return new Set(run.results.filter((r) => r.model === model && r.mode === mode && isFailure(r)).map((r) => r.item_id))
+}
+
 export function Results(props: { results: RunResults; item?: string | null }) {
   const run = props.results
   const firstModel = run.models.find((m) => m.state === 'done') ?? run.models[0]
   const [model, setModel] = useState(firstModel?.model ?? '')
   const [mode, setMode] = useState<Mode>(run.modes.includes('gold') ? 'gold' : (run.modes[0] ?? 'gold'))
   const [level, setLevel] = useState<Level | 'all'>('all')
+  // the items table can be narrowed to one section (chunk) and to failed items, from "Worst sections"
+  const [section, setSection] = useState<string | null>(null)
+  const [failedOnly, setFailedOnly] = useState(false)
+  const failed = failedItems(run, model, mode)
+
+  function showSection(chunkId: string, lv: Level | 'all', onlyFailed: boolean) {
+    setSection(chunkId)
+    setLevel(lv)
+    setFailedOnly(onlyFailed)
+    document.getElementById('test-items')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   // #/runs/<id>/results?item=<item id> opens that item's detail (a link to share)
   const [itemId, setItemId] = useState<string | null>(props.item ?? null)
 
@@ -142,21 +163,41 @@ export function Results(props: { results: RunResults; item?: string | null }) {
           </div>
 
           <div className="grid-2 wide-left">
-            <Sections run={run} model={model} mode={mode} />
+            <Sections
+              run={run}
+              model={model}
+              mode={mode}
+              failed={failed}
+              onSection={(chunkId, lv) => showSection(chunkId, lv, true)}
+            />
             <Categories run={run} model={model} mode={mode} />
           </div>
 
-          <div className={item ? 'split' : undefined}>
+          <div id="test-items" className={item ? 'split' : undefined}>
             <Items
               run={run}
               model={model}
               mode={mode}
               level={level}
               onLevel={setLevel}
+              section={section}
+              onClearSection={() => setSection(null)}
+              failed={failed}
+              failedOnly={failedOnly}
+              onFailedOnly={setFailedOnly}
               selected={itemId}
               onSelect={setItemId}
             />
-            {item && <ItemDetail run={run} item={item} model={model} mode={mode} onClose={() => setItemId(null)} />}
+            {item && (
+              <ItemDetail
+                run={run}
+                item={item}
+                model={model}
+                mode={mode}
+                onSection={() => showSection(item.chunk_id, 'all', false)}
+                onClose={() => setItemId(null)}
+              />
+            )}
           </div>
         </>
       )}
@@ -304,22 +345,42 @@ function Categories(props: { run: RunResults; model: string; mode: Mode }) {
   )
 }
 
-function Sections(props: { run: RunResults; model: string; mode: Mode }) {
+function Sections(props: {
+  run: RunResults
+  model: string
+  mode: Mode
+  failed: Set<string>
+  onSection: (chunkId: string, level: Level) => void
+}) {
   const { run, model, mode } = props
+  // failed items per section and level: an item fails when any of its answers surely failed
+  const failedCount = new Map<string, number>()
+  for (const i of run.items) {
+    if (!props.failed.has(i.id)) continue
+    const key = `${i.chunk_id}|${i.level}`
+    failedCount.set(key, (failedCount.get(key) ?? 0) + 1)
+  }
+  const failedIn = (s: { chunk_id: string; level: Level }) => failedCount.get(`${s.chunk_id}|${s.level}`) ?? 0
   const rows = run.sections
     .filter((s) => s.model === model && s.mode === mode && s.tally.evaluated > 0)
     // ranked within a level, never across: L0 yes/no at 50 % is chance, L3 at 50 % is not.
-    // Highest level first, as the design ranks by L3. Within a level by the upper bound first,
-    // so a section with only unclear results does not rank above one that surely failed.
+    // Highest level first, as the design ranks by L3. Within a level by the number of failed
+    // items, then by the upper bound, so a section with only unclear results does not rank
+    // above one that surely failed.
     .sort(
       (a, b) =>
         LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) ||
+        failedIn(b) - failedIn(a) ||
         (upperRate(a.tally) ?? 2) - (upperRate(b.tally) ?? 2) ||
         (a.tally.success_rate ?? 2) - (b.tally.success_rate ?? 2) ||
         a.breadcrumb.localeCompare(b.breadcrumb),
     )
   return (
-    <Card title="Worst sections first" sub="Per level (L3 first) and section, for the selected model and mode; lowest success first within a level" flush>
+    <Card
+      title="Worst sections first"
+      sub="Per level (L3 first), most failed items first, for the selected model and mode. Open a section to see its failed items."
+      flush
+    >
       {rows.length === 0 ? (
         <p className="muted pad">No evaluated results for this model and mode.</p>
       ) : (
@@ -328,19 +389,39 @@ function Sections(props: { run: RunResults; model: string; mode: Mode }) {
             <tr>
               <th>Section</th>
               <th>Level</th>
+              <th className="num" title="Items with at least one failed answer">Failed</th>
               <th className="num">Success</th>
               <th className="num">Passed</th>
-              <th>Most common failure</th>
+              <th title="Most common failure">Top failure</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={`${s.chunk_id}|${s.level}`}>
+              <tr
+                key={`${s.chunk_id}|${s.level}`}
+                className="clickable"
+                tabIndex={0}
+                title="Show the failed items of this section"
+                onClick={() => props.onSection(s.chunk_id, s.level)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    props.onSection(s.chunk_id, s.level)
+                  }
+                }}
+              >
                 <td>
                   <div>{s.breadcrumb}</div>
                   <div className="mono small muted">{s.source}</div>
                 </td>
                 <td>{s.level}</td>
+                <td className="num">
+                  {failedIn(s) > 0 ? (
+                    <span className="strong tone-text-bad">{num(failedIn(s))}</span>
+                  ) : (
+                    <span className="muted">0</span>
+                  )}
+                </td>
                 <td className="num">
                   <span className={`strong tone-text-${tallyTone(s.tally)}`}>{rate(s.tally)}</span>
                 </td>
@@ -383,29 +464,63 @@ function Items(props: {
   mode: Mode
   level: Level | 'all'
   onLevel: (l: Level | 'all') => void
+  section: string | null
+  onClearSection: () => void
+  failed: Set<string>
+  failedOnly: boolean
+  onFailedOnly: (on: boolean) => void
   selected: string | null
   onSelect: (id: string) => void
 }) {
-  const { run, model, mode, level } = props
+  const { run, model, mode, level, section, failedOnly } = props
   const levels = LEVELS.filter((lv) => run.items.some((i) => i.level === lv))
   const items = run.items
     .filter((i) => level === 'all' || i.level === level)
+    .filter((i) => section === null || i.chunk_id === section)
+    .filter((i) => !failedOnly || props.failed.has(i.id))
     .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.breadcrumb.localeCompare(b.breadcrumb))
+  const sectionInfo = section === null ? undefined : run.items.find((i) => i.chunk_id === section)
   return (
     <Card
       title="Test items"
       sub={`${num(items.length)} items · answers of ${model}, ${MODE_LABEL[mode]}`}
       action={
-        <div className="segmented small" role="group" aria-label="Level">
-          {(['all', ...levels] as const).map((lv) => (
-            <button key={lv} type="button" className={lv === level ? 'active' : ''} onClick={() => props.onLevel(lv)}>
-              {lv === 'all' ? 'All' : lv}
+        <div className="filters">
+          <div className="segmented small" role="group" aria-label="Result">
+            <button type="button" className={failedOnly ? '' : 'active'} onClick={() => props.onFailedOnly(false)}>
+              All results
             </button>
-          ))}
+            <button type="button" className={failedOnly ? 'active' : ''} onClick={() => props.onFailedOnly(true)}>
+              Failed only
+            </button>
+          </div>
+          <div className="segmented small" role="group" aria-label="Level">
+            {(['all', ...levels] as const).map((lv) => (
+              <button key={lv} type="button" className={lv === level ? 'active' : ''} onClick={() => props.onLevel(lv)}>
+                {lv === 'all' ? 'All' : lv}
+              </button>
+            ))}
+          </div>
         </div>
       }
       flush
     >
+      {section !== null && (
+        <div className="filter-note">
+          <span className="small">
+            Section <span className="strong">{sectionInfo?.breadcrumb ?? section}</span>
+            {sectionInfo && <span className="mono muted"> · {sectionInfo.source}</span>}
+          </span>
+          <button type="button" className="link-button small" onClick={props.onClearSection}>
+            show all sections ✕
+          </button>
+        </div>
+      )}
+      {items.length === 0 && (
+        <p className="muted pad">
+          {failedOnly ? 'No failed items for this model and mode with these filters.' : 'No items with these filters.'}
+        </p>
+      )}
       <table className="table">
         <thead>
           <tr>
@@ -451,7 +566,14 @@ function Items(props: {
   )
 }
 
-function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mode: Mode; onClose: () => void }) {
+function ItemDetail(props: {
+  run: RunResults
+  item: ItemInfo
+  model: string
+  mode: Mode
+  onSection: () => void
+  onClose: () => void
+}) {
   const { item } = props
   const rs = resultsOf(props.run, item, props.model, props.mode)
   return (
@@ -462,7 +584,15 @@ function ItemDetail(props: { run: RunResults; item: ItemInfo; model: string; mod
             {item.level} · {item.kind}
           </h2>
           <p className="card-sub">
-            {item.breadcrumb} · <span className="mono">{item.source}</span>
+            <button
+              type="button"
+              className="inline-link"
+              onClick={props.onSection}
+              title="Show every item of this section"
+            >
+              {item.breadcrumb}
+            </button>{' '}
+            · <span className="mono">{item.source}</span>
           </p>
         </div>
         <button type="button" className="link-button" onClick={props.onClose} aria-label="Close">

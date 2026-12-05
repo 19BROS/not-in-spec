@@ -798,3 +798,30 @@ input:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.filter-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--grey-soft);
+  border-bottom: 1px solid var(--line);
+}
+.inline-link {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.inline-link:hover {
+  text-decoration: underline;
+}
