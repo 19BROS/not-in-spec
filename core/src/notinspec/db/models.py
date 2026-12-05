@@ -56,6 +56,7 @@ APPEND_ONLY = (
     "pr_closed",
     "llm_call",
     "claim_answer",
+    "nli_score",
     "test_item",
     "golden_set_version",
     "golden_set_commit",
@@ -638,6 +639,35 @@ class ClaimAnswer(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class NliScore(Base):
+    """The NLI cache (`nli.cache`): scores reused by later runs while the key stays the same.
+
+    Append-only: a later score for the same key wins (highest id). Only scores the model
+    returned are stored, never a failure. `key_hash` is `NliKey.hash` over the plain columns.
+    """
+
+    __tablename__ = "nli_score"
+
+    id: Mapped[int] = _id()
+    key_hash: Mapped[str] = mapped_column(Text, index=True)
+    model_id: Mapped[str] = mapped_column(Text)
+    score_version: Mapped[str] = mapped_column(Text)
+    decision_rule: Mapped[str] = mapped_column(Text)
+    section: Mapped[str | None] = mapped_column(Text)  # jev's `stated` reads it apart
+    premise: Mapped[str] = mapped_column(Text)
+    hypothesis: Mapped[str] = mapped_column(Text)
+    entailment: Mapped[float] = mapped_column(Double)
+    neutral: Mapped[float] = mapped_column(Double)
+    contradiction: Mapped[float] = mapped_column(Double)
+    truncated: Mapped[bool] = mapped_column(Boolean)
+    answered_model: Mapped[str | None] = mapped_column(Text)  # jev: the model that answered
+    # jev: the request's hash, the `llm_call` with the raw response; NULL for the local model
+    prompt_hash: Mapped[str | None] = mapped_column(Text)
+    run_id: Mapped[int | None] = _fk("run.id", nullable=True, index=False)  # NULL: a CLI run
+    run_ref: Mapped[str] = mapped_column(Text)  # the run that scored it
+    created_at: Mapped[datetime] = _created()
+
+
 class LlmCall(Base):
     """Every request sent to an LLM, for every role of SPEC §8, with the raw response.
 
@@ -666,6 +696,9 @@ class LlmCall(Base):
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_out: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    # who served a model under test ("groq", …): an answer is reused across runs only from the
+    # same provider (`DbResponseCache`). NULL for other roles and rows before migration 0007
+    provider: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # when it came back
 
 

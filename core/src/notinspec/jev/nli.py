@@ -11,9 +11,12 @@ the run's budget. The wording is frozen with the code: a changed question change
 so it bumps the version of every stage that uses it.
 """
 
+import hashlib
+import json
 import threading
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from typing import Any
 
 from notinspec.claims.store import CallLog, LlmCall
@@ -40,6 +43,16 @@ def v0_state(premise: str, hypothesis: str) -> str:
     return f"Premise:\n{premise}\n\nHypothesis:\n{hypothesis}"
 
 
+# the question as sent, for `nli.cache`: another wording, spec or state is another key
+FORM = hashlib.sha256(
+    json.dumps(
+        {"question": QUESTION, "spec": V0, "state": v0_state("{premise}", "{hypothesis}")},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+).hexdigest()[:16]
+
+
 class JevNli:
     """NliModel on jev's V0 question. Each distinct pair is asked once per instance."""
 
@@ -60,6 +73,11 @@ class JevNli:
         self._lock = threading.Lock()
         self._answered: dict[str, None] = {}  # models that answered, in order
         self._cache: dict[tuple[str, str], NliScores] = {}
+
+    @property
+    def score_version(self) -> str:
+        """What the scores depend on besides `model_id` (jev's alias), for `nli.cache`."""
+        return f"{QUESTION}:{FORM}"
 
     @property
     def revision(self) -> str:
@@ -89,7 +107,8 @@ class JevNli:
         )
         with self._lock:
             self._answered.setdefault(answer.model, None)
-        return scores_of(answer.answers[QUESTION], answer.model)
+        scores = scores_of(answer.answers[QUESTION], answer.model)
+        return replace(scores, prompt_hash=answer.prompt_hash)  # `nli_score` links the call
 
     def _log(self, attempt: JevAttempt) -> None:
         self.calls.append(

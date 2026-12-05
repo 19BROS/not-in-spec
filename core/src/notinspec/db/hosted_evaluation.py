@@ -154,8 +154,14 @@ class HostedEvaluation:
         waiting_for_evaluator = bool(stops) and all(
             isinstance(stop, EvaluatorUnavailable) for stop in stops
         )
+        with Session(self.engine) as session:
+            answers, reused = progress.answer_reuse(session, row_id)
+        self.progress.note(row_id, "models", progress.answers_detail(answers, reused))
         return EvaluationPass(
-            results, quota_delay=quota_delay, waiting_for_evaluator=waiting_for_evaluator
+            results,
+            quota_delay=quota_delay,
+            waiting_for_evaluator=waiting_for_evaluator,
+            reused_answers=reused,
         )
 
     def _store(self, run_id: str, plan: Plan) -> Plan:
