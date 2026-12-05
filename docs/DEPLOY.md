@@ -122,6 +122,8 @@ Three switches in `/opt/notinspec/.env`, all off by default. Change one, then *R
 
 `NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL` caps the items per level in hosted evaluation; empty means all. Keep it small on the Groq free tier (SPEC §8).
 
+`NLI_PROVIDER` picks the NLI for hosted claims: `jev` (default, FIIT proxy) or `local` (DeBERTa on the CPU; the model must be on the `hf-models` volume, see [NLI model](#nli-model-spec-64-12)). `NOTINSPEC_JEV_COST_CAP_USD` caps what one run spends on jev, in dollars; empty means 1 $. Change them like the switches above.
+
 ## Demo runs (docs/plans/demo-cli-web.md)
 
 The site's run list (`/api/demo/runs`) reads folders on the volume `demo-runs`: read-only in `api`, writable at `/runs` in `worker`. Shortcut: files, not Postgres, until the DB models are settled (SPEC §18).
