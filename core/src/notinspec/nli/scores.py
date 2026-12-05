@@ -2,7 +2,7 @@
 (SPEC §6.4)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 type Label = Literal["entailment", "neutral", "contradiction"]
@@ -23,6 +23,9 @@ class NliScores:
     # the model that answered, when the model is not pinned (jev: `typesafe/jev-…`); None for
     # a local model, which its revision pins
     answered_model: str | None = None
+    # jev: the hash of the request that produced the scores (`llm_call.prompt_hash`), the link
+    # to the raw response; None for a local model. Not part of the scores: left out of equality
+    prompt_hash: str | None = field(default=None, compare=False)
 
     @property
     def label(self) -> Label:

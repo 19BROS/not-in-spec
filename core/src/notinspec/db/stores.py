@@ -125,6 +125,7 @@ class DbNliStore:
                         row.contradiction,
                         row.truncated,
                         answered_model=row.answered_model,
+                        prompt_hash=row.prompt_hash,
                     )
         return found
 
@@ -149,6 +150,7 @@ class DbNliStore:
                     contradiction=scores.contradiction,
                     truncated=scores.truncated,
                     answered_model=scores.answered_model,
+                    prompt_hash=scores.prompt_hash,
                     run_id=run,
                     run_ref=run_id,
                 )

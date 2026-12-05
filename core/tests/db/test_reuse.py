@@ -43,16 +43,17 @@ def test_nli_scores_are_stored_and_the_latest_wins(engine: Engine) -> None:
     store = DbNliStore(engine)
     other = NliKey("fake/nli", "v2", "argmax", KEY.premise, KEY.hypothesis)
     store.put_many([(KEY, NliScores(0.1, 0.8, 0.1)), (other, NliScores(0.2, 0.2, 0.6))], "run-1")
-    store.put_many([(KEY, NliScores(0.9, 0.05, 0.05, True, "typesafe/jev-1"))], "run-1")
-    assert store.get_many([KEY, other, NliKey("m", "v", "r", "p", "h")]) == {
-        KEY.hash: NliScores(0.9, 0.05, 0.05, True, "typesafe/jev-1"),
-        other.hash: NliScores(0.2, 0.2, 0.6),
-    }
+    jev = NliScores(0.9, 0.05, 0.05, True, "typesafe/jev-1", prompt_hash="a" * 64)
+    store.put_many([(KEY, jev)], "run-1")
+    found = store.get_many([KEY, other, NliKey("m", "v", "r", "p", "h")])
+    assert found == {KEY.hash: jev, other.hash: NliScores(0.2, 0.2, 0.6)}
+    # jev's scores link the request in `llm_call`; the local model's link nothing
+    assert found[KEY.hash].prompt_hash == "a" * 64 and found[other.hash].prompt_hash is None
     with Session(engine) as session:
         row = session.scalars(select(models.NliScore).order_by(models.NliScore.id)).first()
         assert row is not None
-        assert (row.run_id, row.run_ref, row.premise, row.score_version) == (
-            run, "run-1", KEY.premise, "v1",
+        assert (row.run_id, row.run_ref, row.premise, row.score_version, row.prompt_hash) == (
+            run, "run-1", KEY.premise, "v1", None,
         )  # fmt: skip
     with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
         conn.execute(text("UPDATE nli_score SET entailment = 0"))

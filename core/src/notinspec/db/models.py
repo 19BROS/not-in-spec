@@ -661,6 +661,8 @@ class NliScore(Base):
     contradiction: Mapped[float] = mapped_column(Double)
     truncated: Mapped[bool] = mapped_column(Boolean)
     answered_model: Mapped[str | None] = mapped_column(Text)  # jev: the model that answered
+    # jev: the request's hash, the `llm_call` with the raw response; NULL for the local model
+    prompt_hash: Mapped[str | None] = mapped_column(Text)
     run_id: Mapped[int | None] = _fk("run.id", nullable=True, index=False)  # NULL: a CLI run
     run_ref: Mapped[str] = mapped_column(Text)  # the run that scored it
     created_at: Mapped[datetime] = _created()

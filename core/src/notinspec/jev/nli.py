@@ -16,6 +16,7 @@ import json
 import threading
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from typing import Any
 
 from notinspec.claims.store import CallLog, LlmCall
@@ -106,7 +107,8 @@ class JevNli:
         )
         with self._lock:
             self._answered.setdefault(answer.model, None)
-        return scores_of(answer.answers[QUESTION], answer.model)
+        scores = scores_of(answer.answers[QUESTION], answer.model)
+        return replace(scores, prompt_hash=answer.prompt_hash)  # `nli_score` links the call
 
     def _log(self, attempt: JevAttempt) -> None:
         self.calls.append(

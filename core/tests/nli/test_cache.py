@@ -220,9 +220,11 @@ def test_a_reused_jev_score_costs_no_budget() -> None:
     client = JevClient("sk-test", transport=httpx2.MockTransport(server), sleep=lambda _: None)
     store = MemoryNliStore()
 
+    calls = MemoryCallLog()
+
     def run(run_id: str) -> tuple[Budget, list[NliScores], str]:
         budget = Budget(1.0)
-        jev = JevNli(client, run_id=run_id, calls=MemoryCallLog(), budget=budget)
+        jev = JevNli(client, run_id=run_id, calls=calls, budget=budget)
         nli = cached_nli(jev, store, run_id)
         return budget, nli.score([PAIR]), nli.revision
 
@@ -231,6 +233,9 @@ def test_a_reused_jev_score_costs_no_budget() -> None:
     budget, second, revision = run("run-2")
     assert len(sent) == 1 and budget.spent_usd == 0.0
     assert second == first and revision == "typesafe/jev-1"
+    # the stored score links the raw response in the call log
+    (call,) = calls.calls
+    assert first[0].prompt_hash == second[0].prompt_hash == call.prompt_hash is not None
 
 
 def test_the_source_wraps_every_run_and_grounding() -> None:

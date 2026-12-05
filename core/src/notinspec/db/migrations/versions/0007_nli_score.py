@@ -41,6 +41,7 @@ def upgrade() -> None:
         sa.Column("contradiction", sa.Double(), nullable=False),
         sa.Column("truncated", sa.Boolean(), nullable=False),
         sa.Column("answered_model", sa.Text(), nullable=True),
+        sa.Column("prompt_hash", sa.Text(), nullable=True),
         sa.Column("run_id", sa.BigInteger(), nullable=True),
         sa.Column("run_ref", sa.Text(), nullable=False),
         sa.Column(
