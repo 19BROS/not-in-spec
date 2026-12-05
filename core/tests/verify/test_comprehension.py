@@ -2,14 +2,16 @@
 
 from collections.abc import Sequence
 
+import httpx2
 import pytest
 
 from notinspec.chunking import Document, chunk_document
 from notinspec.claims.store import MemoryCallLog
 from notinspec.inventory import Source
+from notinspec.jev import Budget, CostCapReached, JevClient, JevNli
 from notinspec.nli import ARGMAX, NliScores
 from notinspec.pipeline import comprehension_items, evaluate
-from notinspec.results import MemoryResultStore, ModelRun, dumps, loads
+from notinspec.results import MemoryResultStore, ModelRun, RunResults, dumps, loads
 from notinspec.runner import ChatRequest, Completion, ModelClient
 from notinspec.tasks import ClaimReference, ExistsReference, Subject, TaskText
 from notinspec.tasks import TestItem as Item
@@ -143,3 +145,59 @@ def test_none_and_gold_through_the_executor() -> None:
     assert cells["none"].categories == {"unclear": 1} and cells["none"].success_rate == 0.0
     assert cells["gold"].success_rate == 1.0
     assert loads(dumps(results)) == results  # NLI scores and versions survive the export
+
+
+class _Answers:
+    """The executor's model under test: "seconds" in gold mode, nothing useful without docs."""
+
+    def complete(self, request: ChatRequest) -> Completion:
+        text = "seconds" if "Reference documentation:" in request.messages[1].content else "?"
+        return Completion(text, None, "stop", request.model, {"content": text})
+
+
+def _evaluate_on_jev(
+    proxy: httpx2.MockTransport, budget: Budget
+) -> tuple[RunResults, MemoryCallLog]:
+    calls = MemoryCallLog()
+    jev = JevClient("k", transport=proxy, sleep=lambda seconds: None)
+    nli = JevNli(jev, run_id="run", calls=calls, budget=budget)
+    store = MemoryResultStore()
+    results = evaluate(
+        "run",
+        "sample",
+        "2026-12-04T10:00:00+00:00",
+        "0.0.0",
+        comprehension_items((ITEM,), CHUNKS, nli),
+        (ModelRun("sample/qwen", "groq", {"max_tokens": 40}),),
+        clients={"groq": ModelClient(_Answers())},
+        results=store,
+        calls=calls,
+    )
+    return results, calls
+
+
+def test_jev_down_pauses_l2_evaluation_and_stores_no_result() -> None:
+    """Review of #141, point 1: a jev that does not answer pauses the run like NLI off; the
+    item is never stored as `not-evaluated`, so a later pass evaluates it."""
+    proxy = httpx2.MockTransport(lambda request: httpx2.Response(503, text="down"))
+    results, calls = _evaluate_on_jev(proxy, Budget(1.0))
+    (model,) = results.models
+    assert model.state == "stopped"
+    assert model.reason == (
+        "L2 evaluation waits for jev (the NLI on the FIIT proxy), which did not answer"
+    )
+    assert results.results == ()
+    decisions = [c for c in calls.calls if c.role == "decision"]
+    assert len(decisions) == 6 and all(c.error for c in decisions)  # every attempt is logged
+
+
+def test_a_spent_jev_budget_ends_the_run_with_an_error() -> None:
+    """The budget is per run and in memory, so a pause would only wait for the deadline: the
+    run ends, and the error names the cap. Nothing is sent and nothing is stored."""
+    budget = Budget(0.0001)
+    budget.charge(0.0001)
+    sent: list[httpx2.Request] = []
+    proxy = httpx2.MockTransport(lambda request: sent.append(request) or httpx2.Response(500))
+    with pytest.raises(CostCapReached, match="NOTINSPEC_JEV_COST_CAP_USD"):
+        _evaluate_on_jev(proxy, budget)
+    assert sent == []

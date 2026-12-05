@@ -120,6 +120,34 @@ def test_cost_falls_back_to_the_usage_of_the_body() -> None:
     assert answer.cost_usd == 3e-05
 
 
+@pytest.mark.parametrize("usage", [{"input_tokens": 300}, {"cost": "n/a"}, None])
+def test_an_answer_without_a_cost_charges_the_estimate(
+    usage: dict[str, Any] | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Review of #141, point 2: the cap must still stop a run when the proxy reports no cost."""
+    body: dict[str, Any] = {"model": JEV_ANSWERED, "answers": {QUESTION: _answer()}}
+    if usage is not None:
+        body["usage"] = usage
+    budget = Budget(1.0)
+    answer, (attempt,) = _ask(_client(Server(httpx2.Response(200, json=body))), budget)
+    assert budget.spent_usd == answer.cost_usd == JEV.unknown_cost_usd == 0.0001
+    assert attempt.cost_usd is None and attempt.error is None  # the log keeps what jev said
+    assert "without a cost" in caplog.text
+
+
+def test_a_failed_request_without_a_cost_charges_nothing() -> None:
+    budget = Budget(1.0)
+    with pytest.raises(JevError):
+        _ask(_client(Server(httpx2.Response(401, json={"error": "bad key"}))), budget)
+    assert budget.spent_usd == 0.0
+
+
+def test_a_hanging_proxy_fails_a_stage_within_minutes() -> None:
+    """Review of #141, point 5: a median request took 0.3-0.8 s."""
+    assert JEV.timeout == 30.0
+    assert JEV.timeout * JEV.attempts + sum(2.0**i for i in range(JEV.attempts - 1)) < 4 * 60
+
+
 def test_only_jev_is_allowed_and_nothing_is_sent_for_another_model() -> None:
     server = Server()
     with pytest.raises(JevError, match="not allowed"):
@@ -171,9 +199,16 @@ def test_a_rejected_request_is_not_retried() -> None:
     assert len(server.bodies) == 1
 
 
-def test_an_answer_missing_a_question_is_an_error() -> None:
+def test_an_answer_missing_a_question_is_an_error_and_logged_as_one() -> None:
+    server = Server(_ok({"other": _answer()}), _ok({QUESTION: _answer()}))
+    attempts: list[JevAttempt] = []
     with pytest.raises(JevError, match="did not answer nli"):
-        _ask(_client(Server(_ok({"other": _answer()}))))
+        _client(server).ask(
+            v0_state(*PAIR), {QUESTION: V0}, budget=Budget(1.0), on_attempt=attempts.append
+        )
+    (attempt,) = attempts  # not retried
+    assert attempt.error == "unusable answer: jev did not answer nli"
+    assert attempt.response is not None and len(server.bodies) == 1
 
 
 def test_the_cost_cap_stops_before_sending() -> None:
@@ -224,6 +259,32 @@ def test_jev_nli_logs_every_decision_as_an_append_only_call() -> None:
     assert (row.role, row.actor, row.chunk_key, row.chunk_keys) == ("decision", "nli", None, [])
     assert (row.model, row.answered_model, row.tokens_in) == ("jev-openrouter", JEV_ANSWERED, 300)
     assert str(row.cost_usd) == "0.00001"
+
+
+@pytest.mark.parametrize(
+    ("answers", "reason"),
+    [
+        ({"other": _answer()}, "did not answer nli"),
+        ({QUESTION: _answer() | {"probabilities": {"entailment": "high"}}}, "not numbers"),
+        ({QUESTION: {"type": "choice", "choice": "maybe", "probabilities": {}}}, "no label"),
+        ({QUESTION: {"type": "choice", "choice": "neutral"}}, "no probabilities"),
+    ],
+)
+def test_an_unreadable_answer_is_logged_with_its_reason(
+    answers: dict[str, Any], reason: str, tmp_path: Path
+) -> None:
+    """Review of #141, point 3: the call is checked before it is logged, so its `llm-calls.jsonl`
+    line and `llm_call` row say why the stage stopped. Not retried."""
+    server = Server(_ok(answers), _ok({QUESTION: _answer()}))
+    log = JsonlCallLog(tmp_path / "llm-calls.jsonl")
+    nli = JevNli(_client(server), run_id="r", calls=log, budget=Budget(1.0))
+    with pytest.raises(JevError, match=reason):
+        nli.score([PAIR])
+    (line,) = (json.loads(text) for text in log.path.read_text("utf-8").splitlines())
+    assert line["error"].startswith("unusable answer: ") and reason in line["error"]
+    assert line["response"]["answers"] == answers  # the raw answer is kept
+    assert rows.llm_call(line, run_id=None).error == line["error"]
+    assert len(server.bodies) == 1 and nli.revision == NOT_ANSWERED
 
 
 def test_jev_nli_asks_each_pair_once() -> None:
