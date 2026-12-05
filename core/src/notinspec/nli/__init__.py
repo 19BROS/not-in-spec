@@ -33,6 +33,7 @@ from notinspec.nli.scores import (
     NliModel,
     NliScores,
     NliVersion,
+    SectionNli,
 )
 
 __all__ = [
@@ -57,6 +58,7 @@ __all__ = [
     "NliVersion",
     "RecordedNli",
     "RecordingNli",
+    "SectionNli",
     "TransformersNli",
     "cached_nli",
     "nli_reuse",

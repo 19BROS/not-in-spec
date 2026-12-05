@@ -10,6 +10,7 @@ from notinspec.inventory.merge import Conflict, change_key, merge, parse_version
 from notinspec.inventory.objects import (
     SOURCE_CONFIDENCE,
     SOURCE_PRIORITY,
+    Alias,
     Change,
     ChangeKind,
     Confidence,
@@ -30,6 +31,7 @@ __all__ = [
     "INVENTORY_BUILDER_VERSION",
     "SOURCE_CONFIDENCE",
     "SOURCE_PRIORITY",
+    "Alias",
     "Change",
     "ChangeKind",
     "Confidence",

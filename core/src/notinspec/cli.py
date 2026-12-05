@@ -154,12 +154,16 @@ def main(argv: list[str] | None = None) -> int:
         "run",
         help="extract and ground claims (FIIT: needs FIIT_API_KEY; NLI: needs notinspec[nli])",
         description="Extracts claims like `claims extract`, then grounds each one: citation "
-        "check, NLI premise, NLI with the local model, identifier check. Writes claims.json "
-        "(every claim with its status, dropped ones too) and claims.html.",
+        "check, NLI premise, NLI (jev's `stated` question, or the local model with "
+        "NLI_PROVIDER=local), identifier check. Writes claims.json (every claim with its "
+        "status, dropped ones too) and claims.html.",
     )
     _claims_options(run)
     run.add_argument(
-        "--record-nli", type=Path, help="also save the NLI scores as a recorded-NLI fixture"
+        "--record-nli",
+        type=Path,
+        help="also save the local model's NLI scores as a recorded-NLI fixture "
+        "(NLI_PROVIDER=local; jev's answers are in llm-calls.jsonl, see RecordedJev)",
     )
 
     pack = commands.add_parser(
@@ -634,7 +638,13 @@ def _run_claims(args: argparse.Namespace) -> int:
 def _claims_run(args: argparse.Namespace) -> ClaimsRun:
     """`claims run` without its exit code: writes claims.json and claims.html."""
     run = _ClaimsInput(args)
-    nli = _nli_source().for_run(run.run_id, run.calls)  # jev logs to llm-calls.jsonl too
+    source = _nli_source()
+    if args.record_nli is not None and source.provider != "local":
+        raise ValueError(
+            "--record-nli records the local model (NLI_PROVIDER=local); jev's answers are in "
+            "llm-calls.jsonl (notinspec.jev.recorded.from_call_log)"
+        )
+    nli = source.stated_for_run(run.run_id, run.calls)  # jev logs to llm-calls.jsonl too
     if run.reuse:  # scores of earlier runs into the same --out (SCRUM-105)
         nli = cached_nli(nli, JsonlNliStore(args.out / "nli-store.jsonl"), run.run_id)
     recording = RecordingNli(nli) if args.record_nli is not None else None

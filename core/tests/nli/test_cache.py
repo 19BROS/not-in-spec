@@ -8,7 +8,7 @@ import httpx2
 import pytest
 
 from notinspec.claims.store import MemoryCallLog
-from notinspec.jev import Budget, JevClient, JevError, JevNli, LocalNliSource
+from notinspec.jev import Budget, JevClient, JevError, JevNli, JevStated, LocalNliSource
 from notinspec.jev.nli import QUESTION
 from notinspec.nli import (
     ARGMAX,
@@ -248,3 +248,15 @@ def test_the_source_wraps_every_run_and_grounding() -> None:
     assert isinstance(grounding, CachedNli)
     grounding.score([PAIR])
     assert model.asked == [PAIR]
+
+
+def test_jev_stated_never_shares_a_key_with_v0() -> None:
+    client = JevClient("sk-test", transport=httpx2.MockTransport(lambda _: httpx2.Response(500)))
+
+    def build(cls: type[JevNli]) -> JevNli:
+        return cls(client, run_id="run-1", calls=MemoryCallLog(), budget=Budget(1.0))
+
+    v0, stated = build(JevNli), build(JevStated)
+    assert v0.score_version.startswith("nli:") and stated.score_version.startswith("stated:")
+    assert v0.score_version != stated.score_version
+    assert v0.score_version == build(JevNli).score_version  # the same form, the same key

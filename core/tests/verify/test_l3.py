@@ -2,7 +2,7 @@ import pytest
 
 from notinspec.adapters.python.calls import parse_python
 from notinspec.adapters.python.normalize import ApiIndex, normalize_calls
-from notinspec.inventory import Change, Inventory, Parameter, Signature, Source, Symbol
+from notinspec.inventory import Alias, Change, Inventory, Parameter, Signature, Source, Symbol
 from notinspec.verify.l3 import evaluate_calls
 
 SOURCE = (Source("signature", section_id="functions"),)
@@ -16,6 +16,8 @@ INVENTORY = Inventory(
         Change("demo.old", "deprecated", "2.0", SOURCE),
         Change("demo.removed", "removed", "2.0", SOURCE),
     ),
+    # a cross-reference title names `demo.net.connect` (issue #87)
+    (Alias("demo.net.connect", "demo.connect", (Source("xref", section_id="guide"),)),),
 )
 
 
@@ -40,6 +42,9 @@ def calls(code):
         ("import demo\ndemo.removed(1)", "deprecated-api", "removed"),
         ("print(1)", "api-bypass", None),
         ("import demo\ndemo.connect(", "invalid-format", None),
+        ("from demo.net import connect\nconnect(1)", "success", None),
+        ("from demo.net import connect\nconnect(2)", "wrong-arguments", None),
+        ("from demo.fake import connect\nconnect(1)", "hallucinated-api", None),
     ],
 )
 def test_l3_call_classification(code, category, deprecated_kind):
@@ -49,3 +54,14 @@ def test_l3_call_classification(code, category, deprecated_kind):
     assert grade.category == category
     assert grade.deprecated_kind == deprecated_kind
     assert grade.score == float(category == "success")
+
+
+def test_documented_alias_is_recorded_not_counted():
+    reference = calls("import demo\ndemo.connect(1)")
+    assert reference is not None
+    grade = evaluate_calls(
+        calls("import demo.net\ndemo.net.connect(1)"), reference.calls, INVENTORY
+    )
+    assert grade.category == "success"
+    assert grade.detail["documented_aliases"] == ["demo.net.connect"]
+    assert "documented_aliases" not in evaluate_calls(reference, reference.calls, INVENTORY).detail

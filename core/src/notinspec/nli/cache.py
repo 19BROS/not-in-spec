@@ -221,7 +221,5 @@ class CachedNliSource:
         return cached_nli(self.source.for_run(run_id, calls), self.store, run_id)
 
     def stated_for_run(self, run_id: str, calls: "CallLog") -> NliModel:
-        """Grounding's model, when the source has one apart (jev's `stated`, SCRUM-102)."""
-        build = getattr(self.source, "stated_for_run", self.source.for_run)
-        model: NliModel = build(run_id, calls)
-        return cached_nli(model, self.store, run_id)
+        """Grounding's model (jev: `stated`, SCRUM-102)."""
+        return cached_nli(self.source.stated_for_run(run_id, calls), self.store, run_id)

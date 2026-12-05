@@ -1,6 +1,7 @@
 import itertools
 
 from notinspec.inventory import (
+    Alias,
     Change,
     Conflict,
     Inventory,
@@ -125,3 +126,23 @@ def test_a_value_only_one_source_has_is_no_conflict() -> None:
     assert merge([Inventory((), (with_value,)), Inventory((), (without,))])[1] == ()
     _, conflicts = merge([Inventory((), (c,)) for c in (without, other, with_value)])
     assert conflicts == (Conflict("pkg.f removed 2.0", "replacement", "pkg.g", "pkg.h", (SECOND,)),)
+
+
+def test_aliases_merge_by_path_and_name_one_known_symbol() -> None:
+    def xref(section: str) -> tuple[Source, ...]:
+        return (Source("xref", section_id=section * 16),)
+
+    f, g = symbol(DIRECTIVE), Symbol("pkg.g", "function", (DIRECTIVE,))
+    both = (f, g)
+    parts = [
+        Inventory(both, aliases=(Alias("pkg.mod.f", "pkg.f", xref("x")),)),
+        Inventory(both, aliases=(Alias("pkg.mod.f", "pkg.f", xref("y")),)),
+        Inventory(both, aliases=(Alias("pkg.two.h", "pkg.f", xref("x")),)),
+        Inventory(both, aliases=(Alias("pkg.two.h", "pkg.g", xref("y")),)),  # two symbols: dropped
+        Inventory((f,), aliases=(Alias("pkg.g", "pkg.f", xref("x")),)),  # a symbol in `g`: dropped
+    ]
+    for order in itertools.permutations(parts):
+        inventory, _ = merge(order)
+        (alias,) = inventory.aliases
+        assert (alias.path, alias.symbol) == ("pkg.mod.f", "pkg.f")
+        assert alias.sources == xref("x") + xref("y")

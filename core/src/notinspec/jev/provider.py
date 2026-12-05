@@ -1,10 +1,11 @@
 """Which NLI a process uses: `NLI_PROVIDER=jev|local` (default `jev`; SPEC §6.4, §8).
 
-- `jev`: `JevNli` on the FIIT proxy (needs FIIT_API_KEY). Built per run, because it logs to
-  the run's call log and charges the run's budget (`NOTINSPEC_JEV_COST_CAP_USD`, default 1 $).
+- `jev`: on the FIIT proxy (needs FIIT_API_KEY): `JevStated` for grounding, `JevNli` (V0) for
+  K2, K5a and L2. Built per run, because they log to the run's call log and charge the run's
+  budget (`NOTINSPEC_JEV_COST_CAP_USD`, default 1 $).
 - `local`: today's DeBERTa wanli on the CPU (`TransformersNli`, needs `notinspec[nli]` and the
   cached weights): the fallback for the live demo (docs/JEV_MIGRATION.md). One model for every
-  run of the process.
+  run of the process and every stage, grounding included (argmax, as before jev).
 
 The code never switches on its own: a run uses the provider it started with, and a jev that
 fails stops the run. Switching is an env change and a restart; the stages record which model
@@ -19,6 +20,7 @@ from typing import Literal, Protocol
 from notinspec.claims.store import CallLog
 from notinspec.jev.client import COST_CAP_ENV, JEV, Budget, JevClient
 from notinspec.jev.nli import JevNli
+from notinspec.jev.stated import JevStated
 from notinspec.nli import NliModel, TransformersNli
 
 type Provider = Literal["jev", "local"]
@@ -31,7 +33,11 @@ class NliSource(Protocol):
     provider: Provider
 
     def for_run(self, run_id: str, calls: CallLog) -> NliModel:
-        """The NLI model for one run; `calls` is the run's call log."""
+        """The NLI model of K2, K5a and L2 for one run; `calls` is the run's call log."""
+        ...
+
+    def stated_for_run(self, run_id: str, calls: CallLog) -> NliModel:
+        """The model claim grounding decides with, for one run (it may be a `SectionNli`)."""
         ...
 
 
@@ -46,11 +52,15 @@ class LocalNliSource:
     def for_run(self, run_id: str, calls: CallLog) -> NliModel:
         return self.model
 
+    def stated_for_run(self, run_id: str, calls: CallLog) -> NliModel:
+        return self.model
+
 
 class JevNliSource:
-    """One HTTP client for the process; a `JevNli` and a budget per run. Every `for_run` of the
-    same run shares its budget (claims, L2 generation and L2 evaluation of one hosted run). The
-    budgets live in memory: a worker restarted in the middle of a run starts it from 0."""
+    """One HTTP client for the process; per run a budget, and a `JevNli` or `JevStated` per
+    stage. Every `for_run` and `stated_for_run` of the same run shares its budget (claims, L2
+    generation and L2 evaluation of one hosted run). The budgets live in memory: a worker
+    restarted in the middle of a run starts it from 0."""
 
     provider: Provider = "jev"
 
@@ -68,6 +78,9 @@ class JevNliSource:
 
     def for_run(self, run_id: str, calls: CallLog) -> NliModel:
         return JevNli(self.client, run_id=run_id, calls=calls, budget=self.budget(run_id))
+
+    def stated_for_run(self, run_id: str, calls: CallLog) -> NliModel:
+        return JevStated(self.client, run_id=run_id, calls=calls, budget=self.budget(run_id))
 
 
 def nli_provider(environ: Mapping[str, str] | None = None) -> Provider:
