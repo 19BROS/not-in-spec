@@ -118,3 +118,69 @@ with the #86 fixes):
 - **`:ivar:` / Attributes fields**: no `Variables` or `Attributes` field in any of the 10
   projects (field names counted over all XML), so the new `attribute` value changes nothing
   here.
+
+## Corpus 2 (2026-12-05)
+
+Five more projects, picked as a supervisor might pick them, and built the way the live demo
+builds a random project: `.github/workflows/build-xml.yml` (Run workflow, `repository` + `ref`,
+Python 3.12, nothing else), not a hand-written `build.sh` case. The XML is in
+`tmp/corpus2/<project>/` of whoever built it, not in git.
+
+| Project | Shape | Ref | Build | Docs | Chunks | Symbols | Signatures | Examples |
+|---|---|---|---|---|---|---|---|---|
+| django/django | Python domain written by hand, no autodoc; own object types (`setting`, `templatetag`, `django-admin` options) | `6.0.9` | yes, 1 min | 668 | 8,645 | 2,968 | 1,540 | 4,006 |
+| pytest-dev/pytest | autodoc + hand-written, overloads, `pytest` console blocks, big changelog | `9.2.0` | yes, 1 min | 257 | 2,038 | 571 | 317 | 1,075 |
+| sqlalchemy/sqlalchemy | big autodoc API, sphinx-paramlinks, `pycon+sql` blocks, `conf.py` in `doc/build` | `rel_2_1_10` | **part**: 76 XML files, see below | 76 | 4,373 | 1,422 | 776 | 2,159 |
+| executablebooks/MyST-NB | executed notebooks: cells and their outputs | `v1.4.0` | yes, 1.5 min | 22 | 295 | 107 | 61 | 215 |
+| tox-dev/tox | CLI docs from sphinx-argparse-cli, RTD `build.commands` | `4.67.20` | **no**, see below | | | | | |
+
+Counts with reader 7 and inventory builder 4 (this branch). **No crash** in reader, chunker,
+inventory or examples; `notinspec ci` and the offline L0/L1 survey
+(`python -m notinspec.tasks.survey`) pass on all 4. Reading Django, the largest, takes 2.3 s.
+
+### Builds that fail or stop part way
+
+- **tox**: its docs dependency group needs Python ≥ 3.15 (`release-creator`), which the
+  workflow does not offer, and then `conf.py` imports `truststore`, which nothing installed. The
+  job summary showed Sphinx's "please report this error" line instead of the
+  `ModuleNotFoundError`: `failure()` in `build_sphinx_xml.py` only looks for an exception at the
+  start of a line, and Sphinx indents it (python-telegram-bot failed the same way on
+  2026-12-01).
+- **SQLAlchemy**: `sphinx-build` stops while writing (`TypeError: _call_default_visit() takes 2
+  positional arguments but 3 were given`, in one of zzzeeksphinx, changelog or
+  sphinx-paramlinks), after 76 documents, most of the ORM API missing. The job is green and only
+  its summary says "XML may be incomplete"; a run would show results from part of the docs and
+  not say so.
+
+### What reading the output by eye found
+
+- **Description after an empty `desc`** (Django, fixed in reader 7). Django writes
+  `.. method:: filter(*args, **kwargs)` with no body and its text unindented after it, so in
+  the XML the description is a sibling of the `desc`, not its content. 830 of Django's 3,022
+  Python objects (the Sphinx docs: 3, every other project: 0) had a section with only the
+  signature: gold context without the description, and `versionadded` / `deprecated` in
+  nobody's section (inventory changes 10 → 15 after the fix). The reader now gives the
+  siblings up to the next `desc` or section to the `desc`, when the first of them is a
+  paragraph and the domain is `py` (SPEC §6.1). Text is only moved: the words of all Django
+  chunks are the same before and after; 490 parent sections with no text left give no chunk.
+  Other projects unchanged, except 4 chunks of Sphinx's own docs (examples of
+  `.. py:function::` in "Python Signatures").
+- **Signature names that are not a Python path** (fixed in inventory builder 4). Sphinx keeps the
+  whole text as the name when it cannot parse a signature: Django `.. attribute:: kind = 'day'`
+  (25: `kind`, `lookup_name`, `output_field`, `has_perm(perm, obj=None):`), trio
+  `Asynchronous file interface.wrapped` (2), python-telegram-bot one. They are skipped with a
+  warning instead of becoming symbols and L0 / L1 subjects.
+- **Hosted claims on every chunk.** Django has 7,933 chunks with prose, 2,279 extraction
+  requests per extractor (pytest 684, SQLAlchemy 1,190, urllib3 116); the hosted worker asked
+  for all of them. Separate PR.
+- Left for issues: Django's flattened index documents 13 classes without a module
+  (`CreateView` besides `django.views.generic.edit.CreateView`); pytest's plugin list is one
+  table of 72,261 tokens in one chunk (tables are never cut; no prose, so no claims); pytest's
+  hooks and fixtures are functions in `_pytest.*`, so L1 asks for `_pytest.hookspec.…` paths;
+  MyST-NB notebook outputs keep ANSI colour codes as `[93m` (the builder drops only the escape
+  character).
+- Unknown fields and nodes, left as warnings: SQLAlchemy `Raise` (a typo), `Attribute impl`,
+  `Attribute op`, `decoration`, `footer_topic`; pytest `param msg`, `param kwargs` (fields after
+  a section inside a docstring, so outside the parameter list); MyST-NB `Setter accepts`.
+- Notebooks (MyST-NB) read well: an input cell is an `ipython3` code block, its output a
+  `myst-ansi` block (an example without an adapter, so no call record).
