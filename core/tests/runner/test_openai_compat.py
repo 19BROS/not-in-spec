@@ -104,7 +104,7 @@ def test_thinking_off_is_sent_as_chat_template_kwargs(
     assert sent[0]["chat_template_kwargs"] == {"enable_thinking": False}
 
 
-def test_fiit_sends_only_the_free_models(request_: ChatRequest, body: dict[str, Any]) -> None:
+def test_fiit_sends_only_the_allowed_models(request_: ChatRequest, body: dict[str, Any]) -> None:
     sent: list[httpx2.Request] = []
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -112,11 +112,14 @@ def test_fiit_sends_only_the_free_models(request_: ChatRequest, body: dict[str, 
         return httpx2.Response(200, json=body)
 
     fiit = provider(handler, FIIT)
-    for model in ("claude-haiku-5.5-fiit", "gpt-6-luna-fiit", "openrouter-free"):
+    # the other paid models draw from the team's budget; Haiku is the one allowed (SPEC §8)
+    for model in ("claude-sonnet-5.5-fiit", "gpt-6-luna-fiit", "openrouter-free"):
         with pytest.raises(ModelUnavailable, match="not allowed"):
             fiit.complete(ChatRequest(model, request_.messages))
     assert sent == []  # refused before anything was sent
-    fiit.complete(ChatRequest("qwen3.8-flash-next", request_.messages))
+    for model in ("qwen3.8-flash-next", "claude-haiku-5.5-fiit"):
+        fiit.complete(ChatRequest(model, request_.messages))
+    assert len(sent) == 2
     assert str(sent[0].url) == "https://litellm.blockfinlab.xyz/v1/chat/completions"
 
 
@@ -442,3 +445,17 @@ def test_bad_retry_after_falls_back_to_reset(request_: ChatRequest) -> None:
 def test_odd_error_code_is_a_provider_error(request_: ChatRequest, code: object) -> None:
     with pytest.raises(ProviderError, match="HTTP 400: bad"):
         provider(reply(400, {"error": {"message": "bad", "code": code}})).complete(request_)
+
+
+def test_haiku_is_sent_without_a_temperature(request_: ChatRequest, body: dict[str, Any]) -> None:
+    # the proxy answers HTTP 400 "anthropic does not support parameters: ['temperature']"
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(200, json=body)
+
+    fiit = provider(handler, FIIT)
+    for model in ("claude-haiku-5.5-fiit", "qwen3.8-flash-next"):
+        fiit.complete(ChatRequest(model, request_.messages))
+    assert "temperature" not in sent[0] and sent[1]["temperature"] == 0.0
