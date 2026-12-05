@@ -58,6 +58,8 @@ export function Runs(props: { runs: RunSummary[] }) {
                 const href = runHref(r.id)
                 const c = r.counts
                 const open = hasDocument(r)
+                // a hosted run that is still going: its progress is the page to watch
+                const live = r.status === 'queued' || r.status === 'running'
                 return (
                   <tr
                     key={r.id}
@@ -100,10 +102,16 @@ export function Runs(props: { runs: RunSummary[] }) {
                       {c?.claims == null ? '–' : `${num(c.claims_kept)} / ${num(c.claims)}`}
                     </td>
                     <td className="num nowrap" onClick={(e) => e.stopPropagation()}>
+                      {live && (
+                        <>
+                          <a href={runHref(r.id, 'progress')}>Progress</a>
+                          {(open || r.results) && ' · '}
+                        </>
+                      )}
                       {open && <a href={href}>Open</a>}
                       {open && r.results && ' · '}
                       {r.results && <a href={runHref(r.id, 'results')}>Results</a>}
-                      {!open && !r.results && <span className="muted">–</span>}
+                      {!open && !r.results && !live && <span className="muted">–</span>}
                     </td>
                   </tr>
                 )
