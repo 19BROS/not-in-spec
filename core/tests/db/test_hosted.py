@@ -998,6 +998,7 @@ def test_a_main_run_has_no_baseline_part(service, tmp_path):
 
 def test_a_rerun_reuses_claims_and_nli_scores(service, identity, tmp_path):
     """Real FIIT responses and a fake NLI classifier, as above: the second run asks nothing."""
+    from notinspec.claims import GEMMA_EXTRACTOR, QWEN_EXTRACTOR
     from notinspec.db.hosted_claims import HostedClaims
     from notinspec.db.stores import DbNliStore
     from notinspec.jev import LocalNliSource
@@ -1029,6 +1030,7 @@ def test_a_rerun_reuses_claims_and_nli_scores(service, identity, tmp_path):
         ModelClient(provider, max_attempts=1),
         CachedNliSource(LocalNliSource(nli), DbNliStore(service.engine)),
         service.uploads_dir / "calls",
+        extractors=(QWEN_EXTRACTOR, GEMMA_EXTRACTOR),  # the recording's (runs 009-011)
     )
     chunk_ids = {"567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133", "dab80b5788c33002"}
 
