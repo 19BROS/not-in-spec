@@ -16,6 +16,7 @@ from notinspec.chunking import chunk_blocks
 from notinspec.claims import CallLog, JsonlCallLog, load_grounded_claims
 from notinspec.inventory import build_inventory
 from notinspec.jev import NliSource, nli_source
+from notinspec.nli import JsonlNliStore, cached_nli
 from notinspec.runner import ModelClient
 from notinspec.runner.openai_compat import FIIT, OpenAICompatProvider
 from notinspec.sphinx import read_sphinx_xml
@@ -96,7 +97,11 @@ def main(argv: list[str] | None = None) -> int:
             chunks,
             context=context,
             writer=_l2_writer(run_id, calls),
-            nli=_nli_source().for_run(run_id, calls),
+            nli=cached_nli(  # scores of earlier runs next to --out (SCRUM-105)
+                _nli_source().for_run(run_id, calls),
+                JsonlNliStore(args.out.with_name("nli-store.jsonl")),
+                run_id,
+            ),
             cap=args.cap,
             existing=existing,
         )

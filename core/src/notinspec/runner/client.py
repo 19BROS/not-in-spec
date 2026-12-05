@@ -47,9 +47,11 @@ class MemoryCache:
 class ModelClient:
     """One answer per task, model and mode in a run (FAQ §4).
 
-    A resumed run reuses cached answers. The cache key includes the run ID, so a new run always
-    asks again. Only failures that produced no answer are retried; a wrong or malformed answer is a
-    result. A rate limit asking to wait longer than `max_wait` pauses the run instead of sleeping.
+    A resumed run reuses cached answers. The cache key includes the run ID: `MemoryCache` keeps
+    one run's answers, `db.stores.DbResponseCache` also gives an earlier run's answer to the same
+    request (SPEC §7). A hit sends nothing, logs nothing and takes no rate limit. Only failures
+    that produced no answer are retried; a wrong or malformed answer is a result. A rate limit
+    asking to wait longer than `max_wait` pauses the run instead of sleeping.
     """
 
     def __init__(

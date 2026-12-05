@@ -56,6 +56,7 @@ APPEND_ONLY = (
     "pr_closed",
     "llm_call",
     "claim_answer",
+    "nli_score",
     "test_item",
     "golden_set_version",
     "golden_set_commit",
@@ -635,6 +636,33 @@ class ClaimAnswer(Base):
     run_ref: Mapped[str] = mapped_column(Text)
     prompt_hash: Mapped[str] = mapped_column(Text)
     answered_model: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class NliScore(Base):
+    """The NLI cache (`nli.cache`): scores reused by later runs while the key stays the same.
+
+    Append-only: a later score for the same key wins (highest id). Only scores the model
+    returned are stored, never a failure. `key_hash` is `NliKey.hash` over the plain columns.
+    """
+
+    __tablename__ = "nli_score"
+
+    id: Mapped[int] = _id()
+    key_hash: Mapped[str] = mapped_column(Text, index=True)
+    model_id: Mapped[str] = mapped_column(Text)
+    score_version: Mapped[str] = mapped_column(Text)
+    decision_rule: Mapped[str] = mapped_column(Text)
+    section: Mapped[str | None] = mapped_column(Text)  # jev's `stated` reads it apart
+    premise: Mapped[str] = mapped_column(Text)
+    hypothesis: Mapped[str] = mapped_column(Text)
+    entailment: Mapped[float] = mapped_column(Double)
+    neutral: Mapped[float] = mapped_column(Double)
+    contradiction: Mapped[float] = mapped_column(Double)
+    truncated: Mapped[bool] = mapped_column(Boolean)
+    answered_model: Mapped[str | None] = mapped_column(Text)  # jev: the model that answered
+    run_id: Mapped[int | None] = _fk("run.id", nullable=True, index=False)  # NULL: a CLI run
+    run_ref: Mapped[str] = mapped_column(Text)  # the run that scored it
     created_at: Mapped[datetime] = _created()
 
 

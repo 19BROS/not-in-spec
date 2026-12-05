@@ -217,7 +217,8 @@ def _answer(
         reason="no evaluator for this item",
         tokens_in=tokens_in,
         tokens_out=tokens_out,
-        cost_usd=_cost(completion),
+        # an earlier run's answer: this run sent nothing; the original call keeps its cost
+        cost_usd=0.0 if completion.reused else _cost(completion),
     )
     if item.evaluate is None:
         return answered

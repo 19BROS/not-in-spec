@@ -1,15 +1,20 @@
-"""Database versions of the pipeline's storage protocols (`claims.store.CallLog`, `ClaimStore`).
+"""Database versions of the pipeline's storage protocols (`claims.store.CallLog`, `ClaimStore`,
+`nli.cache.NliStore`, `runner.ResponseCache`).
 
 The CLI keeps its JSONL files; the worker and the API pass these instead, and the pipeline does
 not know the difference (SPEC §18: pipeline code never imports `notinspec.db`).
 """
 
-from sqlalchemy import Engine, select
+from collections.abc import Sequence
+from dataclasses import replace
+
+from sqlalchemy import Engine, case, select
 from sqlalchemy.orm import Session
 
 from notinspec.claims.model import RawClaim
 from notinspec.claims.store import LlmCall, ReuseKey, StoredAnswer
 from notinspec.db import models, rows
+from notinspec.nli import NliKey, NliScores
 from notinspec.runner import CacheKey, Completion
 from notinspec.runner.executor import CALL_ROLE
 from notinspec.runner.openai_compat import parse_completion
@@ -38,7 +43,16 @@ class DbCallLog:
 
 
 class DbResponseCache:
-    """Replay the raw answer if the process stopped after logging it but before scoring it."""
+    """A model under test's answer to the same request, from this run or an earlier one.
+
+    The key is the requested model and the prompt hash, which covers the whole request: the
+    messages (gold context included), temperature, max tokens and the other parameters
+    (`ChatRequest.prompt_hash`). This run's own answer wins (a resumed run), then the latest
+    answer of any run, so a rerun of unchanged docs asks the provider nothing (SPEC §7, §10).
+    Only answers that came back without an error count. Nothing is copied: the new run's result
+    links the original `llm_call` (`DbResultStore`), and an answer of another run comes back
+    `reused`, so the executor charges this run nothing for it.
+    """
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -46,24 +60,88 @@ class DbResponseCache:
     def get(self, key: CacheKey) -> Completion | None:
         call = models.LlmCall
         with Session(self.engine) as session:
-            raw = session.scalar(
-                select(call.response)
+            found = session.execute(
+                select(call.response, call.run_ref)
                 .where(
-                    call.run_ref == key.run_id,
                     call.model == key.model,
                     call.prompt_hash == key.prompt_hash,
                     call.role == CALL_ROLE,
                     call.error.is_(None),
                     call.response.is_not(None),
                 )
-                .order_by(call.id.desc())
+                .order_by(case((call.run_ref == key.run_id, 0), else_=1), call.id.desc())
                 .limit(1)
-            )
-        return parse_completion(raw, key.model) if raw is not None else None
+            ).first()
+        if found is None:
+            return None
+        raw, run_ref = found
+        completion = parse_completion(raw, key.model)
+        return replace(completion, reused=True) if run_ref != key.run_id else completion
 
     def put(self, key: CacheKey, completion: Completion) -> None:
         # The executor's per-attempt observer has already appended this response.
         return None
+
+
+class DbNliStore:
+    """`NliStore` on the append-only `nli_score` table: the latest score for a key wins.
+
+    `require_run` as in `DbCallLog`: off for the CLI, whose runs are not in the database.
+    """
+
+    BATCH = 500  # keys per query
+
+    def __init__(self, engine: Engine, *, require_run: bool = True) -> None:
+        self.engine = engine
+        self.require_run = require_run
+
+    def get_many(self, keys: Sequence[NliKey]) -> dict[str, NliScores]:
+        hashes = sorted({k.hash for k in keys})
+        s = models.NliScore
+        found: dict[str, NliScores] = {}
+        with Session(self.engine) as session:
+            for start in range(0, len(hashes), self.BATCH):
+                rows_ = session.scalars(
+                    select(s)
+                    .where(s.key_hash.in_(hashes[start : start + self.BATCH]))
+                    .order_by(s.id)
+                )
+                for row in rows_:  # ascending id: the latest wins
+                    found[row.key_hash] = NliScores(
+                        row.entailment,
+                        row.neutral,
+                        row.contradiction,
+                        row.truncated,
+                        answered_model=row.answered_model,
+                    )
+        return found
+
+    def put_many(self, entries: Sequence[tuple[NliKey, NliScores]], run_id: str) -> None:
+        if not entries:
+            return
+        with Session(self.engine) as session, session.begin():
+            run = session.scalar(select(models.Run.id).where(models.Run.public_id == run_id))
+            if run is None and self.require_run:
+                raise LookupError(f"run {run_id} is not in the database")
+            session.add_all(
+                models.NliScore(
+                    key_hash=key.hash,
+                    model_id=key.model_id,
+                    score_version=key.score_version,
+                    decision_rule=key.decision_rule,
+                    section=key.section,
+                    premise=key.premise,
+                    hypothesis=key.hypothesis,
+                    entailment=scores.entailment,
+                    neutral=scores.neutral,
+                    contradiction=scores.contradiction,
+                    truncated=scores.truncated,
+                    answered_model=scores.answered_model,
+                    run_id=run,
+                    run_ref=run_id,
+                )
+                for key, scores in entries
+            )
 
 
 class DbClaimStore:
