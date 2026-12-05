@@ -1,6 +1,6 @@
 """jev, the NLI since 2026-12-03 (SPEC §6.4, §8; docs/JEV_MIGRATION.md): the client for the FIIT
-proxy's `/v1/systemone`, `JevNli`, its recorded fake, and the choice between jev and the local
-cross-encoder (`NLI_PROVIDER`).
+proxy's `/v1/systemone`, `JevNli`, `JevGrade` (L2 evaluation, §6.10), its recorded fake, and the
+choice between jev and the local cross-encoder (`NLI_PROVIDER`).
 
 `notinspec.nli` never imports this package; this package imports it.
 """
@@ -17,6 +17,7 @@ from notinspec.jev.client import (
     JevConfig,
     JevError,
 )
+from notinspec.jev.grade import Grade, JevGrade
 from notinspec.jev.nli import JevNli
 from notinspec.jev.provider import (
     PROVIDER_ENV,
@@ -38,11 +39,13 @@ __all__ = [
     "PROVIDER_ENV",
     "Budget",
     "CostCapReached",
+    "Grade",
     "JevAnswer",
     "JevAttempt",
     "JevClient",
     "JevConfig",
     "JevError",
+    "JevGrade",
     "JevNli",
     "JevNliSource",
     "LocalNliSource",

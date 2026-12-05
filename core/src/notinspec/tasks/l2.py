@@ -16,7 +16,7 @@ from notinspec.claims import GroundedClaim
 from notinspec.crosscheck.k5a import K5aResult, claim_ref
 from notinspec.grounding import identifiers_in, inventory_names, normalize
 from notinspec.inventory import Inventory, Source, Symbol
-from notinspec.nli import NliModel
+from notinspec.nli import NliModel, NliScores, NliVersion
 from notinspec.tasks.generation import OPERATOR_VERSIONS, GenerationContext
 from notinspec.tasks.identity import identity_key
 from notinspec.tasks.models import (
@@ -331,11 +331,11 @@ def generate_l2(
                     break
             else:
                 written.append((c, q))
-        for (c, q), failed in zip(written, _self_check(nli, written), strict=True):
+        for (c, q), (failed, checked_by) in zip(written, _self_check(nli, written), strict=True):
             if failed is not None:
                 skipped.append(SkippedTask(claim_ref(c.claim), "claim", failed))
                 continue
-            items.append(_item(context, c, q, writer.name))
+            items.append(_item(context, c, q, writer.name, checked_by))
             done.add(c.chunks[0].section_id)
         queues = [q for q in queues if q and q[0].chunks[0].section_id not in done]
     return GenerationResult(
@@ -347,10 +347,11 @@ def generate_l2(
 
 def _self_check(
     nli: NliModel, written: Sequence[tuple[L2Candidate, ClaimQuestion]]
-) -> list[str | None]:
-    """Per question, why it is dropped, or None. The writer's own answer must entail the claim
-    with the main question and with every paraphrase: the model can be asked any of them, and
-    the text is frozen. One NLI batch for all of them."""
+) -> list[tuple[str | None, str]]:
+    """Per question, why it is dropped (or None), and which NLI decided (`TaskText.self_check`).
+    The writer's own answer must entail the claim with the main question and with every
+    paraphrase: the model can be asked any of them, and the text is frozen. One NLI batch for
+    all of them."""
     pairs = [
         (premise(text, q.answer), c.reference.claim)
         for c, q in written
@@ -358,17 +359,27 @@ def _self_check(
     ]
     scores = iter(nli.score(pairs) if pairs else [])
     decide = nli.decision_rule.decide
-    failed: list[str | None] = []
+    version = NliVersion.of(nli)  # after the answers: jev's revision names who answered
+    out: list[tuple[str | None, str]] = []
     for _, q in written:
-        main, *others = (decide(next(scores)) for _ in (q.question, *q.paraphrases))
+        given = [next(scores) for _ in (q.question, *q.paraphrases)]
+        main, *others = (decide(s) for s in given)
         bad = next((label for label in others if label != "entailment"), None)
+        checked_by = _checked_by(version, given)
         if main != "entailment":
-            failed.append(f"writer-self-check-{main}")
+            out.append((f"writer-self-check-{main}", checked_by))
         elif bad is not None:
-            failed.append(f"writer-self-check-paraphrase-{bad}")
+            out.append((f"writer-self-check-paraphrase-{bad}", checked_by))
         else:
-            failed.append(None)
-    return failed
+            out.append((None, checked_by))
+    return out
+
+
+def _checked_by(version: NliVersion, scores: Sequence[NliScores]) -> str:
+    """`<model>@<revision> <rule>`; a model that is not pinned (jev) gives the models that
+    answered these pairs instead of its revision."""
+    answered = ",".join(dict.fromkeys(s.answered_model for s in scores if s.answered_model))
+    return f"{version.model_id}@{answered or version.revision} {version.decision_rule}"
 
 
 def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> ClaimQuestion | WriterSkip:
@@ -397,7 +408,9 @@ def _write(writer: ClaimQuestionWriter, c: L2Candidate) -> ClaimQuestion | Write
     return answer
 
 
-def _item(context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: str) -> TestItem:
+def _item(
+    context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: str, checked_by: str
+) -> TestItem:
     return TestItem(
         project=context.project,
         chunk_id=c.chunks[0].id,
@@ -406,7 +419,7 @@ def _item(context: GenerationContext, c: L2Candidate, q: ClaimQuestion, writer: 
         question_kind="claim",
         reference=c.reference,
         sources=c.sources,
-        wording=TaskText(q.question, q.paraphrases, writer, answer=q.answer),
+        wording=TaskText(q.question, q.paraphrases, writer, answer=q.answer, self_check=checked_by),
         input_snapshot_hash=context.input_snapshot_hash,
         docs_version=context.docs_version,
         generator_version=context.generator_version,
