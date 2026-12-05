@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
@@ -625,7 +625,7 @@ def render_results_comment(
     if worst:
         lines += ["", "**Worst sections**", ""]
         for s, n in worst:
-            link = f"{web_url}/results?section={quote(s.chunk_id)}"
+            link = _section_link(web_url, s)
             item_word = "item" if n == 1 else "items"
             lines.append(
                 f"- [{_md(s.breadcrumb)}]({link}): {n} failed {item_word} at {s.level}, "
@@ -643,6 +643,12 @@ def render_results_comment(
         f"[Results]({web_url}/results) · [HTML report]({_report_url(web_url)})",
     ]
     return "\n".join(lines)
+
+
+def _section_link(web: str, s: SectionCell) -> str:
+    """The web's results at this section's failed items, for its model and mode."""
+    query = urlencode({"section": s.chunk_id, "model": s.model, "mode": s.mode})
+    return f"{web}/results?{query}"
 
 
 def _report_url(web_url: str) -> str:
@@ -717,7 +723,7 @@ def render_results_report(
             "<th>Failed items<th>Passed"
         )
         for s, n in worst:
-            link = f"{web}/results?section={quote(s.chunk_id)}"
+            link = _section_link(web, s)
             out.append(
                 f"<tr><td><a href='{_e(link)}'>{_e(s.breadcrumb)}</a>"
                 f"<div class=meta>{_e(s.source)}</div><td>{s.level}<td><code>{_e(s.model)}</code>"

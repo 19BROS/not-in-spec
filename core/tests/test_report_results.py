@@ -40,7 +40,9 @@ def test_comment_has_levels_per_model_and_mode_sections_links_and_the_verdict_sl
     assert "| L1 | – | 1/3 (33 %) | 2/3 (67 %) |" in comment
     assert "L2 (" in comment and "L4 (" in comment  # unavailable levels say why
     assert "`openai/gpt-oss-20b` stopped" in comment
-    assert f"]({WEB}/results?section=700a3c199769b228)" in comment
+    assert (
+        f"]({WEB}/results?section=700a3c199769b228&model=qwen%2Fqwen3.8-27b&mode=none)" in comment
+    )
     assert "https://notinspec.example/api/runs/r1/report.html" in comment
     assert "average" not in comment.replace("never averaged", "")
 
@@ -76,6 +78,6 @@ def test_report_shows_results_failed_answers_and_findings_escaped() -> None:
     assert "<script" not in page
     assert "Results per level" in page and "Worst sections" in page
     assert "6 answers, highest level first." in page  # the sample's failed answers
-    assert "/#/runs/20261202T1000Z-urllib3-ab12/results?section=700a3c199769b228" in page
+    assert "/#/runs/20261202T1000Z-urllib3-ab12/results?section=700a3c199769b228&amp;model=" in page
     assert "&lt;x&gt;" in page and "x is &lt;int&gt;" in page
     assert "No findings stored" in render_results_report(sample())
