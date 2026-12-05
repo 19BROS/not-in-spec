@@ -122,7 +122,7 @@ def test_correct_needs_the_confirmation_wrong_and_unclear_stay() -> None:
     assert correct.grade.answered_model == JEV_ANSWERED
     assert correct.grade.probabilities["correct"] == 0.9
     assert correct.scores is not None and correct.scores.answered_model == JEV_ANSWERED
-    assert correct.nli is not None and correct.nli.model_id == "jev-openrouter"
+    assert correct.nli is not None and correct.nli.model_id == "jev-openrouter/nli-v0"
     assert unconfirmed.grade is not None and unconfirmed.grade.choice == "correct"
     assert unconfirmed.scores is not None and unconfirmed.scores.neutral == 0.9
     # no confirmation is asked for `wrong` and `unclear`

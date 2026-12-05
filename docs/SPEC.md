@@ -326,6 +326,7 @@ Symbol
  │        │        └─ 1:n  Constraint
  │        └─ 1:1  ReturnType
  └─ 1:n  Change
+Alias   – another import path of a Symbol, from cross-reference titles
 Source  – attached to every object above
 ```
 
@@ -335,6 +336,7 @@ Source  – attached to every object above
 | B · signature and table parser | `Symbol`, `Signature`, `Parameter`, `Constraint`, `ReturnType`; `Change` from version directives (below) | signature, high confidence |
 | C · example normalization | `Symbol`, `Parameter`, only if not yet in the inventory | example, medium confidence |
 | D · *change* claim | `Change` | changelog, low confidence → review by our team ([§2.5](#25-golden-set-review)) |
+| B · Sphinx cross-reference titles | `Alias` | xref, high confidence |
 
 - **Merge:** objects of the same symbol from several sources are merged with priority **spec > signature > example > changelog**. A disagreement between sources is a `Finding`.
 - **`Constraint` from Sphinx** (component B, deterministic, `notinspec.inventory.constraints`): a `Literal[...]` annotation gives an enum; a parameter entry gives constraints only in a few fixed shapes. Enum: numpydoc's type `{'C', 'F'}` / `str in {…}`, or text "One of …", "…, one of …", "must be one of …", "either … or …", "Supported values / options: …", and only when every value is a Python literal (`PRIVATE` or `{sum, min, max}` give none). Range: "Must be (a) positive / non-negative …", "A non-negative integer …", "Must be greater than zero / at least 2", "Must be between 1 and 360", "must be in the interval [0, 1]"; only "must", only about the parameter itself, and only when the rule ends the sentence ("Must be a positive integer or None" gives none). Unit: "(in seconds)", "in bytes" in the first two sentences, "Number of seconds …", "How many seconds …"; a fixed list of units. Precision before recall: a wrong constraint is a false K2 contradiction and a wrong L3 value. Coverage is low: of the parameter entries, urllib3 gets 8 units (`Timeout(connect)`, `Retry(backoff_max)`, …) and no enum or range, trio 6 units and 2 ranges, hydra-zen none, networkx 19 enums, 4 ranges and 3 units of 2 821 entries. `format`, rules between parameters, lengths and ranges with a name as bound are not read ([§18](#18-open-items)).
@@ -363,6 +365,7 @@ Source  – attached to every object above
   - Anything said only in the directive's text: the replacement or rename target ("Renamed to `format_multipart_header_param()`"), a parameter named only in prose (urllib3's `header_formatter` sits on the class) and the planned removal version. These come only through a *change* claim (D).
   - **`versionchanged` gives no `Change`.** It is free text about any kind of change: of its three uses in urllib3, one is a deprecation, one a rename and one a change in behaviour. Its text goes to claims (D) like any prose.
 - Verified on the three example libraries: urllib3 has 3 `deprecated` and 3 `versionchanged`, hydra-zen has 6 `deprecated` (5 on parameters), trio has none. The big urllib3 changes (`Retry(method_whitelist=…)` → `allowed_methods`, removed in 2.0) are only in the changelog, so D is needed anyway.
+- **`Alias`** (#87): Sphinx autodoc titles every cross-reference with the object's own module, so the docs name `urllib3.util.retry.Retry` for `urllib3.util.Retry`, which is documented under `urllib3.util`. The reader keeps such titles with their target (`Block.xrefs`); the builder keeps one as an `Alias` only when the target is a symbol, the path is of the symbol's own top-level package (`ssl.SSLContext` titles a link to `urllib3.util.SSLContext`) and no module on it is private (`urllib3._base_connection`, all 11 of python-telegram-bot). The Python adapter resolves such an import to the symbol with a `documented-alias` issue, not `wrong-module`; L3 does not count it ([§6.10](#610-evaluation)), and K1 reports nothing for it. On urllib3, trio, hydra-zen and the built corpus (`core/examples/sphinx/CORPUS.md`): urllib3 7 aliases, networkx 2, pydicom 2, trio and python-telegram-bot none (only private modules), the other 8 none. Aliases are rebuilt from the stored chunks and not stored in their own table yet ([§18](#18-open-items)).
 - **Outside the inventory:** `Chunk`, `Example`, `CallRecord`, `Claim`, `Finding`, `TestItem`, `Reference`. The composition graph is built from `ReturnType` and the data flow in call records.
 
 ### 6.4 Prose and changelog → `Claim`
@@ -539,6 +542,8 @@ Every test item × model × mode. **All raw responses are stored.**
   | `deprecated-api` | symbol / parameter is removed or deprecated per `Change`. The result records which kind. Whether a deprecated one (which still works) can fail the CI gate is open ([§18](#18-open-items)). |
   | `api-bypass` | reaches the goal without the documented API |
   | `invalid-format` | answer cannot be parsed |
+
+  An import path that is an `Alias` ([§6.3](#63-inventory)) is no error: the call counts as written with the documented path, and the paths are listed in the result's detail.
 
 - **L4 (OpenAPI only):** the model's HTTP request is sent to a Prism mock started from the spec, which validates path, method, parameters, body, headers and auth. Prism is stateless: multi-step tasks using an `id` from a previous response are checked structurally only.
 
@@ -894,7 +899,8 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] Project limits: allowed models, budget per run / per month, upload size
 - [x] Where the DB models live in code: in `core` as `notinspec.db`, installed with the extra `notinspec[db]` (API and worker), so the CLI does not need SQLAlchemy. Logic around the DB (item reuse by identity key, baselines, superseded items) is logic too, so it stays in `core`. Pipeline code never imports `notinspec.db`: it works on dataclasses, and only `db` maps them to tables. A separate workspace package was rejected: one more package, and logic would drift into it
 - [ ] `deprecated-api` for a **deprecated** symbol or parameter (it still works, but the docs say to use the new one): may it fail the CI gate, or only warn ([§6.10](#610-evaluation))?
-- [ ] L3 and K1: an import path the docs name only in cross-reference titles or the changelog (`from urllib3.util.retry import Retry`) is `wrong-module`; 7 of 32 recorded L3 answers do this, and the code works. Accept such paths, or leave it to the L3 evaluator (#87)
+- [x] L3 and K1: an import path the docs name only in cross-reference titles (`from urllib3.util.retry import Retry`) was `wrong-module`; 7 of 32 recorded L3 answers do this, and the code works. Decided in #90 (option 1): such a path is an `Alias` with a `documented-alias` issue that L3 does not count as `hallucinated-api`; a private module or another package is not one ([§6.3](#63-inventory), #87). A path named only in the changelog stays `wrong-module`
+- [ ] `Alias` in the DB: aliases are rebuilt from the stored chunks (`Block.xrefs`) and have no table of their own, so the stored inventory of an ingestion lacks them (#148)
 - [ ] Inventory has no base classes, so a member inherited from a documented base (`HTTPSConnectionPool.urlopen`) or an undocumented one (`HTTPConnectionPool.request` from `RequestMethods`) is not found, and L3 reports it as hallucinated (#88)
 - [x] Backup of the uploaded-inputs volume: the `backup` service copies new and grown files of `uploads` (archives, raw-call journals) next to the daily `pg_dump`, never pruned ([docs/DEPLOY.md](DEPLOY.md#backups-spec-6))
 - [ ] Action when our service is down or the run times out: fail the check or skip it. Proposal in [§11.1](#111-upload-api): a warning and a "no result" comment, and the job passes

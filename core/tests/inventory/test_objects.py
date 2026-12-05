@@ -5,6 +5,7 @@ import pytest
 
 from notinspec.adapters.canonical import canonical_json, content_hash
 from notinspec.inventory import (
+    Alias,
     Change,
     Constraint,
     Inventory,
@@ -163,3 +164,16 @@ def test_removed_symbol_has_changes_but_no_symbol() -> None:
 def test_inventory_rejects_duplicate_symbols() -> None:
     with pytest.raises(ValueError, match="duplicate symbol paths"):
         Inventory((format_header_param(), format_header_param((CHANGELOG,))))
+
+
+def test_inventory_rejects_aliases_it_cannot_resolve() -> None:
+    xref = (Source("xref", section_id="x" * 16),)
+    symbol = format_header_param()
+    good = Alias("urllib3.fields.header.format_header_param", symbol.path, xref)
+    assert Inventory((symbol,), aliases=(good,)).aliases == (good,)
+    with pytest.raises(ValueError, match="not in the inventory"):
+        Inventory((symbol,), aliases=(Alias("urllib3.x.Gone", "urllib3.Gone", xref),))
+    with pytest.raises(ValueError, match="not symbols"):
+        Inventory((symbol,), aliases=(Alias(symbol.path, symbol.path, xref),))
+    with pytest.raises(ValueError, match="xref sources"):
+        Alias("urllib3.x.f", symbol.path, (SIGNATURE,))

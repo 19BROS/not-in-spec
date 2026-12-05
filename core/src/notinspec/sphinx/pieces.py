@@ -34,6 +34,7 @@ class Piece:
     parameters: tuple[SignatureParameter, ...] | None = None
     directives: list[tuple[str, str]] = dataclasses.field(default_factory=list)
     nested: list[Nested] = dataclasses.field(default_factory=list)
+    xrefs: list[tuple[str, str]] = dataclasses.field(default_factory=list)
 
 
 def text_piece(line: str) -> Piece:

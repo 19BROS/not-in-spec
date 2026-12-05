@@ -239,14 +239,14 @@ def test_jev_nli_logs_every_decision_as_an_append_only_call() -> None:
     server = Server(httpx2.Response(503), _ok({QUESTION: _answer("neutral")}, cost="0.00001"))
     nli = _jev_nli(_client(server), calls)
     assert (nli.model_id, nli.revision, nli.decision_rule) == (
-        "jev-openrouter",
+        "jev-openrouter/nli-v0",  # the question's version is part of the model
         NOT_ANSWERED,
         ARGMAX,
     )
     (scores,) = nli.score([PAIR])
     assert scores == NliScores(0.0, 1.0, 0.0, answered_model=JEV_ANSWERED)
     assert nli.revision == JEV_ANSWERED  # not pinned: the model that answered
-    assert NliVersion.of(nli) == NliVersion("jev-openrouter", JEV_ANSWERED, "argmax")
+    assert NliVersion.of(nli) == NliVersion("jev-openrouter/nli-v0", JEV_ANSWERED, "argmax")
     failed, answered = calls.calls
     assert (failed.role, failed.extractor, failed.chunk_id, failed.run_id) == (
         "decision", "nli", None, "r1",

@@ -465,7 +465,7 @@ def test_self_check_on_jev() -> None:
     assert len(result.items) == 2 and len(bodies) == 2 * 3
     assert all(b["questions"] == {"nli": V0} for b in bodies)
     assert {i.wording.self_check for i in result.items} == {
-        "jev-openrouter@typesafe/jev-1.14-20261014 argmax"
+        "jev-openrouter/nli-v0@typesafe/jev-1.14-20261014 argmax"
     }
     assert {(c.role, c.extractor) for c in calls.calls} == {("decision", "nli")}
 

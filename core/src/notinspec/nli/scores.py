@@ -3,7 +3,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 type Label = Literal["entailment", "neutral", "contradiction"]
 
@@ -69,6 +69,18 @@ class NliModel(Protocol):
 
     def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
         """Scores (premise, hypothesis) pairs, in input order."""
+        ...
+
+
+@runtime_checkable
+class SectionNli(NliModel, Protocol):
+    """A model that reads a grounding premise in two parts: the section it is from (the
+    breadcrumb) and the excerpt (jev's `stated`, SCRUM-102). The premise text joins them with
+    ": ", and a heading can contain ": " too ("Configs Are Code: Threat Model"), so the
+    grounding step hands them over apart when the model has this method."""
+
+    def score_sections(self, items: Sequence[tuple[str, str, str]]) -> list[NliScores]:
+        """Scores (section, excerpt, claim) triples, in input order."""
         ...
 
 

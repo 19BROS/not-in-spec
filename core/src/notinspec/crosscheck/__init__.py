@@ -14,6 +14,7 @@ from notinspec.crosscheck.k2 import (
     check_claims_against_signatures,
     check_documented_types,
     names_parameter,
+    narrower_class,
     signature_facts,
     type_names,
 )
@@ -51,6 +52,7 @@ __all__ = [
     "check_documented_types",
     "claim_ref",
     "names_parameter",
+    "narrower_class",
     "relation",
     "signature_facts",
     "type_names",

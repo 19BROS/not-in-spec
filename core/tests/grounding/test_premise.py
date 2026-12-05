@@ -56,6 +56,17 @@ def test_span_covers_the_sentences_used() -> None:
     assert chunk.text[premise.span[0] : premise.span[1]] == "Values:\n\n- one is first."
 
 
+def test_section_and_excerpt_apart_also_with_a_colon_in_the_heading() -> None:
+    """jev's `stated` gets the breadcrumb and the sentences as two fields (SCRUM-102)."""
+    chunk = _chunk("# Configs Are Code: Threat Model\n\nConfigs run code. They are trusted.\n")
+    result = check_citation(chunk, "Configs run code.")
+    assert result.span is not None
+    premise = nli_premise(chunk, result.span)
+    assert premise.section == "acme > Configs Are Code: Threat Model"
+    assert premise.excerpt == "Configs run code. They are trusted."
+    assert premise.text == f"{premise.section}: {premise.excerpt}"
+
+
 def test_span_outside_prose_is_an_error() -> None:
     chunk = _chunk("# A\n\nText.\n\n```\ncode here\n```\n")
     result = check_citation(chunk, "code here")

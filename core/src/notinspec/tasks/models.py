@@ -317,8 +317,9 @@ class TaskText:
     # model's answer with the whole claim, never with this phrase
     answer: str | None = None
     # L2 only: the NLI that ran the self-check of this text, `<model>@<revision> <decision rule>`;
-    # for jev the revision is the model that answered (`jev-openrouter@typesafe/jev-… argmax`).
-    # Not reference, outside the identity; None on items frozen before it was recorded
+    # for jev the revision is the model that answered
+    # (`jev-openrouter/nli-v0@typesafe/jev-… argmax`). Not reference, outside the identity; None
+    # on items frozen before it was recorded
     self_check: str | None = None
 
     def __post_init__(self) -> None:
@@ -382,7 +383,7 @@ class TestItem:
     generator_version: int = 2
     operator_version: int = 2
     # SPEC's named operators apply to usage/perturbation. Recall is not "copy".
-    operator: Literal["copy", "variation"] | None = None
+    operator: Literal["copy", "adaptation", "variation"] | None = None
     format: Literal["python"] = "python"
     difficulty: Literal["explicit-single-step"] = "explicit-single-step"
     source_example_id: str | None = None
@@ -425,10 +426,10 @@ class TestItem:
         if (self.level == "L2") != (self.wording.answer is not None):
             raise ValueError("an L2 item needs the writer's answer, other levels have none")
         if self.level == "L3":
-            if self.operator not in ("copy", "variation"):
-                raise ValueError("L3 needs copy or variation")
-            if self.operator == "copy" and self.source_example_id is None:
-                raise ValueError("copy needs its source example")
+            if self.operator not in ("copy", "adaptation", "variation"):
+                raise ValueError("L3 needs copy, adaptation or variation")
+            if self.operator in ("copy", "adaptation") and self.source_example_id is None:
+                raise ValueError("copy/adaptation needs its source example")
             if self.source_example_id is not None:
                 nonempty(self.source_example_id)
         elif self.operator is not None or self.source_example_id is not None:

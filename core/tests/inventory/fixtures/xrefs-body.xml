@@ -1,0 +1,24 @@
+<!-- cross-reference titles (issue #87): Sphinx autodoc titles a link with the object's own
+     module. The body of a <document>, read by test_build.py -->
+<section ids="api"><title>API <reference internal="1" reftitle="pkg.title.Retry" refuri="api#pkg.util.Retry">Retry</reference></title>
+<desc domain="py" objtype="class">
+ <desc_signature fullname="Retry" module="pkg.util">
+  <desc_addname>pkg.util.</desc_addname><desc_name>Retry</desc_name>
+  <desc_parameterlist><desc_parameter><desc_sig_name>total</desc_sig_name></desc_parameter></desc_parameterlist>
+ </desc_signature>
+ <desc_content><paragraph>Retries.</paragraph></desc_content>
+</desc>
+<desc domain="py" objtype="class">
+ <desc_signature fullname="Pool" module="pkg">
+  <desc_addname>pkg.</desc_addname><desc_name>Pool</desc_name>
+  <desc_parameterlist><desc_parameter><desc_sig_name>retries</desc_sig_name><desc_sig_punctuation>:</desc_sig_punctuation><desc_sig_space> </desc_sig_space><reference internal="1" reftitle="pkg.util.retry.Retry" refuri="api#pkg.util.Retry">Retry</reference></desc_parameter></desc_parameterlist>
+ </desc_signature>
+ <desc_content>
+  <paragraph>Uses <reference internal="1" reftitle="pkg.util.retry.Retry" refid="pkg.util.Retry">Retry</reference>, see <reference internal="0" reftitle="(in Python v3.15)" refuri="https://docs.python.org/3/library/ssl.html#ssl.SSLContext">SSLContext</reference>.</paragraph>
+  <bullet_list><list_item><paragraph><reference internal="1" reftitle="ssl.SSLContext" refuri="api#pkg.util.Retry">ssl</reference>, <reference internal="1" reftitle="pkg._impl.Retry" refuri="api#pkg.util.Retry">private</reference>, <reference internal="1" reftitle="pkg.twin.Thing" refuri="api#pkg.util.Retry">twin</reference>, <reference internal="1" reftitle="pkg.twin.Thing" refuri="api#pkg.Pool">twin</reference>, <reference internal="1" reftitle="pkg.gone.Gone" refuri="api#pkg.Gone">gone</reference>, <reference internal="1" reftitle="pkg.Pool" refuri="api#pkg.Pool.params.retries">a parameter</reference>, <reference internal="1" reftitle="pkg.Pool" refuri="api#pkg.util.Retry">a symbol</reference></paragraph></list_item></bullet_list>
+ </desc_content>
+</desc>
+<section ids="guide"><title>Guide</title>
+<table><tgroup cols="1"><tbody><row><entry><paragraph><reference internal="1" reftitle="pkg.pool.Pool" refuri="api#pkg.Pool">Pool</reference></paragraph></entry></row></tbody></tgroup></table>
+</section>
+</section>

@@ -1,4 +1,4 @@
-"""MVP L3 copy and variation, based on the contract agreed in PR #109.
+"""MVP L3 copy, adaptation and variation, based on the contract agreed in PR #109.
 
 One target call, current-snapshot literal arguments, deterministic references and
 template wording. No runtime execution, LLM or approval of generated candidates.
@@ -7,10 +7,11 @@ template wording. No runtime execution, LLM or approval of generated candidates.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from notinspec.adapters.canonical import canonical_json
 from notinspec.adapters.python import CallRecord
+from notinspec.tasks.adaptation import adaptations
 from notinspec.tasks.models import (
     CallsReference,
     GenerationResult,
@@ -58,7 +59,11 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
     def skip(symbol: str, operator: str, reason: str) -> None:
         skipped.append(SkippedTask(symbol, operator, reason))
 
-    def add(call: ReferenceCall, operator: str, example_id: str | None) -> None:
+    def add(
+        call: ReferenceCall,
+        operator: Literal["copy", "adaptation", "variation"],
+        example_id: str | None,
+    ) -> None:
         from notinspec.inventory import Source
 
         symbol = symbols[call.symbol]
@@ -66,7 +71,7 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
         if example_id is not None:
             example = examples[example_id][0]
             sources = (Source("example", example.section_id),)
-            if operator == "variation":
+            if operator != "copy":
                 sources += symbol.sources
         else:
             sources = symbol.sources
@@ -99,10 +104,20 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
             docs_version=given.context.docs_version,
             generator_version=given.context.generator_version,
             operator_version=version,
-            operator="copy" if operator == "copy" else "variation",
+            operator=operator,
             source_example_id=example_id,
         )
         items[item.id] = frozen.get(item.id, item)
+
+    # Compare against every clean literal call, including name/variable-resolved
+    # examples that are not eligible as generation bases themselves.
+    observed: set[bytes] = set()
+    for _, records in given.examples:
+        for call in records.calls:
+            try:
+                observed.add(canonical_json(reference_call(call)))
+            except ValueError:
+                continue
 
     for profile in profiles:
         symbol = symbols[profile.symbol]
@@ -115,6 +130,28 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
                 add(reference_call(call), "copy", base.example_id)
             except ValueError as error:
                 skip(symbol.path, "copy", str(error))
+        adapted = False
+        for base in profile.copy_calls:
+            if len(symbol.signatures) != 1 or 0 not in profile.signature_indices:
+                skip(symbol.path, "adaptation", "no-unambiguous-reliable-signature")
+                break
+            call = next(c for c in examples[base.example_id][1].calls if c.index == base.call_index)
+            if call.signature != 0:
+                skip(symbol.path, "adaptation", "signature-binding-missing")
+                continue
+            try:
+                base_call = reference_call(call)
+            except ValueError:
+                skip(symbol.path, "adaptation", "unsupported-argument-binding")
+                continue
+            for candidate in adaptations(base_call, symbol.signatures[0]):
+                if canonical_json(candidate) in observed:
+                    skip(symbol.path, "adaptation", "already-in-example")
+                    continue
+                add(candidate, "adaptation", base.example_id)
+                adapted = True
+        if not adapted:
+            skip(symbol.path, "adaptation", "no-supported-argument-change")
         if profile.variation.state != "candidate":
             skip(symbol.path, "variation", profile.variation.reason)
         for target in profile.variation_parameters:

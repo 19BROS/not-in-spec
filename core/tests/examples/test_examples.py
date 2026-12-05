@@ -25,7 +25,7 @@ from notinspec.examples import (
     normalize_example,
     read_calls,
 )
-from notinspec.inventory import Inventory, Symbol
+from notinspec.inventory import Inventory, Symbol, build_inventory
 from notinspec.sphinx import read_sphinx_xml
 
 EXAMPLES = Path(__file__).parents[2] / "examples" / "sphinx"
@@ -114,6 +114,28 @@ def test_example_call_records_keep_only_parsed_examples() -> None:
     kept = example_call_records(chunks, Inventory(()))
     assert [example for example, _ in kept] == [python, nested]
     assert [records.example_id for _, records in kept] == [python.id, nested.id]
+
+
+def test_example_importing_a_path_the_docs_name_is_a_documented_alias(tmp_path: Path) -> None:
+    """K1 input, issue #87: the docs title cross-references `pkg.util.retry.Retry`, so a docs
+    example that imports it from there is not imported from a wrong module."""
+    fixture = Path(__file__).parents[1] / "inventory" / "fixtures" / "xrefs-body.xml"
+    code = "from pkg.util.retry import Retry\nfrom pkg.fake import Pool\nRetry(1)\nPool(Retry(2))\n"
+    body = fixture.read_text("utf-8").replace(
+        "</section>\n</section>",
+        f'<literal_block language="python">{code}</literal_block></section>\n</section>',
+    )
+    (tmp_path / "build-env.txt").write_text("sphinx-build 9.1.1\n", encoding="utf-8")
+    document = f'<?xml version="1.0"?>\n<document source="/src/docs/api.rst">{body}</document>\n'
+    (tmp_path / "api.xml").write_text(document, encoding="utf-8")
+    xml = read_sphinx_xml(tmp_path)
+    chunks = [c for d in xml.documents for c in chunk_blocks(d, project="pkg")]
+    ((_, records),) = example_call_records(chunks, build_inventory(chunks).inventory)
+    assert [(c.symbol, [(i.kind, i.detail) for i in c.issues]) for c in records.calls] == [
+        ("pkg.util.Retry", [("documented-alias", "pkg.util.retry.Retry")]),
+        ("pkg.util.Retry", [("documented-alias", "pkg.util.retry.Retry")]),
+        ("pkg.Pool", [("wrong-module", "pkg.fake.Pool")]),
+    ]
 
 
 def test_invalid_python_example_keeps_its_error() -> None:
