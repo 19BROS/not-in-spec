@@ -138,7 +138,7 @@ def changes_from_claims(
             continue
         ref = ClaimRef(claim.chunk_id, claim.extractor, claim.local_id)
         chunk = by_id[claim.chunk_id]
-        version = _heading_version(chunk)
+        version = heading_version(chunk)
         if version is None:
             skipped.append(SkippedChangeClaim(ref, "no-version-heading"))
             continue
@@ -181,7 +181,7 @@ def changes_from_claims(
     return ChangeClaims(tuple(candidates), tuple(skipped), conflicts)
 
 
-def _heading_version(chunk: Chunk) -> str | None:
+def heading_version(chunk: Chunk) -> str | None:
     """The version of the deepest heading that is one (`2.0.0 (2023-04-26)`, `v1.2`)."""
     for heading in reversed(chunk.breadcrumb.split(" > ")[1:]):
         match = _VERSION_HEADING.fullmatch(heading.strip())
