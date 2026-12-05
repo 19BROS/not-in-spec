@@ -113,6 +113,43 @@ def test_same_symbol_documented_twice_is_one_symbol(tmp_path: Path) -> None:
     assert built.conflicts == ()
 
 
+def test_cross_reference_titles_give_aliases(tmp_path: Path) -> None:
+    """Issue #87. Kept: a title of the symbol's own package without a private module, linking
+    to one symbol. Not kept: another package, a private module, a title linking to two
+    symbols, a target that is no symbol, a title that is a symbol itself, a heading."""
+    body = (Path(__file__).parent / "fixtures" / "xrefs-body.xml").read_text("utf-8")
+    built = _api(tmp_path, body)
+    blocks = {
+        (b.kind, b.name): b.xrefs
+        for c in _read(tmp_path)
+        for b in c.blocks
+        if b.xrefs or b.kind == "heading"
+    }
+    retry = ("pkg.util.retry.Retry", "pkg.util.Retry")
+    assert blocks == {
+        ("heading", None): (),  # `pkg.title.Retry` in a title is not kept
+        ("signature", "pkg.Pool"): (retry,),
+        ("text", None): (retry,),  # `refid`; intersphinx (`internal="0"`) is not kept
+        ("list", None): (
+            ("pkg.Pool", "pkg.Pool.params.retries"),
+            ("pkg.Pool", "pkg.util.Retry"),
+            ("pkg._impl.Retry", "pkg.util.Retry"),
+            ("pkg.gone.Gone", "pkg.Gone"),
+            ("pkg.twin.Thing", "pkg.Pool"),
+            ("pkg.twin.Thing", "pkg.util.Retry"),
+            ("ssl.SSLContext", "pkg.util.Retry"),
+        ),
+        ("table", None): (("pkg.pool.Pool", "pkg.Pool"),),
+    }
+    aliases = built.inventory.aliases
+    assert [(a.path, a.symbol, len(a.sources)) for a in aliases] == [
+        ("pkg.pool.Pool", "pkg.Pool", 1),
+        ("pkg.util.retry.Retry", "pkg.util.Retry", 1),  # signature and text of one section
+    ]
+    assert all(s.type == "xref" and s.confidence == "high" for a in aliases for s in a.sources)
+    assert aliases[0].sources != aliases[1].sources
+
+
 def test_parts_of_a_section_are_read_in_order(tmp_path: Path) -> None:
     """A long description is split into parts; the first `Return type` wins in any input order."""
     filler = "<paragraph>" + "word " * 60 + "</paragraph>"

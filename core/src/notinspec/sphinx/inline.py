@@ -6,6 +6,8 @@
 - links and cross-references (`reference`, `pending_xref`), `emphasis`, `strong`, `inline`,
   `abbreviation`, `title_reference`, `target` → their text, never the link target, so
   intersphinx cannot change the chunk text (SPEC §6.1).
+  An internal `reference` to a Python object whose `reftitle` is another dotted path than its
+  target is also kept in `Context.xrefs` (`xref`), for `Block.xrefs`.
 - `footnote_reference`, `citation_reference` → `[label]`.
 - `index`, `image`, `raw`, `comment`, `substitution_definition`, the sphinx-design icons
   `sd_icon` and `fontawesome` → nothing (their tail stays).
@@ -14,7 +16,7 @@
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from xml.etree.ElementTree import Element
 
 CODE_TAGS = frozenset({"literal", "literal_strong", "literal_emphasis", "math"})
@@ -53,6 +55,7 @@ class Context:
 
     docname: str
     warnings: Counter[str]
+    xrefs: list[tuple[str, str]] = field(default_factory=list)  # `xref`s seen, for the renderer
 
     def warn(self, message: str) -> None:
         self.warnings[message] += 1
@@ -85,11 +88,30 @@ def element_runs(el: Element, ctx: Context) -> list[Run]:
         return []
     if tag in _LABEL_TAGS:
         return [(False, f"[{text(el)}]")]
+    if tag == "reference" and (pair := xref(el)) is not None:
+        ctx.xrefs.append(pair)
     if tag == "problematic":
         ctx.warn(f"unresolved markup in {ctx.docname}")
     elif tag not in TEXT_TAGS and not tag.startswith("desc_"):
         ctx.unknown(tag)
     return runs(el, ctx)
+
+
+def xref(el: Element) -> tuple[str, str] | None:
+    """(title, target) of an internal `reference` whose `reftitle` is a dotted path other than
+    the id it links to: `urllib3.util.retry.Retry` → `urllib3.util#urllib3.util.Retry`."""
+    if el.get("internal") not in ("1", "True"):
+        return None
+    title = el.get("reftitle") or ""
+    target = el.get("refid") or el.get("refuri", "").partition("#")[2]
+    if title == target or not (_dotted(title) and _dotted(target)):
+        return None
+    return title, target
+
+
+def _dotted(value: str) -> bool:
+    parts = value.split(".")
+    return len(parts) > 1 and all(part.isidentifier() for part in parts)
 
 
 def render(parts: list[Run], *, code: bool = True) -> str:

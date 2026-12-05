@@ -53,6 +53,11 @@ parameter entry, the `field` block keeps it.
 
 Code inside a list, quote, admonition or field entry is part of that block and is also
 recorded as a nested `code` block, so NLI windows leave it out.
+
+Cross-references whose title names another import path than their target (`inline.xref`) go to
+`Block.xrefs` of the outermost block they are in: the paragraph, list, table or first parameter
+entry of a body element, or the signature. Only the section matters (`Inventory.aliases`), so a
+reference in a heading is not kept.
 """
 
 import keyword
@@ -76,6 +81,7 @@ from notinspec.sphinx.inline import (
     inline,
     render,
     text,
+    xref,
 )
 from notinspec.sphinx.pieces import (
     Composed,
@@ -141,6 +147,7 @@ class _Renderer:
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
         self.in_desc = 0
+        self.depth = 0  # of `content` calls: the outermost one hands out `ctx.xrefs`
 
     # --- structure ---------------------------------------------------------------------
 
@@ -187,25 +194,44 @@ class _Renderer:
     # --- body --------------------------------------------------------------------------
 
     def content(self, items: Sequence[Atom], level: int) -> list[Piece]:
-        """Mixed content: text and inline nodes become paragraphs, block nodes blocks."""
+        """Mixed content: text and inline nodes become paragraphs, block nodes blocks.
+
+        The outermost call gives the cross-references seen while rendering one paragraph or
+        body element to its first piece; nested calls leave them for it."""
+        outer = self.depth == 0
+        if outer:
+            self.ctx.xrefs.clear()  # seen outside a body (a heading): not kept
+        self.depth += 1
         out: list[Piece] = []
         buffer: list[Run] = []
 
+        def take(pieces: list[Piece]) -> None:
+            if outer:
+                if pieces:
+                    pieces[0].xrefs += self.ctx.xrefs
+                self.ctx.xrefs.clear()
+
         def flush() -> None:
             line = render(buffer)
-            if line:
-                out.append(text_piece(line))
+            pieces = [text_piece(line)] if line else []
+            take(pieces)
+            out.extend(pieces)
             buffer.clear()
 
-        for item in items:
-            if isinstance(item, str):
-                buffer.append((False, item))
-            elif _is_inline(item):
-                buffer.extend(element_runs(item, self.ctx))
-            else:
-                flush()
-                out += self.block(item, level)
-        flush()
+        try:
+            for item in items:
+                if isinstance(item, str):
+                    buffer.append((False, item))
+                elif _is_inline(item):
+                    buffer.extend(element_runs(item, self.ctx))
+                else:
+                    flush()
+                    pieces = self.block(item, level)
+                    take(pieces)
+                    out += pieces
+            flush()
+        finally:
+            self.depth -= 1
         return out
 
     def children(self, el: Element, level: int, skip: tuple[str, ...] = ()) -> list[Piece]:
@@ -396,6 +422,7 @@ def _signature_piece(sig: Element, objtype: str | None) -> Piece:
         type=_signature_type(sig),
         objtype=objtype,
         parameters=None if params is None else tuple(_parameters(params, optional=False)),
+        xrefs=[pair for ref in sig.iter("reference") if (pair := xref(ref)) is not None],
     )
 
 
@@ -624,6 +651,7 @@ def _layout(docname: str, pieces: list[Piece], count_tokens: Callable[[str], int
             objtype=piece.objtype,
             parameters=_nfc_parameters(piece.parameters),
             directives=tuple(piece.directives),
+            xrefs=tuple(sorted(set(piece.xrefs))),
         )
         nested = tuple(
             Block(
