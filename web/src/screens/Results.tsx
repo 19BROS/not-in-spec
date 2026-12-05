@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatDate, num, pct, short, type Tone } from '../format'
 import {
   LEVELS,
@@ -80,16 +80,31 @@ function failedItems(run: RunResults, model: string, mode: Mode): Set<string> {
   return new Set(run.results.filter((r) => r.model === model && r.mode === mode && isFailure(r)).map((r) => r.item_id))
 }
 
-export function Results(props: { results: RunResults; item?: string | null }) {
+export function Results(props: {
+  results: RunResults
+  item?: string | null
+  section?: string | null
+  model?: string | null
+  mode?: string | null
+}) {
   const run = props.results
   const firstModel = run.models.find((m) => m.state === 'done') ?? run.models[0]
-  const [model, setModel] = useState(firstModel?.model ?? '')
-  const [mode, setMode] = useState<Mode>(run.modes.includes('gold') ? 'gold' : (run.modes[0] ?? 'gold'))
+  // ?model=…&mode=… (links from the PR comment and the HTML report) pick them when the run has them
+  const linkedModel = run.models.find((m) => m.model === props.model)?.model
+  const linkedMode = run.modes.find((m) => m === props.mode)
+  const [model, setModel] = useState(linkedModel ?? firstModel?.model ?? '')
+  const [mode, setMode] = useState<Mode>(linkedMode ?? (run.modes.includes('gold') ? 'gold' : (run.modes[0] ?? 'gold')))
   const [level, setLevel] = useState<Level | 'all'>('all')
   // the items table can be narrowed to one section (chunk) and to failed items, from "Worst sections"
-  const [section, setSection] = useState<string | null>(null)
-  const [failedOnly, setFailedOnly] = useState(false)
+  // ?section=<chunk id> (the PR comment links worst sections so) opens with that section's failed items
+  const [section, setSection] = useState<string | null>(props.section ?? null)
+  const [failedOnly, setFailedOnly] = useState(props.section != null)
   const failed = failedItems(run, model, mode)
+
+  useEffect(() => {
+    // opened from a link to one section: show its items, not the top of the page
+    if (props.section) document.getElementById('test-items')?.scrollIntoView({ block: 'start' })
+  }, [props.section])
 
   function showSection(chunkId: string, lv: Level | 'all', onlyFailed: boolean) {
     setSection(chunkId)
@@ -112,7 +127,12 @@ export function Results(props: { results: RunResults; item?: string | null }) {
     <>
       <div className="page-head">
         <h1>{run.project} results</h1>
-        <p className="muted">{meta.join(' · ')}</p>
+        <p className="muted">
+          {meta.join(' · ')} ·{' '}
+          <a href={`/api/runs/${encodeURIComponent(run.run_id)}/report.html`} target="_blank" rel="noreferrer">
+            HTML report
+          </a>
+        </p>
       </div>
 
       {blocked.map((m) => (
