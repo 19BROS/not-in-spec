@@ -1,8 +1,8 @@
 """Shared inputs for the claim extractor tests.
 
-The recordings in fixtures/ are real answers of the default extractors on the FIIT proxy
-(qwen3.8-flash-next and gemma4-26b-a4b-hpc, thinking off, 8192 tokens, prompt v2, batched),
-recorded with `RecordingProvider` on 2026-11-28:
+The recordings in fixtures/ are real answers of the FIIT extractors that were the defaults until
+2026-12-03 (qwen3.8-flash-next and gemma4-26b-a4b-hpc, thinking off, 8192 tokens, prompt v2,
+batched), recorded with `RecordingProvider` on 2026-11-28:
 
 - `fiit-fixturelib-guide.json`: the `guide` page of the Sphinx fixture project
   (`core/tests/fixtures/sphinx/xml-napoleon`, project `fixturelib`), 8 prose chunks in two

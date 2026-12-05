@@ -5,7 +5,10 @@ comes out with a status, the dropped ones too, with what decided it:
 
 - `citation_not_found`: the citation is not in the chunk;
 - `not_checkable`: the citation is only outside prose (code, table, signature);
-- `nli_neutral` / `nli_contradiction`: NLI did not find the claim in its premise;
+- `nli_neutral` / `nli_contradiction`: NLI did not find the claim in its premise. On jev's
+  `stated` question (`NLI_PROVIDER=jev`, the default) `nli_neutral` means "not stated", and
+  `nli_contradiction` does not occur: the question has no contradiction. Only the local model
+  (`NLI_PROVIDER=local`) gives it;
 - `id_missing`: NLI kept it, but the section never names an identifier, number or version of
   the claim (SPEC §18);
 - `kept`: everything passed.
@@ -15,8 +18,12 @@ so the two checks can be measured separately.
 
 A citation that is in the prose more than once (a docstring repeats sentences across parameter
 entries) has one premise per match. Matches inside a parameter entry whose name the claim uses
-come first; among the rest, NLI decides: a premise that entails the claim (argmax) wins over one
-that does not, then the highest entailment (on a tie, the earlier one in the chunk).
+come first; among the rest, NLI decides: a premise that entails the claim (by the model's
+decision rule) wins over one that does not, then the highest entailment, which is `stated` on
+jev (on a tie, the earlier one in the chunk).
+
+A model that reads the section and the excerpt apart (`SectionNli`: jev's `JevStated`) gets
+them apart; others get the premise text.
 
 Pairs are scored in groups of `NLI_STEP` as claims arrive, so which pairs share a padded NLI
 batch depends on timing. A score can then differ in its last float bits between two runs of the
@@ -45,7 +52,7 @@ from notinspec.grounding import (
     section_reference,
 )
 from notinspec.inventory import Inventory
-from notinspec.nli import DECISION_RULE, NliModel, NliScores
+from notinspec.nli import DecisionRule, NliModel, NliScores, SectionNli
 from notinspec.runner import ModelClient
 
 type GroundingStatus = Literal[
@@ -76,7 +83,7 @@ class GroundingVersions:
     chunker: int  # CHUNKER_VERSION
     nli_model: str
     nli_revision: str
-    decision_rule: str  # argmax
+    decision_rule: str  # DecisionRule.name: argmax, or stated>=0.7 for jev's `stated`
 
     @classmethod
     def of(cls, nli: NliModel) -> "GroundingVersions":
@@ -87,7 +94,7 @@ class GroundingVersions:
             chunker=CHUNKER_VERSION,
             nli_model=nli.model_id,
             nli_revision=nli.revision,
-            decision_rule=DECISION_RULE,
+            decision_rule=nli.decision_rule.name,
         )
 
 
@@ -258,7 +265,9 @@ class _Grounder:
         self.premises: dict[str, ChunkPremises] = {}
         self.claims: dict[ExtractedClaim, GroundedClaim | _Pending] = {}
         self.scores: dict[tuple[str, str], NliScores] = {}
-        self.queued: dict[tuple[str, str], None] = {}  # pairs to score, in arrival order
+        # pairs to score, in arrival order, with what a `SectionNli` reads: (section, excerpt,
+        # claim)
+        self.queued: dict[tuple[str, str], tuple[str, str, str]] = {}
 
     @property
     def waiting(self) -> bool:
@@ -297,20 +306,26 @@ class _Grounder:
         for _, premise in candidates:
             pair = (premise.text, claim.text)
             if pair not in self.scores:
-                self.queued[pair] = None
+                self.queued[pair] = (premise.section, premise.excerpt, claim.text)
 
     def score(self, limit: int | None = None) -> None:
         """Scores the queued pairs, at most `limit` of them (None: all)."""
         pairs = list(self.queued)[:limit]
         if not pairs:
             return
-        self.scores.update(zip(pairs, self.nli.score(pairs), strict=True))
+        if isinstance(self.nli, SectionNli):
+            scores = self.nli.score_sections([self.queued[p] for p in pairs])
+        else:
+            scores = self.nli.score(pairs)
+        self.scores.update(zip(pairs, scores, strict=True))
         for pair in pairs:
             del self.queued[pair]
 
     def result(self, claim: ExtractedClaim) -> GroundedClaim:
         prepared = self.claims[claim]
-        return _decide(prepared, self.scores) if isinstance(prepared, _Pending) else prepared
+        if not isinstance(prepared, _Pending):
+            return prepared
+        return _decide(prepared, self.scores, self.nli.decision_rule)
 
 
 def _unchecked(
@@ -354,19 +369,22 @@ def _candidates(
     return named or premises
 
 
-def _decide(pending: _Pending, scores: dict[tuple[str, str], NliScores]) -> GroundedClaim:
+def _decide(
+    pending: _Pending, scores: dict[tuple[str, str], NliScores], rule: DecisionRule
+) -> GroundedClaim:
     def rank(candidate: tuple[tuple[int, int], Premise]) -> tuple[bool, float]:
         nli = scores[(candidate[1].text, pending.claim.text)]
-        # argmax decides: a premise labelled entailment beats a higher entailment probability
+        # the rule decides: a premise labelled entailment beats a higher entailment probability
         # under a neutral label
-        return nli.label == "entailment", nli.entailment
+        return rule.decide(nli) == "entailment", nli.entailment
 
     best = max(pending.candidates, key=rank)  # max keeps the first of equal ones (earlier match)
     span, premise = best
     nli = scores[(premise.text, pending.claim.text)]
     status: GroundingStatus
-    if nli.label != "entailment":
-        status = "nli_neutral" if nli.label == "neutral" else "nli_contradiction"
+    label = rule.decide(nli)
+    if label != "entailment":
+        status = "nli_neutral" if label == "neutral" else "nli_contradiction"
     elif pending.missing:
         status = "id_missing"
     else:

@@ -1,0 +1,2105 @@
+{
+  "items": [
+    {
+      "chunk_id": "efec4b3887793043",
+      "chunk_ids": [
+        "efec4b3887793043"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "087a56a9dc8060a4aaff208a1619b6fe3ec2ad5ab67359a12f24e27f27e552bd",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The calling task is blocked by trio.testing.wait_all_tasks_blocked() and does not wake up until all other tasks are also blocked for at least `cushion` seconds.",
+        "kind": "claim",
+        "subject": {
+          "parameter": "cushion",
+          "symbol": "trio.testing.wait_all_tasks_blocked"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "efec4b3887793043/gemma4-26b-a4b-hpc/#2",
+          "section_id": "085ce1713e93ef1d",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "cushion",
+        "paraphrases": [
+          "Which argument specifies how long other tasks must be blocked for the calling task to resume?",
+          "What is the name of the parameter that sets the required blocking duration for other tasks?"
+        ],
+        "text": "What parameter determines the minimum duration that all other tasks must remain blocked before the calling task wakes up in `trio.testing.wait_all_tasks_blocked()`?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "8db2dc631a174caa",
+      "chunk_ids": [
+        "8db2dc631a174caa"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "0b4811bad1a4460527f26fed01df209a538760c31397a7136265784682b3ed3f",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "Modifying `relative_deadline` after entering a scope sets a new deadline relative to the current time.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.CancelScope.relative_deadline"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "8db2dc631a174caa/gemma4-26b-a4b-hpc/#6",
+          "section_id": "0b6342b35baeed3e",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "sets a new deadline relative to the current time",
+        "paraphrases": [
+          "What is the effect of changing `relative_deadline` once a `CancelScope` is active?",
+          "How does `CancelScope.relative_deadline` behave when updated post-entry?"
+        ],
+        "text": "In the `CancelScope` class, what does modifying the `relative_deadline` attribute do after the scope has already been entered?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "1f8ad34211d2ad82",
+      "chunk_ids": [
+        "1f8ad34211d2ad82"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "0d8cf5fcc44832da271403c440f91f3c99f70d26746f2d9cbe48883a36004325",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "If matches() fails, the `fail_reason` attribute of the RaisesGroup is set.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.testing.RaisesGroup.matches"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "1f8ad34211d2ad82/gemma4-26b-a4b-hpc/#2",
+          "section_id": "d533fc637fe42a3b",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "fail_reason",
+        "paraphrases": [
+          "What attribute of `RaisesGroup` gets populated if `matches()` returns False?",
+          "If `RaisesGroup.matches()` does not match, which property is assigned a value?"
+        ],
+        "text": "In the `trio.testing.RaisesGroup` class, which attribute is set when the `matches()` method fails?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "9fa5eae01bdb744e",
+      "chunk_ids": [
+        "9fa5eae01bdb744e"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "105dd7d4c68445de69d78417b2e83f69116e1449dc88d5dc43ad3325c2c72b28",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "If a Trio socket’s `send` method raises `Cancelled`, no data was sent.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.Cancelled"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "9fa5eae01bdb744e/gemma4-26b-a4b-hpc/#5",
+          "section_id": "f099a1610066204e",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "no data was sent",
+        "paraphrases": [
+          "What happens to the data if `Cancelled` is raised by a Trio socket's `send` method?",
+          "If a Trio socket's `send` method fails with `Cancelled`, what is the status of the data?"
+        ],
+        "text": "What is the consequence for data transmission if a Trio socket's `send` method raises `Cancelled`?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "b37fe566f8b7e5f0",
+      "chunk_ids": [
+        "b37fe566f8b7e5f0"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "14da26d0b003db82861df3c591b728f3a2d318a76c0e78f8de769aeb0fbcafd1",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "trio.WindowsPath is an async pathlib.WindowsPath that executes blocking methods in trio.to_thread.run_sync().",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.WindowsPath"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "b37fe566f8b7e5f0/gemma4-26b-a4b-hpc/#1",
+          "section_id": "f7dc9fd89e91e9c3",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "trio.to_thread.run_sync()",
+        "paraphrases": [
+          "What function is used by `trio.WindowsPath` to run blocking methods?",
+          "Where are the blocking methods of `trio.WindowsPath` executed?"
+        ],
+        "text": "In which function does `trio.WindowsPath` execute its blocking methods?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "c3b79880b6bfccd6",
+      "chunk_ids": [
+        "c3b79880b6bfccd6"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "17df1fbd1627bf4220562aa062bf86a422422a6cd44c0753fdf92178a51bed20",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "`trio.current_effective_deadline()` returns the current effective deadline for the current task.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.current_effective_deadline"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "c3b79880b6bfccd6/qwen3.8-flash-next/#1",
+          "section_id": "8a88c808e221aaf3",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "the current effective deadline for the current task",
+        "paraphrases": [
+          "What is the return value of `trio.current_effective_deadline()`?",
+          "What information does `trio.current_effective_deadline()` provide?"
+        ],
+        "text": "What does the function `trio.current_effective_deadline()` return?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "4fad439e6353f92d",
+      "chunk_ids": [
+        "4fad439e6353f92d"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1b1cd06fcb758f34b1cf7d8ce573ad1d1aa048595f89320d02df2e9902fd4ff3",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "If a context variable value is set inside trio.to_thread.run_sync, trio.from_thread.run, or trio.from_thread.run_sync, the new value is only available in that copied context.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.to_thread.run_sync"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#7",
+          "section_id": "6aa0961d9b7406f6",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "only available in that copied context",
+        "paraphrases": [
+          "What is the scope of a context variable value set within Trio thread functions like `trio.to_thread.run_sync`?",
+          "Where does a new context variable value reside if it is set inside a Trio thread execution function?"
+        ],
+        "text": "In the context of Trio's thread support, if a context variable value is set inside `trio.to_thread.run_sync`, `trio.from_thread.run`, or `trio.from_thread.run_sync`, where is the new value available?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "ab49bc267efc3344",
+      "chunk_ids": [
+        "ab49bc267efc3344"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "1dd6a01a7b133fad5a7961d4791544bd0e67c26a54c39c10859140287e2ee36f",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The vast majority of Trio’s API can only be used from inside a call to `trio.run()`.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.run"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "ab49bc267efc3344/qwen3.8-flash-next/#2",
+          "section_id": "71ef4317a15703e3",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "inside a call to `trio.run()`",
+        "paraphrases": [
+          "What is the required context for using most of Trio's API?",
+          "Where must you be to safely use the majority of Trio's functions?"
+        ],
+        "text": "From where can the vast majority of Trio's API be used?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "2727948c8f688428",
+      "chunk_ids": [
+        "2727948c8f688428"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "22078f4bc2c9fcef02fed5f38afd5f0ca1e6f1965ebebbd9e7fcfe85a4d5cdc4",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The with_suffix() method of trio.Path returns a new path with the file suffix changed.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.Path.with_suffix"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "2727948c8f688428/qwen3.8-flash-next/#1",
+          "section_id": "aeb3f25e1c5fbedc",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "a new path with the file suffix changed",
+        "paraphrases": [
+          "What is the result of calling with_suffix() on a trio.Path object?",
+          "What kind of object does trio.Path.with_suffix() produce?"
+        ],
+        "text": "What does the with_suffix() method of trio.Path return?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "17dd0c60d3995676",
+      "chunk_ids": [
+        "17dd0c60d3995676"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "24721113fdde6720013b26a5053607862995e90acdf069e7c4624b8d5fc661c6",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "trio.socket.getprotobyname() looks up a protocol number by name.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.socket.getprotobyname"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "17dd0c60d3995676/gemma4-26b-a4b-hpc/#1",
+          "section_id": "f7f56f2405dc4019",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "looks up a protocol number by name",
+        "paraphrases": [
+          "What is the purpose of trio.socket.getprotobyname()?",
+          "What action does trio.socket.getprotobyname() perform?"
+        ],
+        "text": "What does the function trio.socket.getprotobyname() do?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "755c9390a6e88df7",
+      "chunk_ids": [
+        "755c9390a6e88df7"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "250e1d0aea3c99e6e8bff65288252e5a5258d9402b3c7901d0cc5e8ada854150",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "trio.from_thread.check_cancelled() differs from normal Trio checkpoints, which raise Cancelled only if the cancellation is still active when the checkpoint executes.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.from_thread.check_cancelled"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "755c9390a6e88df7/gemma4-26b-a4b-hpc/#9",
+          "section_id": "edd8565a0f885b1c",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "only if the cancellation is still active when the checkpoint executes",
+        "paraphrases": [
+          "When do standard Trio checkpoints trigger a `Cancelled` exception?",
+          "What is the requirement for a normal Trio checkpoint to raise `Cancelled`?"
+        ],
+        "text": "Under what condition do normal Trio checkpoints raise `Cancelled`?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "68ddd0b24d8cb6ca",
+      "chunk_ids": [
+        "68ddd0b24d8cb6ca"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "280e95367922978ccf4f28fde9f9b99b636fdc0fe2e2db5222e8d5976b06f16e",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "trio.CapacityLimiter is an object for controlling access to a resource with limited capacity.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.CapacityLimiter"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "68ddd0b24d8cb6ca/gemma4-26b-a4b-hpc/#1",
+          "section_id": "75585867e27154f1",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "controlling access to a resource with limited capacity",
+        "paraphrases": [
+          "What does the trio.CapacityLimiter object control?",
+          "For what kind of resource does trio.CapacityLimiter manage access?"
+        ],
+        "text": "What is the purpose of the trio.CapacityLimiter object?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "66b3bd16c9e5c161",
+      "chunk_ids": [
+        "66b3bd16c9e5c161"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "38654a51623f48faf374a891346a336c1e0337581a9e496cda0ea7648cc90888",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "Path.lchmod() is an async version of lchmod().",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.Path.lchmod"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "66b3bd16c9e5c161/qwen3.8-flash-next/#1",
+          "section_id": "80116e6d28210e03",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "async version of lchmod()",
+        "paraphrases": [
+          "How does `Path.lchmod()` relate to the standard `lchmod()` function?",
+          "What kind of function is `Path.lchmod()` compared to `lchmod()`?"
+        ],
+        "text": "What is the nature of the `Path.lchmod()` method in Trio's asynchronous filesystem I/O?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "5a09d3ac9c354584",
+      "chunk_ids": [
+        "5a09d3ac9c354584"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "4296ec9fe0638dca969b73120b9b246eb1a18f20d8c69d527167a558251be830",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The aclose() method of MemoryReceiveChannel closes the receive channel object asynchronously.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.MemoryReceiveChannel.aclose"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "5a09d3ac9c354584/qwen3.8-flash-next/#1",
+          "section_id": "95e3c8b9e27b0c63",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "asynchronously",
+        "paraphrases": [
+          "In what manner does MemoryReceiveChannel.aclose() perform the closing of the channel?",
+          "What is the execution mode of the close operation in MemoryReceiveChannel.aclose()?"
+        ],
+        "text": "How does the aclose() method of MemoryReceiveChannel close the receive channel object?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "d440ccdfac2d2844",
+      "chunk_ids": [
+        "d440ccdfac2d2844"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "4756c7ba4ec686a7ac7607caa22fa9a873099e789ed40d889304cc35b997e15f",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "trio.Path.owner() is async.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.Path.owner"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "d440ccdfac2d2844/gemma4-26b-a4b-hpc/#1",
+          "section_id": "f19f8b4fa4a3bc86",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "async",
+        "paraphrases": [
+          "Is `trio.Path.owner()` synchronous or asynchronous?",
+          "How does `trio.Path.owner()` execute?"
+        ],
+        "text": "What is the execution mode of the `trio.Path.owner()` method?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "e38806fb4eb3b801",
+      "chunk_ids": [
+        "e38806fb4eb3b801"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "4c3fe2390db7c99c5df9a1d6bf69a5bab0c1a46a1688c0673a9d8fdd7d4b884b",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "Path.readlink() is an async version of readlink().",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.Path.readlink"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "e38806fb4eb3b801/qwen3.8-flash-next/#1",
+          "section_id": "a99f85e084e197c0",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "async",
+        "paraphrases": [
+          "How does `Path.readlink()` differ from the standard `readlink()` function?",
+          "Is `Path.readlink()` synchronous or asynchronous compared to `readlink()`?"
+        ],
+        "text": "What is the nature of the `Path.readlink()` method in relation to the standard `readlink()` function?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "784fcd5f98c71fe9",
+      "chunk_ids": [
+        "784fcd5f98c71fe9"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "52e84a7d6bb156d8b978d4b4a527d8b7ec10d15076eee795930c3e29fd6f88b1",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The aclose() method of MemorySendChannel closes the send channel object asynchronously.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.MemorySendChannel.aclose"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "784fcd5f98c71fe9/qwen3.8-flash-next/#1",
+          "section_id": "036c82ae5802b6c8",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "closes the send channel object asynchronously",
+        "paraphrases": [
+          "How does the aclose() method in MemorySendChannel close the send channel object?",
+          "In what manner does MemorySendChannel's aclose() method close the send channel object?"
+        ],
+        "text": "What is the behavior of the aclose() method in MemorySendChannel?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "fa842c736014b7d7",
+      "chunk_ids": [
+        "fa842c736014b7d7"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "5a35871b5f2afdfeb22456fdfba2da4586a8af9c7b6c9375b890e8c42fd5c79d",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The close() method of MemorySendChannel is not a trio checkpoint.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.MemorySendChannel.close"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "fa842c736014b7d7/qwen3.8-flash-next/#5",
+          "section_id": "517fe692f41d410c",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "not a trio checkpoint",
+        "paraphrases": [
+          "Is the close() method of MemorySendChannel considered a trio checkpoint?",
+          "Does the close() method of MemorySendChannel act as a trio checkpoint?"
+        ],
+        "text": "What is the status of the close() method of MemorySendChannel with respect to trio checkpoints?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "1557b935141e95df",
+      "chunk_ids": [
+        "1557b935141e95df"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "66215dfa78290dbcbc7494fea2fd0f82365e4dc7c4f6ecf6d6ea24c930cdf2b1",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The write_text() method of trio.Path opens the file in text mode, writes to it, and closes the file.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.Path.write_text"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "1557b935141e95df/qwen3.8-flash-next/#2",
+          "section_id": "06f65eb850777850",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "text mode",
+        "paraphrases": [
+          "In what mode does trio.Path.write_text() open the file?",
+          "What is the file opening mode for the write_text() method in trio.Path?"
+        ],
+        "text": "What mode does the write_text() method of trio.Path use to open the file?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "313beb03928f67ae",
+      "chunk_ids": [
+        "313beb03928f67ae"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "ba6632a748c19f67ddad3cba61fffddd2541c12ba02ab7d614d26154174005db",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "trio.lowlevel.in_trio_run() returns True if and only if current_time() will succeed.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.lowlevel.in_trio_run"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "313beb03928f67ae/gemma4-26b-a4b-hpc/#1",
+          "section_id": "2f2fbe33e60b232e",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "current_time() will succeed",
+        "paraphrases": [
+          "What is the necessary and sufficient condition for `trio.lowlevel.in_trio_run()` to return `True`?",
+          "When does `trio.lowlevel.in_trio_run()` evaluate to `True`?"
+        ],
+        "text": "Under what condition does `trio.lowlevel.in_trio_run()` return `True`?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    },
+    {
+      "chunk_id": "636efbe4edc82a75",
+      "chunk_ids": [
+        "636efbe4edc82a75"
+      ],
+      "difficulty": "explicit-single-step",
+      "docs_version": "run011",
+      "format": "python",
+      "generator_version": 4,
+      "id": "c1ab790a405ab17c5b755c3b81c5521da7b5dda6639055232ede75262229fd81",
+      "input_snapshot_hash": "run014",
+      "level": "L2",
+      "operator": null,
+      "operator_version": 1,
+      "project": "trio",
+      "question_kind": "claim",
+      "reference": {
+        "claim": "The coro attribute of a Trio Task object is the task's coroutine object.",
+        "kind": "claim",
+        "subject": {
+          "parameter": null,
+          "symbol": "trio.lowlevel.Task"
+        }
+      },
+      "source_example_id": null,
+      "sources": [
+        {
+          "pointer": "636efbe4edc82a75/qwen3.8-flash-next/#1",
+          "section_id": "a4191193833a63fd",
+          "type": "claim"
+        }
+      ],
+      "status": "candidate",
+      "wording": {
+        "answer": "the task's coroutine object",
+        "paraphrases": [
+          "What is the value stored in the `coro` attribute of a Trio `Task`?",
+          "Which object is referenced by the `coro` attribute of a Trio `Task`?"
+        ],
+        "text": "What does the `coro` attribute of a Trio `Task` object represent?",
+        "writer": "llm-qwen3.8-flash-next-v5"
+      }
+    }
+  ],
+  "schema_version": 3,
+  "skipped": [
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#6",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/gemma4-26b-a4b-hpc/#8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#10",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#11",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#12",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#13",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#14",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#15",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#16",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#17",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#18",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "10277b4c47daa407/qwen3.8-flash-next/#9",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/gemma4-26b-a4b-hpc/#7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "11e264a26bc105c9/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "17dd0c60d3995676/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/gemma4-26b-a4b-hpc/#6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3118d6d6d6d1abbc/qwen3.8-flash-next/#9",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "313beb03928f67ae/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "3855f3809982f01f/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3855f3809982f01f/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3855f3809982f01f/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "3855f3809982f01f/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "444e04322474b331/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "444e04322474b331/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "44df9f191732cb39/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "44df9f191732cb39/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "44df9f191732cb39/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "44df9f191732cb39/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "44df9f191732cb39/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "44df9f191732cb39/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "44df9f191732cb39/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "44df9f191732cb39/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#10",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#13",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/gemma4-26b-a4b-hpc/#9",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#13",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#14",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#15",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#16",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#17",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#18",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#19",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#20",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#21",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#22",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#23",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#24",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#25",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#26",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#27",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#28",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#29",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#30",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4f4a6ff665859c9a/qwen3.8-flash-next/#9",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/gemma4-26b-a4b-hpc/#9",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#11",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#13",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "4fad439e6353f92d/qwen3.8-flash-next/#9",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "514db09abd7b04ba/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "514db09abd7b04ba/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "514db09abd7b04ba/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "514db09abd7b04ba/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "514db09abd7b04ba/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "514db09abd7b04ba/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "514db09abd7b04ba/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "514db09abd7b04ba/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "615f38a3e92fbba4/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "615f38a3e92fbba4/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "615f38a3e92fbba4/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "615f38a3e92fbba4/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "636efbe4edc82a75/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "68ddd0b24d8cb6ca/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "68ddd0b24d8cb6ca/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "6ea96e96b8f16428/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "6ea96e96b8f16428/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "755c9390a6e88df7/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "755c9390a6e88df7/gemma4-26b-a4b-hpc/#7",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "755c9390a6e88df7/gemma4-26b-a4b-hpc/#8",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "755c9390a6e88df7/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "755c9390a6e88df7/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "755c9390a6e88df7/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "755c9390a6e88df7/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "78464f606d5ea30b/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "78464f606d5ea30b/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "78464f606d5ea30b/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "78464f606d5ea30b/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "78464f606d5ea30b/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "78464f606d5ea30b/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9b201ad0f3ec1948/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/gemma4-26b-a4b-hpc/#7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/gemma4-26b-a4b-hpc/#8",
+      "question_kind": "claim",
+      "reason": "writer-answer-not-in-claim"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#11",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#12",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "writer-leak-answer"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "9fa5eae01bdb744e/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "a86306d353174b15/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "a86306d353174b15/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ab49bc267efc3344/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ab49bc267efc3344/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ab49bc267efc3344/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#10",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "bc05f2f12e46a3f0/qwen3.8-flash-next/#9",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "c3b79880b6bfccd6/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "c3b79880b6bfccd6/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "c3b79880b6bfccd6/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "writer-other-answers"
+    },
+    {
+      "symbol": "c3b79880b6bfccd6/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "c5d0bfa0ab6dd189/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "c5d0bfa0ab6dd189/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ebcb17720e427192/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ebcb17720e427192/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ebcb17720e427192/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "efec4b3887793043/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "efec4b3887793043/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "duplicate-claim"
+    },
+    {
+      "symbol": "fa842c736014b7d7/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "fa842c736014b7d7/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "fa842c736014b7d7/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "fa842c736014b7d7/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "no-inventory-name"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#6",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#7",
+      "question_kind": "claim",
+      "reason": "not-kept"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/gemma4-26b-a4b-hpc/#9",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#1",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#2",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#3",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#4",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#5",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#6",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#7",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    },
+    {
+      "symbol": "ff7c9e7e0d231763/qwen3.8-flash-next/#8",
+      "question_kind": "claim",
+      "reason": "change-claim"
+    }
+  ]
+}

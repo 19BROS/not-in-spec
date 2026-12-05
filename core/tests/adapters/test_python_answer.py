@@ -181,6 +181,51 @@ print(urllib3.util.Retry(totl=1))
     )
 
 
+def test_import_paths_of_cross_reference_titles(urllib3_api: ApiIndex) -> None:
+    """Issue #87 on the real urllib3 docs: a path a cross-reference title gives for the same
+    symbol is a `documented-alias`. A title of another package (`ssl.SSLContext` links to
+    `urllib3.util.SSLContext`), a private module, or the module of another symbol is not."""
+    text = """```python
+from urllib3.util.retry import Retry
+from urllib3.poolmanager import PoolManager
+from urllib3.util.retry import Timeout
+from urllib3._base_connection import ProxyConfig
+from ssl import SSLContext
+Retry(total=3)
+PoolManager()
+Timeout(connect=1)
+ProxyConfig(None, False, None, None)
+SSLContext()
+```"""
+    answer = read_answer(text, urllib3_api)
+    assert [(c.symbol, [(i.kind, i.detail) for i in c.issues]) for c in answer.calls] == [
+        ("urllib3.util.Retry", [("documented-alias", "urllib3.util.retry.Retry")]),
+        ("urllib3.PoolManager", [("documented-alias", "urllib3.poolmanager.PoolManager")]),
+        ("urllib3.util.Timeout", [("wrong-module", "urllib3.util.retry.Timeout")]),
+        (
+            "urllib3.connection.ProxyConfig",
+            [("wrong-module", "urllib3._base_connection.ProxyConfig")],
+        ),
+    ]
+    assert [(u.symbol, u.reason) for u in answer.unresolved] == [("SSLContext", "not-in-inventory")]
+    assert [(h.kind, h.detail) for h in hallucinations(answer, urllib3_api)] == [
+        ("module", "urllib3.util.retry.Timeout"),
+        ("module", "urllib3._base_connection.ProxyConfig"),
+    ]
+
+
+def test_urllib3_aliases(urllib3_api: ApiIndex) -> None:
+    assert urllib3_api.aliases == {
+        "urllib3.connectionpool.HTTPConnectionPool": "urllib3.HTTPConnectionPool",
+        "urllib3.connectionpool.HTTPSConnectionPool": "urllib3.HTTPSConnectionPool",
+        "urllib3.poolmanager.PoolManager": "urllib3.PoolManager",
+        "urllib3.poolmanager.ProxyManager": "urllib3.ProxyManager",
+        "urllib3.util.retry.Retry": "urllib3.util.Retry",
+        "urllib3.util.timeout.Timeout": "urllib3.util.Timeout",
+        "urllib3.util.url.Url": "urllib3.util.Url",
+    }
+
+
 def test_same_text_same_result(urllib3_api: ApiIndex) -> None:
     text = "```python\nimport urllib3\nurllib3.PoolManager(num_pools=2).request('GET', 'u')\n```"
     assert read_answer(text, urllib3_api) == read_answer(text, urllib3_api)

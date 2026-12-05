@@ -357,9 +357,10 @@ def _self_check(
         for text in (q.question, *q.paraphrases)
     ]
     scores = iter(nli.score(pairs) if pairs else [])
+    decide = nli.decision_rule.decide
     failed: list[str | None] = []
     for _, q in written:
-        main, *others = (next(scores).label for _ in (q.question, *q.paraphrases))
+        main, *others = (decide(next(scores)) for _ in (q.question, *q.paraphrases))
         bad = next((label for label in others if label != "entailment"), None)
         if main != "entailment":
             failed.append(f"writer-self-check-{main}")

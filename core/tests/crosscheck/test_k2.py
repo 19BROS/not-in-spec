@@ -20,6 +20,7 @@ from notinspec.crosscheck import (
     check_claims_against_signatures,
     check_documented_types,
     names_parameter,
+    narrower_class,
     signature_facts,
     type_names,
 )
@@ -316,6 +317,48 @@ def test_decision(forward: NliScores, back: NliScores, contradiction: bool) -> N
     ]
     assert len(result.findings) == int(contradiction)
     assert result.contradicted == ((f"{RETRY.id}/x/c1",) if contradiction else ())
+
+
+RESPONSE = "acme.Retry.increment(response).type"  # Response | None
+
+
+@pytest.mark.parametrize(
+    ("fact", "claim", "classes"),
+    [
+        (RESPONSE, "The response parameter is a `acme.HTTPResponse` object.", ("HTTPResponse",)),
+        (RESPONSE, "The response parameter of increment() accepts a Reply.", ("Reply",)),
+        (RESPONSE, "The response parameter is of type Reply.", ("Reply",)),
+        (RESPONSE, "The response parameter is a `acme.net.Response` instance.", ()),  # last name
+        (RESPONSE, "The response parameter is a Response object or None.", ()),
+        (RESPONSE, "The response parameter is a response object.", ()),  # no class named
+        ("acme.Retry.increment.returns", "increment() returns a Policy object.", ("Policy",)),
+        ("acme.Retry.increment.returns", "increment() returns a Retry object.", ()),  # Self
+        ("acme.Retry(total).default", "The total parameter is a Counter object.", ()),
+    ],
+)
+def test_narrower_class(fact: str, claim: str, classes: tuple[str, ...]) -> None:
+    assert narrower_class(claim, _facts()[fact]) == classes
+
+
+@pytest.mark.parametrize("forward", [N, C])
+def test_a_narrower_class_is_its_own_finding(forward: NliScores) -> None:
+    """Found by code whatever NLI says; a pair NLI flags too is still one finding."""
+    text = "The response parameter is a `acme.HTTPResponse` object."
+    nli = _nli(_both(RESPONSE, text, forward, N))
+    result = check_claims_against_signatures([_claim(text, INCREMENT)], CHUNKS, INVENTORY, nli)
+    (pair,) = result.pairs
+    assert (pair.narrower, pair.contradiction) == (("HTTPResponse",), forward is C)
+    (finding,) = result.findings
+    assert (finding.check, finding.kind, finding.confidence, finding.subject) == (
+        "K2", "narrower-class", "low", "acme.Retry.increment",
+    )  # fmt: skip
+    assert finding.message == (
+        "a claim names a class the signature of acme.Retry.increment does not give "
+        f"(HTTPResponse): “{text}” vs `response: Response | None = None`"
+    )
+    assert len(finding.nli) == 2  # what NLI said, for the review
+    assert dict(finding.versions)["class_rule"] == "states-class"
+    assert result.contradicted == (f"{INCREMENT.id}/x/c1",)
 
 
 def test_only_facts_of_the_claims_own_section_and_kept_claims() -> None:

@@ -1,5 +1,6 @@
 """Deterministic L0 recognition and L1 recall (SPEC §6.10)."""
 
+import ast
 import json
 
 from notinspec.runner.executor import Evaluation
@@ -15,7 +16,7 @@ from notinspec.tasks.models import (
     TestItem,
 )
 
-EVALUATOR_VERSION = 2
+EVALUATOR_VERSION = 3
 _INSTRUCTIONS = {
     "exists": "Reply with only yes or no.",
     "choice": "Reply with only A, B, C or D.",
@@ -72,10 +73,8 @@ def evaluate_recall(
                 return _invalid(evaluator, raw, "expected a qualified path")
             score, detail = float(actual_text == path), {"expected": path, "actual": actual_text}
         case DefaultReference(value=value):
-            actual_text = answer
-            if not actual_text:
-                return _invalid(evaluator, raw, "empty default value")
-            score, detail = float(actual_text == value), {"expected": value, "actual": actual_text}
+            score = float(_same_default(value, answer))
+            detail = {"expected": value, "actual": answer}
         case RequiredParametersReference(names=names):
             try:
                 parsed = json.loads(answer)
@@ -103,6 +102,27 @@ def evaluate_recall(
         "success" if score == 1.0 else "wrong-answer",
         detail | {"raw_answer": raw},
     )
+
+
+def _same_default(expected: str, actual: str) -> bool:
+    # Keep exact matches for symbolic or otherwise non-literal defaults.
+    if expected == actual:
+        return True
+    try:
+        return _literal_key(ast.literal_eval(expected)) == _literal_key(ast.literal_eval(actual))
+    except (SyntaxError, ValueError, TypeError, RecursionError):
+        return False
+
+
+def _literal_key(value: object) -> tuple[type[object], object]:
+    """Preserve each Python type, including nested types and unordered literals."""
+    if isinstance(value, dict):
+        return type(value), frozenset((_literal_key(k), _literal_key(v)) for k, v in value.items())
+    if isinstance(value, (tuple, list)):
+        return type(value), tuple(_literal_key(item) for item in value)
+    if isinstance(value, set):
+        return type(value), frozenset(_literal_key(item) for item in value)
+    return type(value), value
 
 
 def _unquote(text: str) -> str:

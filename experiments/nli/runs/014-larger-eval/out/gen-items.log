@@ -1,0 +1,3 @@
+urllib3: 150 items, 450 self-check pairs, skipped 2311, stopped None
+hydra-zen: 79 items, 237 self-check pairs, skipped 1479, stopped None
+trio: 21 items, 63 self-check pairs, skipped 239, stopped None

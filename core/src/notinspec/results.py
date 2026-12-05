@@ -526,7 +526,7 @@ def item_info(item: TestItem, *, breadcrumb: str, source: str) -> ItemInfo:
     return ItemInfo(
         id=item.id,
         level=item.level,
-        kind=item.question_kind,
+        kind=item.operator or item.question_kind,
         symbol=subject.symbol,
         parameter=subject.parameter,
         chunk_id=item.chunk_id,

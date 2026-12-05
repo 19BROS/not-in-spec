@@ -27,7 +27,7 @@ from notinspec.tasks.models import (
 from notinspec.tasks.text import TemplateWriter
 
 # per level, the default and the lowest version `GenerationContext` accepts
-OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2"], int] = {"L0": 4, "L1": 2, "L2": 1}
+OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2", "L3"], int] = {"L0": 4, "L1": 2, "L2": 1, "L3": 1}
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,7 @@ class GenerationContext:
         if self.operator_version is not None:
             positive(self.operator_version)
 
-    def version_for(self, level: Literal["L0", "L1", "L2"]) -> int:
+    def version_for(self, level: Literal["L0", "L1", "L2", "L3"]) -> int:
         minimum = OPERATOR_VERSIONS[level]
         version = self.operator_version if self.operator_version is not None else minimum
         if version < minimum:

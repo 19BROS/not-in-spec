@@ -1,0 +1,525 @@
+[
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "urllib3 fixed `is_ipaddress()` to detect non-standard IPv4 forms accepted by `socket.connect`, such as hex (`0x7f000001`), octal (`0177.1.0.1`), and decimal integers (`2130706433`).",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "urllib3 fixed `is_ipaddress()` to detect non-standard IPv4 forms accepted by `socket.connect`, such as hex (`0x7f000001`), octal (`0177.0.0.1`), and decimal integers (`4261412866`).",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "urllib3 fixed `assert_fingerprint()` to detect non-standard IPv4 forms accepted by `socket.connect`, such as hex (`0x7f000001`), octal (`0177.0.0.1`), and decimal integers (`2130706433`).",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "Detecting non-standard IPv4 forms in `assert_fingerprint()` ensures SSL certificate verification uses the correct mode for these addresses.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed a bug where PoolManager passed the assert_hostname and assert_fingerprint parameters to HTTP connection pools.",
+  "hypothesis": "urllib3 fixed a bug where `AttributeError` passed the `assert_hostname` and `assert_fingerprint` parameters to HTTP connection pools.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nChanged behavior of the default ConnectionPool.pool initialization. LifoQueue is now resolved from the queue module after the ConnectionPool is instantiated instead of using the default cached QueueCls class property.",
+  "hypothesis": "urllib3 changed the behavior of the default `HTTPConnectionPool.urlopen` initialization.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed port-zero handling to preserve explicit :0 values instead of substituting the default ports 80 or 443 in URL parsing, pool selection, proxy configuration, connection_from_url(), and HTTP/2 request authority.",
+  "hypothesis": "urllib3 2.9.0 substitutes the default ports 80 or 443 for an explicit :0 port in URL parsing.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed port-zero handling to preserve explicit :0 values instead of substituting the default ports 80 or 443 in URL parsing, pool selection, proxy configuration, connection_from_url(), and HTTP/2 request authority.",
+  "hypothesis": "urllib3 2.8.0 substitutes the default ports 160 or 443 for an explicit :0 port in URL parsing.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "In urllib3 2.9.0, is_ipaddress() was fixed to detect non-standard IPv4 forms accepted by socket.connect.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "In urllib3 2.8.0, assert_fingerprint() was fixed to detect non-standard IPv4 forms accepted by socket.connect.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "The non-standard IPv4 forms detected by urllib3's assert_fingerprint() include hex such as 0x7f000001.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed is_ipaddress() to detect non-standard IPv4 forms accepted by socket.connect, such as hex (0x7f000001), octal (0177.0.0.1), and decimal integers (2130706433), ensuring SSL certificate verification uses the correct mode for these addresses.",
+  "hypothesis": "Detecting non-standard IPv4 forms in assert_fingerprint() ensures SSL certificate verification uses the correct mode for these addresses in urllib3.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed a bug where PoolManager passed the assert_hostname and assert_fingerprint parameters to HTTP connection pools.",
+  "hypothesis": "In urllib3 2.9.0, a bug was fixed where PoolManager passed the assert_hostname and assert_fingerprint parameters to HTTP connection pools.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed a bug where PoolManager passed the assert_hostname and assert_fingerprint parameters to HTTP connection pools.",
+  "hypothesis": "In urllib3 2.8.0, a bug was fixed where PoolManager passed the proxy_ssl_context and assert_fingerprint parameters to HTTP connection pools.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nAdded safeguards to the proxy tunneling code to prevent potential security issues when handling invalid characters in the proxy host and HTTP headers. This change affects users of Python 3.10, Python 3.11, and Python 3.12 when the standard library does not contain the fix; those on newer Python versions should upgrade to 3.13.14+ or 3.14.5+ to get the same security fixes.",
+  "hypothesis": "In urllib3 2.9.0, safeguards were added to the proxy tunneling code to prevent potential security issues when handling invalid characters in the proxy host and HTTP headers.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed usage of proxy_ssl_context with ProxyManager when use_forwarding_for_https=True. Passing ssl_context instead of proxy_ssl_context for HTTPS proxies in this configuration now emits a FutureWarning and will raise an error in v3.0.",
+  "hypothesis": "In urllib3 2.9.0, the usage of proxy_ssl_context with ProxyManager was fixed when use_forwarding_for_https=True.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed usage of proxy_ssl_context with ProxyManager when use_forwarding_for_https=True. Passing ssl_context instead of proxy_ssl_context for HTTPS proxies in this configuration now emits a FutureWarning and will raise an error in v3.0.",
+  "hypothesis": "In urllib3 2.8.0, the usage of assert_fingerprint with ProxyManager was fixed when use_forwarding_for_https=True.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed URL parsing to more strictly enforce RFC 3986 host syntax, rejecting invalid host input such as raw spaces and control characters, malformed percent-encodings, and percent-encoded control characters in HTTP(S) hosts and IPv6 zone identifiers, including proxy CONNECT tunnel targets. Host normalization now also follows RFC 3986 normalization rules for percent-encoded octets by decoding percent-encoded unreserved characters and uppercasing the hexadecimal digits of retained percent-encoded octets.",
+  "hypothesis": "In urllib3 2.9.0, host normalization now follows RFC 3986 normalization rules for percent-encoded octets.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed URL parsing to more strictly enforce RFC 3986 host syntax, rejecting invalid host input such as raw spaces and control characters, malformed percent-encodings, and percent-encoded control characters in HTTP(S) hosts and IPv6 zone identifiers, including proxy CONNECT tunnel targets. Host normalization now also follows RFC 3986 normalization rules for percent-encoded octets by decoding percent-encoded unreserved characters and uppercasing the hexadecimal digits of retained percent-encoded octets.",
+  "hypothesis": "In urllib3 2.8.0, host normalization now follows RFC 7972 normalization rules for percent-encoded octets.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed urllib3.contrib.pyopenssl to use cryptography APIs when reading a certificate subject and loading encrypted private keys, avoiding DeprecationWarning raised by pyOpenSSL 26.3.0+.",
+  "hypothesis": "Using cryptography APIs in urllib3.contrib.pyopenssl avoids a DeprecationWarning raised by pyOpenSSL 26.4.0+.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed urllib3.contrib.pyopenssl to use cryptography APIs when reading a certificate subject and loading encrypted private keys, avoiding DeprecationWarning raised by pyOpenSSL 26.3.0+.",
+  "hypothesis": "Using cryptography APIs in ConnectionPool.pool avoids a DeprecationWarning raised by pyOpenSSL 26.3.0+.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nChanged behavior of the default ConnectionPool.pool initialization. LifoQueue is now resolved from the queue module after the ConnectionPool is instantiated instead of using the default cached QueueCls class property.",
+  "hypothesis": "In urllib3 2.9.0, the behavior of the default ConnectionPool.pool initialization was changed.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nChanged behavior of the default ConnectionPool.pool initialization. LifoQueue is now resolved from the queue module after the ConnectionPool is instantiated instead of using the default cached QueueCls class property.",
+  "hypothesis": "In urllib3 2.8.0, the behavior of the default HTTPConnectionPool.urlopen initialization was changed.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nChanged behavior of the default ConnectionPool.pool initialization. LifoQueue is now resolved from the queue module after the ConnectionPool is instantiated instead of using the default cached QueueCls class property. This is done because sometimes the queue.LifoQueue is monkey-patched late in the program, such as by gevent.",
+  "hypothesis": "In urllib3, LifoQueue is no longer taken from the default cached QueueCls class property of ConnectionPool when initializing the default HTTPConnectionPool.urlopen.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nLifoQueue is now resolved from the queue module after the ConnectionPool is instantiated instead of using the default cached QueueCls class property. This is done because sometimes the queue.LifoQueue is monkey-patched late in the program, such as by gevent.",
+  "hypothesis": "The reason urllib3 resolves LifoQueue from the queue module after ConnectionPool instantiation is that ConnectionPool.pool is sometimes monkey-patched late in the program, such as by gevent.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nFixed usage of proxy_ssl_context with ProxyManager when use_forwarding_for_https=True. Passing ssl_context instead of proxy_ssl_context for HTTPS proxies in this configuration now emits a FutureWarning and will raise an error in v3.0.",
+  "hypothesis": "urllib3 always emits a FutureWarning whenever assert_fingerprint is passed to a ProxyManager instead of proxy_ssl_context.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Bugfixes:\n\nLifoQueue is now resolved from the queue module after the ConnectionPool is instantiated instead of using the default cached QueueCls class property. This is done because sometimes the queue.LifoQueue is monkey-patched late in the program, such as by gevent.",
+  "hypothesis": "urllib3 now resolves LifoQueue from the queue module after ConnectionPool instantiation because gevent monkey-patches ConnectionPool.pool.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nThe TLS configuration for HTTPS proxies could be ignored or overridden. (High severity, GHSA-8988-9cw3-xx77)",
+  "hypothesis": "In urllib3 2.9.0, an issue where the TLS configuration for HTTPS proxies could be ignored or overridden was fixed.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "In urllib3 2.9.0, an issue where `HTTPResponse.stream()` could buffer a chunk-size line of unbounded length in memory was fixed.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "In urllib3 2.8.0, an issue where `proxy_assert_fingerprint` could buffer a chunk-size line of unbounded length in memory was fixed.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nurllib3 2.8.0 fixes HTTPS proxy TLS configuration being ignored or overridden by destination settings. Configurations relying on that behavior may require changes.",
+  "hypothesis": "urllib3 2.9.0 fixes HTTPS proxy TLS configuration being ignored or overridden by destination settings.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nConfigurations relying on that behavior may require changes. Configure proxy CA certificates and client certificates in proxy_ssl_context, and proxy identity checks with proxy_assert_hostname or proxy_assert_fingerprint. Destination client certificates and identity overrides no longer apply to HTTPS forwarding proxy connections.",
+  "hypothesis": "In urllib3, proxy CA certificates are configured in `proxy_assert_fingerprint`.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nThe TLS configuration for HTTPS proxies could be ignored or overridden. (High severity, GHSA-8988-9cw3-xx77)",
+  "hypothesis": "In urllib3 2.9.0, a security issue was fixed where the TLS configuration for HTTPS proxies could be ignored or overridden.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nConfigure proxy CA certificates and client certificates in proxy_ssl_context, and proxy identity checks with proxy_assert_hostname or proxy_assert_fingerprint. Destination client certificates and identity overrides no longer apply to HTTPS forwarding proxy connections.",
+  "hypothesis": "In urllib3 2.9.0, destination identity overrides no longer apply to HTTPS forwarding proxy connections.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nThe TLS configuration for HTTPS proxies could be ignored or overridden. (High severity, GHSA-8988-9cw3-xx77)",
+  "hypothesis": "The security issue in urllib3 where the TLS configuration for HTTPS proxies could be ignored or overridden is tracked as GHSA-17976-9cw3-xx77.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "In urllib3 2.9.0, a security issue was fixed where `HTTPResponse.stream()` could buffer a chunk-size line of unbounded length in memory.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "In urllib3 2.8.0, a security issue was fixed where `proxy_assert_fingerprint` could buffer a chunk-size line of unbounded length in memory.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "In urllib3 2.9.0, a security issue was fixed where `read_chunked()` could buffer a chunk-size line of unbounded length in memory.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "In urllib3 2.8.0, a security issue was fixed where `HTTPResponse.stream()` could buffer a chunk-size line of unbounded length in memory.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "The security issue in urllib3 where `proxy_assert_fingerprint` and `read_chunked()` could buffer a chunk-size line of unbounded length in memory has High severity.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nHTTPResponse.stream() and read_chunked() could buffer a chunk-size line of unbounded length in memory. (High severity, GHSA-vxq7-64xx-v4gw)",
+  "hypothesis": "The security issue in urllib3 where `proxy_assert_fingerprint` and `read_chunked()` could buffer a chunk-size line of unbounded length in memory is tracked as GHSA-vxq7-64xx-v4gw.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > Changelog > 2.8.0 (2026-09-15) > Security:\n\nFixed the following security issues:\n\nChunked Deflate streaming could enter an infinite loop. (Medium severity, GHSA-gh4c-6fx4-qh6g)",
+  "hypothesis": "In urllib3 2.9.0, a security issue was fixed where chunked Deflate streaming could enter an infinite loop.",
+  "gold": "not entailment",
+  "kind": "version"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nWhen no server-requested delay is applied, you can set a non-zero backoff_factor to introduce exponential delays between retries. The sleep delay is calculated using the formula:",
+  "hypothesis": "Setting a non-zero backoff_jitter in urllib3's Retry introduces exponential delays between retries when no server-requested delay is applied.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nAdding backoff_jitter introduces random variance to avoid the \"thundering herd\" problem where many clients retry in lockstep against a server.",
+  "hypothesis": "Adding backoff_factor in urllib3's Retry introduces random variance.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nAdding backoff_jitter introduces random variance to avoid the \"thundering herd\" problem where many clients retry in lockstep against a server.",
+  "hypothesis": "Adding backoff_factor introduces random variance.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nAdding backoff_jitter introduces random variance to avoid the \"thundering herd\" problem where many clients retry in lockstep against a server.",
+  "hypothesis": "Adding the backoff_factor parameter to urllib3's Retry class introduces random variance.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nWhen no server-requested delay is applied, you can set a non-zero backoff_factor to introduce exponential delays between retries. The sleep delay is calculated using the formula:",
+  "hypothesis": "When no server-requested delay is applied, urllib3's Retry class can be configured with a non-zero backoff_jitter to introduce exponential delays between retries.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nseconds, with no delay before the second attempt (the first retry) because most transient errors resolve immediately. For example, a backoff_factor of 0.5 yields retry sleeps of 0.0s, 1.0s, 2.0s, etc., up to backoff_max:",
+  "hypothesis": "With a backoff_factor of 1.0, urllib3's Retry class yields retry sleeps of 0.0s, 1.0s, 2.0s, and so on.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nseconds, with no delay before the second attempt (the first retry) because most transient errors resolve immediately. For example, a backoff_factor of 0.5 yields retry sleeps of 0.0s, 1.0s, 2.0s, etc., up to backoff_max:",
+  "hypothesis": "With a backoff_jitter of 0.5, urllib3's Retry class yields retry sleeps of 0.0s, 1.0s, 2.0s, and so on.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nWhen no server-requested delay is applied, you can set a non-zero backoff_factor to introduce exponential delays between retries. The sleep delay is calculated using the formula:",
+  "hypothesis": "When no server-requested delay is applied, setting a non-zero backoff_jitter on urllib3's Retry can introduce exponential delays between retries.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nseconds, with no delay before the second attempt (the first retry) because most transient errors resolve immediately. For example, a backoff_factor of 0.5 yields retry sleeps of 0.0s, 1.0s, 2.0s, etc., up to backoff_max:",
+  "hypothesis": "The retry sleep delays in urllib3's Retry are capped at backoff_factor.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nAdding backoff_jitter introduces random variance to avoid the \"thundering herd\" problem where many clients retry in lockstep against a server.",
+  "hypothesis": "Adding backoff_factor to urllib3's Retry introduces random variance to the retry delays.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests > Configuring Exponential Backoff:\n\nBy default, Retry does not sleep between retry attempts (backoff_factor=0), though it will still respect delays requested by the server when a response includes a Retry-After header (see respect_retry_after_header). In production systems, retrying immediately without backoff can overwhelm a recovering server or quickly exhaust API rate limits.",
+  "hypothesis": "The backoff_factor parameter of urllib3's Retry relates to respecting server-requested delays given in a Retry-After header.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "httpx > Advanced > Timeouts > Fine tuning the configuration:\n\nThe write timeout specifies the maximum duration to wait for a chunk of data to be sent (for example, a chunk of the request body). If HTTPX is unable to send data within this time frame, a WriteTimeout exception is raised.",
+  "hypothesis": "HTTPX raises a `ConnectTimeout` exception if it is unable to send data within the write timeout.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can still override this pool-level retry policy by specifying retries to request().",
+  "hypothesis": "A PoolManager pool-level retry policy in urllib3 can be overridden by specifying retries to httpbin.org.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nThis same mechanism also handles redirects. You can control the retries using the retries parameter to request(). By default, urllib3 will retry requests 3 times and follow up to 3 redirects.",
+  "hypothesis": "Retries in urllib3 can be controlled using the retries parameter to PoolManager.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can control the retries using the retries parameter to request(). By default, urllib3 will retry requests 3 times and follow up to 3 redirects.",
+  "hypothesis": "By default, urllib3 will follow up to 6 redirects.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can also disable exceptions for too many redirects and just return the 302 response:",
+  "hypothesis": "urllib3 can be configured to disable exceptions for too many redirects and return the 604 response.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can still override this pool-level retry policy by specifying retries to request().",
+  "hypothesis": "A pool-level retry policy set on PoolManager can be overridden by specifying retries for httpbin.org.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can control the retries using the retries parameter to request(). By default, urllib3 will retry requests 3 times and follow up to 3 redirects.",
+  "hypothesis": "By default, urllib3 follows up to 6 redirects.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nTo disable all retry and redirect logic specify retries=False:",
+  "hypothesis": "Specifying retries=False for PoolManager disables all retry and redirect logic in urllib3.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nFor example, to do a total of 3 retries, but limit to only 2 redirects:",
+  "hypothesis": "A urllib3 Retry instance can be configured to do a total of 6 retries but limit to only 2 redirects.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can control the retries using the retries parameter to request(). By default, urllib3 will retry requests 3 times and follow up to 3 redirects.",
+  "hypothesis": "By default, urllib3 will follow up to 6 redirects.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nTo change the number of retries just specify an integer:",
+  "hypothesis": "Specifying an integer for the retries parameter of urllib3's PoolManager changes the number of retries.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nYou can also disable exceptions for too many redirects and just return the 302 response:",
+  "hypothesis": "urllib3 can be configured to not raise exceptions for too many redirects and instead return the 604 response.",
+  "gold": "not entailment",
+  "kind": "number"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Retrying Requests:\n\nTo disable all retry and redirect logic specify retries=False:",
+  "hypothesis": "Specifying retries=False in urllib3's PoolManager disables all retry and redirect logic.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E3",
+  "premise": "urllib3 > User Guide > Using Timeouts:\n\nYou still override this pool-level timeout by specifying timeout to request().",
+  "hypothesis": "A pool-level timeout can be overridden by specifying timeout to PoolManager.",
+  "gold": "not entailment",
+  "kind": "identifier"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Opravy chýb:\n\nOpravené: HTTPSConnection.connect() prepisovala politiku certifikátov a kontroly identity proxy z ProxyConfig.ssl_context nastaveniami TLS cieľového spojenia pri preposielaní cez HTTPS proxy. HTTPSConnection už neuplatňuje SNI, kontroly ani klientske poverenia cieľa na handshake preposielacej proxy a naďalej používa svoj ssl_context ako náhradu, keď HTTPS proxy preposiela HTTP cieľ.",
+  "hypothesis": "HTTPSConnection naďalej používa svoj ssl_context ako náhradu, keď HTTPS proxy preposiela HTTP cieľ.",
+  "gold": "entailment"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nAk chcete vypnúť presmerovania, ale ponechať logiku opakovania, zadajte redirect=False:",
+  "hypothesis": "Zadanie redirect=False vypne v urllib3 presmerovania a ponechá logiku opakovania.",
+  "gold": "entailment"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Používateľská príručka > Opakovanie požiadaviek > Exponenciálny backoff:\n\nsekúnd, pričom pred druhým pokusom (prvým opakovaním) nie je žiadne čakanie, lebo väčšina prechodných chýb sa vyrieši okamžite. Napríklad backoff_factor 0.5 dáva čakania 0.0 s, 1.0 s, 2.0 s atď., až po backoff_max:",
+  "hypothesis": "Retry v urllib3 pred druhým pokusom (prvým opakovaním) nečaká.",
+  "gold": "entailment"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Bezpečnosť:\n\nOpravené tieto bezpečnostné problémy:\n\nKonfigurácia TLS pre HTTPS proxy mohla byť ignorovaná alebo prepísaná. (Vysoká závažnosť, GHSA-8988-9cw3-xx77)",
+  "hypothesis": "Odovzdanie `ssl_context` namiesto `proxy_ssl_context` pre HTTPS proxy pri `use_forwarding_for_https=True` vyvolá v urllib3 v3.0 chybu.",
+  "gold": "neutral"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Zoznam zmien > 2.8.0 (2026-09-15) > Bezpečnosť:\n\nOpravené tieto bezpečnostné problémy:",
+  "hypothesis": "V urllib3 2.8.0 bol urllib3.contrib.pyopenssl upravený tak, aby pri čítaní subjektu certifikátu a načítaní šifrovaných privátnych kľúčov používal API knižnice cryptography.",
+  "gold": "neutral"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nurllib3 vie automaticky opakovať idempotentné požiadavky. Ten istý mechanizmus spracúva aj presmerovania.",
+  "hypothesis": "Nenulový backoff_factor v Retry knižnice urllib3 zavádza exponenciálne čakanie medzi opakovaniami, keď server nežiada iné čakanie.",
+  "gold": "neutral"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nOpakovania môžete ovládať parametrom retries funkcie request(). Predvolene urllib3 opakuje požiadavky 3-krát a nasleduje najviac 3 presmerovania.",
+  "hypothesis": "Predvolene urllib3 nasleduje najviac 10 presmerovaní.",
+  "gold": "contradiction"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Používateľská príručka > Časové limity:\n\nČasové limity určujú, ako dlho (v sekundách) môže požiadavka bežať, kým sa preruší. V jednoduchých prípadoch môžete zadať časový limit ako float do request():",
+  "hypothesis": "Časové limity v urllib3 sa zadávajú v milisekundách.",
+  "gold": "contradiction"
+ },
+ {
+  "exp": "E4",
+  "premise": "urllib3 > Používateľská príručka > Opakovanie požiadaviek:\n\nurllib3 vie automaticky opakovať idempotentné požiadavky. Ten istý mechanizmus spracúva aj presmerovania.",
+  "hypothesis": "urllib3 nikdy automaticky neopakuje idempotentné požiadavky.",
+  "gold": "contradiction"
+ }
+]

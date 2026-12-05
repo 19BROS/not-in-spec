@@ -159,7 +159,7 @@ def test_hosted_retries_upgrade_from_claim_batches(bare: Engine) -> None:
         migrate.upgrade(config, "0004")
         assert "chunk_keys" in {column["name"] for column in inspect(conn).get_columns("llm_call")}
 
-        migrate.upgrade(config)
+        migrate.upgrade(config, "0005")
         assert MigrationContext.configure(conn).get_current_heads() == ("0005",)
         run_columns = {column["name"] for column in inspect(conn).get_columns("run")}
         assert {"evaluation_retry_at", "evaluation_stalled_passes"} <= run_columns
@@ -169,6 +169,37 @@ def test_hosted_retries_upgrade_from_claim_batches(bare: Engine) -> None:
         assert "chunk_keys" in {column["name"] for column in inspect(conn).get_columns("llm_call")}
         run_columns = {column["name"] for column in inspect(conn).get_columns("run")}
         assert not {"evaluation_retry_at", "evaluation_stalled_passes"} & run_columns
+
+
+def test_llm_call_role_check_lists_the_roles_of_the_models(engine: Engine) -> None:
+    with engine.connect() as conn:
+        check = conn.scalar(
+            text(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_llm_call_role' AND conrelid = 'llm_call'::regclass"
+            )
+        )
+    assert set(re.findall(r"'([^']+)'", check)) == set(models.LLM_ROLES)
+
+
+def test_decision_role_upgrade_and_downgrade(bare: Engine) -> None:
+    """0006 allows jev's `decision` calls; it changes only the CHECK."""
+    insert = text(
+        "INSERT INTO llm_call (run_ref, role, model, prompt_hash, request, created_at) "
+        "VALUES ('r', 'decision', 'jev-openrouter', 'ph', '{}', now())"
+    )
+    with bare.begin() as conn:
+        config = migrate.alembic_config(connection=conn)
+        migrate.upgrade(config, "0005")
+    with pytest.raises(DBAPIError, match="ck_llm_call_role"), bare.begin() as conn:
+        conn.execute(insert)
+    with bare.begin() as conn:
+        config = migrate.alembic_config(connection=conn)
+        migrate.upgrade(config, "0006")
+        assert MigrationContext.configure(conn).get_current_heads() == ("0006",)
+        migrate.downgrade(config, "0005")
+        migrate.upgrade(config, "0006")
+        conn.execute(insert)
 
 
 def test_downgrade_removes_everything(bare: Engine) -> None:

@@ -1,0 +1,30 @@
+== E L2 evaluation: 1000 labelled answers, 250 questions, gold {'correct': 712, 'wrong': 229, 'unclear': 59}
+  deberta                     : accuracy 726/1000 (72.6%), false correct 15
+      gold -> predicted: correct->correct 591, correct->unclear 111, correct->wrong 10, unclear->correct 6, unclear->unclear 37, unclear->wrong 16, wrong->correct 9, wrong->unclear 122, wrong->wrong 98
+      by project: hydra-zen 224/316, trio 58/84, urllib3 444/600
+      by model: gemma4-26b-a4b-hpc 354/500, qwen3.8-flash-next 372/500
+      by mode: gold 451/500, none 275/500
+  jev                         : accuracy 747/1000 (74.7%), false correct 6
+      gold -> predicted: correct->correct 613, correct->unclear 98, correct->wrong 1, unclear->correct 1, unclear->unclear 41, unclear->wrong 17, wrong->correct 5, wrong->unclear 131, wrong->wrong 93
+      by project: hydra-zen 236/316, trio 62/84, urllib3 449/600
+      by model: gemma4-26b-a4b-hpc 363/500, qwen3.8-flash-next 384/500
+      by mode: gold 463/500, none 284/500
+  jev-grade                   : accuracy 917/1000 (91.7%), false correct 24
+      gold -> predicted: correct->correct 694, correct->unclear 1, correct->wrong 17, unclear->correct 13, unclear->unclear 7, unclear->wrong 39, wrong->correct 11, wrong->unclear 2, wrong->wrong 216
+      by project: hydra-zen 293/316, trio 68/84, urllib3 556/600
+      by model: gemma4-26b-a4b-hpc 446/500, qwen3.8-flash-next 471/500
+      by mode: gold 494/500, none 423/500
+  sileod/deberta-v3-large-tasksource-nli: accuracy 759/1000 (75.9%), false correct 45
+      gold -> predicted: correct->correct 649, correct->unclear 52, correct->wrong 11, unclear->correct 15, unclear->unclear 26, unclear->wrong 18, wrong->correct 30, wrong->unclear 115, wrong->wrong 84
+      by project: hydra-zen 231/316, trio 65/84, urllib3 463/600
+      by model: gemma4-26b-a4b-hpc 371/500, qwen3.8-flash-next 388/500
+      by mode: gold 473/500, none 286/500
+  microsoft/deberta-v2-xxlarge-mnli: accuracy 754/1000 (75.4%), false correct 11
+      gold -> predicted: correct->correct 594, correct->unclear 104, correct->wrong 14, unclear->correct 4, unclear->unclear 30, unclear->wrong 25, wrong->correct 7, wrong->unclear 92, wrong->wrong 130
+      by project: hydra-zen 241/316, trio 59/84, urllib3 454/600
+      by model: gemma4-26b-a4b-hpc 373/500, qwen3.8-flash-next 381/500
+      by mode: gold 448/500, none 306/500
+  jev vs DeBERTa: right only jev 63, only DeBERTa 42, McNemar p = 0.0504, difference +2.1% (item bootstrap 95 % -0.2% .. +4.7%)
+  jev-grade vs DeBERTa: right only jev-grade 231, only DeBERTa 40, McNemar p = 0.0000, difference +19.1% (item bootstrap 95 % +15.2% .. +23.1%)
+  sileod/deberta-v3-large-tasksource-nli vs DeBERTa: right only sileod/deberta-v3-large-tasksource-nli 78, only DeBERTa 45, McNemar p = 0.0037, difference +3.3% (item bootstrap 95 % +0.7% .. +6.1%)
+  microsoft/deberta-v2-xxlarge-mnli vs DeBERTa: right only microsoft/deberta-v2-xxlarge-mnli 67, only DeBERTa 39, McNemar p = 0.0084, difference +2.8% (item bootstrap 95 % +0.3% .. +5.2%)

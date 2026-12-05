@@ -56,5 +56,6 @@ def evaluate_l2(answers: Sequence[L2Answer], nli: NliModel) -> list[L2Result]:
             results.append(L2Result(a.item.id, "invalid-format", None, None, None))
             continue
         s = scores[i]
-        results.append(L2Result(a.item.id, OUTCOME_OF_LABEL[s.label], premises[i], s, version))
+        outcome = OUTCOME_OF_LABEL[nli.decision_rule.decide(s)]
+        results.append(L2Result(a.item.id, outcome, premises[i], s, version))
     return results

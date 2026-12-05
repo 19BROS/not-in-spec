@@ -1,0 +1,3 @@
+deberta: 153.3 pairs/s fp16 batch 32, peak 1.24 GiB
+sileod/deberta-v3-large-tasksource-nli: 153.0 pairs/s fp16 batch 32, peak 1.24 GiB
+microsoft/deberta-v2-xxlarge-mnli: 34.5 pairs/s fp16 batch 8, peak 3.14 GiB

@@ -6,8 +6,10 @@ which takes minutes.
 
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +17,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
-from notinspec.db import golden, models
+from notinspec.db import golden, models, progress
 from notinspec.db.hosted import EvaluationPass
 from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.db.results import DbResultStore
@@ -58,10 +60,12 @@ class HostedEvaluation:
         *,
         per_level: int | None = None,
         l2: HostedL2 | None = None,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         if per_level is not None and per_level < 1:
             raise ValueError("evaluation item cap must be positive")
         self.engine = engine
+        self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
         self.l2 = l2
         self.client = ModelClient(
@@ -79,6 +83,7 @@ class HostedEvaluation:
         store = DbResultStore(self.engine, run_id)
         calls = DbCallLog(self.engine)
         plan: Plan | None = None
+        modes = Profile().modes
         model_runs: tuple[ModelRun, ...] = (
             ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),
         )
@@ -88,6 +93,7 @@ class HostedEvaluation:
             if project.allowed_models and model not in project.allowed_models:
                 return None
             slug, created_at, version = project.slug, run.created_at.isoformat(), run.tool_version
+            row_id = run.id
             allowed_models = tuple(project.allowed_models)
             frozen = golden.existing_items(session, project)
             if run.modes:
@@ -97,7 +103,7 @@ class HostedEvaluation:
                     tuple(item for item in frozen if item.id in ids),
                     previous.levels,
                 )
-                model_runs = previous.models
+                model_runs, modes = previous.models, previous.modes
         if plan is None:
             generators: dict[Level, Generator] = {**GENERATORS, "L2": l2_off}
             if self.l2 is not None:
@@ -106,10 +112,15 @@ class HostedEvaluation:
                 )
             plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
             plan = self._store(run_id, plan)
+        # a pass after a pause: tests ended in the first pass, keep that time
+        self.progress.finish(row_id, "tests", _tests_detail(plan), unless_done=True)
         # without NLI a started run with L2 items pauses there, it neither fails nor loses them
-        nli = self.l2.nli if self.l2 is not None else None
+        nli = self.l2.nli_for(run_id, calls) if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
+        # one answer per item × model × mode (no paraphrases here)
+        total = len(items) * len(model_runs) * len(modes)
+        self.progress.start(row_id, "models", total=total)
         stops: list[StopReason] = []
         results = evaluate(
             run_id,
@@ -122,6 +133,7 @@ class HostedEvaluation:
             results=store,
             calls=calls,
             levels=levels,
+            modes=modes,
             on_stop=stops.append,
         )
         delays = [
@@ -171,12 +183,23 @@ class HostedEvaluation:
         return plan_items(given, Profile(per_level=self.per_level), generators=generators)
 
 
+def _tests_detail(plan: Plan) -> str:
+    """Items per level, or why a level has none: `L0 10 · L1 10 · L2 skipped · L3 no-items`."""
+    counts: Counter[str] = Counter(item.level for item in plan.items)
+    return " · ".join(
+        f"{s.level} {counts[s.level] if s.availability == 'available' else s.availability}"
+        for s in plan.levels
+        if s.level != "L4"
+    )
+
+
 def _chunk(data: dict[str, Any]) -> Chunk:
     # The worker resumes from the existing ingestion artifact, without unpacking a second time.
     blocks = []
     for value in data["blocks"]:
         fields = dict(value)
         fields["directives"] = tuple(tuple(directive) for directive in value["directives"])
+        fields["xrefs"] = tuple(tuple(pair) for pair in value.get("xrefs", ()))
         if (params := value["parameters"]) is not None:
             fields["parameters"] = tuple(SignatureParameter(**parameter) for parameter in params)
         blocks.append(Block(**fields))

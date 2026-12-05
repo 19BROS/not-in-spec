@@ -24,6 +24,12 @@ Per section (all parts of a chunk, `section_id`), with one `Source("signature")`
 
 Everything below the section is merged by `merge.merge` (same symbol documented twice,
 same change from several directives).
+
+**Alias** (issue #87): a cross-reference title of any block (`Block.xrefs`, Sphinx) that names
+another path for an inventory symbol, with one `Source("xref")` per section. Kept only when it
+is in the symbol's own top-level package (`ssl.SSLContext` titles a link to
+`urllib3.util.SSLContext`) and no module on the way is private (`urllib3._base_connection`):
+neither is an import path the docs offer. A title that links to two symbols is dropped.
 """
 
 import re
@@ -32,8 +38,9 @@ from dataclasses import dataclass
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
 from notinspec.inventory.constraints import entry_constraints, entry_text
-from notinspec.inventory.merge import Conflict, merge, parse_version
+from notinspec.inventory.merge import Conflict, merge, merge_aliases, parse_version
 from notinspec.inventory.objects import (
+    Alias,
     Change,
     ChangeKind,
     Constraint,
@@ -47,7 +54,8 @@ from notinspec.inventory.objects import (
 )
 
 # bump when the inventory can change for the same chunks
-INVENTORY_BUILDER_VERSION = 2  # 2: constraints from parameter entries
+# 2: constraints from parameter entries; 3: aliases from cross-reference titles
+INVENTORY_BUILDER_VERSION = 3
 
 _DOMAINS = ("py",)
 _CHANGE_KINDS: dict[str, ChangeKind] = {
@@ -74,7 +82,21 @@ def build_inventory(chunks: Iterable[Chunk]) -> InventoryBuild:
     warnings: list[str] = []
     parts = [_section(section_id, section, warnings) for section_id, section in sections.items()]
     inventory, conflicts = merge(parts)
+    aliases = merge_aliases(_aliases(sections), {s.path for s in inventory.symbols})
+    inventory = Inventory(inventory.symbols, inventory.changes, aliases)
     return InventoryBuild(inventory, conflicts, tuple(sorted(set(warnings))))
+
+
+def _aliases(sections: dict[str, list[Chunk]]) -> Iterable[Alias]:
+    """Every cross-reference title that could be an alias (module docstring), per section."""
+    for section_id, section in sections.items():
+        pairs = {pair for chunk in section for block in chunk.blocks for pair in block.xrefs}
+        for path, symbol in pairs:
+            modules = path.split(".")[:-1]
+            if path.split(".")[0] == symbol.split(".")[0] and not any(
+                m.startswith("_") for m in modules
+            ):
+                yield Alias(path, symbol, (Source("xref", section_id=section_id),))
 
 
 def _section(section_id: str, section: Sequence[Chunk], warnings: list[str]) -> Inventory:

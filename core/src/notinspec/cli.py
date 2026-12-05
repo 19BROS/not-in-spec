@@ -45,7 +45,8 @@ from notinspec.config import load_config
 from notinspec.demo import build_demo_run, new_run_id
 from notinspec.diagnosis import diagnose
 from notinspec.ingestion import ingest, plan_ingestion
-from notinspec.nli import NliModel, RecordingNli, TransformersNli
+from notinspec.jev import NliSource, nli_source
+from notinspec.nli import RecordingNli
 from notinspec.pack import pack_inputs
 from notinspec.pipeline import DEMO, Profile, run_pipeline
 from notinspec.report import build_results, claim_counts, render_claims, write_artifacts
@@ -153,12 +154,16 @@ def main(argv: list[str] | None = None) -> int:
         "run",
         help="extract and ground claims (FIIT: needs FIIT_API_KEY; NLI: needs notinspec[nli])",
         description="Extracts claims like `claims extract`, then grounds each one: citation "
-        "check, NLI premise, NLI with the local model, identifier check. Writes claims.json "
-        "(every claim with its status, dropped ones too) and claims.html.",
+        "check, NLI premise, NLI (jev's `stated` question, or the local model with "
+        "NLI_PROVIDER=local), identifier check. Writes claims.json (every claim with its "
+        "status, dropped ones too) and claims.html.",
     )
     _claims_options(run)
     run.add_argument(
-        "--record-nli", type=Path, help="also save the NLI scores as a recorded-NLI fixture"
+        "--record-nli",
+        type=Path,
+        help="also save the local model's NLI scores as a recorded-NLI fixture "
+        "(NLI_PROVIDER=local; jev's answers are in llm-calls.jsonl, see RecordedJev)",
     )
 
     pack = commands.add_parser(
@@ -513,12 +518,11 @@ def _live_provider(name: str) -> Provider:
     return OpenAICompatProvider.from_env(PROVIDERS[name])
 
 
-def _nli_model() -> NliModel:
-    """The NLI model, already loaded, so a missing extra or model stops a run before any LLM
-    call. Seam for tests: CI replays recorded NLI scores and never loads the real model."""
-    model = TransformersNli()
-    model.load()
-    return model
+def _nli_source() -> NliSource:
+    """The NLI `NLI_PROVIDER` names (jev by default, or the local model, already loaded), so a
+    missing key, extra or model stops a run before any LLM call. Seam for tests: CI replays
+    recorded NLI scores and jev answers, and never calls either."""
+    return nli_source()
 
 
 class _ClaimsInput:
@@ -634,7 +638,13 @@ def _run_claims(args: argparse.Namespace) -> int:
 def _claims_run(args: argparse.Namespace) -> ClaimsRun:
     """`claims run` without its exit code: writes claims.json and claims.html."""
     run = _ClaimsInput(args)
-    nli = _nli_model()
+    source = _nli_source()
+    if args.record_nli is not None and source.provider != "local":
+        raise ValueError(
+            "--record-nli records the local model (NLI_PROVIDER=local); jev's answers are in "
+            "llm-calls.jsonl (notinspec.jev.recorded.from_call_log)"
+        )
+    nli = source.stated_for_run(run.run_id, run.calls)  # jev logs to llm-calls.jsonl too
     recording = RecordingNli(nli) if args.record_nli is not None else None
     print(f"Claims from {len(run.chunks)} chunks with {len(run.specs)} extractors.", flush=True)
     try:

@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
 from notinspec.config import ConfigError, load_config
-from notinspec.db import golden, models, save
+from notinspec.db import golden, models, progress, save
 from notinspec.db.importer import _artifacts
 from notinspec.demo import with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
@@ -39,6 +39,7 @@ ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
 MAX_STALLED_PASSES = 3
 PROVIDER_RETRY_DELAY = timedelta(minutes=1)
 EVALUATOR_RETRY_DELAY = timedelta(minutes=1)
+MAX_EVALUATION_RETRY_AGE = timedelta(hours=48)
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,7 @@ class HostedService:
     ) -> None:
         self._clock = clock
         self.engine = engine
+        self.progress = progress.Progress(engine, clock)
         self.uploads_dir = uploads_dir
         self.runs_dir = runs_dir
         self.public_url = public_url.rstrip("/")
@@ -238,6 +240,9 @@ class HostedService:
                 "error": run.error,
                 "error_kind": run.error_kind,
                 "web_url": f"{self.public_url}/#/runs/{public_id}",
+                "started_at": _utc(run.started_at),
+                "finished_at": _utc(run.finished_at),
+                "steps": progress.steps(session, run.id),
             }
 
     def work_one(
@@ -298,11 +303,23 @@ class HostedService:
             allowed_models = tuple(project.allowed_models)
             archive = self.uploads_dir / f"{upload.archive_sha256}.tar.gz"
             run.status = "running"
+            run.evaluation_retry_at = None  # the pause is over; the status stops showing it
             if run.started_at is None:
                 run.started_at = self._clock()
+        self.progress.plan(run_id, skipped=_skipped(claims_runner, evaluation_runner))
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         folder = self.runs_dir / public_id
         if not (folder / "run.json").is_file():
+
+            def claims(ingestion: Ingestion, out: Path) -> dict[str, Any]:
+                assert claims_runner is not None
+                self.progress.finish(run_id, "read", _read_detail(ingestion))
+                self.progress.start(run_id, "claims")
+                doc = claims_runner(ingestion, out, public_id, allowed_models)
+                self.progress.finish(run_id, "claims", _claims_detail(doc))
+                return doc
+
+            self.progress.start(run_id, "read")
             with tempfile.TemporaryDirectory(prefix=".work-", dir=self.runs_dir) as temporary:
                 result = process_upload(
                     archive,
@@ -311,13 +328,7 @@ class HostedService:
                     project=slug,
                     commit=sha,
                     web_url=f"{self.public_url}/#/runs/{public_id}",
-                    claims_runner=(
-                        lambda ingestion, out: claims_runner(
-                            ingestion, out, public_id, allowed_models
-                        )
-                    )
-                    if claims_runner is not None
-                    else None,
+                    claims_runner=claims if claims_runner is not None else None,
                 )
                 if result.status == "error":
                     self._fail_run(run_id, result.error, result.error_kind, result.comment_md)
@@ -326,6 +337,9 @@ class HostedService:
                     result.comment_md, encoding="utf-8"
                 )
                 os.replace(Path(temporary) / public_id, folder)
+            if claims_runner is None:
+                ingested = json.loads((folder / "ingestion.json").read_bytes())
+                self.progress.finish(run_id, "read", _read_detail_json(ingested))
         # Commit ingestion before the first evaluation call; it and its artifacts already exist
         # when the worker resumes after a quota pause or a process restart.
         with Session(self.engine) as session, session.begin():
@@ -360,6 +374,9 @@ class HostedService:
                     )
                     or 0
                 )
+        if evaluation_runner is not None:
+            # HostedEvaluation finishes it and starts `models`; a resumed run is past it
+            self.progress.start(run_id, "tests", unless_done=True)
         try:
             outcome = (
                 evaluation_runner(public_id, folder) if evaluation_runner is not None else None
@@ -383,15 +400,21 @@ class HostedService:
                 run_document=document,
             )
             return public_id
+        enabled = evaluation_runner is not None
+        if outcome is None and enabled:
+            for step in ("tests", "models"):
+                self.progress.finish(run_id, step, "No model under test ran", status="skipped")
         if outcome is not None:
             if any(model.state == "stopped" for model in outcome.results.models):
-                return self._pause_evaluation(run_id, public_id, comment, before, outcome)
+                finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
+                self._paused_step(run_id)
+                return finished
             comment = comment.replace(
                 NOT_EVALUATED,
                 "Evaluation completed. The results page shows each level, model and mode.",
             )
         results = outcome.results if outcome is not None else None
-        document = self._run_document(folder, results, enabled=evaluation_runner is not None)
+        document = self._run_document(folder, results, enabled=enabled)
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.comment_md = comment
@@ -401,6 +424,7 @@ class HostedService:
             run.status, run.finished_at = "done", self._clock()
             # The regression gate is separate from evaluating the answers.
             run.verdict = None
+        self.progress.close(run_id)
         return public_id
 
     def _pause_evaluation(
@@ -409,18 +433,31 @@ class HostedService:
         now = self._clock()
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
+            assert run.started_at is not None
+            deadline = run.started_at + MAX_EVALUATION_RETRY_AGE
             made_progress = len(outcome.results.results) > before
-            if outcome.waiting_for_evaluator:
+            retry_at = None
+            error_kind = "provider"
+
+            if now >= deadline:
+                if outcome.waiting_for_evaluator:
+                    error_kind = "internal"
+                    waiting_for = "the NLI evaluator"
+                else:
+                    waiting_for = "the model provider"
+                message = (
+                    f"Evaluation reached its retry deadline while waiting for {waiting_for} "
+                    f"(run {public_id})."
+                )
+            elif outcome.waiting_for_evaluator:
                 if made_progress:
                     run.evaluation_stalled_passes = 0
-                run.evaluation_retry_at = now + EVALUATOR_RETRY_DELAY
+                retry_at = min(now + EVALUATOR_RETRY_DELAY, deadline)
                 message = "Evaluation paused while waiting for the NLI evaluator."
             elif outcome.quota_delay is not None:
                 run.evaluation_stalled_passes = 0
-                run.evaluation_retry_at = now + timedelta(seconds=max(30, outcome.quota_delay))
-                message = (
-                    f"Evaluation paused for quota until {run.evaluation_retry_at.isoformat()}."
-                )
+                retry_at = min(now + timedelta(seconds=max(30, outcome.quota_delay)), deadline)
+                message = f"Evaluation paused for quota. Next retry at {retry_at.isoformat()}."
             else:
                 run.evaluation_stalled_passes = (
                     0 if made_progress else run.evaluation_stalled_passes + 1
@@ -430,13 +467,16 @@ class HostedService:
                         f"Evaluation failed after {MAX_STALLED_PASSES} passes without new "
                         f"results from the model provider (run {public_id})."
                     )
-                    run.status, run.error_kind, run.error = "error", "provider", message
-                    run.finished_at, run.evaluation_retry_at = now, None
                 else:
-                    run.evaluation_retry_at = now + PROVIDER_RETRY_DELAY
+                    retry_at = min(now + PROVIDER_RETRY_DELAY, deadline)
                     message = "Evaluation paused after a provider error. The worker will retry."
-            failed = run.status == "error"
-            if not failed:
+
+            run.evaluation_retry_at = retry_at
+            failed = retry_at is None
+            if failed:
+                run.status, run.error_kind, run.error = "error", error_kind, message
+                run.finished_at = now
+            else:
                 message += " Completed results are stored."
             run.comment_md = comment.replace(NOT_EVALUATED, message)
             try:
@@ -444,8 +484,8 @@ class HostedService:
                     self.runs_dir / public_id,
                     outcome.results,
                     enabled=True,
-                    paused_until=run.evaluation_retry_at,
-                    failed=run.error if failed else None,
+                    paused_until=retry_at,
+                    failed=message if failed else None,
                 )
             except (OSError, ValueError):
                 # Reporting must not undo the retry schedule or leave a failed run waiting.
@@ -453,6 +493,16 @@ class HostedService:
             else:
                 _replace_artifact(session, run_id, "run.json", document)
         return public_id if failed else None
+
+    def _paused_step(self, run_id: int) -> None:
+        """After `_pause_evaluation`: the `models` step says until when, or failed with the run."""
+        with Session(self.engine) as session:
+            run = session.get_one(models.Run, run_id)
+            status, error, retry_at = run.status, run.error, run.evaluation_retry_at
+        if status == "error":
+            self.progress.fail_running(run_id, error)
+        elif retry_at is not None:
+            self.progress.note(run_id, "models", progress.paused_detail(retry_at))
 
     @staticmethod
     def _run_document(
@@ -494,6 +544,42 @@ class HostedService:
             run.evaluation_retry_at = None
             if run_document is not None:
                 _replace_artifact(session, run_id, "run.json", run_document)
+        self.progress.fail_running(run_id, error)
+
+
+def _skipped(
+    claims: ClaimsRunner | None, evaluation: EvaluationRunner | None
+) -> dict[progress.StepId, str]:
+    skipped: dict[progress.StepId, str] = {}
+    if claims is None:
+        skipped["claims"] = "Claims are off on this server"
+    if evaluation is None:
+        skipped["tests"] = skipped["models"] = "Evaluation is off on this server"
+    return skipped
+
+
+def _read_detail(ingestion: Ingestion) -> str:
+    files, chunks = len(ingestion.files), len(ingestion.chunks)
+    return f"{files} files · {chunks} chunks · {len(ingestion.inventory.symbols)} symbols"
+
+
+def _read_detail_json(doc: dict[str, Any]) -> str:
+    symbols = len(doc["inventory"]["symbols"])
+    return f"{len(doc['files'])} files · {len(doc['chunks'])} chunks · {symbols} symbols"
+
+
+def _claims_detail(doc: dict[str, Any] | None) -> str | None:
+    """From claims.json's `counts`: claims per extractor and grounding status."""
+    counts = (doc or {}).get("counts")
+    if not isinstance(counts, dict):
+        return None
+    total = sum(n for row in counts.values() for n in row.values())
+    kept = sum(row.get("kept", 0) for row in counts.values())
+    return f"{total} claims · {kept} kept"
+
+
+def _utc(value: datetime | None) -> str | None:
+    return None if value is None else value.astimezone(UTC).isoformat()
 
 
 def _replace_artifact(session: Session, run_id: int, name: str, data: bytes) -> None:

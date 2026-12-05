@@ -17,7 +17,7 @@ from notinspec.adapters.python import (
     normalize_calls,
     parse_python,
 )
-from notinspec.inventory import Inventory, Source, Symbol
+from notinspec.inventory import Alias, Inventory, Source, Symbol
 
 type MakeInventory = Callable[[Mapping[str, Mapping[str, Any]]], Inventory]
 
@@ -304,6 +304,74 @@ def test_alias_from_a_module_the_docs_do_not_name_is_wrong_module(
 )
 def test_reexport_above_the_documented_module_is_clean(code: str, api: ApiIndex) -> None:
     assert all(c.issues == () for c in normalize(code, api).calls)
+
+
+def _with_aliases(inventory: Inventory, *pairs: tuple[str, str]) -> ApiIndex:
+    xref = (Source("xref", section_id="s"),)
+    aliases = tuple(Alias(path, symbol, xref) for path, symbol in pairs)
+    return ApiIndex(Inventory(inventory.symbols, inventory.changes, aliases))
+
+
+ALIASES = (
+    ("acme.util.timeout.Timeout", "acme.util.Timeout"),
+    ("acme.client.Client", "acme.Client"),
+)
+
+
+@pytest.mark.parametrize(
+    ("code", "symbol", "written"),
+    [
+        (
+            "from acme.util.timeout import Timeout\nTimeout()\n",
+            "acme.util.Timeout",
+            "acme.util.timeout.Timeout",
+        ),
+        (
+            "import acme.util.timeout as t\nt.Timeout()\n",
+            "acme.util.Timeout",
+            "acme.util.timeout.Timeout",
+        ),
+        (
+            "from acme.util.timeout import Timeout\nTimeout.from_float(1)\n",
+            "acme.util.Timeout.from_float",
+            "acme.util.timeout.Timeout.from_float",
+        ),
+        ("import acme\nacme.client.Client('h')\n", "acme.Client", "acme.client.Client"),
+    ],
+)
+def test_path_the_docs_name_in_cross_references_is_a_documented_alias(
+    code: str, symbol: str, written: str, make_inventory: MakeInventory
+) -> None:
+    """Issue #87: `urllib3.util.retry.Retry` for `urllib3.util.Retry` works, and the docs name
+    it, so it is no `wrong-module`."""
+    api = _with_aliases(make_inventory(ACME), *ALIASES)
+    (call,) = normalize(code, api).calls
+    assert (call.symbol, call.resolved_by) == (symbol, "alias")
+    assert issues(call) == [("documented-alias", written)]
+
+
+@pytest.mark.parametrize(
+    ("code", "written"),
+    [
+        # the module is in a cross-reference title, but of another symbol
+        ("from acme.util.timeout import Client\nClient('h')\n", "acme.util.timeout.Client"),
+        ("from acme.fake import Timeout\nTimeout()\n", "acme.fake.Timeout"),
+    ],
+)
+def test_other_paths_stay_wrong_module(
+    code: str, written: str, make_inventory: MakeInventory
+) -> None:
+    api = _with_aliases(make_inventory(ACME), *ALIASES)
+    (call,) = normalize(code, api).calls
+    assert issues(call) == [("wrong-module", written)]
+
+
+def test_alias_of_a_member_without_one_of_its_class(make_inventory: MakeInventory) -> None:
+    written = "acme.util.timeout.Timeout.from_float"
+    api = _with_aliases(make_inventory(ACME), (written, "acme.util.Timeout.from_float"))
+    (call,) = normalize(f"import acme\n{written}(1)\n", api).calls
+    assert call.symbol == "acme.util.Timeout.from_float"
+    assert issues(call) == [("documented-alias", written)]
 
 
 def test_attribute_is_not_callable(api: ApiIndex) -> None:
