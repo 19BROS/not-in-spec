@@ -480,6 +480,36 @@ def test_member_of_an_undocumented_base_names_it(make_inventory: MakeInventory) 
     ]
 
 
+@pytest.mark.parametrize(
+    ("base", "named"),
+    [
+        ("Exception", False),  # builtin
+        ("dict", False),
+        ("Enum", False),  # a standard-library class written bare (no intersphinx link)
+        ("NamedTuple", False),
+        ("enum.IntEnum", False),  # another package
+        ("http.client.HTTPConnection", False),
+        ("shop._base.Mixin", True),  # the docs' own package, undocumented
+        ("Mixin", True),  # a bare name of no builtin or standard-library class
+    ],
+)
+def test_only_own_undocumented_bases_are_named(
+    base: str, named: bool, make_inventory: MakeInventory
+) -> None:
+    """A sibling documenting the member is evidence only for a base of the docs' own package:
+    `ShopError().retry()` is invented although `OtherError` documents `retry`."""
+    api = ApiIndex(
+        make_inventory(
+            {
+                "shop.ShopError": {"kind": "exception", "params": [], "bases": [base]},
+                "shop.OtherError": {"kind": "exception", "params": [], "bases": [base]},
+                "shop.OtherError.retry": {"kind": "method", "params": []},
+            }
+        )
+    )
+    assert api.member("shop.ShopError", "retry") == (None, (base,) if named else ())
+
+
 def test_bases_in_a_cycle_end(make_inventory: MakeInventory) -> None:
     api = ApiIndex(make_inventory(BASES))
     assert api.mro("shop.Loop") == ("shop.Loop", "shop.Loop2")

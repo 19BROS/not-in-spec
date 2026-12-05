@@ -34,7 +34,10 @@ here and ends its line of the MRO. A member found nowhere stays `not-in-inventor
 `UnresolvedCall.bases` names the undocumented bases it may come from: those whose other
 documented subclasses have a member of that name (`HTTPConnectionPool.request`: `PoolManager`
 also has `RequestMethods` as a base and documents `request`; `PoolManager.fetch` has no such
-evidence, so it stays invented). `object` never counts. Such a call may be real but
+evidence, so it stays invented). Only the docs' own undocumented bases count: a path of
+their packages, or a bare name that is no builtin or common standard-library class
+(`RequestMethods`, not `Exception`, `Enum` or `http.client.HTTPConnection`): another
+exception documenting `foo` says nothing about `SomeError().foo()`. Such a call may be real but
 undocumented: it is no hallucination (`answer.hallucinations`, `verify.l3`), and K1 must not
 report it as an unknown symbol either.
 
@@ -62,7 +65,15 @@ examples into one `Symbol` per path (one example signature with every keyword se
 inventory merge sees one example source per symbol instead of a fake overload per example.
 """
 
+import abc
+import builtins
+import collections
+import collections.abc
+import enum
+import io
+import numbers
 import re
+import typing
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -158,6 +169,17 @@ class Lookup:
 
 
 _OBJECT = frozenset({"object", "builtins.object"})  # a base of every class: names nothing
+# bare base names that are another package's class, not the docs' own (autodoc without an
+# intersphinx link writes `Exception`, `Enum`): builtin classes and the public classes of the
+# standard-library modules that classes are most often derived from
+_EXTERNAL_BARE = frozenset(
+    name for name, value in vars(builtins).items() if isinstance(value, type)
+) | frozenset(
+    name
+    for module in (abc, collections, collections.abc, enum, io, numbers, typing)
+    for name in dir(module)
+    if name[:1].isupper()
+)
 
 
 class ApiIndex:
@@ -173,12 +195,20 @@ class ApiIndex:
                 top, _, rest = path.partition(".")
                 self._by_name[(top, rest.rsplit(".", 1)[-1] or top)].append(path)
         self._mros: dict[str, tuple[str, ...]] = {}
-        # undocumented base → the documented classes that name it as a direct base
+        # the docs' own undocumented base → the documented classes that name it as a direct base
         self._subclasses: dict[str, list[str]] = defaultdict(list)
         for symbol in inventory.symbols:
             for written in symbol.bases:
-                if (base := self._base(symbol.path, written)) not in self.symbols:
+                base = self._base(symbol.path, written)
+                if base not in self.symbols and self._own(base):
                     self._subclasses[base].append(symbol.path)
+
+    def _own(self, base: str) -> bool:
+        """An undocumented base of the docs' own packages: a path of them, or a bare name that
+        is no builtin or common standard-library class (`RequestMethods`, not `Exception`)."""
+        if "." in base:
+            return base.split(".")[0] in self.packages
+        return base not in _EXTERNAL_BARE
 
     def resolve(self, path: str) -> Lookup:
         """The symbol a dotted path (as imported) means. A path through a class is a member."""
