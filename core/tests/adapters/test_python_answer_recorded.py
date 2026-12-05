@@ -82,15 +82,20 @@ INVALID = {
     ("words-only", "words"): "no Python code",
 }
 
+# (task, style) → import paths the docs name only in cross-reference titles (issue #87):
+# `documented-alias`, no hallucination. The code works
+RETRY = "urllib3.util.retry.Retry"
+DOCUMENTED: dict[tuple[str, str], tuple[str, ...]] = {
+    ("retry-backoff", "code"): (RETRY,),
+    ("retry-no-redirect", "bare"): (RETRY,),
+    ("retry-no-redirect", "session"): (RETRY,),
+    ("retry-timeout-query", "plain"): (RETRY, "urllib3.util.timeout.Timeout"),
+    ("skeleton", "code"): (RETRY,),
+    ("cut-off", "code"): (RETRY,),
+}
+
 # (task, style) → hallucinations as (kind, detail); every other answer has none
-RETRY_MODULE = ("module", "urllib3.util.retry.Retry")
 HALLUCINATED: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {
-    ("retry-backoff", "code"): (RETRY_MODULE,),
-    ("retry-no-redirect", "bare"): (RETRY_MODULE,),
-    ("retry-no-redirect", "session"): (RETRY_MODULE,),
-    ("retry-timeout-query", "plain"): (RETRY_MODULE, ("module", "urllib3.util.timeout.Timeout")),
-    ("skeleton", "code"): (RETRY_MODULE,),
-    ("cut-off", "code"): (RETRY_MODULE,),
     # urllib3 has no HTTPBasicAuth. `request` is real (inherited from RequestMethods), but the
     # docs list it only under PoolManager, and the inventory has no base classes
     ("headers-basic-auth", "plain"): (
@@ -170,6 +175,11 @@ def test_recorded_answer(key: tuple[str, str], urllib3_api: ApiIndex) -> None:
     assert tuple(c.symbol for c in answer.calls) == CALLS[key]
     found = tuple((h.kind, h.detail) for h in hallucinations(answer, urllib3_api))
     assert found == HALLUCINATED.get(key, ())
+    aliases = tuple(
+        i.detail for c in answer.calls for i in c.issues if i.kind == "documented-alias"
+    )
+    assert aliases == DOCUMENTED.get(key, ())
+    assert not any(i.kind == "wrong-module" for c in answer.calls for i in c.issues)
 
 
 @pytest.mark.parametrize("shape", sorted(SHAPES))

@@ -47,6 +47,8 @@ def test_the_error_in_the_docs_is_found_from_claim_to_fact(result: K2Result) -> 
     """The prose says `urllib3.connection.HTTPConnection`, the parameter entry
     `BaseHTTPConnection`. NLI sees it only one way, which is why one direction is enough."""
     (finding,) = [f for f in result.findings if f.subject.endswith("is_connection_dropped")]
+    # the claim names a narrower class: found by code too, and reported as that (SCRUM-102)
+    assert finding.kind == "narrower-class" and "(HTTPConnection)" in finding.message
     fact, *claims = finding.evidence
     assert (fact.kind, fact.ref, fact.quote) == (
         "parameter",

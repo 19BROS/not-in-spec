@@ -115,7 +115,7 @@ class HostedEvaluation:
         # a pass after a pause: tests ended in the first pass, keep that time
         self.progress.finish(row_id, "tests", _tests_detail(plan), unless_done=True)
         # without NLI a started run with L2 items pauses there, it neither fails nor loses them
-        nli = self.l2.nli if self.l2 is not None else None
+        nli = self.l2.nli_for(run_id, calls) if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
         # one answer per item × model × mode (no paraphrases here)
@@ -199,6 +199,7 @@ def _chunk(data: dict[str, Any]) -> Chunk:
     for value in data["blocks"]:
         fields = dict(value)
         fields["directives"] = tuple(tuple(directive) for directive in value["directives"])
+        fields["xrefs"] = tuple(tuple(pair) for pair in value.get("xrefs", ()))
         if (params := value["parameters"]) is not None:
             fields["parameters"] = tuple(SignatureParameter(**parameter) for parameter in params)
         blocks.append(Block(**fields))

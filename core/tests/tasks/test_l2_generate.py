@@ -9,7 +9,7 @@ from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import Document, chunk_document
 from notinspec.claims import ExtractedClaim, GroundedClaim
 from notinspec.inventory import Inventory, Source, Symbol
-from notinspec.nli import NliScores
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.tasks import GenerationContext
 from notinspec.tasks.generation import OPERATOR_VERSIONS
 from notinspec.tasks.l2 import (
@@ -84,6 +84,7 @@ class Writer:
 class Nli:
     model_id = "stub"
     revision = "0"
+    decision_rule = ARGMAX
 
     def __init__(self, neutral: Sequence[str] = ()) -> None:
         self.neutral = set(neutral)  # hypotheses (claims) scored neutral

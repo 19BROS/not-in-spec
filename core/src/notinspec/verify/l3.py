@@ -1,4 +1,9 @@
-"""Classify L3 answers after the Python adapter has normalized their calls."""
+"""Classify L3 answers after the Python adapter has normalized their calls.
+
+An import path the docs name only in cross-reference titles (`documented-alias`, issue #87) is
+not an error: the call is judged like one written with the documented path, and the paths go to
+`detail["documented_aliases"]`.
+"""
 
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -14,7 +19,8 @@ from notinspec.results import Category
 from notinspec.runner.executor import Evaluation
 
 _EVALUATOR = "l3-call-comparison"
-_VERSION = 1
+_VERSION = 2  # 2: `documented-alias` is no hallucination and no argument difference (#87)
+_NOTES = frozenset({"documented-alias"})  # issue kinds that do not make a call wrong
 
 
 def evaluate_calls(
@@ -38,6 +44,10 @@ def evaluate_calls(
         "actual_symbols": [call.symbol for call in answer.calls],
         "actual_calls": [asdict(call) for call in answer.calls],
     }
+    if aliases := sorted(
+        {i.detail for call in answer.calls for i in call.issues if i.kind == "documented-alias"}
+    ):
+        detail["documented_aliases"] = aliases
     names: set[tuple[str, str | None]] = set()
     for call in answer.calls:
         names.add((call.symbol, None))
@@ -87,7 +97,7 @@ def evaluate_calls(
     diffs = [
         position
         for position, (got, want) in enumerate(zip(answer.calls, expected, strict=True))
-        if got.issues
+        if any(issue.kind not in _NOTES for issue in got.issues)
         or got.unmapped
         or _arguments(got, actual_indices) != _arguments(want, expected_indices)
     ]

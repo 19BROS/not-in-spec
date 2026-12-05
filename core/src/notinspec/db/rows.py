@@ -10,6 +10,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from notinspec.adapters.canonical import canonical_json, content_hash
@@ -188,10 +189,15 @@ def extraction_problem(p: Doc, run_id: int) -> models.ExtractionIssue:
     )
 
 
-def _usage(response: Doc | None, field: str) -> int | None:
+def _usage(response: Doc | None, *fields: str) -> int | None:
+    """The first of `fields` in the response's usage: chat completions say `prompt_tokens`,
+    jev (`/v1/systemone`) says `input_tokens`."""
     usage = response.get("usage") if response else None
-    value = usage.get(field) if isinstance(usage, Mapping) else None
-    return value if isinstance(value, int) else None
+    for field in fields:
+        value = usage.get(field) if isinstance(usage, Mapping) else None
+        if isinstance(value, int):
+            return value
+    return None
 
 
 def llm_call(call: Doc, run_id: int | None) -> models.LlmCall:
@@ -214,8 +220,9 @@ def llm_call(call: Doc, run_id: int | None) -> models.LlmCall:
         request=dict(call["request"]),
         response=response,
         error=call.get("error"),
-        tokens_in=_usage(response, "prompt_tokens"),
-        tokens_out=_usage(response, "completion_tokens"),
+        tokens_in=_usage(response, "prompt_tokens", "input_tokens"),
+        tokens_out=_usage(response, "completion_tokens", "output_tokens"),
+        cost_usd=Decimal(str(cost)) if (cost := call.get("cost_usd")) is not None else None,
         created_at=datetime.fromisoformat(call["time"]),
     )
 

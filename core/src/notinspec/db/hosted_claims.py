@@ -13,7 +13,7 @@ from notinspec.claims.load import GROUNDED_SCHEMA_VERSION
 from notinspec.claims.store import JsonlCallLog, LlmCall
 from notinspec.db.stores import DbCallLog, DbClaimStore
 from notinspec.ingestion import Ingestion
-from notinspec.nli import NliModel
+from notinspec.jev import NliSource
 from notinspec.report import claim_counts, render_claims
 from notinspec.runner import ModelClient
 
@@ -36,7 +36,7 @@ class HostedClaims:
         self,
         engine: Engine,
         client: ModelClient,
-        nli: NliModel,
+        nli: NliSource,
         log_dir: Path,
         extractors: tuple[ExtractorSpec, ...] = DEFAULT_EXTRACTORS,
     ) -> None:
@@ -63,13 +63,14 @@ class HostedClaims:
             )
         self.log_dir.mkdir(parents=True, exist_ok=True)
         journal = self.log_dir / f"{run_id}.jsonl"
+        calls = HostedCallLog(self.engine, journal)
         result = run_claims(
             ingestion.chunks,
             specs,
             self.client,
-            self.nli,
+            self.nli.stated_for_run(run_id, calls),  # jev's calls: same journal and table
             run_id,
-            HostedCallLog(self.engine, journal),
+            calls,
             sections=ingestion.chunks,
             inventory=ingestion.inventory,
             project=ingestion.project,

@@ -10,7 +10,8 @@ from notinspec.claims import MemoryCallLog
 from notinspec.config import load_config
 from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.ingestion import Ingestion, ingest
-from notinspec.nli import NliScores
+from notinspec.jev import LocalNliSource
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.pipeline import Plan, Profile, generation_input, plan_items
 from notinspec.runner import ChatRequest, Completion, ModelClient
 from notinspec.tasks.l2_writer import L2_WRITER_MODEL
@@ -54,6 +55,7 @@ class Fiit:
 class Nli:
     model_id = "stub"
     revision = "0"
+    decision_rule = ARGMAX
 
     def score(self, pairs: Any) -> list[NliScores]:
         return [NliScores(0.9, 0.05, 0.05) for _ in pairs]
@@ -62,7 +64,7 @@ class Nli:
 def generate(
     ingestion: Ingestion, folder: Path, fiit: Fiit, calls: MemoryCallLog, allowed: tuple[str, ...]
 ) -> Plan:
-    l2 = HostedL2(ModelClient(fiit), Nli())
+    l2 = HostedL2(ModelClient(fiit), LocalNliSource(Nli()))
     given = generation_input(
         ingestion.inventory,
         ingestion.conflicts,

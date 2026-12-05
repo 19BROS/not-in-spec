@@ -36,8 +36,9 @@ from notinspec.sphinx.render import render_document
 # bump when blocks, text or warnings can change for the same XML
 # 2: signature data, version directives; 3: whole `: X` types;
 # 4: Variables field, C/C++ `desc_signature_line`, standard nodes of issue #76;
-# 5: nodes and fields from the corpus of unseen projects (figure, transition, Default, ...)
-SPHINX_READER_VERSION = 5
+# 5: nodes and fields from the corpus of unseen projects (figure, transition, Default, ...);
+# 6: `Block.xrefs` (cross-reference titles that name another import path, issue #87)
+SPHINX_READER_VERSION = 6
 SUPPORTED_SPHINX_MAJOR = 9
 BUILD_ENV = "build-env.txt"
 

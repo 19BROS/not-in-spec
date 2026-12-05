@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import pytest
 
 from notinspec.inventory import Source
-from notinspec.nli import NliScores
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.tasks import ClaimReference, Subject, TaskText
 from notinspec.tasks import TestItem as Item
 from notinspec.tasks.l2_eval import L2_EVAL_VERSION, L2Answer, evaluate_l2
@@ -34,6 +34,7 @@ ENT, NEU, CON = NliScores(0.9, 0.05, 0.05), NliScores(0.1, 0.8, 0.1), NliScores(
 class Nli:
     model_id = "stub"
     revision = "0"
+    decision_rule = ARGMAX
 
     def __init__(self, scores: Sequence[NliScores]) -> None:
         self.scores = list(scores)
