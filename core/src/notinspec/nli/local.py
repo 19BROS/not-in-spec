@@ -11,7 +11,7 @@ import logging
 from collections.abc import Sequence
 from typing import Any, Protocol
 
-from notinspec.nli.scores import LABELS, Label, NliScores
+from notinspec.nli.scores import ARGMAX, LABELS, Label, NliScores
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,8 @@ class Backend(Protocol):
 
 class TransformersNli:
     """NliModel on the real cross-encoder. Loads the model on first use (or on load())."""
+
+    decision_rule = ARGMAX
 
     def __init__(
         self,

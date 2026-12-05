@@ -15,7 +15,7 @@ def hosted_worker():
     from notinspec.db.hosted_claims import HostedClaims
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.hosted_l2 import HostedL2
-    from notinspec.nli import TransformersNli
+    from notinspec.jev import nli_source
     from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
 
     engine = make_engine(database_url())
@@ -27,11 +27,12 @@ def hosted_worker():
     )
     claims = l2 = None
     if os.environ.get("NOTINSPEC_HOSTED_CLAIMS") == "1":
-        nli = TransformersNli()
-        nli.load()
+        # NLI_PROVIDER: jev (default) or local; the local model is loaded here, once
+        nli = nli_source()
+        log.info("NLI provider: %s", nli.provider)
         fiit = ModelClient(OpenAICompatProvider.from_env(FIIT), limits=FIIT.limiters())
         claims = HostedClaims(engine, fiit, nli, service.uploads_dir / "calls")
-        l2 = HostedL2(fiit, nli)  # the same client and NLI model as the claims
+        l2 = HostedL2(fiit, nli)  # the same client and NLI as the claims
     evaluation = None
     if os.environ.get("NOTINSPEC_HOSTED_EVALUATION") == "1":
         cap = os.environ.get("NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL")

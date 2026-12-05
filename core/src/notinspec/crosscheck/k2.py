@@ -75,7 +75,7 @@ from notinspec.crosscheck.k5a import claim_ref
 from notinspec.findings import Evidence, EvidenceKind, Finding, NliEvidence
 from notinspec.grounding import normalize
 from notinspec.inventory import Constraint, Inventory, Parameter, Symbol
-from notinspec.nli import DECISION_RULE, NliModel, NliScores
+from notinspec.nli import NliModel, NliScores
 
 # bump when a result can change for the same input (facts, prefilter, decision, grouping)
 K2_VERSION = 2  # 2: unit sentence "The unit of … is …"
@@ -489,15 +489,17 @@ def check_claims_against_signatures(
         texts += [(f.sentence, kept[i].claim.text), (kept[i].claim.text, f.sentence)]
     texts = list(dict.fromkeys(texts))
     scores = dict(zip(texts, nli.score(texts), strict=True)) if texts else {}
+    rule = nli.decision_rule
+    decide = rule.decide
     pairs = []
     for i, f in candidates:
         forward = scores[(f.sentence, kept[i].claim.text)]
         back = scores[(kept[i].claim.text, f.sentence)]
-        contradiction = "contradiction" in (forward.label, back.label)
+        contradiction = "contradiction" in (decide(forward), decide(back))
         pairs.append(FactPair(refs[i], f.ref, forward, back, contradiction))
 
     versions = K2Versions(
-        K2_VERSION, PREFILTER_RULE, PREMISE_RULE, nli.model_id, nli.revision, DECISION_RULE
+        K2_VERSION, PREFILTER_RULE, PREMISE_RULE, nli.model_id, nli.revision, rule.name
     )
     findings = _findings(kept, refs, by_id, candidates, pairs, versions)
     contradicted = tuple(sorted({p.claim for p in pairs if p.contradiction}))

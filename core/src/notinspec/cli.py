@@ -45,7 +45,8 @@ from notinspec.config import load_config
 from notinspec.demo import build_demo_run, new_run_id
 from notinspec.diagnosis import diagnose
 from notinspec.ingestion import ingest, plan_ingestion
-from notinspec.nli import NliModel, RecordingNli, TransformersNli
+from notinspec.jev import NliSource, nli_source
+from notinspec.nli import RecordingNli
 from notinspec.pack import pack_inputs
 from notinspec.pipeline import DEMO, Profile, run_pipeline
 from notinspec.report import build_results, claim_counts, render_claims, write_artifacts
@@ -513,12 +514,11 @@ def _live_provider(name: str) -> Provider:
     return OpenAICompatProvider.from_env(PROVIDERS[name])
 
 
-def _nli_model() -> NliModel:
-    """The NLI model, already loaded, so a missing extra or model stops a run before any LLM
-    call. Seam for tests: CI replays recorded NLI scores and never loads the real model."""
-    model = TransformersNli()
-    model.load()
-    return model
+def _nli_source() -> NliSource:
+    """The NLI `NLI_PROVIDER` names (jev by default, or the local model, already loaded), so a
+    missing key, extra or model stops a run before any LLM call. Seam for tests: CI replays
+    recorded NLI scores and jev answers, and never calls either."""
+    return nli_source()
 
 
 class _ClaimsInput:
@@ -634,7 +634,7 @@ def _run_claims(args: argparse.Namespace) -> int:
 def _claims_run(args: argparse.Namespace) -> ClaimsRun:
     """`claims run` without its exit code: writes claims.json and claims.html."""
     run = _ClaimsInput(args)
-    nli = _nli_model()
+    nli = _nli_source().for_run(run.run_id, run.calls)  # jev logs to llm-calls.jsonl too
     recording = RecordingNli(nli) if args.record_nli is not None else None
     print(f"Claims from {len(run.chunks)} chunks with {len(run.specs)} extractors.", flush=True)
     try:

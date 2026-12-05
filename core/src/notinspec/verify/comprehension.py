@@ -1,14 +1,23 @@
 """L2 comprehension in the executor: the prompt, and NLI of the answer against the claim
-(SPEC §6.10). `notinspec.tasks.l2_eval` decides the outcome; this maps it to an `Evaluation`."""
+(SPEC §6.10). `notinspec.tasks.l2_eval` decides the outcome; this maps it to an `Evaluation`.
 
+A jev that does not answer pauses the run (`EvaluatorUnavailable`, as with NLI off), and a later
+pass goes on; the item is never stored as `not-evaluated`. A spent jev budget (`CostCapReached`)
+ends the run with an error instead: the budget is per run and kept in memory, so a paused run
+would only wait for its retry deadline."""
+
+import logging
 from dataclasses import asdict
 
+from notinspec.jev.client import CostCapReached, JevError
 from notinspec.nli import NliModel
 from notinspec.results import Category
-from notinspec.runner.executor import Evaluation
+from notinspec.runner.executor import Evaluation, EvaluatorUnavailable
 from notinspec.runner.provider import Completion
 from notinspec.tasks.l2_eval import L2_EVAL_VERSION, L2Answer, L2Outcome, evaluate_l2
 from notinspec.tasks.models import TestItem
+
+log = logging.getLogger(__name__)
 
 EVALUATOR = "l2-nli"
 _INSTRUCTION = "Answer in one short sentence, without explanation."
@@ -43,7 +52,16 @@ def evaluate_comprehension(
     answer = (completion.content or "").strip()
     if not answer:
         return _invalid("empty answer")
-    (result,) = evaluate_l2([L2Answer(item, item.wording.text, answer)], nli)
+    try:
+        (result,) = evaluate_l2([L2Answer(item, item.wording.text, answer)], nli)
+    except CostCapReached:
+        raise
+    except JevError as error:
+        # the reason is public (shown on the web); jev's own text stays in the log
+        log.warning("L2 evaluation of %s: jev did not answer: %s", item.id, error)
+        raise EvaluatorUnavailable(
+            "L2 evaluation waits for jev (the NLI on the FIIT proxy), which did not answer"
+        ) from error
     category = CATEGORY_OF_OUTCOME[result.outcome]
     detail = {
         "premise": result.premise,
