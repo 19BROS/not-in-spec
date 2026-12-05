@@ -6,14 +6,17 @@ in the same shape: inventory symbol + named arguments.
 **Callee → `Symbol.path`**, by what the raw record's callee is:
 
 - an import path (`urllib3.PoolManager`, `urllib3.util.Timeout`): that path if the inventory has
-  it (`exact`), else the one top-level symbol of the same package with the same name (`alias`:
-  `urllib3.Retry` is documented as `urllib3.util.Retry`). A path through a class
-  (`urllib3.Timeout.from_float`) resolves the class first, then the member.
+  it (`exact`), else an `Inventory.aliases` path, else the one top-level symbol of the same
+  package with the same name (`alias`: `urllib3.Retry` is documented as `urllib3.util.Retry`).
+  A path through a class (`urllib3.Timeout.from_float`) resolves the class first, then the
+  member.
   An alias is a re-export only when it is written in a module *above* the documented one
-  (`urllib3.Retry` for `urllib3.util.Retry`). Any other module (`urllib3.exceptions.Timeout`,
-  `urllib3.fake.PoolManager`, also the undocumented `urllib3.util.retry.Retry`) still names the
-  symbol, but the record gets a `wrong-module` issue: the docs never say it can be imported
-  from there, and in L3 that is a hallucinated API.
+  (`urllib3.Retry` for `urllib3.util.Retry`). A path the docs name in cross-reference titles
+  (`urllib3.util.retry.Retry`, `Inventory.aliases`) works too, and the record gets a
+  `documented-alias` issue: a note for the evaluator, not an error. Any other module
+  (`urllib3.exceptions.Timeout`, `urllib3.fake.PoolManager`) still names the symbol, but the
+  record gets a `wrong-module` issue: the docs never say it can be imported from there, and in
+  L3 that is a hallucinated API.
 - a variable holding a call result (`http.request`): the member of the result's type
   (`variable`). The type of a call result is the class itself for a class or exception, else
   the `ReturnType` of the signature the call bound to (`BaseHTTPResponse`, `float | None`,
@@ -50,7 +53,7 @@ inventory merge sees one example source per symbol instead of a fake overload pe
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from notinspec.adapters.python.calls import RawCallRecord, Value
@@ -71,6 +74,9 @@ type IssueKind = Literal[
     "unpacked",  # `*xs` / `**kw`: what it binds is unknown
     "not-callable",  # the symbol is an attribute, property or data (detail: its kind)
     "wrong-module",  # imported from a module the docs do not name (detail: the path written)
+    # imported from a path the docs name only in cross-reference titles (detail: the path
+    # written): not an error, the call works (issue #87)
+    "documented-alias",
 ]
 type UnresolvedReason = Literal[
     "not-in-inventory",  # the path is known, the inventory has no such symbol
@@ -132,6 +138,7 @@ class Lookup:
     wanted: str | None = None  # not found: the canonical path it would have
     candidates: tuple[str, ...] = ()  # ambiguous alias
     wrong_module: bool = False  # an alias written in a module that is not above the symbol's
+    documented_alias: bool = False  # the path is one of `Inventory.aliases`
 
 
 class ApiIndex:
@@ -139,6 +146,7 @@ class ApiIndex:
 
     def __init__(self, inventory: Inventory) -> None:
         self.symbols = {s.path: s for s in inventory.symbols}
+        self.aliases = {a.path: a.symbol for a in inventory.aliases}
         self.packages = frozenset(path.split(".")[0] for path in self.symbols)
         self._by_name: dict[tuple[str, str], list[str]] = defaultdict(list)
         for path in self.symbols:
@@ -151,12 +159,16 @@ class ApiIndex:
         if path in self.symbols:
             return Lookup(path, "exact")
         parts = path.split(".")
-        for cut in range(len(parts) - 1, 0, -1):
+        for cut in range(len(parts), 0, -1):
             owner = self._top_level(".".join(parts[:cut]))
+            if cut == len(parts):  # the whole path is an alias: of a member, too
+                if owner.documented_alias:
+                    return owner
+                continue
             if owner.path is not None and self.is_class(owner.path):
                 member = ".".join([owner.path, *parts[cut:]])
                 if member in self.symbols:
-                    return Lookup(member, owner.how, wrong_module=owner.wrong_module)
+                    return replace(owner, path=member)
                 return Lookup(None, wanted=member)
         return self._top_level(path)
 
@@ -190,6 +202,8 @@ class ApiIndex:
         """Exact path, or the one non-member symbol of the same package with the same name."""
         if path in self.symbols:
             return Lookup(path, "exact")
+        if path in self.aliases:
+            return Lookup(self.aliases[path], "alias", documented_alias=True)
         top, _, rest = path.partition(".")
         found = self._by_name.get((top, rest.rsplit(".", 1)[-1]), []) if rest else []
         if len(found) == 1:
@@ -283,6 +297,7 @@ class _Target:
     path: str
     how: ResolvedBy
     wrong_module: str | None = None  # the path as written, when imported from the wrong module
+    documented_alias: str | None = None  # the path as written, when one of `Inventory.aliases`
 
 
 def _callee(
@@ -301,7 +316,12 @@ def _callee(
             reason: UnresolvedReason = "ambiguous" if found.candidates else "not-in-inventory"
             return missing(reason, found.wanted, found.candidates)
         assert found.how is not None
-        return _Target(found.path, how or found.how, path if found.wrong_module else None)
+        return _Target(
+            found.path,
+            how or found.how,
+            path if found.wrong_module else None,
+            path if found.documented_alias else None,
+        )
 
     if callee.kind == "import" and callee.path is not None:
         return lookup(callee.path)
@@ -357,6 +377,8 @@ def _bind(
     found: list[CallIssue] = []
     if target.wrong_module is not None:
         found.append(CallIssue("wrong-module", target.wrong_module))
+    if target.documented_alias is not None:
+        found.append(CallIssue("documented-alias", target.documented_alias))
     if symbol.kind not in CALLABLE_KINDS:
         found.append(CallIssue("not-callable", symbol.kind))
     normalized = CallRecord(

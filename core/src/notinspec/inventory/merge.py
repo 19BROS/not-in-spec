@@ -17,6 +17,8 @@ Identity:
   (`2.0 == 2.0.0`). The merged change keeps the winner's spelling of the version, and fills
   `replacement` / `removal_planned` from the best source that has them; two different
   values are a conflict.
+- `Alias`: path. Kept with all its sources when every part names the same symbol, that symbol
+  is in the merged inventory and the path is not a symbol itself; otherwise dropped.
 
 Pure: same objects in any order ⇒ equal result.
 """
@@ -30,6 +32,7 @@ from packaging.version import InvalidVersion, Version
 
 from notinspec.adapters.canonical import canonical_json
 from notinspec.inventory.objects import (
+    Alias,
     Change,
     Constraint,
     Inventory,
@@ -76,11 +79,27 @@ def merge(parts: Iterable[Inventory]) -> tuple[Inventory, tuple[Conflict, ...]]:
     conflicts: list[Conflict] = []
     symbols = _group((s for p in parts for s in p.symbols), lambda s: s.path)
     changes = _group((c for p in parts for c in p.changes), change_key)
+    merged = tuple(_symbol(group, conflicts) for group in symbols)
     inventory = Inventory(
-        tuple(_symbol(group, conflicts) for group in symbols),
+        merged,
         tuple(_change(group, conflicts) for group in changes),
+        merge_aliases((a for p in parts for a in p.aliases), {s.path for s in merged}),
     )
     return inventory, tuple(sorted(set(conflicts), key=canonical_json))
+
+
+def merge_aliases(aliases: Iterable[Alias], symbols: set[str]) -> tuple[Alias, ...]:
+    """One alias per path (module docstring): the ones that name a single known symbol."""
+    by_path: dict[str, list[Alias]] = defaultdict(list)
+    for alias in aliases:
+        by_path[alias.path].append(alias)
+    return tuple(
+        Alias(path, group[0].symbol, _sources(group))
+        for path, group in by_path.items()
+        if path not in symbols
+        and group[0].symbol in symbols
+        and len({a.symbol for a in group}) == 1
+    )
 
 
 # --- objects ---------------------------------------------------------------------------------
