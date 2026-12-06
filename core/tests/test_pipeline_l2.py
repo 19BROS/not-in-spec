@@ -10,7 +10,7 @@ from notinspec.claims import GroundedClaim, load_grounded_claims
 from notinspec.claims.store import MemoryCallLog
 from notinspec.config import load_config
 from notinspec.ingestion import Ingestion, ingest
-from notinspec.nli import NliScores
+from notinspec.nli import ARGMAX, NliScores
 from notinspec.pipeline import (
     GENERATORS,
     PRESENTERS,
@@ -75,6 +75,7 @@ class Nli:
 
     model_id = "stub"
     revision = "0"
+    decision_rule = ARGMAX
 
     def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
         return [NEU if premise.endswith("no idea") else ENT for premise, _ in pairs]

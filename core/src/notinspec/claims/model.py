@@ -38,30 +38,40 @@ class ExtractorSpec:
     thinking: bool | None = None
 
 
-# SPEC §6.4: two extractors with different models, both free local models behind the FIIT
-# LiteLLM proxy (SPEC §8). Both are reasoning models. Measured 2026-11-21 on `Retry` (the urllib3
-# chunk Groq cut off at 2048 tokens): with thinking off qwen gave 54 claims (21 s of generation)
-# and gemma 57 (62 s); with thinking on qwen gave 61 claims in 7.4k tokens, and gemma never
-# finished: it thought 5.5k tokens for one claim on a trivial chunk, 16k with effort "low".
+# SPEC §6.4: two extractors with different models behind the FIIT LiteLLM proxy (SPEC §8): qwen,
+# a free local model, and Claude Haiku 5.5 (paid, $0.10 / $0.50 per million tokens; team decision
+# 2026-12-03). Haiku replaced gemma, the second local model: on run 009 72 % of gemma's kept claims
+# had a near-duplicate from qwen in the same chunk (Groq: 44 %), so it added little, and it runs
+# on a shared llama.cpp server (queue up to 85 s, ~90 tokens/s, loops when thinking). qwen is a
+# reasoning model. Measured 2026-11-21 on `Retry` (the urllib3 chunk Groq cut off at 2048
+# tokens): with thinking off qwen gave 54 claims (21 s of generation) and gemma 57 (62 s); with
+# thinking on qwen gave 61 claims in 7.4k tokens, and gemma never finished: it thought 5.5k
+# tokens for one claim on a trivial chunk, 16k with effort "low". Haiku has no `thinking` setting
+# (its thinking is off by default; `enable_thinking` is for vLLM and llama.cpp).
 # Completion limit, not a thinking budget (thinking is off). Run 011: the longest of ~820 answers
 # had 6.4k tokens (qwen, 3 chunks), and two gemma answers looped on one unfinished claim until
 # the 16384 then in use, ~3 min of gemma each. 8192 halves what a loop costs; a request cut off
 # there is asked again chunk by chunk (`claims.extract`).
 FIIT_MAX_TOKENS = 8192
 # Requests in flight per FIIT extractor (`claims.extract`); both extractors run at once, each on
-# its own server. Run 011 (hydra-zen, 30 sampled chunks, 16 requests per extractor): with 1 / 2 /
-# 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma (llama.cpp) in 99 / 89 / 86 s. gemma
-# generates one answer at a time (~95 tokens/s), so it sets the time and more workers only
-# queue on its server, which the team shares; 2 gives most of qwen's gain.
+# its own server. Measured with qwen and gemma, before Haiku (Anthropic's API, not a shared
+# server) replaced gemma; not measured with Haiku. Run 011 (hydra-zen, 30 sampled chunks, 16
+# requests per extractor): with 1 / 2 / 4 workers qwen (vLLM) finished in 28 / 18 / 15 s, gemma
+# (llama.cpp) in 99 / 89 / 86 s. gemma generates one answer at a time (~95 tokens/s), so it set
+# the time and more workers only queued on its server, which the team shares; 2 gives most of
+# qwen's gain.
 FIIT_WORKERS = 2
-DEFAULT_EXTRACTORS = (
-    ExtractorSpec(
-        "qwen3.8-flash-next", "qwen3.8-flash-next", max_tokens=FIIT_MAX_TOKENS, thinking=False
-    ),
-    ExtractorSpec(
-        "gemma4-26b-a4b-hpc", "gemma4-26b-a4b-hpc", max_tokens=FIIT_MAX_TOKENS, thinking=False
-    ),
+QWEN_EXTRACTOR = ExtractorSpec(
+    "qwen3.8-flash-next", "qwen3.8-flash-next", max_tokens=FIIT_MAX_TOKENS, thinking=False
 )
+HAIKU_EXTRACTOR = ExtractorSpec(
+    "claude-haiku-5.5-fiit", "claude-haiku-5.5-fiit", max_tokens=FIIT_MAX_TOKENS
+)
+# the second local model, no longer a default; the recordings of runs 009-011 are its
+GEMMA_EXTRACTOR = ExtractorSpec(
+    "gemma4-26b-a4b-hpc", "gemma4-26b-a4b-hpc", max_tokens=FIIT_MAX_TOKENS, thinking=False
+)
+DEFAULT_EXTRACTORS = (QWEN_EXTRACTOR, HAIKU_EXTRACTOR)
 
 # The extractors on Groq until 2026-11-21, kept for `--provider groq` and its recordings.
 # gpt-oss-20b is a reasoning model: with Groq's default completion limit it often ran out
@@ -84,6 +94,7 @@ KNOWN_EXTRACTORS: dict[str, ExtractorSpec] = {
     s.model: s
     for s in (
         *DEFAULT_EXTRACTORS,
+        GEMMA_EXTRACTOR,
         *GROQ_EXTRACTORS,
         ExtractorSpec("openai/gpt-oss-120b", "openai/gpt-oss-120b", max_tokens=8192),
     )

@@ -90,7 +90,14 @@ GROUNDING_STATUSES = (
     "id_missing",
 )
 EXTRACTION_ISSUES = ("failure", "problem")
-LLM_ROLES = ("model-under-test", "claim-extractor", "task-writer", "round-trip-solver", "judge")
+LLM_ROLES = (
+    "model-under-test",
+    "claim-extractor",
+    "task-writer",
+    "round-trip-solver",
+    "judge",
+    "decision",  # jev, the NLI since 2026-12-03 (SPEC §8): grounding, K2, K5a, L2
+)
 LEVELS = ("L0", "L1", "L2", "L3", "L4")
 OPERATORS = ("copy", "adaptation", "variation", "composition", "migration", "perturbation")
 DECISIONS = ("approved", "rejected")

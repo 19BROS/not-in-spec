@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from notinspec.claims.store import CallLog, LlmCall
+from notinspec.jev.client import CostCapReached
 from notinspec.results import Category, ItemInfo, Mode, Result, ResultStore, RunResults
 from notinspec.runner.client import ModelClient
 from notinspec.runner.provider import (
@@ -224,6 +225,10 @@ def _answer(
         with measure(timings, "evaluation"):
             grade = item.evaluate(completion, result.option_order)
     except EvaluatorUnavailable:
+        raise
+    except CostCapReached:
+        # the run has spent its jev budget: it ends with this error (which names the cap); a
+        # pause would wait for nothing, the budget is per run and kept in memory
         raise
     except Exception as error:
         # One bad item must not fail the run (NLI can run out of memory). The reason is public:

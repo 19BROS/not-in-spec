@@ -8,7 +8,9 @@ Per section (all parts of a chunk, `section_id`), with one `Source("signature")`
 - **Symbol** per signature path (`Block.name`), kind = object type without the domain
   ("function", "method", "class", "attribute", "property", ...). Attributes and properties have
   no parameter list, so no `Signature`. A class's `bases` are those of its first signature block
-  that has any (`Block.bases`).
+  that has any (`Block.bases`). A path that is not dotted Python identifiers gives
+  nothing, with a warning: Sphinx keeps the whole text as the name of a signature it cannot
+  parse (Django: `.. attribute:: kind = 'day'`, `.. method:: has_perm(perm, obj=None):`).
 - **Signature** per signature block with a parameter list (overloads give several).
   `Parameter` kinds follow Python: before `/` positional-only, after `*` or `*args`
   keyword-only; `*args` / `**kwargs` are never required; a parameter without a default is
@@ -56,8 +58,8 @@ from notinspec.inventory.objects import (
 
 # bump when the inventory can change for the same chunks
 # 2: constraints from parameter entries; 3: aliases from cross-reference titles;
-# 4: `Symbol.bases` (issue #88)
-INVENTORY_BUILDER_VERSION = 4
+# 4: no symbol from a path that is not dotted Python identifiers; 5: `Symbol.bases` (issue #88)
+INVENTORY_BUILDER_VERSION = 5
 
 _DOMAINS = ("py",)
 _CHANGE_KINDS: dict[str, ChangeKind] = {
@@ -103,7 +105,14 @@ def _aliases(sections: dict[str, list[Chunk]]) -> Iterable[Alias]:
 
 def _section(section_id: str, section: Sequence[Chunk], warnings: list[str]) -> Inventory:
     blocks = [b for chunk in section for b in chunk.blocks]
-    descs = [b for b in blocks if b.name and _domain(b) in _DOMAINS]
+    descs = []
+    for b in blocks:
+        if not b.name or _domain(b) not in _DOMAINS:
+            continue
+        if all(part.isidentifier() for part in b.name.split(".")):
+            descs.append(b)
+        else:
+            warnings.append(f"signature name is not a Python path, skipped: {b.name!r}")
     if not descs:
         return Inventory(())
     source = (Source("signature", section_id=section_id),)

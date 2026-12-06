@@ -262,8 +262,10 @@ def test_recovery_after_artifact_publication(service, identity, archive, monkeyp
 
 def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity, tmp_path):
     """Real FIIT responses and a fake NLI classifier: test storage, not NLI accuracy."""
+    from notinspec.claims import GEMMA_EXTRACTOR, QWEN_EXTRACTOR
     from notinspec.db.hosted_claims import HostedClaims
-    from notinspec.nli import NliScores
+    from notinspec.jev import LocalNliSource
+    from notinspec.nli import ARGMAX, NliScores
     from notinspec.runner import FakeProvider, ModelClient
 
     core = Path(__file__).parents[2]
@@ -275,6 +277,7 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     class FakeNli:
         model_id = "fake/nli"
         revision = "0" * 40
+        decision_rule = ARGMAX
 
         def score(self, pairs):
             return [NliScores(0.9, 0.05, 0.05) for _ in pairs]
@@ -282,8 +285,9 @@ def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity,
     runner = HostedClaims(
         service.engine,
         ModelClient(FakeProvider.load(fixtures / "fiit-urllib3-demo.json"), max_attempts=1),
-        FakeNli(),
+        LocalNliSource(FakeNli()),
         service.uploads_dir / "calls",
+        extractors=(QWEN_EXTRACTOR, GEMMA_EXTRACTOR),  # the recording's (runs 009-011)
     )
     chunk_ids = {"567cff0c95e2e342", "0f1fe6bd0dcdec3d", "00fb7285ec99b133", "dab80b5788c33002"}
 
@@ -706,7 +710,8 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.hosted_l2 import HostedL2
     from notinspec.db.results import DbResultStore
-    from notinspec.nli import NliScores
+    from notinspec.jev import LocalNliSource
+    from notinspec.nli import ARGMAX, NliScores
     from notinspec.runner import Completion, ModelClient
 
     root = tmp_path / "l2-input"
@@ -776,6 +781,7 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     class Nli:
         model_id = "fake/nli"
         revision = "0" * 40
+        decision_rule = ARGMAX
 
         def score(self, pairs):
             assert transactions == 0, "NLI ran inside a transaction"
@@ -798,7 +804,7 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
     fiit = Fiit()
 
     def worker(with_l2=True):
-        l2 = HostedL2(ModelClient(fiit), Nli()) if with_l2 else None
+        l2 = HostedL2(ModelClient(fiit), LocalNliSource(Nli())) if with_l2 else None
         return HostedEvaluation(service.engine, Groq(), per_level=1, l2=l2)
 
     original = DbResultStore.add

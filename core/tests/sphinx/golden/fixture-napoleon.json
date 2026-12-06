@@ -2363,7 +2363,7 @@
       "8e15577b08be27c1b84c3ae7ea0d4ecfa185d20cf2dff124a311bc5645e4228a"
     ]
   ],
-  "reader_version": 7,
+  "reader_version": 8,
   "sphinx_version": "9.1.1",
   "warnings": [
     "source path outside the Sphinx source folder in guide (1x)"

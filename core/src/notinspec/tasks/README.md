@@ -54,7 +54,7 @@ assert selected.value.literal is False
 uv run pytest core/tests/tasks/test_profile.py core/tests/tasks/test_values.py
 ```
 
-## L3 copy and variation
+## L3 copy, adaptation and variation
 
 `generate_l3(given: pipeline.GenerationInput) -> GenerationResult` is registered in
 `pipeline.GENERATORS["L3"]`. `generation_input` supplies the parsed examples and records.
@@ -77,12 +77,13 @@ and positional-only added parameters. It does not manufacture required argument 
 
 `CallsReference(subject, calls=(ReferenceCall(symbol, args),))` extends the existing reference
 union; L3 items have `question_kind="calls"`, `operator="copy"` or `"variation"` and an
-optional `source_example_id` (mandatory for copy). Operator/source example participate in
+optional `source_example_id` (mandatory for copy/adaptation). Operator/source example participate in
 identity. Adapter line/index/signature/resolution diagnostics do not. Operator version 1
 covers verification, value selection and template rules; bump it when these rules change.
 Existing references are recomputed before frozen wording is reused.
 
-Exports now use schema 4; schema 3 files must be regenerated with the current tool.
+Exports now use schema 5 for the adaptation operator. Schema 4 items can still be loaded;
+existing copy/variation identities do not change. Schema 3 files must be regenerated.
 No L0/L1/L2 identity fields changed. Generated task text and two paraphrases come from
 `TemplateWriter.write_call`, include required values and request code only. Generated items
 are explicit single-step candidates; storage applies the approval rules above. The template
@@ -119,7 +120,26 @@ Missing data yields skips; the pipeline shows `no-items` with a reason if L3 has
 
 Role 7 owns the evaluator/presenter. Until it is registered, generation is available through
 `plan_items` but `execution_items` reports that no L3 evaluator is enabled. This PR therefore
-does not claim complete model evaluation. Adaptation/leave-one-out remain outside this task.
+does not claim complete model evaluation. Leave-one-out is separate work.
+
+### Adaptation
+
+Adaptation starts from a verified clean literal example with one reliable, unambiguous
+signature. Code replaces exactly one already supplied scalar argument: a documented default
+(back to default), then an enum value or inclusive numeric range endpoint. A candidate equal
+to the original value is excluded. It neither adds arguments nor invents values.
+
+The selector checks every supplied argument against documented types and constraints before
+changing it, and checks required arguments. Structured/variadic values and unsupported types
+skip conservatively. Any candidate identical to a normalized literal call in any supplied
+example is rejected (`already-in-example`), including examples ineligible as generation bases.
+Adaptation references are deduplicated separately from copy/variation; source selection is
+deterministic. References keep the example and signature sources, recompute before frozen reuse,
+and signature-backed adaptation follows the existing storage approval rules.
+
+This initial scope does not convert units, invent interior points of exclusive ranges or
+interpret relations between parameters. `core/tests/tasks/test_adaptation.py` covers generation,
+validation, example-copy rejection, reuse, deduplication and schema compatibility.
 
 ## L0/L1 generation
 

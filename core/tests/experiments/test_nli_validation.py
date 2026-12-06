@@ -12,7 +12,7 @@ import pytest
 
 from notinspec.chunking import chunk_blocks
 from notinspec.inventory import Inventory
-from notinspec.nli import NliScores, RecordingNli
+from notinspec.nli import ARGMAX, NliScores, RecordingNli
 from notinspec.sphinx import read_sphinx_xml
 
 ROOT = Path(__file__).parents[3]
@@ -23,6 +23,7 @@ experiment = runpy.run_path(str(SCRIPT))
 class FakeNli:
     model_id = "fake/nli"
     revision = "0" * 40
+    decision_rule = ARGMAX
 
     def __init__(self):
         self.pairs = []

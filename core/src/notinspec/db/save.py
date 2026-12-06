@@ -202,6 +202,25 @@ def claims(session: Session, run: models.Run, doc: Doc) -> int:
     return len(doc["claims"])
 
 
+def findings(session: Session, run: models.Run, found: Iterable[Doc]) -> int:
+    """A run's cross-check findings (`findings.Finding` as `rows.plain` writes it) → finding rows.
+
+    Append-only, like the run's other output. A key counts once per run: two checks of one
+    run that report the same problem in the docs give one row (the first). Returns the number
+    of rows stored.
+    """
+    stored = set(session.scalars(select(models.Finding.key).where(models.Finding.run_id == run.id)))
+    count = 0
+    for f in found:
+        if f["key"] in stored:
+            continue
+        stored.add(f["key"])
+        session.add(rows.finding(f, run.id))
+        count += 1
+    session.flush()
+    return count
+
+
 def llm_calls(session: Session, run: models.Run | None, calls: Iterable[Doc]) -> int:
     count = 0
     for call in calls:

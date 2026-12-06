@@ -38,8 +38,9 @@ from notinspec.sphinx.render import render_document
 # 4: Variables field, C/C++ `desc_signature_line`, standard nodes of issue #76;
 # 5: nodes and fields from the corpus of unseen projects (figure, transition, Default, ...);
 # 6: `Block.xrefs` (cross-reference titles that name another import path, issue #87);
-# 7: `Block.bases` from autodoc's "Bases:" line (issue #88)
-SPHINX_READER_VERSION = 7
+# 7: the description after an empty Python `desc` is its own (Django style);
+# 8: `Block.bases` from autodoc's "Bases:" line (issue #88)
+SPHINX_READER_VERSION = 8
 SUPPORTED_SPHINX_MAJOR = 9
 BUILD_ENV = "build-env.txt"
 
