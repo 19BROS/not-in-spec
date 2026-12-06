@@ -59,6 +59,7 @@ class JevStated(JevNli):
     decision_rule = STATED
     question = QUESTION
     version = VERSION
+    form_key: Key = ("{section}", "{excerpt}", "{claim}")
 
     def score_sections(self, items: Sequence[tuple[str, str, str]]) -> list[NliScores]:
         return self._score(items)

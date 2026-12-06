@@ -46,7 +46,7 @@ from notinspec.demo import build_demo_run, new_run_id
 from notinspec.diagnosis import diagnose
 from notinspec.ingestion import ingest, plan_ingestion
 from notinspec.jev import NliSource, nli_source
-from notinspec.nli import RecordingNli
+from notinspec.nli import JsonlNliStore, RecordingNli, cached_nli
 from notinspec.pack import pack_inputs
 from notinspec.pipeline import DEMO, Profile, run_pipeline
 from notinspec.report import build_results, claim_counts, render_claims, write_artifacts
@@ -645,6 +645,8 @@ def _claims_run(args: argparse.Namespace) -> ClaimsRun:
             "llm-calls.jsonl (notinspec.jev.recorded.from_call_log)"
         )
     nli = source.stated_for_run(run.run_id, run.calls)  # jev logs to llm-calls.jsonl too
+    if run.reuse:  # scores of earlier runs into the same --out (SCRUM-105)
+        nli = cached_nli(nli, JsonlNliStore(args.out / "nli-store.jsonl"), run.run_id)
     recording = RecordingNli(nli) if args.record_nli is not None else None
     print(f"Claims from {len(run.chunks)} chunks with {len(run.specs)} extractors.", flush=True)
     try:
