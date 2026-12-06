@@ -15,7 +15,9 @@ def hosted_worker():
     from notinspec.db.hosted_claims import HostedClaims
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.hosted_l2 import HostedL2
+    from notinspec.db.stores import DbNliStore
     from notinspec.jev import nli_source
+    from notinspec.nli import CachedNliSource
     from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
 
     engine = make_engine(database_url())
@@ -27,8 +29,9 @@ def hosted_worker():
     )
     claims = l2 = None
     if os.environ.get("NOTINSPEC_HOSTED_CLAIMS") == "1":
-        # NLI_PROVIDER: jev (default) or local; the local model is loaded here, once
-        nli = nli_source()
+        # NLI_PROVIDER: jev (default) or local; the local model is loaded here, once. Scores
+        # of earlier runs are reused (SCRUM-105): grounding, the L2 self-check, L2 evaluation
+        nli = CachedNliSource(nli_source(), DbNliStore(engine))
         log.info("NLI provider: %s", nli.provider)
         fiit = ModelClient(OpenAICompatProvider.from_env(FIIT), limits=FIIT.limiters())
         claims = HostedClaims(engine, fiit, nli, service.uploads_dir / "calls")

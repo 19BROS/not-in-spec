@@ -13,6 +13,7 @@ from notinspec.claims.changes import (
     ClaimRef,
     SkippedChangeClaim,
     changes_from_claims,
+    heading_version,
 )
 from notinspec.claims.extract import ROLE, extract_claims, plan_batches
 from notinspec.claims.load import load_grounded_claims
@@ -102,6 +103,7 @@ __all__ = [
     "extract_claims",
     "extractor_for",
     "ground_claims",
+    "heading_version",
     "load_grounded_claims",
     "parse_answer",
     "plan_batches",

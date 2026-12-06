@@ -25,7 +25,7 @@ import os
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -122,6 +122,7 @@ class JevAnswer:
     model: str  # the model that answered, e.g. `typesafe/jev-1.14-20261014`
     cost_usd: float  # charged to the budget: the reported cost, else the estimate
     raw: dict[str, Any]
+    prompt_hash: str | None = None  # the request's (`JevAttempt.prompt_hash`), as in the call log
 
 
 def request_body(model: str, state: object, questions: Mapping[str, Any]) -> dict[str, Any]:
@@ -202,7 +203,7 @@ class JevClient:
             unusable: JevError | None = None
             if error is None and raw is not None:
                 try:
-                    answer = _answer(raw, questions, charged or 0.0)
+                    answer = replace(_answer(raw, questions, charged or 0.0), prompt_hash=digest)
                     if check is not None:
                         check(answer)
                 except JevError as e:

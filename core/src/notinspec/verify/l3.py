@@ -3,23 +3,28 @@
 An import path the docs name only in cross-reference titles (`documented-alias`, issue #87) is
 not an error: the call is judged like one written with the documented path, and the paths go to
 `detail["documented_aliases"]`.
+
+A member the docs do not document on the class, but which may come from one of its undocumented
+bases (`UnresolvedCall.bases`, issue #88: `HTTPConnectionPool.request` from `RequestMethods`),
+is not a hallucinated API either. It goes to `detail["undocumented_inherited"]`, and the rest of
+the comparison decides the category (usually `wrong-symbol`: the documented call is missing).
 """
 
 from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Literal
 
-from packaging.version import Version
-
 from notinspec.adapters.canonical import canonical_json
 from notinspec.adapters.python.calls import Value
 from notinspec.adapters.python.normalize import CallRecord, NormalizedCalls
-from notinspec.inventory import Change, Inventory, parse_version
+from notinspec.inventory import Change, Inventory, active_changes
 from notinspec.results import Category
 from notinspec.runner.executor import Evaluation
 
 _EVALUATOR = "l3-call-comparison"
-_VERSION = 2  # 2: `documented-alias` is no hallucination and no argument difference (#87)
+# 2: `documented-alias` is no hallucination and no argument difference (#87);
+# 3: a member that may come from an undocumented base is no hallucination (#88)
+_VERSION = 3
 _NOTES = frozenset({"documented-alias"})  # issue kinds that do not make a call wrong
 
 
@@ -61,8 +66,15 @@ def evaluate_calls(
         path
         for unresolved in answer.unresolved
         if unresolved.reason == "not-in-inventory"
+        and not unresolved.bases
         and (path := unresolved.path or unresolved.symbol).split(".")[0] in packages
     }
+    if inherited := [
+        {"symbol": call.path or call.symbol, "bases": list(call.bases)}
+        for call in answer.unresolved
+        if call.bases
+    ]:
+        detail["undocumented_inherited"] = inherited
     names.update((path, None) for path in unknown_paths)
     if change := _deprecated(inventory.changes, names, docs_version):
         return _result(
@@ -109,20 +121,7 @@ def evaluate_calls(
 def _deprecated(
     changes: Sequence[Change], names: set[tuple[str, str | None]], docs_version: str | None
 ) -> Change | None:
-    version = parse_version(docs_version) if docs_version else None
-    latest: dict[tuple[str, str | None], tuple[tuple[Version, int], Change]] = {}
-    for change in changes:
-        key = (change.symbol, change.parameter)
-        if key not in names:
-            continue
-        changed = parse_version(change.version)
-        if changed is None or (version is not None and changed > version):
-            continue
-        # A re-addition retires an older removal or deprecation.
-        rank = changed, {"deprecated": 0, "removed": 1, "added": 2}[change.kind]
-        if key not in latest or rank > latest[key][0]:
-            latest[key] = rank, change
-    active = [entry[1] for entry in latest.values() if entry[1].kind in {"removed", "deprecated"}]
+    active = [c for key, c in active_changes(changes, docs_version).items() if key in names]
     return min(
         active,
         key=lambda change: (change.kind != "removed", change.symbol, change.parameter or ""),

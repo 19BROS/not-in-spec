@@ -7,7 +7,8 @@ Where both say something and it differs, the winner's value is kept and the diff
 
 Identity:
 
-- `Symbol`: path. Different kinds are a conflict.
+- `Symbol`: path. Different kinds are a conflict. `bases` are the winner's, else the first
+  non-empty ones; two different non-empty `bases` are a conflict.
 - `Signature` of one symbol: its shape, the parameter names and kinds in order. Signatures of
   the same shape from different sources merge; their parameters by name. Different types,
   defaults, `required` or return types are conflicts. Signatures that share a source are
@@ -73,6 +74,30 @@ def change_key(change: Change) -> tuple[str, str, str, Version | str]:
     return (change.symbol, change.parameter or "", change.kind, _version_or_text(change.version))
 
 
+def active_changes(
+    changes: Iterable[Change], docs_version: str | None = None
+) -> dict[tuple[str, str | None], Change]:
+    """(symbol, parameter) → the change that holds for it in `docs_version`, if that change is a
+    deprecation or removal. Used by L3 (`deprecated-api`) and K4.
+
+    Of the changes of one name up to `docs_version` (all, when it is None or not a PEP 440
+    version), the latest holds; in one version a removal outranks a deprecation, and an
+    addition outranks both, so a re-addition retires an older removal. A change whose version
+    is not a PEP 440 version is left out.
+    """
+    version = parse_version(docs_version) if docs_version else None
+    latest: dict[tuple[str, str | None], tuple[tuple[Version, int], Change]] = {}
+    for change in changes:
+        changed = parse_version(change.version)
+        if changed is None or (version is not None and changed > version):
+            continue
+        key = (change.symbol, change.parameter)
+        rank = changed, {"deprecated": 0, "removed": 1, "added": 2}[change.kind]
+        if key not in latest or rank > latest[key][0]:
+            latest[key] = rank, change
+    return {key: change for key, (_, change) in latest.items() if change.kind != "added"}
+
+
 def merge(parts: Iterable[Inventory]) -> tuple[Inventory, tuple[Conflict, ...]]:
     """One inventory from several, plus every disagreement between them."""
     parts = list(parts)
@@ -107,8 +132,12 @@ def merge_aliases(aliases: Iterable[Alias], symbols: set[str]) -> tuple[Alias, .
 
 def _symbol(group: Sequence[Symbol], conflicts: list[Conflict]) -> Symbol:
     winner = group[0]
+    bases = next((s.bases for s in group if s.bases), ())
     for other in group[1:]:
         _differs(conflicts, winner.path, "kind", winner.kind, other.kind, other.sources)
+        if other.bases:
+            kept, seen = ", ".join(bases), ", ".join(other.bases)
+            _differs(conflicts, winner.path, "bases", kept, seen, other.sources)
     # 1. identical signatures (apart from sources) are one; 2. groups of the same shape from
     # different sources merge, best first, and their differences are conflicts
     identical = _group((s for symbol in group for s in symbol.signatures), _identity)
@@ -120,7 +149,7 @@ def _symbol(group: Sequence[Symbol], conflicts: list[Conflict]) -> Symbol:
         else:
             target.extend(same)
     signatures = tuple(_signature(g, winner.path, conflicts) for g in merged)
-    return Symbol(winner.path, winner.kind, _sources(group), signatures)
+    return Symbol(winner.path, winner.kind, _sources(group), signatures, bases)
 
 
 def _same_shape(group: list[Signature], merged: list[list[Signature]]) -> list[Signature] | None:

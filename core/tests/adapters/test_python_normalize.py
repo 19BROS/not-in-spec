@@ -426,3 +426,91 @@ def test_merge_additions_gives_one_symbol_per_path(api: ApiIndex) -> None:
     assert sections == ["a" * 16, "b" * 16]
     assert all(p.sources == signature.sources for p in signature.parameters)
     assert [s.path for s in merged.symbols] == ["acme.Session", "acme.legacy"]
+
+
+# issue #88: members inherited through `Symbol.bases`
+BASES: dict[str, dict[str, Any]] = {
+    "shop.Base": {"kind": "class", "params": []},
+    "shop.Base.get": {"kind": "method", "params": ["key"]},
+    "shop.Base.put": {"kind": "method", "params": ["key", "value"]},
+    "shop.Left": {"kind": "class", "params": [], "bases": ["shop.Base"]},
+    "shop.Left.put": {"kind": "method", "params": ["key", "value", "*", "left=True"]},
+    "shop.Right": {"kind": "class", "params": [], "bases": ["shop.Base"]},
+    "shop.Right.put": {"kind": "method", "params": ["key", "value", "*", "right=True"]},
+    # diamond: MRO Both, Left, Right, Base; Mixin and object are not documented
+    "shop.Both": {"kind": "class", "params": [], "bases": ["shop.Left", "shop.Right", "Mixin"]},
+    "shop.Other": {"kind": "class", "params": [], "bases": ["object", "Mixin"]},
+    "shop.Other.send": {"kind": "method", "params": ["data"]},
+    "shop.Loop": {"kind": "class", "params": [], "bases": ["shop.Loop2"]},
+    "shop.Loop2": {"kind": "class", "params": [], "bases": ["shop.Loop"]},
+}
+
+
+@pytest.mark.parametrize(
+    ("code", "symbol"),
+    [
+        ("import shop\nshop.Left.get('k')\n", "shop.Base.get"),  # a path through the class
+        ("import shop\nb = shop.Both()\nb.get('k')\n", "shop.Base.get"),  # a variable
+        ("Both.get('k')\n", "shop.Base.get"),  # the class's own name
+        ("import shop\nshop.Both().put('k', 1, left=False)\n", "shop.Left.put"),  # MRO order
+        ("import shop\nshop.Right().put('k', 1, right=False)\n", "shop.Right.put"),  # own first
+    ],
+)
+def test_member_of_a_documented_base_is_found(
+    code: str, symbol: str, make_inventory: MakeInventory
+) -> None:
+    api = ApiIndex(make_inventory(BASES))
+    mro = ("shop.Both", "shop.Left", "shop.Right", "shop.Base", "Mixin", "object")
+    assert api.mro("shop.Both") == mro
+    *_, call = normalize(code, api).calls
+    assert (call.symbol, call.issues) == (symbol, ())
+
+
+def test_member_of_an_undocumented_base_names_it(make_inventory: MakeInventory) -> None:
+    """`Both.send` may come from `Mixin`, because `Other`, which also has it as a base, documents
+    `send`. `Both.fetch` has no such evidence: an invented name, as before. `object` never
+    counts."""
+    api = ApiIndex(make_inventory(BASES))
+    code = "import shop\nb = shop.Both()\nb.send(1)\nb.fetch(1)\nshop.Other.fetch(1)\n"
+    found = [(u.path, u.reason, u.bases) for u in normalize(code, api).unresolved]
+    assert found == [
+        ("shop.Both.send", "not-in-inventory", ("Mixin",)),
+        ("shop.Both.fetch", "not-in-inventory", ()),
+        ("shop.Other.fetch", "not-in-inventory", ()),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("base", "named"),
+    [
+        ("Exception", False),  # builtin
+        ("dict", False),
+        ("Enum", False),  # a standard-library class written bare (no intersphinx link)
+        ("NamedTuple", False),
+        ("enum.IntEnum", False),  # another package
+        ("http.client.HTTPConnection", False),
+        ("shop._base.Mixin", True),  # the docs' own package, undocumented
+        ("Mixin", True),  # a bare name of no builtin or standard-library class
+    ],
+)
+def test_only_own_undocumented_bases_are_named(
+    base: str, named: bool, make_inventory: MakeInventory
+) -> None:
+    """A sibling documenting the member is evidence only for a base of the docs' own package:
+    `ShopError().retry()` is invented although `OtherError` documents `retry`."""
+    api = ApiIndex(
+        make_inventory(
+            {
+                "shop.ShopError": {"kind": "exception", "params": [], "bases": [base]},
+                "shop.OtherError": {"kind": "exception", "params": [], "bases": [base]},
+                "shop.OtherError.retry": {"kind": "method", "params": []},
+            }
+        )
+    )
+    assert api.member("shop.ShopError", "retry") == (None, (base,) if named else ())
+
+
+def test_bases_in_a_cycle_end(make_inventory: MakeInventory) -> None:
+    api = ApiIndex(make_inventory(BASES))
+    assert api.mro("shop.Loop") == ("shop.Loop", "shop.Loop2")
+    assert api.member("shop.Loop", "get") == (None, ())

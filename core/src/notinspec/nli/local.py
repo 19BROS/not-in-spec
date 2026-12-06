@@ -65,6 +65,12 @@ class TransformersNli:
         self.max_length = max_length
         self._backend = backend
 
+    @property
+    def score_version(self) -> str:
+        """What the scores depend on besides `model_id`, for `nli.cache`: the pinned weights and
+        where a premise is cut."""
+        return f"{self.revision} max_length={self.max_length}"
+
     def load(self) -> Backend:
         if self._backend is None:
             self._backend = _TorchBackend(self.model_id, self.revision, self.threads)
