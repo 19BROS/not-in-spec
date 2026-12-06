@@ -82,6 +82,16 @@ class Profile:
 DEMO = Profile(per_level=10)
 
 
+def model_under_test(model: str, provider: str) -> ModelRun:
+    """Request settings shared by the demo CLI and hosted worker."""
+    if provider == "groq" and model == "openai/gpt-oss-20b":
+        # The completion cap includes its reasoning as well as the visible answer.
+        return ModelRun(
+            model, provider, {"max_tokens": 2048, "temperature": 0.0, "reasoning_effort": "low"}
+        )
+    return ModelRun(model, provider, {"max_tokens": 512, "temperature": 0.0})
+
+
 @dataclass(frozen=True)
 class GenerationInput:
     inventory: Inventory
