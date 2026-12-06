@@ -54,7 +54,8 @@ MISSING_EXTENSION = re.compile(r"Could not import extension (\S+)")
 # pip -q prints only "Cannot install Sphinx==8.2.3 because ..." when our constraint conflicts
 SPHINX_CONFLICT = re.compile(r"(?i)^ERROR: (Cannot install .*\bsphinx\b.*)$", re.M)
 SPHINX_REQUIREMENT = re.compile(r"(?i)^\s*sphinx\s*(\[[^\]]*\])?\s*(?=[<>=!~;]|$)")
-ERROR_LINE = re.compile(r"^[\w.]*(?:Error|Exception): .+", re.M)
+# Sphinx 9 indents the exception under its "Traceback" heading (#165)
+ERROR_LINE = re.compile(r"^[ \t]*([\w.]*(?:Error|Exception): .+)", re.M)
 BLAMED_LINE = re.compile(r"\(line (\d+)\)")
 BLAMED_NAME = re.compile(
     r"(?:install |and |, )([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*[<>=!~]"
