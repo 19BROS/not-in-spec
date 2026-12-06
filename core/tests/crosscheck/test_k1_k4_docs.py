@@ -39,11 +39,12 @@ def urllib3_examples(urllib3_chunks: list[Chunk], urllib3_inventory: Inventory) 
 def test_urllib3_examples_fit_their_signatures(
     urllib3_chunks: list[Chunk], urllib3_inventory: Inventory, urllib3_examples: Examples
 ) -> None:
-    """urllib3's 116 example calls have no issue K1 reports. 11 calls of its own packages are
-    not in the inventory: 10 inherited members (`ProxyManager.request`, #88) and
-    `urllib3.HTTPHeaderDict`, which the API reference does not document. K1 reports neither."""
+    """urllib3's 122 example calls have no issue K1 reports. 5 calls of its own packages are
+    not in the inventory: 4 inherited members whose base the docs do not document
+    (`HTTPSConnectionPool.request`, #88) and `urllib3.HTTPHeaderDict`, which the API reference
+    does not document. K1 reports neither."""
     calls = [c for _, r in urllib3_examples for c in r.calls]
-    assert len(calls) == 116
+    assert len(calls) == 122
     assert [i for c in calls for i in c.issues] == []
     own = [
         u.path
@@ -51,7 +52,7 @@ def test_urllib3_examples_fit_their_signatures(
         for u in r.unresolved
         if u.reason == "not-in-inventory" and (u.path or "").startswith("urllib3")
     ]
-    assert len(own) == 11 and "urllib3.HTTPHeaderDict" in own
+    assert len(own) == 5 and "urllib3.HTTPHeaderDict" in own
     findings = check_calls_against_signatures(urllib3_examples, urllib3_chunks, urllib3_inventory)
     assert findings == ()
 

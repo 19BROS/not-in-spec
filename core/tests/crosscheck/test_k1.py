@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 
+from notinspec.adapters.python import PYTHON_ADAPTER_VERSION
 from notinspec.chunking import Block, Chunk, Document, SignatureParameter, chunk_document
 from notinspec.crosscheck import K1_VERSION, api_descriptions, check_calls_against_signatures
 from notinspec.examples import example_call_records
@@ -88,7 +89,11 @@ def test_each_issue_of_a_wrong_call_is_a_finding() -> None:
     assert {f.confidence for f in findings} == {"high"}
     assert {f.subject for f in findings} == {"acme.Pool"}
     assert {f.versions for f in findings} == {
-        (("examples", "1"), ("k1", str(K1_VERSION)), ("python_adapter", "2"))
+        (
+            ("examples", "1"),
+            ("k1", str(K1_VERSION)),
+            ("python_adapter", str(PYTHON_ADAPTER_VERSION)),
+        )
     }
 
 
@@ -324,3 +329,37 @@ def test_a_bare_name_counts_only_on_the_symbols_own_page() -> None:
     # a package name is an import (`pytest.mark.filterwarnings(…)` without `import pytest`)
     (finding,) = _check(_api("auth", get_user), *_guide("acme.get_user()"))
     assert finding.subject == "acme.get_user"
+
+
+def test_a_method_called_through_its_class_takes_the_instance_first() -> None:
+    """click's "Command Aliases": `click.Group.get_command(self, ctx, matches[0])`."""
+    group = _api(
+        "Group",
+        _sig("acme.Group", "class"),
+        _sig("acme.Group.get_command", "method", P("ctx"), P("cmd_name")),
+    )
+    code = (
+        "import acme\n"
+        "class Aliased(acme.Group):\n"
+        "    def get_command(self, ctx, cmd_name):\n"
+        "        return acme.Group.get_command(self, ctx, cmd_name)\n"
+        "acme.Group().get_command(ctx, 'a', 'b')\n"
+    )
+    (finding,) = _check(group, *_guide(code))
+    assert (finding.kind, _call(finding)) == (
+        "too-many-positional",
+        "acme.Group().get_command(ctx, 'a', 'b')",
+    )
+
+
+def test_an_alias_without_a_parameter_list_is_not_trusted() -> None:
+    """attrs: `.. function:: attr.fields_dict` with "Same as `attrs.fields_dict`." shows
+    `attr.fields_dict()`; a function that really takes nothing is still checked."""
+    new = _api("new", _sig("acme.fields", "function", P("cls")))
+    old = replace(
+        _api("old", _sig("acme.old.fields", "function"), _sig("acme.old.reset", "function")),
+        text="# old\n\nSame as `acme.fields`.\n",
+    )
+    code = "import acme\nacme.old.fields(C)\nacme.old.reset(C)\n"
+    (finding,) = _check(new, old, *_guide(code))
+    assert (finding.subject, finding.kind) == ("acme.old.reset", "too-many-positional")

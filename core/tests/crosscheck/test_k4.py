@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import pytest
 
+from notinspec.adapters.python import PYTHON_ADAPTER_VERSION
 from notinspec.chunking import Block, Chunk, Document, SignatureParameter, chunk_document
 from notinspec.crosscheck import K4_VERSION, check_calls_against_changes
 from notinspec.examples import example_call_records
@@ -106,7 +107,11 @@ def test_removed_parameter_and_symbol_in_a_guide() -> None:
         "removed in 2.0.0"
     )
     assert {f.versions for f in (parameter, symbol)} == {
-        (("examples", "1"), ("k4", str(K4_VERSION)), ("python_adapter", "2"))
+        (
+            ("examples", "1"),
+            ("k4", str(K4_VERSION)),
+            ("python_adapter", str(PYTHON_ADAPTER_VERSION)),
+        )
     }
 
 

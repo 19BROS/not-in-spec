@@ -59,7 +59,15 @@ SQLAlchemy):
   - an unknown keyword that an entry documents;
   - a missing parameter whose entry says it is optional or has a default (`optional`,
     `default=`);
-- a keyword whose parameter the docs say was removed: K4 reports it (`removed-parameter`).
+- a keyword whose parameter the docs say was removed: K4 reports it (`removed-parameter`);
+
+and because the call or the signature is not what it seems (corpus 3: click, attrs):
+
+- a method called through its class, `click.Group.get_command(self, ctx, matches[0])`: the
+  first argument is the instance, so every argument binds one place off;
+- a signature without parameters whose description names another documented symbol of the same
+  name: an alias written without a parameter list (attrs' `.. function:: attr.fields_dict`,
+  "Same as `attrs.fields_dict`", shows `attr.fields_dict()`).
 
 Pure: same examples, chunks and inventory ⇒ equal findings, sorted by key.
 """
@@ -105,7 +113,8 @@ _BUILTINS = frozenset(dir(builtins))
 # bump when a result can change for the same input (issue kinds, skip rules, evidence)
 # 2: history pages, tracebacks, short or unreadable signatures, base classes, wrong module,
 #    builtins (review of #163)
-K1_VERSION = 2
+# 3: methods called through their class, aliases without a parameter list (corpus 3)
+K1_VERSION = 3
 
 _REPORTED: dict[str, FindingKind] = {
     "unknown-parameter": "unknown-parameter",
@@ -149,6 +158,9 @@ def check_calls_against_signatures(
         if change.kind == "removed" and key[1] is not None
     }
     classes = {s.path.rsplit(".", 1)[-1] for s in inventory.symbols if s.kind in CLASS_KINDS}
+    by_name: dict[str, set[str]] = defaultdict(set)
+    for path in symbols:
+        by_name[path.rsplit(".", 1)[-1]].add(path)
     versions = call_versions("k1", K1_VERSION)
     findings: dict[str, Finding] = {}
     for example, records in examples:
@@ -166,6 +178,10 @@ def check_calls_against_signatures(
                 documented.chunk.source == by_id[example.chunk_id].source
             )
             if not _trusted(example, call, symbol, signature, entries, classes, own_page):
+                continue
+            if _through_class(example, call, symbol, symbols) or _alias(
+                call.symbol, signature, documented, by_name
+            ):
                 continue
             by_kind: dict[FindingKind, list[str]] = defaultdict(list)
             for issue in call.issues:
@@ -245,6 +261,44 @@ def _trusted(
     ):
         return True  # bound by an import, a variable, or a package name (`pytest.mark.x`)
     return own_page and name not in _BUILTINS
+
+
+def _through_class(
+    example: Example, call: CallRecord, symbol: Symbol, symbols: dict[str, Symbol]
+) -> bool:
+    """A method called through its class (`Group.get_command(self, ctx, name)`): its first
+    argument is the instance, which the signature leaves out. Not a method of an object the docs
+    describe as a value (Django's `apps.get_model`)."""
+    if symbol.kind != "method" or "." not in call.symbol:
+        return False
+    owner, name = call.symbol.rsplit(".", 1)
+    if owner not in symbols or symbols[owner].kind not in CLASS_KINDS:
+        return False
+    cls = owner.rsplit(".", 1)[-1]
+    return (
+        re.search(
+            rf"(?<!\w){re.escape(cls)}\s*\.\s*{re.escape(name)}\s*\(", call_code(example, call)
+        )
+        is not None
+    )
+
+
+def _alias(
+    path: str,
+    signature: Signature,
+    documented: ApiDescription | None,
+    by_name: dict[str, set[str]],
+) -> bool:
+    """A signature without parameters whose description names another documented symbol of the
+    same name: an alias written without a parameter list ("Same as `attrs.fields_dict`")."""
+    if signature.parameters or documented is None:
+        return False
+    name = path.rsplit(".", 1)[-1]
+    return any(
+        re.search(rf"(?<![\w.]){re.escape(other)}(?!\w)", documented.chunk.text)
+        for other in by_name.get(name, ())
+        if other != path
+    )
 
 
 def call_code(example: Example, call: CallRecord) -> str:
