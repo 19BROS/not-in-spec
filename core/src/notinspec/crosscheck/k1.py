@@ -24,14 +24,38 @@ CORPUS.md`) they were not errors in the docs:
   base class (#88) and variables of unknown type, not an error in the docs (urllib3: 11, 10 of
   them inherited, 1 `urllib3.HTTPHeaderDict`, which the API reference does not document).
 
-Skipped as well:
+Skipped as well, because the call is old or wrong on purpose:
 
-- examples in a changelog section (under a version heading, `2.0.0 (2023-04-26)`): old code
-  is history there;
+- examples on a history page: under a version heading (`2.0.0 (2023-04-26)`, `v1.2`,
+  `Release 7.3.0 (released …)`, `Version 2.0`, `1.0.0 - 2024-01-01`, `[1.0.0] - …`) or on a
+  page whose title names a changelog, release notes, what's new, a migration, upgrade or
+  porting guide, or deprecations (Django's "Porting your apps from Django 0.96 to 1.0",
+  SQLAlchemy's "What's New in SQLAlchemy 1.0?", pytest's "Deprecations and Removals");
+- a `>>>` statement whose output is a `Traceback` (`adapters.python.failing_lines`);
+
+and because the call or the signature is not what it seems (corpus 2: Django, pytest,
+SQLAlchemy):
+
+- a signature line with fewer parameters than its `Parameters` entries document: written
+  without parentheses (`.. py:function:: foo`) or not readable by autodoc (C, Cython), it
+  shows `()`, or it shows a part of them (hydra-zen's `zen(func, /, pre_call, ZenWrapper)`
+  leaves out 5 of its 8 entries: all 74 issues of its examples). Without entries the line is
+  all the docs say, so Sphinx's `prefixed_warnings()` called with an argument is reported;
+- a symbol with a signature our reader could not split into parameters (a name that is not an
+  identifier: SQLAlchemy's `checkfirst: Union[bool, CheckFirst]=<CheckFirst.ALL: 62>` gives
+  `CheckFirst]`, Django's `register(*tags)(function)`): which overload the call meant is
+  unknown;
+- a class signature that lists base classes (Django's `Atom1Feed(SyndicationFeed)`): every
+  parameter is a documented class's name without a default;
+- a call with a `wrong-module` issue: another symbol of the same name may be meant (Django's
+  `messages.debug` bound to `context_processors.debug`);
+- a bare name the example never binds or imports, bound to the symbol of that name (`name`),
+  unless the example is on the page that describes the symbol (Sphinx's `prefixed_warnings(…)`
+  under its own signature): elsewhere it is a guess (Django's coding style page calls a
+  placeholder `get_user()`), and a builtin's name is never the symbol (`set()` is not Django's
+  `cache.set`);
 - an issue the API description itself explains, because the signature line leaves out what its
-  `Parameters` entries document (hydra-zen writes `zen(func, /, pre_call, ZenWrapper)`, with
-  no defaults, and documents `unpack_kwargs`, `exclude`, … below it; 74 issues of hydra-zen's
-  examples, all on `zen()`):
+  `Parameters` entries document (a line as long as its entries can still lack defaults):
   - an unknown keyword that an entry documents;
   - a missing parameter whose entry says it is optional or has a default (`optional`,
     `default=`);
@@ -40,24 +64,48 @@ Skipped as well:
 Pure: same examples, chunks and inventory ⇒ equal findings, sorted by key.
 """
 
+import builtins
 import re
 import textwrap
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from notinspec.adapters.python import PYTHON_ADAPTER_VERSION, CallRecord
+from notinspec.adapters.python import (
+    CLASS_KINDS,
+    PYTHON_ADAPTER_VERSION,
+    CallRecord,
+    failing_lines,
+)
 from notinspec.chunking import Chunk
 from notinspec.claims import heading_version
 from notinspec.examples import EXAMPLES_VERSION, Example, ExampleCallRecords
 from notinspec.findings import Evidence, Finding, FindingKind
-from notinspec.inventory import Change, Inventory, Signature, active_changes
+from notinspec.inventory import Change, Inventory, Signature, Symbol, active_changes
 
 # numpydoc: "bool, optional (default=False)", "Optional[str]"
 _OPTIONAL = re.compile(r"\boptional\b|\bdefault\b", re.IGNORECASE)
 
+# a version heading of a changelog: "2.0.0 (2023-04-26)", "v1.2", "Release 7.3.0 (released …)",
+# "Version 2.0", "1.0.0 - 2024-01-01", "[1.0.0] - 2024-01-01"
+_VERSION_HEADING = re.compile(
+    r"(?:version\s+|release\s+)?\[?v?\d+(?:\.\d+)+[\w.+-]*\]?(?:\s*\(.*\)|\s+[-\u2013\u2014:]\s*.*)?",
+    re.IGNORECASE,
+)
+# a page title of old code on purpose: "Changelog", "0.4 Changelog", "Release history", "What's New
+# in SQLAlchemy 2.0?", "Migration guide from 2.X to 3.0", "Porting your apps …", "Deprecations"
+_HISTORY_TITLE = re.compile(
+    r"change ?log|\bchanges\b|\bhistory\b|\brelease (?:notes|history|log)\b|^releases$"
+    r"|\bwhat\W?s new\b|\bmigration guide\b|\bmigrating\b|\bupgrad(?:e|ing)\b|\bporting\b"
+    r"|\bdeprecat(?:ed|ions?)\b",
+    re.IGNORECASE,
+)
+_BUILTINS = frozenset(dir(builtins))
+
 # bump when a result can change for the same input (issue kinds, skip rules, evidence)
-K1_VERSION = 1
+# 2: history pages, tracebacks, short or unreadable signatures, base classes, wrong module,
+#    builtins (review of #163)
+K1_VERSION = 2
 
 _REPORTED: dict[str, FindingKind] = {
     "unknown-parameter": "unknown-parameter",
@@ -100,18 +148,25 @@ def check_calls_against_signatures(
         ).items()
         if change.kind == "removed" and key[1] is not None
     }
+    classes = {s.path.rsplit(".", 1)[-1] for s in inventory.symbols if s.kind in CLASS_KINDS}
     versions = call_versions("k1", K1_VERSION)
     findings: dict[str, Finding] = {}
     for example, records in examples:
         if changelog(by_id[example.chunk_id]):
             continue
+        failing = failing_lines(example.code, example.lang)
         for call in records.calls:
             symbol = symbols[call.symbol]
-            if call.signature is None:
+            if call.signature is None or call.line in failing:
                 continue
             documented = descriptions.get(call.symbol)
             entries = documented.entries if documented is not None else {}
             signature = symbol.signatures[call.signature]
+            own_page = documented is not None and (
+                documented.chunk.source == by_id[example.chunk_id].source
+            )
+            if not _trusted(example, call, symbol, signature, entries, classes, own_page):
+                continue
             by_kind: dict[FindingKind, list[str]] = defaultdict(list)
             for issue in call.issues:
                 kind = _REPORTED.get(issue.kind)
@@ -151,8 +206,45 @@ def call_versions(check: str, version: int) -> tuple[tuple[str, str], ...]:
 
 
 def changelog(chunk: Chunk) -> bool:
-    """Is the chunk under a version heading (`2.0.0 (2023-04-26)`)? Old code is history there."""
-    return heading_version(chunk) is not None
+    """Is the chunk on a history page (a version heading above it, or a page title of a
+    changelog, migration guide, …)? Old code is shown on purpose there."""
+    if heading_version(chunk) is not None:
+        return True
+    headings = [h.strip() for h in chunk.breadcrumb.split(" > ")[1:]]
+    if headings and _HISTORY_TITLE.search(headings[0]):
+        return True
+    return any(_VERSION_HEADING.fullmatch(h) for h in headings)
+
+
+def _trusted(
+    example: Example,
+    call: CallRecord,
+    symbol: Symbol,
+    signature: Signature,
+    entries: dict[str, str],
+    classes: set[str],
+    own_page: bool,
+) -> bool:
+    """Are the call's target and its signature what they seem (module docstring)?
+    `own_page`: the example is on the page that describes the symbol."""
+    if len(signature.parameters) < len(entries):  # the line leaves parameters out
+        return False
+    if any(not p.name.isidentifier() for s in symbol.signatures for p in s.parameters):
+        return False
+    if (
+        symbol.kind in CLASS_KINDS
+        and signature.parameters
+        and all(p.name in classes and p.default is None for p in signature.parameters)
+    ):
+        return False  # base classes: `Atom1Feed(SyndicationFeed)`
+    if any(issue.kind == "wrong-module" for issue in call.issues):
+        return False
+    name = call.symbol.rsplit(".", 1)[-1]
+    if call.resolved_by != "name" or not re.search(
+        rf"(?<![\w.]){re.escape(name)}\s*\(", call_code(example, call)
+    ):
+        return True  # bound by an import, a variable, or a package name (`pytest.mark.x`)
+    return own_page and name not in _BUILTINS
 
 
 def call_code(example: Example, call: CallRecord) -> str:

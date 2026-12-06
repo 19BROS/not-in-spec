@@ -16,8 +16,9 @@ parameter `sticker_format`" sits on `StickerSet`), and the API reference says th
 
 **Old code on purpose.** A changelog and a migration guide show the old call to explain the
 change ("before: `Retry(method_whitelist=…)`"). An example gives no finding when its section
-tells about the removal: it is under a version heading (changelog), it is a source of the
-`Change`, or its prose names the removed name.
+tells about the removal: it is on a history page (a version heading, a changelog or migration
+guide title: `k1.changelog`), it is a source of the `Change`, or its prose names the removed
+name. A `>>>` statement whose output is a `Traceback` fails on purpose and gives none either.
 
 **Not reported: deprecations.** A deprecated name still works (SPEC §6.3), whether it may fail
 the CI gate is open (SPEC §18), and a `deprecated` directive on a symbol is often about one of
@@ -34,7 +35,7 @@ Pure: same examples, chunks, inventory and changes ⇒ equal findings, sorted by
 import re
 from collections.abc import Iterable, Sequence
 
-from notinspec.adapters.python import CallRecord, UnresolvedCall
+from notinspec.adapters.python import CallRecord, UnresolvedCall, failing_lines
 from notinspec.chunking import Chunk, prose_sentences
 from notinspec.crosscheck.k1 import call_evidence, call_versions, changelog
 from notinspec.examples import Example, ExampleCallRecords
@@ -42,7 +43,8 @@ from notinspec.findings import Evidence, Finding, FindingKind
 from notinspec.inventory import Change, Inventory, active_changes
 
 # bump when a result can change for the same input (matching, skip rules, evidence)
-K4_VERSION = 1
+# 2: history page titles and more version headings, tracebacks (review of #163)
+K4_VERSION = 2
 
 
 def check_calls_against_changes(
@@ -95,7 +97,10 @@ def check_calls_against_changes(
     for example, records in examples:
         if changelog(by_id[example.chunk_id]):
             continue
+        failing = failing_lines(example.code, example.lang)
         for call in records.calls:
+            if call.line in failing:
+                continue
             for issue in call.issues:
                 if issue.kind != "unknown-parameter":
                     continue
@@ -105,6 +110,8 @@ def check_calls_against_changes(
         for unresolved in records.unresolved:
             path = unresolved.path
             if unresolved.reason != "not-in-inventory" or path is None:
+                continue
+            if unresolved.line in failing:
                 continue
             if path.split(".")[0] not in packages:
                 continue

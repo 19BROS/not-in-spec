@@ -167,3 +167,34 @@ def test_by_default_the_inventory_changes() -> None:
         )
         == ()
     )
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "# Migration guide from 1.x to 2.0\n\n## Retries\n\n",
+        "# What's New in Acme 2.0?\n\n",
+        "# News\n\n## Release 2.0.0 (released Apr 14, 2024)\n\n",
+        "# News\n\n## [2.0.0] - 2024-01-01\n\n",
+    ],
+)
+def test_old_code_on_a_history_page_gives_nothing(page: str) -> None:
+    """The page's title or a version heading says so, even when no prose names the removal."""
+    chunks = _chunks("page.md", f"{page}Before:\n\n```python\n{OLD_CALLS}```\n")
+    assert _check(RETRY, *chunks) == ()
+
+
+def test_a_removed_name_a_session_shows_failing_gives_nothing() -> None:
+    session = """>>> import acme
+>>> acme.Retry(method_whitelist={"GET"})
+Traceback (most recent call last):
+  ...
+TypeError: unexpected keyword argument 'method_whitelist'
+>>> acme.contrib.appengine.AppEngineManager(1)
+Traceback (most recent call last):
+  ...
+AttributeError: module 'acme.contrib' has no attribute 'appengine'
+"""
+    chunks = _chunks("guide.md", f"# Guide\n\nRetries.\n\n```pycon\n{session}```\n")
+    assert _check(RETRY, *chunks) == ()
+    assert len(_check(RETRY, *_guide())) == 2  # the same calls without a traceback

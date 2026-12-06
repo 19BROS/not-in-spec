@@ -84,9 +84,10 @@ def hydra_zen(tmp_path_factory: pytest.TempPathFactory) -> tuple[list[Chunk], In
 def test_hydra_zen_incomplete_signature_line(hydra_zen: tuple[list[Chunk], Inventory]) -> None:
     """hydra-zen documents `zen(func, /, pre_call, ZenWrapper)`, without defaults, and its
     `Parameters` entries name `unpack_kwargs`, `exclude`, … and call `pre_call` and
-    `ZenWrapper` optional. Of the 74 issues of its examples, all on `zen()`, K1 keeps the one
-    the entries do not explain: `zen(pre_call=…)(f1)` leaves out `func`, which both the line
-    and its entry require (the decorator form is not in the docs' signature)."""
+    `ZenWrapper` optional. The line has fewer parameters than the entries, so K1 does not trust
+    it: none of the 74 issues of its examples, all on `zen()`, is a finding. Before that rule
+    one was: `zen(pre_call=…)(f1)` leaves out `func`, but works through a decorator form the
+    line does not show."""
     chunks, inventory = hydra_zen
     examples = example_call_records(chunks, inventory)
     issues = Counter((c.symbol, i.kind) for _, r in examples for c in r.calls for i in c.issues)
@@ -94,13 +95,5 @@ def test_hydra_zen_incomplete_signature_line(hydra_zen: tuple[list[Chunk], Inven
         ("hydra_zen.zen", "missing-required"): 67,
         ("hydra_zen.zen", "unknown-parameter"): 7,
     }
-    (finding,) = check_calls_against_signatures(examples, chunks, inventory)
-    assert (finding.kind, finding.subject, finding.confidence) == (
-        "missing-required",
-        "hydra_zen.zen",
-        "high",
-    )
-    assert "leaves out `func`" in finding.message
-    call = next(e for e in finding.evidence if e.kind == "call_record")
-    assert call.quote == ">>> zf1 = zen(pre_call=lambda cfg: random.seed(cfg.seed))(f1)"
+    assert check_calls_against_signatures(examples, chunks, inventory) == ()
     assert check_calls_against_changes(examples, chunks, inventory) == ()

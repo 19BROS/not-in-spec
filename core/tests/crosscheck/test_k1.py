@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+import pytest
+
 from notinspec.chunking import Block, Chunk, Document, SignatureParameter, chunk_document
 from notinspec.crosscheck import K1_VERSION, api_descriptions, check_calls_against_signatures
 from notinspec.examples import example_call_records
@@ -46,7 +48,7 @@ POOL = _api(
 )
 ZEN = _api(
     "zen",
-    _sig("acme.zen", "function", P("func"), P("/"), P("pre_call")),
+    _sig("acme.zen", "function", P("func"), P("/"), P("pre_call"), P("exclude", default="None")),
     _entry("func", "Callable, positional-only"),
     _entry("pre_call", "Optional[Callable]"),
     _entry("unpack_kwargs: bool, optional (default=False)"),
@@ -137,12 +139,18 @@ requests.get("x", nope=1)
 
 def test_wrong_module_and_not_callable_give_nothing() -> None:
     """networkx: `nx.community.louvain_communities` is re-exported, `G.edges(data=True)` calls a
-    property whose value is callable."""
-    code = 'import acme\nacme.sub.Pool("h")\np = acme.Pool("h")\np.size(1)\n'
+    property whose value is callable. A call from the wrong module may mean another symbol of
+    that name (Django's `messages.debug` is not `context_processors.debug`): none of its
+    issues is reported."""
+    code = 'import acme\nacme.sub.Pool()\np = acme.Pool("h")\np.size(1)\n'
     guide = _guide(code)
     inventory = build_inventory([POOL]).inventory
     ((_, records),) = example_call_records(guide, inventory)
-    assert {i.kind for c in records.calls for i in c.issues} == {"wrong-module", "not-callable"}
+    assert {i.kind for c in records.calls for i in c.issues} == {
+        "wrong-module",
+        "missing-required",
+        "not-callable",
+    }
     assert _check(POOL, *guide) == ()
 
 
@@ -188,3 +196,131 @@ def test_a_removed_parameter_is_left_to_k4() -> None:
     findings = _check(POOL, *_guide(WRONG), changes=(removed,))
     assert "unknown-parameter" not in {f.kind for f in findings}
     assert len(findings) == 3
+
+
+# review of #163: when K1 has nothing to report
+
+
+def _api_page(name: str, code: str, *blocks: Block) -> Chunk:
+    """An API page whose description has an example of its own."""
+    chunk = _chunks(f"api/{name}.md", f"# {name}\n\nAPI text.\n\n```python\n{code}\n```\n")[0]
+    return replace(chunk, blocks=chunk.blocks + blocks)
+
+
+def test_a_signature_line_shorter_than_its_entries_is_not_trusted() -> None:
+    """`.. py:function:: warn` (no parentheses) or a C function autodoc cannot read shows `()`;
+    hydra-zen's `zen(func, /, pre_call, ZenWrapper)` leaves out 5 of its 8 entries."""
+    short = _api("warn", _sig("acme.warn", "function"), _entry("prefix", "str"))
+    assert _check(short, *_guide('import acme\nacme.warn("p:")')) == ()
+    # without entries the line is all the docs say: Sphinx's `prefixed_warnings()` called with
+    # an argument stays a `high` finding
+    bare = _api("warn", _sig("acme.warn", "function"))
+    (finding,) = _check(bare, *_guide('import acme\nacme.warn("p:")'))
+    assert (finding.kind, finding.confidence) == ("too-many-positional", "high")
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "2.0.0 (2023-04-26)",
+        "v1.2",
+        "Release 7.3.0 (released Apr 14, 2024)",
+        "Version 2.0",
+        "1.0.0 - 2024-01-01",
+        "[1.0.0] - 2024-01-01",
+    ],
+)
+def test_examples_under_a_version_heading_are_history(heading: str) -> None:
+    chunks = _chunks("news.md", f"# News\n\n## {heading}\n\nOld:\n\n```python\n{WRONG}```\n")
+    assert _check(POOL, *chunks) == ()
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Changelog",
+        "0.4 Changelog",
+        "Changes 2.6.1",
+        "Release history",
+        "Release notes",
+        "Django 1.10 release notes",
+        "What's New in Acme 2.0?",
+        "What’s New in Acme 2.0?",
+        "Migration guide from 1.X to 2.0",
+        "Migrating to Acme 2",
+        "How to upgrade Acme to a newer version",
+        "Upgrading",
+        "Porting your apps from Acme 0.96 to 1.0",
+        "Deprecations and Removals",
+        "Deprecated APIs",
+        "History",
+    ],
+)
+def test_examples_on_a_history_page_are_history(title: str) -> None:
+    chunks = _chunks("page.md", f"# {title}\n\n## Retries\n\nOld:\n\n```python\n{WRONG}```\n")
+    assert _check(POOL, *chunks) == ()
+
+
+@pytest.mark.parametrize(
+    "title", ["Migrations", "Migration operations", "Release process", "Python 3.12 support"]
+)
+def test_other_pages_are_checked(title: str) -> None:
+    """Django's "Migrations" pages are about database migrations, current code."""
+    chunks = _chunks("page.md", f"# {title}\n\n```python\n{WRONG}```\n")
+    assert len(_check(POOL, *chunks)) == 4
+
+
+def test_a_call_a_session_shows_failing_is_on_purpose() -> None:
+    session = """>>> import acme
+>>> acme.Pool("h", retries=3)
+Traceback (most recent call last):
+  ...
+TypeError: unexpected keyword argument 'retries'
+>>> acme.Pool("h", 80, 1)
+"""
+    chunks = _chunks("guide.md", f"# Guide\n\n```pycon\n{session}```\n")
+    (finding,) = _check(POOL, *chunks)
+    assert (finding.kind, _call(finding)) == ("too-many-positional", '>>> acme.Pool("h", 80, 1)')
+
+
+def test_a_signature_the_reader_could_not_split_is_not_trusted() -> None:
+    """SQLAlchemy's `checkfirst: Union[bool, CheckFirst]=<CheckFirst.ALL: 62>` became two
+    parameters, `checkfirst` (required) and `CheckFirst]`; pytest's `warns` has a garbled overload
+    next to a good one, so which one the call meant is unknown."""
+    table = _api(
+        "Table",
+        _sig("acme.Table", "class"),
+        _sig("acme.Table.create", "method", P("bind"), P("checkfirst"), P("CheckFirst]")),
+        _sig("acme.warns", "function", P("expected, *, match: str = <class 'Warning'>")),
+        _sig("acme.warns", "function", P("expected"), P("func")),
+    )
+    code = "import acme\nacme.Table().create(engine)\nacme.warns(UserWarning, match='x')\n"
+    assert _check(table, *_guide(code)) == ()
+
+
+def test_base_classes_in_a_class_signature_are_not_parameters() -> None:
+    """Django: `.. class:: Atom1Feed(SyndicationFeed)`."""
+    feed = _api(
+        "feed",
+        _sig("acme.Feed", "class", P("title")),
+        _sig("acme.AtomFeed", "class", P("Feed")),
+    )
+    code = 'import acme\nacme.AtomFeed(title="x")\nacme.Feed()\n'
+    (finding,) = _check(feed, *_guide(code))
+    assert (finding.subject, finding.kind) == ("acme.Feed", "missing-required")
+
+
+def test_a_bare_name_counts_only_on_the_symbols_own_page() -> None:
+    """A name the example never imports is a guess elsewhere (Django's coding style page calls
+    a placeholder `get_user()`), and a builtin's name is never the symbol (`set()`)."""
+    get_user = _sig("acme.get_user", "function", P("request"))
+    fits = _sig("acme.set", "function", P("key"), P("value"))
+    elsewhere = _guide('f"hello {get_user()}"\ntitles = set()')
+    assert _check(_api("auth", get_user, fits), *elsewhere) == ()
+    # on its own page the name is the symbol, unless it is a builtin
+    own = _api_page("auth", "get_user()\ntitles = set()", get_user, fits)
+    (finding,) = _check(own)
+    assert (finding.subject, finding.kind) == ("acme.get_user", "missing-required")
+    # a package name is an import (`pytest.mark.filterwarnings(…)` without `import pytest`)
+    (finding,) = _check(_api("auth", get_user), *_guide("acme.get_user()"))
+    assert finding.subject == "acme.get_user"
