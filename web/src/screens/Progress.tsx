@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NotFoundError, getProgress, getResults } from '../api'
 import { formatDate, num, pct, runHref, type Tone } from '../format'
 import { LEVELS, type ProgressStatus, type ProgressStep, type RunProgress, type RunResults, type RunStatus } from '../types'
@@ -7,10 +7,12 @@ import { Bar, Card, Message, Pill } from '../ui'
 // Run progress (design screen 2, docs/design/README.md): the steps of a hosted run while the
 // worker goes, read from GET /api/runs/<id> (notinspec.db.progress, #121) and polled until the
 // run is done or failed. Counts only, never a score. Once models answer, the results so far are
-// read too (GET /api/runs/<id>/results) each time the answer count grows, so every level shows its
-// numbers as soon as it has them, per model and mode, never averaged.
+// read too (GET /api/runs/<id>/results), at most every 15 s and one request at a time, because each
+// is the whole document from the database the worker writes to. Every level shows its numbers as
+// soon as it has them, per model and mode, never averaged.
 
 const POLL_MS = 3000
+const RESULTS_MS = 15000
 
 const RUN_TONE: Record<RunStatus, Tone> = { queued: 'muted', running: 'info', done: 'ok', error: 'bad' }
 const STEP_TONE: Record<ProgressStatus, Tone> = {
@@ -58,6 +60,7 @@ function Pipeline(props: { steps: ProgressStep[] }) {
       <ol className="steps">
         {props.steps.map((s) => {
           const counts = stepCounts(s)
+          const paused = s.retry_at != null && s.status === 'running'
           return (
             <li key={s.id} className={`step ${s.status}`}>
               <StepIcon status={s.status} />
@@ -67,10 +70,11 @@ function Pipeline(props: { steps: ProgressStep[] }) {
                   {s.status !== 'done' && <Pill tone={STEP_TONE[s.status]}>{STEP_LABEL[s.status]}</Pill>}
                 </div>
                 {counts && s.status !== 'pending' && <div className="small muted">{counts}</div>}
-                {s.retry_at && s.status === 'running' && (
+                {paused && s.retry_at && (
                   <div className="small tone-text-warn">paused, the worker goes on at {until(s.retry_at)}</div>
                 )}
-                {s.detail && <div className="small muted">{s.detail}</div>}
+                {/* of a paused step the detail is the same pause, in UTC */}
+                {s.detail && !paused && <div className="small muted">{s.detail}</div>}
               </div>
             </li>
           )
@@ -107,11 +111,13 @@ function Overall(props: { progress: RunProgress }) {
   const finished = steps.filter((s) => s.status === 'done' || s.status === 'skipped').length
   const counted = current?.total != null
   const head =
-    progress.status === 'queued' || steps.length === 0
+    progress.status === 'queued'
       ? 'Waiting for a worker'
-      : current
-        ? `Step ${steps.indexOf(current) + 1} of ${steps.length} · ${current.label}`
-        : `${finished} of ${steps.length} steps finished`
+      : steps.length === 0
+        ? 'No pipeline steps recorded for this run'
+        : current
+          ? `Step ${steps.indexOf(current) + 1} of ${steps.length} · ${current.label}`
+          : `${finished} of ${steps.length} steps finished`
   return (
     <div className="card progress-head">
       <div className="progress-line">
@@ -214,18 +220,42 @@ export function Progress(props: { runId: string }) {
   const count = answered(progress)
   const ended = progress?.status === 'done' || progress?.status === 'error'
 
-  // the results again whenever the answer count grows, and once more when the run ends
+  const asked = count >= 0
+  const latest = useRef(count)
   useEffect(() => {
-    if (count < 0) return
+    latest.current = count
+  }, [count])
+
+  // the results so far: the next request starts 15 s after the last one ended, and only asks when
+  // there are new answers; once more when the run ends
+  useEffect(() => {
+    if (!asked) return
     let live = true
-    getResults(runId).then(
-      (loaded) => live && !loaded.sample && setResults(loaded.data),
-      () => undefined, // no results stored yet, or a passing outage: the next count change retries
-    )
+    let timer: number | undefined
+    let loadedAt = -1 // the answer count of the last loaded results
+    const next = () => {
+      if (live && !ended) timer = window.setTimeout(load, RESULTS_MS)
+    }
+    const load = () => {
+      const now = latest.current
+      if (now === loadedAt) return next()
+      getResults(runId)
+        .then(
+          (loaded) => {
+            if (!live || loaded.sample) return
+            setResults(loaded.data)
+            loadedAt = now
+          },
+          () => undefined, // no results stored yet, or a passing outage: the next round retries
+        )
+        .then(next)
+    }
+    load()
     return () => {
       live = false
+      window.clearTimeout(timer)
     }
-  }, [runId, count, ended])
+  }, [runId, asked, ended])
 
   useEffect(() => {
     let live = true
@@ -271,6 +301,7 @@ export function Progress(props: { runId: string }) {
     return <p className="muted">Loading progress…</p>
   }
 
+  const gone = error instanceof NotFoundError // polling stopped
   return (
     <>
       <div className="page-head">
@@ -281,8 +312,8 @@ export function Progress(props: { runId: string }) {
         <p className="muted">
           {progress.started_at ? `started ${formatDate(progress.started_at)}` : 'queued'}
           {progress.finished_at && ` · finished ${formatDate(progress.finished_at)}`}
-          {!ended && ' · updates every few seconds'}
-          {error != null && ' · connection lost, retrying'}
+          {!ended && !gone && ' · updates every few seconds'}
+          {gone ? ' · the run no longer exists, updates stopped' : error != null && ' · connection lost, retrying'}
         </p>
       </div>
       {progress.status === 'error' && progress.error && (
