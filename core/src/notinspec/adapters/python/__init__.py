@@ -23,6 +23,7 @@ from notinspec.adapters.python.calls import (
     RawCallRecord,
     Value,
     accepts,
+    failing_lines,
     parse_python,
 )
 from notinspec.adapters.python.normalize import (
@@ -64,6 +65,7 @@ __all__ = [
     "accepts",
     "example_additions",
     "extract_code",
+    "failing_lines",
     "hallucinations",
     "merge_additions",
     "normalize_calls",

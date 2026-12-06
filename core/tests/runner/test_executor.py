@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import httpx2
@@ -9,7 +10,7 @@ from notinspec.chunking import Document, chunk_document
 from notinspec.claims.store import MemoryCallLog
 from notinspec.inventory import Source
 from notinspec.pipeline import GoldContext, evaluate, recall_items
-from notinspec.results import MemoryResultStore, ModelRun, dumps, loads
+from notinspec.results import MemoryResultStore, ModelRun, dumps, item_info, loads
 from notinspec.runner import (
     ChatRequest,
     Completion,
@@ -18,7 +19,7 @@ from notinspec.runner import (
     OpenAICompatProvider,
     QuotaExhausted,
 )
-from notinspec.runner.executor import EvaluatorUnavailable
+from notinspec.runner.executor import EvaluatorUnavailable, ExecutionItem
 from notinspec.runner.openai_compat import GROQ
 from notinspec.tasks.models import (
     ChoiceReference,
@@ -31,7 +32,8 @@ from notinspec.tasks.models import (
     TaskText,
 )
 from notinspec.tasks.models import TestItem as Item
-from notinspec.verify.recall import evaluate_recall
+from notinspec.tasks.serialization import loads as load_tasks
+from notinspec.verify.recall import evaluate_recall, recall_prompt
 
 
 def item(chunk, reference, text="Question?") -> Item:
@@ -203,6 +205,63 @@ def test_matrix_replays_answers_and_can_resume_after_quota() -> None:
     )
     assert loads(dumps(done)) == done == run()
     assert len(replay.calls) == 4
+
+
+def test_replay_real_pluggy_recall_answers() -> None:
+    path = Path(__file__).parent / "fixtures" / "groq-pluggy-recall.json"
+    recorded = json.loads(path.read_bytes())
+    tasks = load_tasks(json.dumps(recorded["tasks"]))
+    model = ModelRun(**recorded["model"])
+    samples = recorded["samples"]
+    items = []
+    responses = {}
+    expected = {}
+    for task in tasks.items:
+        example = samples[task.id]
+        items.append(
+            ExecutionItem(
+                item_info(task, breadcrumb=example["breadcrumb"], source=example["source"]),
+                partial(recall_prompt, task),
+                partial(evaluate_recall, task),
+                example["gold"],
+            )
+        )
+        for mode, row in example["modes"].items():
+            # The public run exports the real answer text, not the raw Groq envelope.
+            # Leave out provider metadata unavailable from the historical run.
+            responses[(model.model, row["prompt_hash"])] = {
+                "choices": [{"message": {"content": row["answer"]}}],
+            }
+            expected[(task.id, mode)] = row
+
+    replay = FakeProvider(responses)
+    result = evaluate(
+        "recorded-pluggy",
+        "pluggy",
+        "2026-12-02T10:30:02+00:00",
+        "0.0.0",
+        items,
+        (model,),
+        clients={model.provider: ModelClient(replay)},
+        results=MemoryResultStore(),
+        calls=MemoryCallLog(),
+    )
+
+    assert len(result.results) == len(replay.calls) == len(expected) == 16
+    assert {(row.level, row.mode) for row in result.results} == {
+        ("L0", "none"),
+        ("L0", "gold"),
+        ("L1", "none"),
+        ("L1", "gold"),
+    }
+    for actual in result.results:
+        row = expected[(actual.item_id, actual.mode)]
+        assert (actual.call, actual.answer, actual.category) == (
+            row["prompt_hash"],
+            row["answer"],
+            row["category"],
+        )
+        assert actual.score == pytest.approx(row["score"])
 
 
 def test_leave_one_out_removes_only_its_source_block() -> None:

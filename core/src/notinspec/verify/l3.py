@@ -14,12 +14,10 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Literal
 
-from packaging.version import Version
-
 from notinspec.adapters.canonical import canonical_json
 from notinspec.adapters.python.calls import Value
 from notinspec.adapters.python.normalize import CallRecord, NormalizedCalls
-from notinspec.inventory import Change, Inventory, parse_version
+from notinspec.inventory import Change, Inventory, active_changes
 from notinspec.results import Category
 from notinspec.runner.executor import Evaluation
 
@@ -123,20 +121,7 @@ def evaluate_calls(
 def _deprecated(
     changes: Sequence[Change], names: set[tuple[str, str | None]], docs_version: str | None
 ) -> Change | None:
-    version = parse_version(docs_version) if docs_version else None
-    latest: dict[tuple[str, str | None], tuple[tuple[Version, int], Change]] = {}
-    for change in changes:
-        key = (change.symbol, change.parameter)
-        if key not in names:
-            continue
-        changed = parse_version(change.version)
-        if changed is None or (version is not None and changed > version):
-            continue
-        # A re-addition retires an older removal or deprecation.
-        rank = changed, {"deprecated": 0, "removed": 1, "added": 2}[change.kind]
-        if key not in latest or rank > latest[key][0]:
-            latest[key] = rank, change
-    active = [entry[1] for entry in latest.values() if entry[1].kind in {"removed", "deprecated"}]
+    active = [c for key, c in active_changes(changes, docs_version).items() if key in names]
     return min(
         active,
         key=lambda change: (change.kind != "removed", change.symbol, change.parameter or ""),

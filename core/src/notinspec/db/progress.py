@@ -171,6 +171,27 @@ def paused_detail(retry_at: datetime) -> str:
     return f"Paused, the worker retries at {retry_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
 
 
+def answer_reuse(session: Session, run_id: int) -> tuple[int, int]:
+    """(answers, reused) of a run: its results with an answer, and those whose raw response is
+    an earlier run's call (`DbResponseCache`, SCRUM-105)."""
+    r, c = models.Result, models.LlmCall
+    answers = session.scalar(
+        select(func.count()).select_from(r).where(r.run_id == run_id, r.prompt_hash.is_not(None))
+    )
+    reused = session.scalar(
+        select(func.count())
+        .select_from(r)
+        .join(c, c.id == r.llm_call_id)
+        .where(r.run_id == run_id, c.run_id.is_distinct_from(r.run_id))
+    )
+    return answers or 0, reused or 0
+
+
+def answers_detail(answers: int, reused: int) -> str:
+    """The `models` step's detail: `60 answers · 58 reused · 2 new`."""
+    return f"{answers} answers · {reused} reused · {answers - reused} new"
+
+
 def _row(session: Session, run_id: int, step: StepId) -> models.RunStep:
     row = session.scalar(
         select(models.RunStep)

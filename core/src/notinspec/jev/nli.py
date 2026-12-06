@@ -12,9 +12,12 @@ so its version is part of `model_id` (`jev-openrouter/nli-v0`), which every stag
 wording gets a new version. `JevStated` (grounding's `stated` question) is built on this class.
 """
 
+import hashlib
+import json
 import threading
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from typing import Any
 
 from notinspec.claims.store import CallLog, LlmCall
@@ -50,6 +53,7 @@ class JevNli:
     decision_rule = ARGMAX
     question = QUESTION  # its name in the request; the call log's `extractor`
     version = VERSION
+    form_key: Key = ("{premise}", "{hypothesis}")  # placeholders: the request's form, for `form`
 
     def __init__(
         self,
@@ -66,6 +70,20 @@ class JevNli:
         self._lock = threading.Lock()
         self._answered: dict[str, None] = {}  # models that answered, in order
         self._cache: dict[Key, NliScores] = {}
+
+    @property
+    def score_version(self) -> str:
+        """What the scores depend on besides `model_id` (jev's alias), for `nli.cache`: the
+        question's name and its form, so a subclass (`JevStated`) never shares a key with V0."""
+        return f"{self.question}:{self.form}"
+
+    @property
+    def form(self) -> str:
+        """The question as sent: another wording, spec or state is another key."""
+        state, spec = self._request(self.form_key)
+        data = {"question": self.question, "spec": spec, "state": state}
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
     @property
     def revision(self) -> str:
@@ -100,7 +118,8 @@ class JevNli:
         )
         with self._lock:
             self._answered.setdefault(answer.model, None)
-        return self._scores(answer.answers[self.question], answer.model)
+        scores = self._scores(answer.answers[self.question], answer.model)
+        return replace(scores, prompt_hash=answer.prompt_hash)  # `nli_score` links the call
 
     def _request(self, key: Key) -> tuple[object, dict[str, Any]]:
         """The state and the question's spec for one key."""
