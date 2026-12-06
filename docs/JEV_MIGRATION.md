@@ -51,13 +51,13 @@ DeBERTa wanli on the VM's CPU, as today (`NLI_PROVIDER=local`). It is slow (0.88
 
 ## Risks
 
-- **Paid model on the team key.** AGENTS.md allows only the free FIIT models without a team decision; this PR is that decision for `jev-openrouter` on `/v1/systemone` only. All six runs together cost about 0.4 $.
+- **Paid model on the team key.** AGENTS.md allows only the free FIIT models and Haiku without a team decision; this PR is that decision for `jev-openrouter` on `/v1/systemone` only. All six runs together cost about 0.4 $.
 - **Docs and answers go to OpenRouter / TypeSafe.** The MVP takes public repos only (§1.1), so the docs are public anyway; model answers are ours.
 - **Not pinned.** The alias can move to another model. We record the answered model with every decision; before the demo a change is a reason to switch to the fallback (above).
-- **Not quite deterministic.** 1–2 % of decisions change on a repeat. Grounding asks jev again on every run (about 0.025 $ per 1 000 claims), so a rerun on the same docs can keep 1–2 % different claims. Storing the decisions for reuse is a candidate after the demo (SCRUM-104). L2 results are per run anyway.
+- **Not quite deterministic.** 1–2 % of decisions change on a repeat. Scores are reused across runs (SPEC §6.4, `nli_score`), so a rerun on the same docs asks jev only for new pairs and keeps the same claims; a new pair is decided on its own and may differ from what an earlier ask would have given. L2 results are per run anyway.
 - **Labels.** Grounding is measured on one project (urllib3, 223 human labels); K2, K5a, D and E on Claude's blind labels with no human check. SCRUM-104 adds a second labelled project.
 - **Alpha API.** `/v1/systemone` is LiteLLM's pass-through of an OpenRouter alpha endpoint. A changed response shape fails the recorded-fake tests, not silently.
 
 ## After the demo
 
-SCRUM-104: grounding on a second human-labelled project (and one request per section, run 016 form M, 1/6 of the cost), the `stated` form on K2, K5a and the self-check with the existing labels, K5a back in the pipeline, the unsupported check of the perturbation operator on jev (SCRUM-84), and A3 from run 017 (jev-grade and `gives_fact` in one request). Candidate: grounding decisions stored and reused on a rerun (key: claim, premise, question version, answered model).
+SCRUM-104: grounding on a second human-labelled project (and one request per section, run 016 form M, 1/6 of the cost), the `stated` form on K2, K5a and the self-check with the existing labels, K5a back in the pipeline, the unsupported check of the perturbation operator on jev (SCRUM-84), and A3 from run 017 (jev-grade and `gives_fact` in one request). Candidate: ask again when the model answering for the alias changes (the `nli_score` key has the requested alias).

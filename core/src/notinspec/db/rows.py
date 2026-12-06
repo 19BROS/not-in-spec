@@ -223,6 +223,7 @@ def llm_call(call: Doc, run_id: int | None) -> models.LlmCall:
         tokens_in=_usage(response, "prompt_tokens", "input_tokens"),
         tokens_out=_usage(response, "completion_tokens", "output_tokens"),
         cost_usd=Decimal(str(cost)) if (cost := call.get("cost_usd")) is not None else None,
+        provider=call.get("provider"),
         created_at=datetime.fromisoformat(call["time"]),
     )
 

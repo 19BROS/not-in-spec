@@ -55,3 +55,19 @@ def test_chunks_without_prose_are_left_out(chunks: list[Chunk]) -> None:
 def test_the_limit_must_be_positive(chunks: list[Chunk]) -> None:
     with pytest.raises(ValueError, match="at least 1"):
         sample_chunks(chunks, 0)
+
+
+def test_chunks_always_asked_join_the_sample_in_input_order(chunks: list[Chunk]) -> None:
+    sample = sample_chunks(chunks, 3)
+    outside = [c for c in chunks if c not in sample and prose_sentences(c)][-1]
+    with_changed = sample_chunks(chunks, 3, always={outside.id, "not-a-chunk"})
+    assert with_changed == [c for c in chunks if c in sample or c == outside]
+    assert sample_chunks(chunks, 3, always={sample[0].id}) == sample  # already in it
+    assert sample_chunks(chunks, 3, always=()) == sample
+
+
+def test_a_chunk_without_prose_is_not_asked_even_when_always(chunks: list[Chunk]) -> None:
+    sample = sample_chunks(chunks, 3)
+    i, outside = next((i, c) for i, c in enumerate(chunks) if c not in sample)
+    chunks[i] = _without_prose(outside)
+    assert sample_chunks(chunks, 3, always={outside.id}) == sample
