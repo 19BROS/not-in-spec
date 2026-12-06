@@ -326,3 +326,60 @@ def test_an_ellipsis_part_in_nested_code_is_skipped_for_the_one_in_prose() -> No
         "It runs `fast` today.\n\n  ```text\n  It runs fast and says hello world\n  ```\n\n"
         "  Later it stops and says hello world"
     )
+
+
+# #64 (run 010): one claim per list item, citing the list's lead-in together with that item
+TYPES = _chunk(
+    "# Supported types\n"
+    "\n"
+    "Values of the following types can be specified directly in configs:\n"
+    "\n"
+    "- `NoneType`\n"
+    "- `bool`\n"
+    "- `numpy.ufunc` and numpy array dispatchers\n"
+    "\n"
+    "Other types are converted. Use these as follows:\n"
+    "\n"
+    "> - Nesting of configs\n"
+    "> - Optional fields\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("citation", "item"),
+    [
+        ("Values of the following types can be specified directly in configs:\n\n- `bool`", "bool"),
+        ("Values of the following types can be specified directly in configs: - `bool`", "bool"),
+        ("following types can be specified directly in configs:\n\n- `bool`", "bool"),
+        ("following types can be specified directly in configs:\n\n- `numpy.ufunc`", "numpy.ufunc"),
+        ("Use these as follows:\n\n> - Optional fields", "Optional fields"),
+    ],
+)
+def test_a_lead_in_with_one_item_of_its_list_is_found(citation: str, item: str) -> None:
+    result = check_citation(TYPES, citation)
+    assert result.status == "found"
+    assert result.span is not None
+    assert TYPES.text[result.span[0] : result.span[1]].strip("`") == item
+
+
+def test_a_lead_in_with_an_item_gives_the_lead_in_premise() -> None:
+    citation = "Values of the following types can be specified directly in configs:\n\n- `bool`"
+    result = check_citation(TYPES, citation)
+    assert result.span is not None
+    assert nli_premise(TYPES, result.span).text == (
+        "acme > Supported types: Values of the following types can be specified directly in"
+        " configs: bool"
+    )
+
+
+@pytest.mark.parametrize(
+    "citation",
+    [
+        "Values of the following types can be specified directly in configs:\n\n- `str`",
+        "Values of the following types can be specified directly in configs:\n\n- fields",
+        "Use these as follows:\n\n- `bool`",  # an item of another list
+        "configs:\n\n- `bool`",  # a one-word lead-in matches too much
+    ],
+)
+def test_a_lead_in_with_an_item_is_not_found_otherwise(citation: str) -> None:
+    assert check_citation(TYPES, citation).status == "not_found"
