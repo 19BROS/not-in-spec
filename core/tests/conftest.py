@@ -101,7 +101,8 @@ def inventory_from(data: Mapping[str, Mapping[str, Any]]) -> Inventory:
                     ReturnType(returns, (INVENTORY_SOURCE,)) if returns else None,
                 )
             )
-        symbols.append(Symbol(path, entry["kind"], (INVENTORY_SOURCE,), tuple(signatures)))
+        bases = tuple(entry.get("bases", ()))
+        symbols.append(Symbol(path, entry["kind"], (INVENTORY_SOURCE,), tuple(signatures), bases))
     return Inventory(tuple(symbols))
 
 
