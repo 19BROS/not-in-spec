@@ -17,8 +17,8 @@ from notinspec.tasks.l3 import reference_call
 from notinspec.tasks.models import CallsReference, ReferenceCall, TestItem
 
 _EVALUATOR = "l3-call-comparison"
-# Version 3 with answer adapter 1. Bump when parsing, normalization or scoring changes.
-_VERSION = 2 + ANSWER_ADAPTER_VERSION
+# Version 4 with answer adapter 1, adding block scoring after #151.
+_VERSION = 3 + ANSWER_ADAPTER_VERSION
 _NOTES = frozenset({"documented-alias"})
 
 
@@ -83,6 +83,12 @@ def evaluate_calls(
         {i.detail for call in answer.calls for i in call.issues if i.kind == "documented-alias"}
     ):
         detail["documented_aliases"] = aliases
+    if inherited := [
+        {"symbol": call.path or call.symbol, "bases": list(call.bases)}
+        for call in answer.unresolved
+        if call.bases
+    ]:
+        detail["undocumented_inherited"] = inherited
     if invented:
         detail["hallucinations"] = [asdict(issue) for issue in invented.values()]
 

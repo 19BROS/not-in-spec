@@ -98,23 +98,32 @@ DOCUMENTED: dict[tuple[str, str], tuple[str, ...]] = {
 
 # (task, style) → hallucinations as (kind, detail); every other answer has none
 HALLUCINATED: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {
-    # urllib3 has no HTTPBasicAuth. `request` is real (inherited from RequestMethods), but the
-    # docs list it only under PoolManager, and the inventory has no base classes
+    # urllib3 has no HTTPBasicAuth. `pool.request` is real but undocumented on the pools: it may
+    # come from their undocumented base RequestMethods (`INHERITED`, issue #88)
     ("headers-basic-auth", "plain"): (
         ("symbol", "HTTPBasicAuth"),
-        ("symbol", "pool.request"),
         ("symbol", "HTTPBasicAuth"),
-        ("symbol", "pool.request"),
         ("symbol", "HTTPBasicAuth"),
-        ("symbol", "pool.request"),
     ),
-    ("pool-defaults", "plain"): (("symbol", "http.close"),),  # PoolManager has clear(), no close()
     ("proxy-auth-header", "code"): (
         ("parameter", "proxy_authorization"),
         ("parameter", "proxy_authorization"),
         ("parameter", "cache_control"),
     ),
     ("proxy-auth-header", "session"): (("parameter", "cache_control"),),
+}
+
+# (task, style) → (call, undocumented bases) of members that may be inherited (issue #88): no
+# hallucination. PoolManager has clear(), no close(), but `close` is documented on
+# HTTPConnectionPool, which shares the undocumented base RequestMethods, so it may come from there
+REQUEST_METHODS = ("RequestMethods",)
+INHERITED: dict[tuple[str, str], tuple[tuple[str, tuple[str, ...]], ...]] = {
+    ("headers-basic-auth", "plain"): (
+        ("pool.request", REQUEST_METHODS),
+        ("pool.request", REQUEST_METHODS),
+        ("pool.request", REQUEST_METHODS),
+    ),
+    ("pool-defaults", "plain"): (("http.close", REQUEST_METHODS),),
 }
 
 # every shape the adapter must read has at least one real answer
@@ -177,6 +186,8 @@ def test_recorded_answer(key: tuple[str, str], urllib3_api: ApiIndex) -> None:
     assert tuple(c.symbol for c in answer.calls) == CALLS[key]
     found = tuple((h.kind, h.detail) for h in hallucinations(answer, urllib3_api))
     assert found == HALLUCINATED.get(key, ())
+    inherited = tuple((u.symbol, u.bases) for u in answer.unresolved if u.bases)
+    assert inherited == INHERITED.get(key, ())
     aliases = tuple(
         i.detail for c in answer.calls for i in c.issues if i.kind == "documented-alias"
     )
@@ -252,6 +263,32 @@ def test_crlf_and_py_tag_read_the_same(urllib3_api: ApiIndex) -> None:
         py = read_answer(ANSWERS[key].replace("```python", "```py"), urllib3_api)
         assert _same_records(lf, crlf)
         assert _same_records(lf, py)
+
+
+def test_inherited_urllib3_members_are_found(urllib3_api: ApiIndex) -> None:
+    """Issue #88: the docs say "Bases: HTTPConnectionPool" for HTTPSConnectionPool and
+    "Bases: PoolManager" for ProxyManager, and document `urlopen` and `request` only there."""
+    code = (
+        "import urllib3\n"
+        "pool = urllib3.HTTPSConnectionPool('example.com')\n"
+        "pool.urlopen('GET', '/')\n"
+        "urllib3.ProxyManager('http://proxy:3128').request('GET', 'http://example.com')\n"
+    )
+    answer = read_answer(code, urllib3_api)
+    assert [c.symbol for c in answer.calls] == [
+        SPOOL,
+        "urllib3.HTTPConnectionPool.urlopen",
+        "urllib3.ProxyManager",
+        REQ,
+    ]
+    assert all(c.issues == () for c in answer.calls)
+    assert urllib3_api.mro(SPOOL) == (
+        SPOOL,
+        POOL,
+        "urllib3.connectionpool.ConnectionPool",
+        "RequestMethods",
+        "object",
+    )
 
 
 @pytest.mark.parametrize(

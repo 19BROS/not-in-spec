@@ -30,7 +30,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       }
     ]
   },
@@ -68,7 +69,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "text",
@@ -84,7 +86,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "text",
@@ -100,7 +103,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "code",
@@ -116,7 +120,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       }
     ]
   },
@@ -155,7 +160,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "table",
@@ -171,7 +177,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       }
     ]
   },
@@ -210,7 +217,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "list",
@@ -226,7 +234,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "code",
@@ -242,7 +251,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       }
     ]
   },
@@ -281,7 +291,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "code",
@@ -297,7 +308,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "quote",
@@ -313,7 +325,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       }
     ]
   },
@@ -351,7 +364,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "text",
@@ -367,7 +381,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       },
       {
         "kind": "html",
@@ -383,7 +398,8 @@
         "objtype": null,
         "parameters": null,
         "directives": [],
-        "xrefs": []
+        "xrefs": [],
+        "bases": []
       }
     ]
   }

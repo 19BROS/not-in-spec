@@ -90,18 +90,15 @@
     ]
   },
   {
-    "additions": [
-      "urllib3.ProxyManager.request method ()"
-    ],
+    "additions": [],
     "calls": [
-      "#0 L3 urllib3.ProxyManager [exact] (proxy_url=\"https://localhost:3128/\")"
+      "#0 L3 urllib3.ProxyManager [exact] (proxy_url=\"https://localhost:3128/\")",
+      "#1 L4 urllib3.PoolManager.request [variable] (method=\"GET\", url=\"https://google.com/\")"
     ],
     "chunk": "urllib3 > Advanced Usage > Proxies",
     "id": "c0af946af33f6011",
     "position": 0,
-    "unresolved": [
-      "#1 L4 proxy.request: not-in-inventory urllib3.ProxyManager.request"
-    ]
+    "unresolved": []
   },
   {
     "additions": [],
@@ -115,18 +112,15 @@
     "unresolved": []
   },
   {
-    "additions": [
-      "urllib3.contrib.socks.SOCKSProxyManager.request method ()"
-    ],
+    "additions": [],
     "calls": [
-      "#0 L3 urllib3.contrib.socks.SOCKSProxyManager [exact] (proxy_url=\"socks5h://localhost:8889/\")"
+      "#0 L3 urllib3.contrib.socks.SOCKSProxyManager [exact] (proxy_url=\"socks5h://localhost:8889/\")",
+      "#1 L4 urllib3.PoolManager.request [variable] (method=\"GET\", url=\"https://google.com/\")"
     ],
     "chunk": "urllib3 > Advanced Usage > Proxies > SOCKS Proxies",
     "id": "3c1c42c0868d193a",
     "position": 1,
-    "unresolved": [
-      "#1 L4 proxy.request: not-in-inventory urllib3.contrib.socks.SOCKSProxyManager.request"
-    ]
+    "unresolved": []
   },
   {
     "additions": [],
@@ -355,22 +349,20 @@
     ]
   },
   {
-    "additions": [
-      "urllib3.ProxyManager.request method ()"
-    ],
+    "additions": [],
     "calls": [
-      "#0 L3 urllib3.ProxyManager [exact] (proxy_url=\"https://localhost:3128/\")"
+      "#0 L3 urllib3.ProxyManager [exact] (proxy_url=\"https://localhost:3128/\")",
+      "#1 L5 urllib3.PoolManager.request [variable] (method=\"GET\", url=\"http://google.com/\")",
+      "#2 L6 urllib3.PoolManager.request [variable] (method=\"GET\", url=\"http://httpbin.org/\")",
+      "#5 L12 urllib3.PoolManager.request [variable] (method=\"GET\", url=\"https://httpbin.org/\")",
+      "#6 L13 urllib3.PoolManager.request [variable] (method=\"GET\", url=\"https://twitter.com/\")"
     ],
     "chunk": "urllib3 > Pool Manager > ProxyManager",
     "id": "077b75a27c4fda7b",
     "position": 0,
     "unresolved": [
-      "#1 L5 proxy.request: not-in-inventory urllib3.ProxyManager.request",
-      "#2 L6 proxy.request: not-in-inventory urllib3.ProxyManager.request",
       "#3 L9 len: not-in-inventory",
       "#4 L9 print: not-in-inventory",
-      "#5 L12 proxy.request: not-in-inventory urllib3.ProxyManager.request",
-      "#6 L13 proxy.request: not-in-inventory urllib3.ProxyManager.request",
       "#7 L16 len: not-in-inventory",
       "#8 L16 print: not-in-inventory"
     ]

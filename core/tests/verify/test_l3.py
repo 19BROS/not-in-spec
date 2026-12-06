@@ -89,3 +89,25 @@ def test_an_api_removed_after_the_tested_version_is_only_an_unknown_symbol():
     grade = grade_answer("import demo\ndemo.removed(1)", docs_version="1.9")
     assert grade.category == "hallucinated-api"
     assert grade.deprecated_kind is None
+
+
+def test_member_of_an_undocumented_base_is_recorded_not_counted():
+    constructor = (Signature((), SOURCE),)
+    api = ApiIndex(
+        Inventory(
+            (
+                Symbol("demo.Pool", "class", SOURCE, constructor, ("Mixin",)),
+                Symbol("demo.Manager", "class", SOURCE, constructor, ("Mixin",)),
+                Symbol("demo.Manager.send", "method", SOURCE, (SIGNATURE,)),
+            )
+        )
+    )
+    expected = ReferenceCall("demo.Manager.send", (("timeout", (1,)),))
+    inherited = evaluate_calls(read_answer("import demo\ndemo.Pool().send(1)", api), expected, api)
+    assert inherited.category == "wrong-symbol"
+    assert inherited.detail["undocumented_inherited"] == [
+        {"symbol": "demo.Pool.send", "bases": ["Mixin"]}
+    ]
+    invented = evaluate_calls(read_answer("import demo\ndemo.Pool().fetch(1)", api), expected, api)
+    assert invented.category == "hallucinated-api"
+    assert "undocumented_inherited" not in invented.detail

@@ -315,7 +315,8 @@ def test_generation_input_carries_the_examples_and_their_call_records() -> None:
 
 @pytest.mark.parametrize(
     ("library", "calls", "symbols"),
-    [("urllib3", 116, 21), ("trio", 224, 58), ("hydra-zen", 379, 22)],
+    # urllib3: 6 `ProxyManager(…).request` calls are the inherited `PoolManager.request` (#88)
+    [("urllib3", 122, 21), ("trio", 224, 58), ("hydra-zen", 379, 22)],
 )
 def test_generation_input_has_call_records_of_the_example_libraries(
     library: str, calls: int, symbols: int
