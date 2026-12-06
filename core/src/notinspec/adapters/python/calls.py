@@ -30,7 +30,8 @@ Rules for one example's code (`parse_python`):
 - `>>>` prompts are stripped with `doctest`'s own parser; output lines are dropped. A `pycon`
   block (also Sphinx `doctest_block`) is read as a session when any line is a prompt, any
   other block when its first line is one; otherwise it is plain code. Line numbers always
-  point into the original code.
+  point into the original code. `failing_lines` gives the statements whose dropped output is
+  a `Traceback` (a check must not report a call the docs show failing on purpose).
 - An explicit Python language that does not parse is `invalid` (a `Finding` later, SPEC §6.2).
   The error is only its kind and line (`SyntaxError (line 3)`): CPython's wording changes
   between minor versions, and the same code must give the same record.
@@ -46,7 +47,13 @@ import warnings
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-from notinspec.adapters.python.prompts import Source, has_prompts, plain, strip_prompts
+from notinspec.adapters.python.prompts import (
+    Source,
+    has_prompts,
+    plain,
+    raising_lines,
+    strip_prompts,
+)
 
 # bump when the records for the same code change
 # 2: `documented-alias` instead of `wrong-module` for an `Inventory.aliases` path (issue #87)
@@ -133,6 +140,20 @@ def parse_python(code: str, lang: str | None) -> PythonCode:
     except RecursionError:
         return PythonCode(failed, (), "RecursionError")
     return PythonCode("ok", calls)
+
+
+def failing_lines(code: str, lang: str | None) -> frozenset[int]:
+    """Lines (1-based) of the statements a `>>>` session shows failing, with a `Traceback` as
+    their output. The adapter drops output lines, so a check that must not report such a call
+    (it is wrong on purpose) asks here. Read as `parse_python` reads the code: plain code has
+    no output, so no such line.
+    """
+    if not accepts(lang) or not has_prompts(code, anywhere=lang in PROMPT_LANGS):
+        return frozenset()
+    try:
+        return raising_lines(code)
+    except ValueError:  # bad prompt: `parse_python` gives no call either
+        return frozenset()
 
 
 def _map_line(source: Source, line: int) -> int:
