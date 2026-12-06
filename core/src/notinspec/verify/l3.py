@@ -3,6 +3,11 @@
 An import path the docs name only in cross-reference titles (`documented-alias`, issue #87) is
 not an error: the call is judged like one written with the documented path, and the paths go to
 `detail["documented_aliases"]`.
+
+A member the docs do not document on the class, but which may come from one of its undocumented
+bases (`UnresolvedCall.bases`, issue #88: `HTTPConnectionPool.request` from `RequestMethods`),
+is not a hallucinated API either. It goes to `detail["undocumented_inherited"]`, and the rest of
+the comparison decides the category (usually `wrong-symbol`: the documented call is missing).
 """
 
 from collections.abc import Sequence
@@ -17,7 +22,9 @@ from notinspec.results import Category
 from notinspec.runner.executor import Evaluation
 
 _EVALUATOR = "l3-call-comparison"
-_VERSION = 2  # 2: `documented-alias` is no hallucination and no argument difference (#87)
+# 2: `documented-alias` is no hallucination and no argument difference (#87);
+# 3: a member that may come from an undocumented base is no hallucination (#88)
+_VERSION = 3
 _NOTES = frozenset({"documented-alias"})  # issue kinds that do not make a call wrong
 
 
@@ -59,8 +66,15 @@ def evaluate_calls(
         path
         for unresolved in answer.unresolved
         if unresolved.reason == "not-in-inventory"
+        and not unresolved.bases
         and (path := unresolved.path or unresolved.symbol).split(".")[0] in packages
     }
+    if inherited := [
+        {"symbol": call.path or call.symbol, "bases": list(call.bases)}
+        for call in answer.unresolved
+        if call.bases
+    ]:
+        detail["undocumented_inherited"] = inherited
     names.update((path, None) for path in unknown_paths)
     if change := _deprecated(inventory.changes, names, docs_version):
         return _result(

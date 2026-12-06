@@ -7,7 +7,8 @@ Where both say something and it differs, the winner's value is kept and the diff
 
 Identity:
 
-- `Symbol`: path. Different kinds are a conflict.
+- `Symbol`: path. Different kinds are a conflict. `bases` are the winner's, else the first
+  non-empty ones; two different non-empty `bases` are a conflict.
 - `Signature` of one symbol: its shape, the parameter names and kinds in order. Signatures of
   the same shape from different sources merge; their parameters by name. Different types,
   defaults, `required` or return types are conflicts. Signatures that share a source are
@@ -131,8 +132,12 @@ def merge_aliases(aliases: Iterable[Alias], symbols: set[str]) -> tuple[Alias, .
 
 def _symbol(group: Sequence[Symbol], conflicts: list[Conflict]) -> Symbol:
     winner = group[0]
+    bases = next((s.bases for s in group if s.bases), ())
     for other in group[1:]:
         _differs(conflicts, winner.path, "kind", winner.kind, other.kind, other.sources)
+        if other.bases:
+            kept, seen = ", ".join(bases), ", ".join(other.bases)
+            _differs(conflicts, winner.path, "bases", kept, seen, other.sources)
     # 1. identical signatures (apart from sources) are one; 2. groups of the same shape from
     # different sources merge, best first, and their differences are conflicts
     identical = _group((s for symbol in group for s in symbol.signatures), _identity)
@@ -144,7 +149,7 @@ def _symbol(group: Sequence[Symbol], conflicts: list[Conflict]) -> Symbol:
         else:
             target.extend(same)
     signatures = tuple(_signature(g, winner.path, conflicts) for g in merged)
-    return Symbol(winner.path, winner.kind, _sources(group), signatures)
+    return Symbol(winner.path, winner.kind, _sources(group), signatures, bases)
 
 
 def _same_shape(group: list[Signature], merged: list[list[Signature]]) -> list[Signature] | None:
