@@ -37,7 +37,7 @@ class GenerationContext:
     project: str
     docs_version: str
     input_snapshot_hash: str
-    generator_version: int = 4
+    generator_version: int = 5  # adaptation extends the generated set (follow-up to #145)
     operator_version: int | None = None
     api_version: str | None = None
 
