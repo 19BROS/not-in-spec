@@ -57,3 +57,16 @@ def pr_baseline(session: Session, run: models.Run, base_sha: str | None) -> Base
     changes = changed_sections(chunk_states(session, found.ingestion_id), after)
     sections = len({c.section_id for c in after})
     return Baseline(found.public_id, found.commit_sha or "", sections, changes)
+
+
+def baseline_chunks(session: Session, public_id: str) -> list[ChunkState] | None:
+    """The chunks of a PR run's baseline, before the run's own ingestion is stored (its claims
+    step). None: not a PR run, or no baseline yet."""
+    run = session.scalar(select(models.Run).where(models.Run.public_id == public_id))
+    if run is None or run.trigger != "pull_request":
+        return None
+    base_sha = session.scalar(select(models.Upload.base_sha).where(models.Upload.run_id == run.id))
+    found = find_baseline(session, run, base_sha)
+    if found is None or found.ingestion_id is None:
+        return None
+    return chunk_states(session, found.ingestion_id)

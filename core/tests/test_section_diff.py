@@ -6,6 +6,7 @@ from notinspec.section_diff import (
     Baseline,
     ChunkState,
     SectionChange,
+    changed_chunk_ids,
     changed_sections,
     render_changes,
 )
@@ -45,6 +46,20 @@ def test_sections_are_added_changed_and_removed_by_chunk_hash() -> None:
 
 def test_the_same_docs_have_no_changed_section() -> None:
     assert changed_sections(BEFORE, list(BEFORE)) == ()
+
+
+def test_the_chunks_to_ask_are_every_chunk_of_a_changed_section() -> None:
+    after = [
+        state("a1", "A", "a, part 1"),
+        state("a2", "A", "a, part 2 edited"),
+        state("b1", "B", "b"),
+        state("c1", "C", "c"),
+        state("d1", "D", "d"),
+        state("e1", "E", "e"),
+    ]
+    # a1 did not change, but its section did: the comment lists A, so A gets claims
+    assert changed_chunk_ids(BEFORE, after) == {"a1", "a2", "e1"}
+    assert changed_chunk_ids(BEFORE, list(BEFORE)) == set()
 
 
 def test_without_a_baseline_the_comment_says_why() -> None:
