@@ -73,6 +73,30 @@ def change_key(change: Change) -> tuple[str, str, str, Version | str]:
     return (change.symbol, change.parameter or "", change.kind, _version_or_text(change.version))
 
 
+def active_changes(
+    changes: Iterable[Change], docs_version: str | None = None
+) -> dict[tuple[str, str | None], Change]:
+    """(symbol, parameter) → the change that holds for it in `docs_version`, if that change is a
+    deprecation or removal. Used by L3 (`deprecated-api`) and K4.
+
+    Of the changes of one name up to `docs_version` (all, when it is None or not a PEP 440
+    version), the latest holds; in one version a removal outranks a deprecation, and an
+    addition outranks both, so a re-addition retires an older removal. A change whose version
+    is not a PEP 440 version is left out.
+    """
+    version = parse_version(docs_version) if docs_version else None
+    latest: dict[tuple[str, str | None], tuple[tuple[Version, int], Change]] = {}
+    for change in changes:
+        changed = parse_version(change.version)
+        if changed is None or (version is not None and changed > version):
+            continue
+        key = (change.symbol, change.parameter)
+        rank = changed, {"deprecated": 0, "removed": 1, "added": 2}[change.kind]
+        if key not in latest or rank > latest[key][0]:
+            latest[key] = rank, change
+    return {key: change for key, (_, change) in latest.items() if change.kind != "added"}
+
+
 def merge(parts: Iterable[Inventory]) -> tuple[Inventory, tuple[Conflict, ...]]:
     """One inventory from several, plus every disagreement between them."""
     parts = list(parts)
