@@ -42,7 +42,8 @@
               "text": "Pool(size)",
               "returns": null
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "Pool.acquire",
@@ -67,7 +68,8 @@
               "text": "Pool.acquire()",
               "returns": null
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "Pool.release",
@@ -109,7 +111,8 @@
               "text": "Pool.release(conn)",
               "returns": null
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "Pool.size",
@@ -121,7 +124,8 @@
               "pointer": null
             }
           ],
-          "signatures": []
+          "signatures": [],
+          "bases": []
         },
         {
           "path": "fixturelib.Connection",
@@ -163,7 +167,8 @@
               "text": "fixturelib.Connection(host: str)",
               "returns": null
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "fixturelib.Connection.Stats",
@@ -175,7 +180,8 @@
               "pointer": null
             }
           ],
-          "signatures": []
+          "signatures": [],
+          "bases": []
         },
         {
           "path": "fixturelib.Connection.Stats.reset",
@@ -209,7 +215,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "fixturelib.Connection.close",
@@ -243,7 +250,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "fixturelib.Connection.default_timeout",
@@ -255,7 +263,8 @@
               "pointer": null
             }
           ],
-          "signatures": []
+          "signatures": [],
+          "bases": []
         },
         {
           "path": "fixturelib.connect",
@@ -338,7 +347,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "fixturelib.receive",
@@ -389,7 +399,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "fixturelib.send",
@@ -456,7 +467,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "bases": []
         },
         {
           "path": "ping",
@@ -514,7 +526,8 @@
               "text": "ping(host, count=1)",
               "returns": null
             }
-          ]
+          ],
+          "bases": []
         }
       ],
       "changes": [
@@ -539,5 +552,5 @@
     "conflicts": [],
     "warnings": []
   },
-  "builder_version": 4
+  "builder_version": 5
 }
