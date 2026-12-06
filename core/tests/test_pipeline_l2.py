@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from notinspec import pipeline
+from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim, load_grounded_claims
 from notinspec.claims.store import MemoryCallLog
 from notinspec.config import load_config
@@ -372,3 +373,61 @@ def test_without_claims_or_nli_only_the_type_check_runs(
         checks = cross_check(given(urllib3), run_claims, nli)
         assert checks.k5a is None and checks.failed == ()
         assert {(f.check, f.kind) for f in checks.findings} == {("K2", "type-mismatch")}
+
+
+def _k1_k4_given() -> GenerationInput:
+    """Hand-made docs (as in crosscheck/test_k1.py and test_k4.py): wrong calls of `acme.Pool`
+    and calls of names a version directive says were removed."""
+    from notinspec.chunking import Block, Document, SignatureParameter, chunk_document
+    from notinspec.inventory import Change, Source, build_inventory
+
+    def page(path: str, text: str) -> list[Chunk]:
+        return chunk_document(Document(path, text), project="acme")
+
+    p = SignatureParameter
+    api = page("api/pool.md", "# Pool\n\nAPI text.\n")[0]
+    api = replace(
+        api,
+        blocks=api.blocks
+        + (
+            Block(
+                "signature",
+                1,
+                1,
+                1,
+                name="acme.Pool",
+                objtype="py:class",
+                parameters=(
+                    p("host"),
+                    p("port", default="80"),
+                    p("*"),
+                    p("timeout", default="None"),
+                ),
+            ),
+        ),
+    )
+    code = 'import acme\nacme.Pool("h", retries=3)\nacme.Pool("h", 80, 1)\nacme.contrib.old(1)\n'
+    guide = page("guide.md", f"# Guide\n\nUse the pool.\n\n```python\n{code}```\n")
+    chunks = [api, *guide]
+    inventory = build_inventory([api]).inventory
+    removed = Change("acme.contrib", "removed", "2.0.0", (Source("signature", api.section_id),))
+    inventory = replace(inventory, changes=(removed,))  # what K1/K4 take by default
+    return generation_input(inventory, (), chunks, "acme", "0" * 64)
+
+
+def test_cross_check_runs_k1_and_k4_on_the_examples(monkeypatch: pytest.MonkeyPatch) -> None:
+    checks = cross_check(_k1_k4_given(), None, None)
+    assert checks.failed == ()
+    assert sorted((f.check, f.kind, f.confidence) for f in checks.findings) == [
+        ("K1", "too-many-positional", "high"),
+        ("K1", "unknown-parameter", "high"),
+        ("K4", "removed-symbol", "high"),
+    ]
+
+    def boom(*args: object) -> None:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(pipeline, "check_calls_against_signatures", boom)
+    checks = cross_check(_k1_k4_given(), None, None)
+    assert checks.failed == ("K1 failed: RuntimeError: boom",)
+    assert [f.check for f in checks.findings] == ["K4"]  # K4 still ran

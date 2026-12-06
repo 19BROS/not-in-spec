@@ -19,6 +19,8 @@ from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
 from notinspec.crosscheck import (
     K5aResult,
+    check_calls_against_changes,
+    check_calls_against_signatures,
     check_claims_against_signatures,
     check_claims_within_chunks,
     check_documented_types,
@@ -521,9 +523,10 @@ def cross_check(
     claims: Sequence[GroundedClaim] | None,
     nli: NliModel | None,
 ) -> CrossChecks:
-    """The cross-checks a run can do now (SPEC §6.5): K2's type check on the chunks, and with
-    claims and NLI K2 on the claims and K5a. K1 and K4 come with PR #163 (#159): one `attempt`
-    each, on `given.examples`.
+    """The cross-checks a run can do now (SPEC §6.5): K1 and K4 on the examples' call records,
+    K2's type check on the chunks, and with claims and NLI K2 on the claims and K5a. K1 and K4
+    take their defaults: the inventory's changes (version directives), no docs version. Change
+    claims would add only `low` K4 findings, which the author does not see before review.
 
     A check that raises is logged and left out, the others still run: a failing check fails
     only itself, never the run. NLI runs here, so never call it inside a database transaction.
@@ -538,7 +541,12 @@ def cross_check(
             failed.append(_one_line(name, error))
             return None
 
-    found = [attempt("K2 types", lambda: check_documented_types(given.chunks))]
+    examples, chunks, inventory = given.examples, given.chunks, given.inventory
+    found = [
+        attempt("K1", lambda: check_calls_against_signatures(examples, chunks, inventory)),
+        attempt("K4", lambda: check_calls_against_changes(examples, chunks, inventory)),
+        attempt("K2 types", lambda: check_documented_types(chunks)),
+    ]
     k5a: K5aResult | None = None
     if claims is not None and nli is not None:
         k2 = attempt(
