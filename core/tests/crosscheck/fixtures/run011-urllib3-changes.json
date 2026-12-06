@@ -1,0 +1,527 @@
+[
+ {
+  "symbol": "urllib3.HTTPConnectionPool",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": "strict",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.HTTPConnectionPool._prepare_conn",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.HTTPSConnectionPool",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": "strict",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.PoolManager.connection_from_context",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": "strict",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.connection.HTTPConnection",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": "strict",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.connection.HTTPConnection.request_chunked",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.connection.HTTPConnection.tcp_nodelay",
+  "kind": "removed",
+  "version": "1.8.3",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "20801eb08f19d9e7",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": "urllib3.connection.HTTPConnection.default_socket_options",
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.connection.HTTPSConnection",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": "strict",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.connection.HTTPSConnection.set_cert",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.connection.HTTPSConnection.tls_in_tls_required",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.contrib.appengine.AppEngineManager",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.contrib.ntlmpool",
+  "kind": "deprecated",
+  "version": "1.26.6",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a385af6fd4e27ffd",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.contrib.ntlmpool",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.contrib.pyopenssl",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.contrib.securetransport",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.exceptions.NewConnectionError.pool",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.exceptions.SNIMissingWarning",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.fields.RequestField",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": "header_formatter",
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.fields.format_header_param",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": "urllib3.fields.format_multipart_header_param",
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.fields.format_header_param_html5",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": "urllib3.fields.format_multipart_header_param",
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.response.HTTPResponse",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": "strict",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.response.HTTPResponse.from_httplib",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.response.HTTPResponse.getheader",
+  "kind": "deprecated",
+  "version": "1.26.13",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "c3bb592553e13267",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.response.HTTPResponse.getheader",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.response.HTTPResponse.getheaders",
+  "kind": "deprecated",
+  "version": "1.26.13",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "c3bb592553e13267",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.response.HTTPResponse.getheaders",
+  "kind": "deprecated",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "a3573beaeceaf288",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": "2.1.0"
+ },
+ {
+  "symbol": "urllib3.util.Retry",
+  "kind": "deprecated",
+  "version": "1.26.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f7c2343ed9da9e1d",
+    "pointer": null
+   }
+  ],
+  "parameter": "method_whitelist",
+  "replacement": "allowed_methods",
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.Retry",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": "method_whitelist",
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.Retry.DEFAULT_METHOD_WHITELIST",
+  "kind": "deprecated",
+  "version": "1.26.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f7c2343ed9da9e1d",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": "urllib3.util.Retry.DEFAULT_ALLOWED_METHODS",
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.Retry.DEFAULT_REDIRECT_HEADERS_BLACKLIST",
+  "kind": "deprecated",
+  "version": "1.26.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f7c2343ed9da9e1d",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": "urllib3.util.Retry.DEFAULT_REMOVE_HEADERS_ON_REDIRECT",
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.Retry.DEFAULT_REDIRECT_HEADERS_BLACKLIST",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.Retry.MAX_BACKOFF",
+  "kind": "deprecated",
+  "version": "1.26.8",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "c04809d4987d21bf",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.ssl_.DEFAULT_CIPHERS",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.ssl_.HAS_SNI",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ },
+ {
+  "symbol": "urllib3.util.ssl_.USE_DEFAULT_SSLCONTEXT_CIPHERS",
+  "kind": "removed",
+  "version": "2.0.0",
+  "sources": [
+   {
+    "type": "changelog",
+    "section_id": "f20d4a15c537a08a",
+    "pointer": null
+   }
+  ],
+  "parameter": null,
+  "replacement": null,
+  "removal_planned": null
+ }
+]

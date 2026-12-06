@@ -7,7 +7,8 @@ comment and later the database read findings without knowing which check made th
   and a `Change`), each with where it is in the docs and the docs text the author can search for;
 - `nli`: the NLI scores behind the decision, for checks that use NLI (K2, K5);
 - `confidence`: how far the finding can be trusted without a person looking at it. A
-  deterministic check (K1, K4, K7) is `high`. An NLI check is `low`: on urllib3 (run 009)
+  deterministic check (K1, K4, K7) is `high` (K4 on a `Change` known only from a *change*
+  claim is `low` until our team reviews it). An NLI check is `low`: on urllib3 (run 009)
   none of the K5a contradictions read by eye was one in the docs (two items of one list,
   "previously" vs "now"), so `low` findings go to review by our team (SPEC §2.5) and are not
   shown to the author or used to fail CI until then;
@@ -27,11 +28,25 @@ from notinspec.inventory.objects import Confidence
 from notinspec.nli import NliScores
 
 type Check = Literal["K1", "K2", "K3", "K4", "K5a", "K5b", "K6", "K7"]
-# what is wrong; checks add their kinds here ("unknown-parameter" for K1, "removed-symbol" for K4)
+# what is wrong; checks add their kinds here
 # "type-mismatch": K2, the signature's annotation and the documented type of one entry differ;
 # "narrower-class": K2, a claim names a class for a parameter or return value that its type
-# does not name ("is a `HTTPConnection` object" vs `BaseHTTPConnection`)
-type FindingKind = Literal["contradiction", "type-mismatch", "narrower-class"]
+# does not name ("is a `HTTPConnection` object" vs `BaseHTTPConnection`);
+# "unknown-parameter", "too-many-positional", "multiple-values", "missing-required": K1, a call
+# in an example does not fit the signature (`crosscheck.k1`);
+# "removed-symbol", "removed-parameter": K4, a call in an example uses a name the docs say was
+# removed (`crosscheck.k4`)
+type FindingKind = Literal[
+    "contradiction",
+    "type-mismatch",
+    "narrower-class",
+    "unknown-parameter",
+    "too-many-positional",
+    "multiple-values",
+    "missing-required",
+    "removed-symbol",
+    "removed-parameter",
+]
 type EvidenceKind = Literal[
     "claim", "signature", "parameter", "constraint", "change", "call_record", "example"
 ]

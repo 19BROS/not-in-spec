@@ -6,7 +6,13 @@ works on the dataclasses; only `notinspec.db` maps them to tables (SPEC §18).
 """
 
 from notinspec.inventory.build import INVENTORY_BUILDER_VERSION, InventoryBuild, build_inventory
-from notinspec.inventory.merge import Conflict, change_key, merge, parse_version
+from notinspec.inventory.merge import (
+    Conflict,
+    active_changes,
+    change_key,
+    merge,
+    parse_version,
+)
 from notinspec.inventory.objects import (
     SOURCE_CONFIDENCE,
     SOURCE_PRIORITY,
@@ -48,6 +54,7 @@ __all__ = [
     "Source",
     "SourceType",
     "Symbol",
+    "active_changes",
     "build_inventory",
     "change_key",
     "merge",
