@@ -184,7 +184,7 @@ def _value(number: str) -> str:
 
 
 def _undoubled(name: str) -> str:
-    """The dotted name with a component repeated right after itself once: `a.B.B.c` → `a.B.c`.
+    """The dotted name with every run of a repeated component kept once: `a.B.B.c` → `a.B.c`.
 
     An autosummary page is titled with the full path and its class heading with the short
     name (`hydra-zen > hydra_zen.ZenStore > ZenStore`), and extractors join the two (#64).

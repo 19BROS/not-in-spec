@@ -336,6 +336,7 @@ TYPES = _chunk(
     "\n"
     "- `NoneType`\n"
     "- `bool`\n"
+    "- `strings` and boolean flags\n"
     "- `numpy.ufunc` and numpy array dispatchers\n"
     "\n"
     "Other types are converted. Use these as follows:\n"
@@ -375,9 +376,11 @@ def test_a_lead_in_with_an_item_gives_the_lead_in_premise() -> None:
 @pytest.mark.parametrize(
     "citation",
     [
-        "Values of the following types can be specified directly in configs:\n\n- `str`",
         "Values of the following types can be specified directly in configs:\n\n- fields",
         "Use these as follows:\n\n- `bool`",  # an item of another list
+        "Values of the following types can be specified directly in configs:\n\n- `str`",
+        "Values of the following types can be specified directly in configs: - an flags",
+        "Use these as follows:\n\n- Option",  # inside a word of an item
         "configs:\n\n- `bool`",  # a one-word lead-in matches too much
     ],
 )

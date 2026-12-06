@@ -25,7 +25,8 @@ The exact citation is tried first. Only if it is not found in prose, two looser 
 - a list's lead-in quoted together with one item of that list (`… in configs:\n\n- bool`,
   one claim per item, #64): the part up to a colon must end the sentence that introduces
   the list (the premise's lead-in, at least two words), the rest must lie in one item's
-  prose. The span is the item; its premise puts the lead-in in front.
+  prose as whole words (`bool` is not in `boolean`). The span is the item; its premise puts
+  the lead-in in front.
 
 A match is mapped back to offsets in the raw `chunk.text`, which is what NLI premises and
 `Source` point into. A citation found only outside prose (code, table, signature, heading) is
@@ -183,7 +184,9 @@ class ChunkCitations:
                     normalize(self.sentences[index].text), lead
                 ):
                     continue
-                span = self._in_order([item], members[0].start, members[-1].end, members)
+                span = self._in_order(
+                    [item], members[0].start, members[-1].end, members, whole_words=True
+                )
                 if span is not None:
                     spans.append(span)
             if spans:
@@ -191,16 +194,32 @@ class ChunkCitations:
         return None
 
     def _in_order(
-        self, parts: list[str], raw_start: int, raw_end: int, sentences: list[Sentence] | None
+        self,
+        parts: list[str],
+        raw_start: int,
+        raw_end: int,
+        sentences: list[Sentence] | None,
+        *,
+        whole_words: bool = False,
     ) -> tuple[int, int] | None:
         """Shortest raw span with `parts` in order inside [raw_start, raw_end), or None.
 
         With `sentences`, every character of a part must be in one of them (or whitespace
-        between them), so code nested in the same list item is skipped.
+        between them), so code nested in the same list item is skipped. With `whole_words`, a
+        part must not start or end inside a word (`bool` is not in `boolean`).
         """
         text, haystack, offsets = self.chunk.text, self._haystack, self._offsets
 
         def fits(at: int, part: str) -> bool:
+            if whole_words and (
+                (at > 0 and _is_word(haystack[at - 1]) and _is_word(part[0]))
+                or (
+                    at + len(part) < len(haystack)
+                    and _is_word(haystack[at + len(part)])
+                    and _is_word(part[-1])
+                )
+            ):
+                return False
             return sentences is None or all(
                 text[offsets[k]].isspace() or any(s.start <= offsets[k] < s.end for s in sentences)
                 for k in range(at, at + len(part))
@@ -238,6 +257,10 @@ class ChunkCitations:
             for b in self.chunk.blocks
             if not any(b.start_line <= n <= b.end_line for n in prose_lines)
         ]
+
+
+def _is_word(char: str) -> bool:
+    return char.isalnum() or char == "_"
 
 
 def _ends_with_words(sentence: str, lead: str) -> bool:
