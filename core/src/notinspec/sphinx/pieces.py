@@ -35,6 +35,7 @@ class Piece:
     directives: list[tuple[str, str]] = dataclasses.field(default_factory=list)
     nested: list[Nested] = dataclasses.field(default_factory=list)
     xrefs: list[tuple[str, str]] = dataclasses.field(default_factory=list)
+    bases: tuple[str, ...] = ()  # signature of a class: `Block.bases`
 
 
 def text_piece(line: str) -> Piece:

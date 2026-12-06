@@ -3,6 +3,7 @@ import {
   RESULTS_SCHEMA_VERSION,
   type DemoRun,
   type Finding,
+  type RunProgress,
   type RunResults,
   type RunSummary,
 } from './types'
@@ -152,4 +153,9 @@ export async function getFindings(id: string): Promise<Loaded<Finding[]>> {
     if (fallback.run_id === id) return { data: fallback.findings, sample: true }
     throw e
   }
+}
+
+/** A hosted run's status and steps (GET /api/runs/<id>); NotFoundError for an unknown run. */
+export async function getProgress(id: string): Promise<RunProgress> {
+  return getJson<RunProgress>(`/api/runs/${encodeURIComponent(id)}`)
 }

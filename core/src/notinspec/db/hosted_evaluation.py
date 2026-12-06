@@ -200,6 +200,7 @@ def _chunk(data: dict[str, Any]) -> Chunk:
         fields = dict(value)
         fields["directives"] = tuple(tuple(directive) for directive in value["directives"])
         fields["xrefs"] = tuple(tuple(pair) for pair in value.get("xrefs", ()))
+        fields["bases"] = tuple(value.get("bases", ()))
         if (params := value["parameters"]) is not None:
             fields["parameters"] = tuple(SignatureParameter(**parameter) for parameter in params)
         blocks.append(Block(**fields))

@@ -26,6 +26,21 @@ in the same shape: inventory symbol + named arguments.
   in a snippet without `import urllib3`), a symbol's own name as an alias (`Retry(…)` in a
   docstring) (`name`). Other variables (`http` in a snippet that starts mid-way) stay unknown.
 
+**Members are inherited** (issue #88): a member of a class (through a path, a variable or a
+name) is looked up on the class, then on its bases (`Symbol.bases`) in Python's MRO order, so
+`HTTPSConnectionPool(…).urlopen(…)` is the documented `urllib3.HTTPConnectionPool.urlopen`. A
+base the docs do not document (`RequestMethods`, `http.client.HTTPConnection`) has no members
+here and ends its line of the MRO. A member found nowhere stays `not-in-inventory`, and
+`UnresolvedCall.bases` names the undocumented bases it may come from: those whose other
+documented subclasses have a member of that name (`HTTPConnectionPool.request`: `PoolManager`
+also has `RequestMethods` as a base and documents `request`; `PoolManager.fetch` has no such
+evidence, so it stays invented). Only the docs' own undocumented bases count: a path of
+their packages, or a bare name that is no builtin or common standard-library class
+(`RequestMethods`, not `Exception`, `Enum` or `http.client.HTTPConnection`): another
+exception documenting `foo` says nothing about `SomeError().foo()`. Such a call may be real but
+undocumented: it is no hallucination (`answer.hallucinations`, `verify.l3`), and K1 must not
+report it as an unknown symbol either.
+
 Anything else is an `UnresolvedCall` with a reason; it is never guessed. `print`, `open` and
 other packages' calls are `not-in-inventory`.
 
@@ -50,7 +65,15 @@ examples into one `Symbol` per path (one example signature with every keyword se
 inventory merge sees one example source per symbol instead of a fake overload per example.
 """
 
+import abc
+import builtins
+import collections
+import collections.abc
+import enum
+import io
+import numbers
 import re
+import typing
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -121,6 +144,9 @@ class UnresolvedCall:
     reason: UnresolvedReason
     path: str | None  # what was looked up ("urllib3.HTTPHeaderDict"), when known
     candidates: tuple[str, ...] = ()  # ambiguous only
+    # not-in-inventory member of a class: the undocumented bases it may be inherited from, in
+    # MRO order ("RequestMethods"); () = none, so the name is invented
+    bases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -139,6 +165,21 @@ class Lookup:
     candidates: tuple[str, ...] = ()  # ambiguous alias
     wrong_module: bool = False  # an alias written in a module that is not above the symbol's
     documented_alias: bool = False  # the path is one of `Inventory.aliases`
+    bases: tuple[str, ...] = ()  # a member not found: `UnresolvedCall.bases`
+
+
+_OBJECT = frozenset({"object", "builtins.object"})  # a base of every class: names nothing
+# bare base names that are another package's class, not the docs' own (autodoc without an
+# intersphinx link writes `Exception`, `Enum`): builtin classes and the public classes of the
+# standard-library modules that classes are most often derived from
+_EXTERNAL_BARE = frozenset(
+    name for name, value in vars(builtins).items() if isinstance(value, type)
+) | frozenset(
+    name
+    for module in (abc, collections, collections.abc, enum, io, numbers, typing)
+    for name in dir(module)
+    if name[:1].isupper()
+)
 
 
 class ApiIndex:
@@ -153,6 +194,21 @@ class ApiIndex:
             if not self.is_member(path):
                 top, _, rest = path.partition(".")
                 self._by_name[(top, rest.rsplit(".", 1)[-1] or top)].append(path)
+        self._mros: dict[str, tuple[str, ...]] = {}
+        # the docs' own undocumented base → the documented classes that name it as a direct base
+        self._subclasses: dict[str, list[str]] = defaultdict(list)
+        for symbol in inventory.symbols:
+            for written in symbol.bases:
+                base = self._base(symbol.path, written)
+                if base not in self.symbols and self._own(base):
+                    self._subclasses[base].append(symbol.path)
+
+    def _own(self, base: str) -> bool:
+        """An undocumented base of the docs' own packages: a path of them, or a bare name that
+        is no builtin or common standard-library class (`RequestMethods`, not `Exception`)."""
+        if "." in base:
+            return base.split(".")[0] in self.packages
+        return base not in _EXTERNAL_BARE
 
     def resolve(self, path: str) -> Lookup:
         """The symbol a dotted path (as imported) means. A path through a class is a member."""
@@ -166,11 +222,82 @@ class ApiIndex:
                     return owner
                 continue
             if owner.path is not None and self.is_class(owner.path):
-                member = ".".join([owner.path, *parts[cut:]])
-                if member in self.symbols:
+                member, bases = self.member(owner.path, ".".join(parts[cut:]))
+                if member is not None:
                     return replace(owner, path=member)
-                return Lookup(None, wanted=member)
+                return Lookup(None, wanted=".".join([owner.path, *parts[cut:]]), bases=bases)
         return self._top_level(path)
+
+    def member(self, owner: str, name: str) -> tuple[str | None, tuple[str, ...]]:
+        """`owner.name`, else the same member of the first documented class of `owner`'s MRO.
+
+        Not found: None and the undocumented bases of the MRO whose other documented
+        subclasses have such a member (`UnresolvedCall.bases`)."""
+        found = self._documented_member(owner, name)
+        if found is not None:
+            return found, ()
+        undocumented = (
+            cls for cls in self.mro(owner) if cls not in self.symbols and cls not in _OBJECT
+        )
+        return None, tuple(
+            cls
+            for cls in undocumented
+            if any(
+                self._documented_member(sub, name) for sub in self._subclasses[cls] if sub != owner
+            )
+        )
+
+    def _documented_member(self, owner: str, name: str) -> str | None:
+        return next(
+            (
+                path
+                for cls in self.mro(owner)
+                if cls in self.symbols and (path := f"{cls}.{name}") in self.symbols
+            ),
+            None,
+        )
+
+    def mro(self, path: str) -> tuple[str, ...]:
+        """`path` and its bases in C3 order (Python's MRO). A base the inventory does not have
+        ends its line, apart from `object`: its own bases are unknown. Docs whose bases allow no
+        C3 order (or form a cycle) get the rest depth-first, each class once."""
+        if path not in self._mros:
+            self._mros[path] = tuple(self._linearize(path, frozenset()))
+        return self._mros[path]
+
+    def _linearize(self, path: str, seen: frozenset[str]) -> list[str]:
+        symbol = self.symbols.get(path)
+        if symbol is None:
+            return [path] if path in _OBJECT else [path, "object"]
+        if path in seen:
+            return [path]
+        bases = [b for b in (self._base(path, base) for base in symbol.bases) if b != path]
+        lines = [self._linearize(base, seen | {path}) for base in bases] + [bases]
+        out = [path]
+        while lines := [line for line in lines if line]:
+            head = next(
+                (line[0] for line in lines if not any(line[0] in other[1:] for other in lines)),
+                None,
+            )
+            if head is None:
+                return list(dict.fromkeys(out + [c for line in lines for c in line]))
+            if head not in out:  # a cycle in the docs' bases
+                out.append(head)
+            lines = [line[1:] if line[0] == head else line for line in lines]
+        return out
+
+    def _base(self, owner: str, written: str) -> str:
+        """A base as the inventory knows it: a symbol path, an alias, or a bare name of the
+        owner's package (`RequestMethods` written without a link); else as written."""
+        if written in self.symbols:
+            return written
+        if written in self.aliases:
+            return self.aliases[written]
+        if "." not in written:
+            found = self._by_name.get((owner.split(".")[0], written), [])
+            if len(found) == 1 and self.is_class(found[0]):
+                return found[0]
+        return written
 
     def result_type(self, symbol: Symbol, signature: Signature | None) -> str | None:
         """Class path of what calling `symbol` returns, if the docs say and it is ours."""
@@ -306,15 +433,26 @@ def _callee(
     callee = record.callee
 
     def missing(
-        reason: UnresolvedReason, path: str | None = None, found: Iterable[str] = ()
+        reason: UnresolvedReason,
+        path: str | None = None,
+        found: Iterable[str] = (),
+        bases: tuple[str, ...] = (),
     ) -> UnresolvedCall:
-        return UnresolvedCall(record.index, record.line, record.symbol, reason, path, tuple(found))
+        return UnresolvedCall(
+            record.index, record.line, record.symbol, reason, path, tuple(found), bases
+        )
+
+    def member(owner: str, name: str, how: ResolvedBy) -> _Target | UnresolvedCall:
+        path, bases = api.member(owner, name)
+        if path is None:
+            return missing("not-in-inventory", f"{owner}.{name}", bases=bases)
+        return _Target(path, how)
 
     def lookup(path: str, how: ResolvedBy | None = None) -> _Target | UnresolvedCall:
         found = api.resolve(path)
         if found.path is None:
             reason: UnresolvedReason = "ambiguous" if found.candidates else "not-in-inventory"
-            return missing(reason, found.wanted, found.candidates)
+            return missing(reason, found.wanted, found.candidates, found.bases)
         assert found.how is not None
         return _Target(
             found.path,
@@ -329,12 +467,7 @@ def _callee(
         owner = types.get(callee.call)
         if owner is None or len(callee.attrs) != 1:
             return missing("unknown-type")
-        member = f"{owner}.{callee.attrs[0]}"
-        return (
-            _Target(member, "variable")
-            if member in api.symbols
-            else missing("not-in-inventory", member)
-        )
+        return member(owner, callee.attrs[0], "variable")
     if callee.kind != "name" or callee.name is None:
         return missing("unknown-type")
     if callee.name in api.packages:
@@ -358,8 +491,7 @@ def _callee(
         return _Target(owner, "name")
     if not api.is_class(owner):
         return missing("unknown-type")
-    member = ".".join((owner, *callee.attrs))
-    return _Target(member, "name") if member in api.symbols else missing("not-in-inventory", member)
+    return member(owner, ".".join(callee.attrs), "name")
 
 
 def _bind(

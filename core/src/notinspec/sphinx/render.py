@@ -17,10 +17,19 @@ Structure:
   (`py:method`), `parameters` from the `desc_parameter` node types (name with `*` / `**`,
   annotation, default; `*` and `/` separators as their own entries), `type` = `-> X` or the
   `: X` of an attribute.
-  `desc_content` is transparent.
+  `desc_content` is transparent. A Python class or exception whose `desc_content` starts with
+  autodoc's `Bases: …` paragraph (`show-inheritance`) also gets its bases on every signature
+  block (`Block.bases`): a cross-reference gives its target (`refid`, or the `#` anchor of
+  `refuri`, also to another project), anything else its text; a type argument in brackets
+  (`Generic[T]`) is no base. Only the English label is read: in translated docs autodoc writes
+  another word, and the class has no bases. The paragraph itself stays a `text` block.
 - **Order inside a section or `desc_content`:** first all its own body content in document
   order, then nested `desc`s, then subsections. Prose that follows a `desc` in the source
   stays in the section's own chunk instead of being attached to the last API description.
+- **Description after an empty `desc`** (Django: `.. method:: filter(*args, **kwargs)`, then
+  the text unindented): when a `desc` has an empty `desc_content` and body content follows it
+  among its siblings, that content up to the next `desc` or `section` is the `desc`'s own, as
+  if it were indented. Otherwise the symbol's section would hold only its signature.
 
 Body nodes:
 
@@ -133,6 +142,8 @@ _ADMONITIONS = {
     "admonition": "",  # generic: its own title
 }
 _CALLABLE = frozenset({"function", "method", "classmethod", "staticmethod", "decorator"})
+_CLASSES = frozenset({"py:class", "py:exception"})
+_BASES_LABEL = "Bases: "  # autodoc's label in English docs; translated docs are not read
 
 
 def render_document(
@@ -153,11 +164,15 @@ class _Renderer:
 
     def ordered(self, children: list[Element], level: int) -> list[Piece]:
         """Own body content first, then nested `desc`s, then subsections."""
-        body = [c for c in children if c.tag not in ("desc", "section", "title")]
+        adopted = _adopted(children)
+        taken = {id(e) for items in adopted.values() for e in items}
+        body = [
+            c for c in children if c.tag not in ("desc", "section", "title") and id(c) not in taken
+        ]
         out = self.content(body, level)
         for child in children:
             if child.tag == "desc":
-                out += self.desc(child, level + 1)
+                out += self.desc(child, level + 1, adopted.get(id(child), []))
         for child in children:
             if child.tag == "section":
                 out += self.section(child, level + 1)
@@ -173,7 +188,7 @@ class _Renderer:
         plain = inline(title, self.ctx, code=False)
         return Piece("heading", [f"{'#' * min(level, 6)} {line}"], heading=(level, plain))
 
-    def desc(self, el: Element, level: int) -> list[Piece]:
+    def desc(self, el: Element, level: int, adopted: Sequence[Element] = ()) -> list[Piece]:
         signatures = el.findall("desc_signature")
         name = _find(signatures[0], "desc_name") if signatures else None
         title = text(name) if name is not None else ""
@@ -183,11 +198,13 @@ class _Renderer:
             title += "()"
         out = [Piece("heading", [f"{'#' * min(level, 6)} {title}"], heading=(level, title))]
         objtype = ":".join(filter(None, (el.get("domain"), el.get("objtype")))) or None
-        out += [_signature_piece(s, objtype) for s in signatures]
         content = el.find("desc_content")
-        if content is not None:
+        bases = _bases(content) if objtype in _CLASSES else ()
+        out += [_signature_piece(s, objtype, bases) for s in signatures]
+        items = [*(content if content is not None else ()), *adopted]
+        if content is not None or adopted:
             self.in_desc += 1
-            out += self.ordered(list(content), level)  # nested descs: level + 1
+            out += self.ordered(items, level)  # nested descs: level + 1
             self.in_desc -= 1
         return out
 
@@ -412,7 +429,7 @@ class _Renderer:
         return cells
 
 
-def _signature_piece(sig: Element, objtype: str | None) -> Piece:
+def _signature_piece(sig: Element, objtype: str | None, bases: tuple[str, ...] = ()) -> Piece:
     """One `desc_signature`: the line to show, plus its path, parameters and type as data."""
     params = _find(sig, "desc_parameterlist")
     return Piece(
@@ -423,7 +440,26 @@ def _signature_piece(sig: Element, objtype: str | None) -> Piece:
         objtype=objtype,
         parameters=None if params is None else tuple(_parameters(params, optional=False)),
         xrefs=[pair for ref in sig.iter("reference") if (pair := xref(ref)) is not None],
+        bases=bases,
     )
+
+
+def _bases(content: Element | None) -> tuple[str, ...]:
+    """The bases of autodoc's `Bases: A, B` paragraph, the first child of a class's content."""
+    first = content[0] if content is not None and len(content) else None
+    if first is None or first.tag != "paragraph" or first.text != _BASES_LABEL:
+        return ()
+    out: list[str] = []
+    depth = 0  # inside `[...]`: type arguments of a generic base
+    for child in first:
+        if depth == 0 and child.tag in ("reference", "literal"):
+            target = child.get("refid") or child.get("refuri", "").partition("#")[2]
+            name = target if _module_name(target) else collapse(text(child))
+            if name:
+                out.append(name)
+        tail = child.tail or ""
+        depth += tail.count("[") - tail.count("]")
+    return tuple(out)
 
 
 def _path(sig: Element) -> str | None:
@@ -588,6 +624,31 @@ _BLOCK_TAGS = frozenset(
 )
 
 
+def _adopted(children: list[Element]) -> dict[int, list[Element]]:
+    """`id(desc)` → the siblings after a Python `desc` with an empty `desc_content`, up to the
+    next `desc` or `section`, when the first of them that is content is a paragraph.
+
+    Only a paragraph: autosummary's class pages follow an empty `__init__` with the class's
+    own `rubric` and member tables, and C or rst examples follow a bare declaration with text
+    about the whole section; neither describes the `desc` before it."""
+    out: dict[int, list[Element]] = {}
+    for i, child in enumerate(children):
+        if child.tag != "desc" or child.get("domain") != "py":
+            continue
+        content = child.find("desc_content")
+        if content is not None and (len(content) or (content.text or "").strip()):
+            continue
+        following: list[Element] = []
+        for sibling in children[i + 1 :]:
+            if sibling.tag in ("desc", "section"):
+                break
+            following.append(sibling)
+        first = next((s for s in following if s.tag not in _IGNORED), None)
+        if first is not None and first.tag == "paragraph":
+            out[id(child)] = following
+    return out
+
+
 def _tagged(atom: Atom, tags: tuple[str, ...]) -> bool:
     return not isinstance(atom, str) and atom.tag in tags
 
@@ -652,6 +713,7 @@ def _layout(docname: str, pieces: list[Piece], count_tokens: Callable[[str], int
             parameters=_nfc_parameters(piece.parameters),
             directives=tuple(piece.directives),
             xrefs=tuple(sorted(set(piece.xrefs))),
+            bases=_nfc_tuple(piece.bases),
         )
         nested = tuple(
             Block(
@@ -672,6 +734,10 @@ def _layout(docname: str, pieces: list[Piece], count_tokens: Callable[[str], int
 
 def _nfc(value: str) -> str:
     return unicodedata.normalize("NFC", value)
+
+
+def _nfc_tuple(values: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(_nfc(value) for value in values)
 
 
 def _nfc_or_none(value: str | None) -> str | None:

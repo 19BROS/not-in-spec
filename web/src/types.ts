@@ -243,6 +243,36 @@ export interface RunResults {
   sections: SectionCell[]
 }
 
+// Run status (GET /api/runs/<id>, SPEC §11.1): what the hosted worker records while a run goes,
+// for the run progress screen (notinspec.db.progress, #121).
+export type ProgressStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+
+export interface ProgressStep {
+  id: 'read' | 'claims' | 'tests' | 'models'
+  label: string
+  status: ProgressStatus
+  detail: string | null
+  /** the `models` step only: answers so far of items × models × modes */
+  done: number | null
+  total: number | null
+  started_at: string | null
+  finished_at: string | null
+  /** a running step of a paused run: when the worker goes on */
+  retry_at: string | null
+}
+
+export interface RunProgress {
+  run_id: string
+  status: RunStatus
+  verdict: 'pass' | 'fail' | null
+  error: string | null
+  error_kind: string | null
+  started_at: string | null
+  finished_at: string | null
+  /** [] until a worker picks the run up */
+  steps: ProgressStep[]
+}
+
 /** One side of a finding's comparison (notinspec.findings.Evidence). */
 export interface FindingEvidence {
   kind: string // claim, signature, parameter, constraint, change, call_record, example
@@ -253,12 +283,21 @@ export interface FindingEvidence {
   chunk_id: string | null
   quote: string | null // the docs text the author can search for
   span: [number, number] | null
+  /** the section's place in the docs, added by the API (section_id is a hash) */
+  breadcrumb: string | null
+  source: string | null
 }
 
 export interface FindingNli {
   premise: string // an evidence ref
   hypothesis: string
-  scores: { entailment: number; neutral: number; contradiction: number }
+  scores: {
+    entailment: number
+    neutral: number
+    contradiction: number
+    truncated: boolean // the premise did not fit the model's limit and its end was cut
+    answered_model: string | null
+  }
 }
 
 export type FindingConfidence = 'high' | 'medium' | 'low'

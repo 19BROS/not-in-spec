@@ -3,6 +3,7 @@ import { NotFoundError, getFindings, getResults, getRun, listRuns, sampleResults
 import { runHref } from './format'
 import { Claims } from './screens/Claims'
 import { Findings } from './screens/Findings'
+import { Progress } from './screens/Progress'
 import { Results } from './screens/Results'
 import { RunDashboard } from './screens/RunDashboard'
 import { Runs } from './screens/Runs'
@@ -16,9 +17,10 @@ import { Layout, Message, type NavItem } from './ui'
 //   #/runs/<id>/claims     claims (+ ?status=&extractor=&source=&q=&claim=)
 //   #/runs/<id>/symbols    symbols
 //   #/runs/<id>/results    results (per level, model and mode)
+//   #/runs/<id>/progress   progress of a hosted run, polled while it goes
 //   #/runs/<id>/findings   findings of the cross-checks (+ ?finding=<key>)
 
-type RunPage = 'run' | 'claims' | 'symbols' | 'results' | 'findings'
+type RunPage = 'run' | 'claims' | 'symbols' | 'results' | 'progress' | 'findings'
 type Route =
   | { page: 'runs' }
   | { page: RunPage; id: string; query: URLSearchParams; qs: string }
@@ -42,7 +44,11 @@ function parseHash(hash: string): Route {
     const page: RunPage | null =
       sub === ''
         ? 'run'
-        : sub === 'claims' || sub === 'symbols' || sub === 'results' || sub === 'findings'
+        : sub === 'claims' ||
+            sub === 'symbols' ||
+            sub === 'results' ||
+            sub === 'progress' ||
+            sub === 'findings'
           ? sub
           : null
     if (page) return { page, id, query: new URLSearchParams(qs), qs }
@@ -76,15 +82,18 @@ function App() {
     route.page === 'claims' ||
     route.page === 'symbols' ||
     route.page === 'results' ||
+    route.page === 'progress' ||
     route.page === 'findings'
       ? route.id
       : null
   // results are their own document (GET /api/runs/<id>/results), not part of the demo run
   const onResults = route.page === 'results'
-  // findings too (GET /api/runs/<id>/findings); the page reads the results for sections and impact
+  // progress is its own document too (GET /api/runs/<id>), polled by the screen itself
+  const onProgress = route.page === 'progress'
+  // findings too (GET /api/runs/<id>/findings); the page counts the test items of their sections
   const onFindings = route.page === 'findings'
   const needsResults = onResults || onFindings
-  const demoRunId = needsResults ? null : runId
+  const demoRunId = needsResults || onProgress ? null : runId
   const onRuns = route.page === 'runs'
 
   const [runs, setRuns] = useState<Async<RunSummary[]> | null>(null)
@@ -163,6 +172,7 @@ function App() {
   if (runId) {
     nav.push(
       { label: loaded?.project ?? 'Run', href: '', active: false },
+      { label: 'Progress', href: runHref(runId, 'progress'), active: onProgress },
       { label: 'Dashboard', href: runHref(runId), active: route.page === 'run' },
       { label: 'Results', href: runHref(runId, 'results'), active: onResults },
       { label: 'Findings', href: runHref(runId, 'findings'), active: onFindings },
@@ -178,9 +188,11 @@ function App() {
         ? 'Symbols'
         : onResults
           ? 'Results'
-          : onFindings
-            ? 'Findings'
-            : null
+          : onProgress
+            ? 'Progress'
+            : onFindings
+              ? 'Findings'
+              : null
   const crumbs = (
     <>
       <a href="#/">Runs</a>
@@ -243,6 +255,8 @@ function App() {
         />
       )
     }
+  } else if (onProgress && runId) {
+    body = <Progress key={runId} runId={runId} />
   } else if (onResults) {
     if (!currentResults) body = <p className="muted">Loading results…</p>
     else if (currentResults.error || !currentResults.data)
@@ -271,7 +285,8 @@ function App() {
       current.error instanceof NotFoundError ? (
         <Message title="Run not found">
           <p className="muted">
-            No run <code>{runId}</code>. <a href="#/">Back to runs</a>
+            No dashboard for <code>{runId}</code> yet. A hosted run that is still going has its{' '}
+            <a href={runHref(runId!, 'progress')}>progress</a> instead. <a href="#/">Back to runs</a>
           </p>
         </Message>
       ) : (

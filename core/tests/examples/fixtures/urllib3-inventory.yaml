@@ -1,10 +1,11 @@
 # urllib3 inventory for the component C tests: every py `desc` node of
 # core/examples/sphinx/urllib3/xml (path, Sphinx object type, signature parameters as written,
-# "Return type" field). Generated once from the XML; test data only, until component B builds
-# the inventory from `desc` nodes. Parameter syntax: `name`, `name=default`, `*args`,
+# "Return type" field, a class's "Bases:" line). Generated once from the XML; test data only,
+# until component B builds the inventory from `desc` nodes. Parameter syntax: `name`, `name=default`, `*args`,
 # `**kwargs`, and the markers `*` (keyword-only follows) and `/` (positional-only before).
 urllib3.HTTPConnectionPool:
   kind: class
+  bases: ["urllib3.connectionpool.ConnectionPool", "RequestMethods"]
   params: ["host", "port=None", "timeout=_TYPE_DEFAULT.token", "maxsize=1", "block=False", "headers=None", "retries=None", "_proxy=None", "_proxy_headers=None", "_proxy_config=None", "**conn_kw"]
 urllib3.HTTPConnectionPool.ConnectionCls:
   kind: attribute
@@ -24,6 +25,7 @@ urllib3.HTTPConnectionPool.urlopen:
   returns: "BaseHTTPResponse"
 urllib3.HTTPSConnectionPool:
   kind: class
+  bases: ["urllib3.HTTPConnectionPool"]
   params: ["host", "port=None", "timeout=_TYPE_DEFAULT.token", "maxsize=1", "block=False", "headers=None", "retries=None", "_proxy=None", "_proxy_headers=None", "key_file=None", "cert_file=None", "cert_reqs=None", "key_password=None", "ca_certs=None", "ssl_version=None", "ssl_minimum_version=None", "ssl_maximum_version=None", "assert_hostname=None", "assert_fingerprint=None", "ca_cert_dir=None", "**conn_kw"]
 urllib3.HTTPSConnectionPool.ConnectionCls:
   kind: attribute
@@ -31,6 +33,7 @@ urllib3.HTTPSConnectionPool.scheme:
   kind: attribute
 urllib3.PoolManager:
   kind: class
+  bases: ["RequestMethods"]
   params: ["num_pools=10", "headers=None", "**connection_pool_kw"]
 urllib3.PoolManager.clear:
   kind: method
@@ -76,6 +79,7 @@ urllib3.PoolManager.urlopen:
   returns: "BaseHTTPResponse"
 urllib3.ProxyManager:
   kind: class
+  bases: ["urllib3.PoolManager"]
   params: ["proxy_url", "num_pools=10", "headers=None", "proxy_headers=None", "proxy_ssl_context=None", "use_forwarding_for_https=False", "proxy_assert_hostname=None", "proxy_assert_fingerprint=None", "**connection_pool_kw"]
 urllib3.ProxyManager.connection_from_host:
   kind: method
@@ -87,6 +91,7 @@ urllib3.ProxyManager.urlopen:
   returns: "BaseHTTPResponse"
 urllib3.connection.HTTPConnection:
   kind: class
+  bases: ["http.client.HTTPConnection"]
   params: ["host", "port=None", "*", "timeout=_TYPE_DEFAULT.token", "source_address=None", "blocksize=16384", "socket_options=[(6, 1, 1)]", "proxy=None", "proxy_config=None"]
 urllib3.connection.HTTPConnection.close:
   kind: method
@@ -124,6 +129,7 @@ urllib3.connection.HTTPConnection.set_tunnel:
   returns: "None"
 urllib3.connection.HTTPSConnection:
   kind: class
+  bases: ["urllib3.connection.HTTPConnection"]
   params: ["host", "port=None", "*", "timeout=_TYPE_DEFAULT.token", "source_address=None", "blocksize=16384", "socket_options=[(6, 1, 1)]", "proxy=None", "proxy_config=None", "cert_reqs=None", "assert_hostname=None", "assert_fingerprint=None", "server_hostname=None", "ssl_context=None", "ca_certs=None", "ca_cert_dir=None", "ca_cert_data=None", "ssl_minimum_version=None", "ssl_maximum_version=None", "ssl_version=None", "cert_file=None", "key_file=None", "key_password=None"]
 urllib3.connection.HTTPSConnection.connect:
   kind: method
@@ -135,6 +141,7 @@ urllib3.connection.HTTPSConnection.set_cert:
   returns: "None"
 urllib3.connection.ProxyConfig:
   kind: class
+  bases: ["typing.NamedTuple"]
   params: ["ssl_context", "use_forwarding_for_https", "assert_hostname", "assert_fingerprint"]
 urllib3.connection.ProxyConfig.assert_fingerprint:
   kind: attribute
@@ -146,6 +153,7 @@ urllib3.connection.ProxyConfig.use_forwarding_for_https:
   kind: attribute
 urllib3.connectionpool.ConnectionPool:
   kind: class
+  bases: ["object"]
   params: ["host", "port=None"]
 urllib3.connectionpool.ConnectionPool.QueueCls:
   kind: attribute
@@ -169,22 +177,27 @@ urllib3.contrib.pyopenssl.inject_into_urllib3:
   returns: "None"
 urllib3.contrib.socks.SOCKSConnection:
   kind: class
+  bases: ["urllib3.connection.HTTPConnection"]
   params: ["_socks_options", "*args", "**kwargs"]
 urllib3.contrib.socks.SOCKSHTTPConnectionPool:
   kind: class
+  bases: ["urllib3.HTTPConnectionPool"]
   params: ["host", "port=None", "timeout=_TYPE_DEFAULT.token", "maxsize=1", "block=False", "headers=None", "retries=None", "_proxy=None", "_proxy_headers=None", "_proxy_config=None", "**conn_kw"]
 urllib3.contrib.socks.SOCKSHTTPConnectionPool.ConnectionCls:
   kind: attribute
 urllib3.contrib.socks.SOCKSHTTPSConnection:
   kind: class
+  bases: ["urllib3.contrib.socks.SOCKSConnection", "urllib3.connection.HTTPSConnection"]
   params: ["_socks_options", "*args", "**kwargs"]
 urllib3.contrib.socks.SOCKSHTTPSConnectionPool:
   kind: class
+  bases: ["urllib3.HTTPSConnectionPool"]
   params: ["host", "port=None", "timeout=_TYPE_DEFAULT.token", "maxsize=1", "block=False", "headers=None", "retries=None", "_proxy=None", "_proxy_headers=None", "key_file=None", "cert_file=None", "cert_reqs=None", "key_password=None", "ca_certs=None", "ssl_version=None", "ssl_minimum_version=None", "ssl_maximum_version=None", "assert_hostname=None", "assert_fingerprint=None", "ca_cert_dir=None", "**conn_kw"]
 urllib3.contrib.socks.SOCKSHTTPSConnectionPool.ConnectionCls:
   kind: attribute
 urllib3.contrib.socks.SOCKSProxyManager:
   kind: class
+  bases: ["urllib3.PoolManager"]
   params: ["proxy_url", "username=None", "password=None", "num_pools=10", "headers=None", "**connection_pool_kw"]
 urllib3.contrib.socks.SOCKSProxyManager.pool_classes_by_scheme:
   kind: attribute
@@ -324,6 +337,7 @@ urllib3.exceptions.UnrewindableBodyError:
   kind: exception
 urllib3.fields.RequestField:
   kind: class
+  bases: ["object"]
   params: ["name", "data", "filename=None", "headers=None", "header_formatter=None"]
 urllib3.fields.RequestField._render_part:
   kind: method
@@ -371,6 +385,7 @@ urllib3.filepost.iter_field_objects:
   returns: "Iterable[RequestField]"
 urllib3.poolmanager.PoolKey:
   kind: class
+  bases: ["typing.NamedTuple"]
   params: ["key_scheme", "key_host", "key_port", "key_timeout", "key_retries", "key_block", "key_source_address", "key_key_file", "key_key_password", "key_cert_file", "key_cert_reqs", "key_ca_certs", "key_ca_cert_data", "key_ssl_version", "key_ssl_minimum_version", "key_ssl_maximum_version", "key_ca_cert_dir", "key_ssl_context", "key_maxsize", "key_headers", "key__proxy", "key__proxy_headers", "key__proxy_config", "key_socket_options", "key__socks_options", "key_assert_hostname", "key_assert_fingerprint", "key_server_hostname", "key_blocksize"]
 urllib3.poolmanager.PoolKey.key__proxy:
   kind: attribute
@@ -436,6 +451,7 @@ urllib3.request:
   returns: "BaseHTTPResponse"
 urllib3.response.BaseHTTPResponse:
   kind: class
+  bases: ["io.IOBase"]
   params: ["*", "headers=None", "status", "version", "version_string", "reason", "decode_content", "request_url", "retries=None"]
 urllib3.response.BaseHTTPResponse.CONTENT_DECODERS:
   kind: attribute
@@ -519,6 +535,7 @@ urllib3.response.GzipDecoder:
   kind: class
 urllib3.response.HTTPResponse:
   kind: class
+  bases: ["urllib3.response.BaseHTTPResponse"]
   params: ["body=''", "headers=None", "status=0", "version=0", "version_string='HTTP/?'", "reason=None", "preload_content=True", "decode_content=True", "original_response=None", "pool=None", "connection=None", "msg=None", "retries=None", "enforce_content_length=True", "request_method=None", "request_url=None", "auto_close=True", "sock_shutdown=None"]
 urllib3.response.HTTPResponse.CONTENT_DECODERS:
   kind: attribute
@@ -661,6 +678,7 @@ urllib3.response.ZstdDecoder:
   kind: class
 urllib3.util.Retry:
   kind: class
+  bases: ["object"]
   params: ["total=10", "connect=None", "read=None", "redirect=None", "status=None", "other=None", "allowed_methods=frozenset({'DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'TRACE'})", "status_forcelist=None", "backoff_factor=0", "backoff_max=120", "raise_on_redirect=True", "raise_on_status=True", "history=None", "respect_retry_after_header=True", "remove_headers_on_redirect=frozenset({'Authorization', 'Cookie', 'Proxy-Authorization'})", "backoff_jitter=0.0", "retry_after_max=21600"]
 urllib3.util.Retry.DEFAULT_ALLOWED_METHODS:
   kind: attribute
@@ -702,6 +720,7 @@ urllib3.util.Retry.sleep:
   returns: "None"
 urllib3.util.SSLContext:
   kind: class
+  bases: ["_SSLContext"]
   params: ["protocol=None", "*args", "**kwargs"]
 urllib3.util.SSLContext.sslobject_class:
   kind: attribute
@@ -709,6 +728,7 @@ urllib3.util.SSLContext.sslsocket_class:
   kind: attribute
 urllib3.util.Timeout:
   kind: class
+  bases: ["object"]
   params: ["total=None", "connect=_TYPE_DEFAULT.token", "read=_TYPE_DEFAULT.token"]
 urllib3.util.Timeout.DEFAULT_TIMEOUT:
   kind: attribute
@@ -736,6 +756,7 @@ urllib3.util.Timeout.start_connect:
   returns: "float"
 urllib3.util.Url:
   kind: class
+  bases: ["urllib3.util.Url"]
   params: ["scheme=None", "auth=None", "host=None", "port=None", "path=None", "query=None", "fragment=None"]
 urllib3.util.Url.auth_decoded:
   kind: property

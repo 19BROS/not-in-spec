@@ -49,8 +49,9 @@ from typing import Literal
 from notinspec.adapters.python.prompts import Source, has_prompts, plain, strip_prompts
 
 # bump when the records for the same code change
-# 2: `documented-alias` instead of `wrong-module` for an `Inventory.aliases` path (issue #87)
-PYTHON_ADAPTER_VERSION = 2
+# 2: `documented-alias` instead of `wrong-module` for an `Inventory.aliases` path (issue #87);
+# 3: members inherited from documented bases, `UnresolvedCall.bases` (issue #88)
+PYTHON_ADAPTER_VERSION = 3
 
 # lower-case code-block languages (Sphinx `language`, Markdown fence info)
 PYTHON_LANGS = frozenset({"python", "python3", "py", "py3", "pycon", "ipython", "ipython3"})
