@@ -251,6 +251,7 @@ The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/260
 
 - Inline: `literal` and inline `math` → backticks; links and cross-references → their text, never their target; `footnote_reference` → `[label]`. Whitespace in prose collapses.
 - **Order inside a section or `desc_content`:** first all its own body content in document order, then nested `desc`s, then subsections. Prose that follows a `desc` in the source therefore stays in the section's own chunk instead of being attached to the last API description.
+- **Description after an empty Python `desc`** (Django's style: `.. method:: filter(*args, **kwargs)`, then its text unindented): when a `py` `desc` has an empty `desc_content` and the first content after it among its siblings is a paragraph, everything up to the next `desc` or section is that `desc`'s own content. Otherwise the symbol's section would hold only its signature (gold context without the description, version directives not about the symbol). Not for other domains, and not when a rubric or table comes first (autosummary's class pages: an empty `__init__` before the class's member tables).
 
 **API reference (Sphinx `desc` nodes).** A page like `automodule :members:` is one heading for a whole module, so heading-based chunks would be huge and the soft limit would cut them at random paragraphs. Instead:
 

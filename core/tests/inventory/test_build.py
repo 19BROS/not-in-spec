@@ -102,6 +102,27 @@ def test_directive_outside_an_api_description_gives_no_change(tmp_path: Path) ->
     assert _api(tmp_path, body).inventory == Inventory(())
 
 
+def test_signature_name_that_is_not_a_python_path_gives_no_symbol(tmp_path: Path) -> None:
+    # Django: `.. attribute:: kind = 'day'` and `.. method:: has_perm(perm, obj=None):`, which
+    # Sphinx cannot parse, so the whole text is the name
+    bad = "".join(
+        f'<desc domain="py" objtype="{objtype}"><desc_signature>'
+        f"<desc_name>{name}</desc_name></desc_signature><desc_content/></desc>"
+        for objtype, name in (("attribute", "kind = 'day'"), ("method", "has_perm(perm):"))
+    )
+    good = (
+        '<desc domain="py" objtype="function"><desc_signature fullname="run" module="pkg">'
+        "<desc_addname>pkg.</desc_addname><desc_name>run</desc_name><desc_parameterlist/>"
+        "</desc_signature><desc_content/></desc>"
+    )
+    built = _api(tmp_path, f"<section ids='a'><title>A</title>{bad}{good}</section>")
+    assert [s.path for s in built.inventory.symbols] == ["pkg.run"]
+    assert built.warnings == (
+        "signature name is not a Python path, skipped: \"kind = 'day'\"",
+        "signature name is not a Python path, skipped: 'has_perm(perm):'",
+    )
+
+
 def test_same_symbol_documented_twice_is_one_symbol(tmp_path: Path) -> None:
     built = _api(
         tmp_path, API + API.replace('ids="api"', 'ids="again"').replace(">API<", ">Again<")
