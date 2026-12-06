@@ -4,12 +4,10 @@ from collections.abc import Sequence
 from dataclasses import asdict, replace
 from typing import Literal
 
-from packaging.version import Version
-
 from notinspec.adapters.canonical import canonical_json
 from notinspec.adapters.python import ApiIndex, CallRecord, hallucinations, read_answer
 from notinspec.adapters.python.answer import ANSWER_ADAPTER_VERSION, AnswerCalls, Hallucination
-from notinspec.inventory import Change, parse_version
+from notinspec.inventory import Change, active_changes
 from notinspec.results import Category
 from notinspec.runner.executor import Evaluation
 from notinspec.runner.provider import Completion
@@ -17,8 +15,8 @@ from notinspec.tasks.l3 import reference_call
 from notinspec.tasks.models import CallsReference, ReferenceCall, TestItem
 
 _EVALUATOR = "l3-call-comparison"
-# Version 4 with answer adapter 1, adding block scoring after #151.
-_VERSION = 3 + ANSWER_ADAPTER_VERSION
+# Version 5 with answer adapter 1: the reference's own API is allowed (review of #170).
+_VERSION = 4 + ANSWER_ADAPTER_VERSION
 _NOTES = frozenset({"documented-alias"})
 
 
@@ -102,6 +100,10 @@ def evaluate_calls(
             if issue.kind == "unknown-parameter"
         )
     names.update((name, None) for kind, name, _ in invented if kind == "symbol")
+    # A generated task can require an old name (see #183). Do not penalize the
+    # model for using a name the reference itself asks it to use.
+    names.discard((expected.symbol, None))
+    names.difference_update((expected.symbol, name) for name, _ in expected.args)
     if change := _deprecated(changes, names, docs_version):
         return _result(
             "deprecated-api",
@@ -145,20 +147,7 @@ def _matches(call: CallRecord, expected: ReferenceCall) -> bool:
 def _deprecated(
     changes: Sequence[Change], names: set[tuple[str, str | None]], docs_version: str | None
 ) -> Change | None:
-    version = parse_version(docs_version) if docs_version else None
-    latest: dict[tuple[str, str | None], tuple[tuple[Version, int], Change]] = {}
-    for change in changes:
-        key = (change.symbol, change.parameter)
-        if key not in names:
-            continue
-        changed = parse_version(change.version)
-        if changed is None or (version is not None and changed > version):
-            continue
-        # A re-addition retires an older removal or deprecation.
-        rank = changed, {"deprecated": 0, "removed": 1, "added": 2}[change.kind]
-        if key not in latest or rank > latest[key][0]:
-            latest[key] = rank, change
-    active = [entry[1] for entry in latest.values() if entry[1].kind in {"removed", "deprecated"}]
+    active = [c for key, c in active_changes(changes, docs_version).items() if key in names]
     return min(
         active,
         key=lambda change: (change.kind != "removed", change.symbol, change.parameter or ""),

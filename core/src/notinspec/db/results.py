@@ -5,10 +5,11 @@
   (`notinspec.db.golden.store_items`): their identity key is `Result.item_id`.
 - `add` inserts `result` rows, append-only (SPEC §10). A key that is already stored is skipped,
   so a resumed run can send everything again. Each row links its raw response in `llm_call` by
-  (run, model, prompt hash) when that call is stored, and the golden-set version the run asks
-  (`run.golden_set_version_id`, set by `begin` when the store is given one; SPEC §10). That is
-  the version the *run* ran against, which a baseline pair needs (SPEC §7): a candidate item of
-  the run gets it too, so it does not mean "the item is in that version".
+  (model, prompt hash) when that call is stored (the run's own call, else the latest of an
+  earlier run whose answer the run reused, `DbResponseCache`), and the golden-set version the
+  run asks (`run.golden_set_version_id`, set by `begin` when the store is given one; SPEC
+  §10). That is the version the *run* ran against, which a baseline pair needs (SPEC §7): a
+  candidate item of the run gets it too, so it does not mean "the item is in that version".
 - `update_model` and `update_level` change the mutable state of a model or level.
 - `load` reads it all back as `results.RunResults`; the web's summaries are derived there, never
   stored (SPEC §10). Breadcrumb and page of an item come from the run's ingestion.
@@ -21,7 +22,7 @@ from datetime import UTC
 from decimal import Decimal
 from typing import Any, cast
 
-from sqlalchemy import Engine, and_, select
+from sqlalchemy import Engine, and_, case, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -37,6 +38,7 @@ from notinspec.results import (
     RunResults,
     describe_reference,
 )
+from notinspec.runner.executor import CALL_ROLE
 from notinspec.tasks.models import Option
 from notinspec.tasks.serialization import reference_from_json
 
@@ -107,8 +109,11 @@ class DbResultStore:
         with Session(self.engine) as session, session.begin():
             run = self._run(session)
             items = _run_items(session, run.id)
-            params = {m.model: m.params for m in _models(session, run.id)}
-            calls = _calls(session, run.id, {r.call for r in results if r.call is not None})
+            run_models = _models(session, run.id)
+            params = {m.model: m.params for m in run_models}
+            providers = {m.model: m.provider for m in run_models}
+            hashes = {r.call for r in results if r.call is not None}
+            calls = _calls(session, run.id, hashes, providers)
             for r in results:
                 item = items.get(r.item_id)
                 if item is None or item[1] != r.level:
@@ -291,22 +296,35 @@ def _run_items(session: Session, run_id: int) -> dict[str, tuple[int, str]]:
     return {key: (row_id, level) for key, row_id, level in found}
 
 
-def _calls(session: Session, run_id: int, hashes: set[str]) -> dict[tuple[str, str], int]:
-    """(model, prompt hash) → the latest stored call with an answer (a retry appends rows)."""
+def _calls(
+    session: Session, run_id: int, hashes: set[str], providers: dict[str, str]
+) -> dict[tuple[str, str], int]:
+    """(model, prompt hash) → the call with the answer: the run's own latest (a retry appends
+    rows), else the latest of any run from the model's provider in this run (`providers`), which
+    `DbResponseCache` reused. Never copied."""
     if not hashes:
         return {}
     c = models.LlmCall
     found = session.execute(
-        select(c.model, c.prompt_hash, c.id)
+        select(c.model, c.prompt_hash, c.id, c.run_id, c.provider)
         .where(
-            c.run_id == run_id,
             c.prompt_hash.in_(hashes),
+            c.role == CALL_ROLE,
             c.response.is_not(None),
             c.error.is_(None),
         )
-        .order_by(c.id)
+        # ascending, the run's own calls last: the last one per key wins
+        .order_by(case((c.run_id == run_id, 1), else_=0), c.id)
     )
-    return {(model, prompt_hash): call_id for model, prompt_hash, call_id in found}
+    out: dict[tuple[str, str], int] = {}
+    for model, prompt_hash, call_id, call_run, provider in found:
+        wanted = providers.get(model)
+        if call_run == run_id:
+            if provider is None or provider == wanted:
+                out[model, prompt_hash] = call_id
+        elif provider is not None and provider == wanted:
+            out[model, prompt_hash] = call_id
+    return out
 
 
 def _load_items(session: Session, run: models.Run) -> tuple[ItemInfo, ...]:

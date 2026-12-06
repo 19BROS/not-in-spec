@@ -111,3 +111,21 @@ def test_member_of_an_undocumented_base_is_recorded_not_counted():
     invented = evaluate_calls(read_answer("import demo\ndemo.Pool().fetch(1)", api), expected, api)
     assert invented.category == "hallucinated-api"
     assert "undocumented_inherited" not in invented.detail
+
+
+def test_a_deprecated_name_in_the_reference_can_still_pass():
+    expected = ReferenceCall("demo.old", (("timeout", (1,)),))
+    changes = (*INVENTORY.changes, Change("demo.old", "deprecated", "2.0", SOURCE, "timeout"))
+    grade = evaluate_calls(
+        read_answer("import demo\ndemo.old(timeout=1)", API), expected, API, changes
+    )
+    assert grade.category == "success"
+
+
+def test_an_extra_deprecated_parameter_still_fails():
+    changes = (Change("demo.connect", "deprecated", "2.0", SOURCE, "legacy"),)
+    grade = evaluate_calls(
+        read_answer("import demo\ndemo.connect(1, legacy=True)", API), EXPECTED, API, changes
+    )
+    assert grade.category == "deprecated-api"
+    assert grade.deprecated_kind == "deprecated"

@@ -41,6 +41,20 @@ def strip_prompts(code: str) -> Source:
     return Source("\n".join(lines) + "\n" if lines else "", tuple(line_map))
 
 
+def raising_lines(code: str) -> frozenset[int]:
+    """Lines (1-based, in `code`) of the statements whose output is a traceback: the session
+    shows on purpose that they fail. `doctest` decides, as in `strip_prompts`.
+
+    Raises ValueError (from `doctest`) on inconsistent indentation after a prompt.
+    """
+    lines: set[int] = set()
+    for example in _PARSER.get_examples(code):
+        if example.exc_msg is not None:
+            count = len(example.source.rstrip("\n").split("\n"))
+            lines.update(range(example.lineno + 1, example.lineno + 1 + count))
+    return frozenset(lines)
+
+
 def plain(code: str) -> Source:
     count = len(code.split("\n"))
     return Source(code, tuple(range(1, count + 1)))
