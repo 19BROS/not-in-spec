@@ -24,7 +24,9 @@ docs_dir=${2:-}
 
 org=19BROS
 workflow=notinspec.yml
-models="--allowed-model qwen3.8-flash-next --allowed-model qwen/qwen3.8-27b"  # claims + L2 writer, model under test
+# claim extractors (qwen also writes L2 questions; Haiku next to it, team decision 2026-12-03, #164)
+# and the model under test; add-project replaces the whole list on every run
+models="--allowed-model qwen3.8-flash-next --allowed-model claude-haiku-5.5-fiit --allowed-model qwen/qwen3.8-27b"
 here=$(dirname "$0")
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
