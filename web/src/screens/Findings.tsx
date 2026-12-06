@@ -1,63 +1,41 @@
 import { useState } from 'react'
 import { runHref, type Tone } from '../format'
-import type { Finding, FindingConfidence, FindingEvidence, ItemInfo, RunResults } from '../types'
+import type { Finding, FindingConfidence, FindingEvidence, RunResults } from '../types'
 import { Card, Pill } from '../ui'
 
 // Findings of one run (design screen 5 "Findings", docs/design/README.md): problems in the docs
-// that the cross-checks found (SPEC §6.5). Most trusted first, as the API sends them. Findings of
-// NLI checks (`low`) wait for our team's review before the author sees them, so they are listed
-// apart. The results, when the run has them, give each section its breadcrumb and page and the
-// test items it affects.
+// that the cross-checks found (SPEC §6.5), most trusted first, as the API sends them. `low`
+// findings are not reported to the docs author until our team reviewed them, and this page is
+// public, so they are never shown here, whatever the API sends.
 
 const CONFIDENCE_TONE: Record<FindingConfidence, Tone> = { high: 'bad', medium: 'warn', low: 'muted' }
 
-const CONFIDENCE_NOTE: Record<FindingConfidence, string> = {
-  high: 'Deterministic check: the docs and the code disagree.',
-  medium: 'Read from hand-written type text by heuristics: very likely, worth a look.',
-  low: 'An NLI check: our team reviews it before the author sees it (SPEC §6.5).',
-}
-
 const EVIDENCE_LABEL: Record<string, string> = {
-  claim: 'Claim from the docs',
-  signature: 'Signature in the code',
-  parameter: 'Parameter in the docs',
-  constraint: 'Constraint in the docs',
-  change: 'Change in the changelog',
+  claim: 'Claim',
+  signature: 'Signature',
+  parameter: 'Parameter entry',
+  constraint: 'Constraint',
+  change: 'Change',
   call_record: 'Call in an example',
-  example: 'Example in the docs',
+  example: 'Example',
 }
 
-interface Section {
-  breadcrumb: string
-  source: string
-}
-
-function sectionsOf(results: RunResults | null): Map<string, Section> {
-  const out = new Map<string, Section>()
-  for (const i of results?.items ?? []) out.set(i.chunk_id, { breadcrumb: i.breadcrumb, source: i.source })
-  return out
-}
-
-function chunksOf(f: Finding): string[] {
-  return [...new Set(f.evidence.map((e) => e.chunk_id).filter((c): c is string => c !== null))]
-}
-
-function where(f: Finding, sections: Map<string, Section>): string {
-  const chunk = chunksOf(f)[0]
-  const known = chunk ? sections.get(chunk) : undefined
-  if (known) return known.source
-  const e = f.evidence[0]
-  return e.section_id?.split('#')[0] ?? e.pointer ?? '–'
+/** The docs pages a finding is about, the first one for the list. */
+function pages(f: Finding): string[] {
+  return [...new Set(f.evidence.map((e) => e.source ?? e.pointer).filter((s): s is string => s !== null))]
 }
 
 export function Findings(props: { runId: string; findings: Finding[]; results: RunResults | null; selected?: string | null }) {
-  const { findings } = props
-  const sections = sectionsOf(props.results)
-  const [selected, setSelected] = useState<string | null>(props.selected ?? findings[0]?.key ?? null)
-  const reported = findings.filter((f) => f.confidence !== 'low')
-  const review = findings.filter((f) => f.confidence === 'low')
-  const finding = findings.find((f) => f.key === selected)
+  const findings = props.findings.filter((f) => f.confidence !== 'low')
+  const [selected, setSelected] = useState<string | null>(props.selected ?? null)
+  const finding = findings.find((f) => f.key === selected) ?? findings[0]
   const checks = [...new Set(findings.map((f) => f.check))].sort()
+
+  // keep the selection in the URL, so a finding can be linked (as Claims does)
+  const select = (key: string) => {
+    setSelected(key)
+    window.history.replaceState(null, '', `${runHref(props.runId, 'findings')}?${new URLSearchParams({ finding: key })}`)
+  }
 
   return (
     <>
@@ -65,117 +43,63 @@ export function Findings(props: { runId: string; findings: Finding[]; results: R
         <h1>Findings</h1>
         <p className="muted">
           {findings.length === 0
-            ? 'No problems in the documentation found by the cross-checks in this run.'
-            : `${findings.length} ${findings.length === 1 ? 'problem' : 'problems'} in the documentation, found by the automatic cross-checks ${checks.join(', ')}. Select one to see the details.`}
+            ? 'Problems in the documentation, found by automatic cross-checks.'
+            : `${findings.length} ${findings.length === 1 ? 'problem' : 'problems'} in the documentation, found by the automatic cross-checks (${checks.join(', ')}). Select one to see the details.`}
         </p>
       </div>
 
-      {findings.length === 0 ? (
+      {!finding ? (
         <Card title="No findings">
           <p className="muted">
-            Either the cross-checks found nothing, or they did not run for this run. The{' '}
+            The cross-checks reported nothing for this run, or they did not run. The{' '}
             <a href={runHref(props.runId, 'results')}>results</a> are on their own page.
           </p>
         </Card>
       ) : (
         <div className="split">
-          <div>
-            <FindingList
-              title="Open findings"
-              sub="Each finding links to the section where it appears"
-              findings={reported}
-              empty="None that need no review."
-              sections={sections}
-              selected={selected}
-              onSelect={setSelected}
-            />
-            {review.length > 0 && (
-              <div className="stack-top">
-                <FindingList
-                  title="Waiting for our review"
-                  sub="NLI checks: not shown to the docs author or used to fail CI until our team reviewed them"
-                  findings={review}
-                  sections={sections}
-                  selected={selected}
-                  onSelect={setSelected}
-                />
-              </div>
-            )}
-          </div>
-          {finding && <FindingDetail runId={props.runId} finding={finding} sections={sections} results={props.results} />}
+          <Card title="Open findings" flush>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Check</th>
+                  <th>Where</th>
+                  <th>What is wrong</th>
+                </tr>
+              </thead>
+              <tbody>
+                {findings.map((f) => (
+                  <tr
+                    key={f.key}
+                    className={`clickable${finding.key === f.key ? ' selected' : ''}`}
+                    tabIndex={0}
+                    onClick={() => select(f.key)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        select(f.key)
+                      }
+                    }}
+                  >
+                    <td>
+                      <Pill tone={CONFIDENCE_TONE[f.confidence]}>{f.check}</Pill>
+                    </td>
+                    <td className="mono small">{pages(f)[0] ?? '–'}</td>
+                    <td>{f.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <FindingDetail runId={props.runId} finding={finding} results={props.results} />
         </div>
       )}
     </>
   )
 }
 
-function FindingList(props: {
-  title: string
-  sub: string
-  findings: Finding[]
-  empty?: string
-  sections: Map<string, Section>
-  selected: string | null
-  onSelect: (key: string) => void
-}) {
-  return (
-    <Card title={props.title} sub={props.sub} flush>
-      {props.findings.length === 0 ? (
-        <p className="muted pad">{props.empty}</p>
-      ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Check</th>
-              <th>Where</th>
-              <th>What is wrong</th>
-            </tr>
-          </thead>
-          <tbody>
-            {props.findings.map((f) => (
-              <tr
-                key={f.key}
-                className={`clickable${props.selected === f.key ? ' selected' : ''}`}
-                tabIndex={0}
-                onClick={() => props.onSelect(f.key)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    props.onSelect(f.key)
-                  }
-                }}
-              >
-                <td>
-                  <Pill tone={CONFIDENCE_TONE[f.confidence]}>{f.check}</Pill>
-                </td>
-                <td className="mono small nowrap">{where(f, props.sections)}</td>
-                <td>{f.message}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Card>
-  )
-}
-
-function affected(results: RunResults | null, chunks: string[]): { items: ItemInfo[]; failed: number } {
-  if (!results) return { items: [], failed: 0 }
-  const items = results.items.filter((i) => chunks.includes(i.chunk_id))
-  const ids = new Set(items.map((i) => i.id))
-  const failed = new Set(
-    results.results
-      .filter((r) => ids.has(r.item_id) && r.status === 'evaluated' && r.category !== 'success' && r.category !== 'unclear')
-      .map((r) => r.item_id),
-  ).size
-  return { items, failed }
-}
-
-function FindingDetail(props: { runId: string; finding: Finding; sections: Map<string, Section>; results: RunResults | null }) {
+function FindingDetail(props: { runId: string; finding: Finding; results: RunResults | null }) {
   const f = props.finding
-  const chunks = chunksOf(f)
-  const impact = affected(props.results, chunks)
-  const byRef = new Map(f.evidence.map((e) => [e.ref, e]))
+  const texts = new Map(f.evidence.map((e) => [e.ref, e.text]))
   return (
     <section className="card detail">
       <div className="card-head">
@@ -185,16 +109,13 @@ function FindingDetail(props: { runId: string; finding: Finding; sections: Map<s
           </h2>
           <p className="card-sub mono">{f.subject}</p>
         </div>
+        <Pill tone={CONFIDENCE_TONE[f.confidence]}>{f.confidence} confidence</Pill>
       </div>
       <div className="card-body">
         <p className="claim-big">{f.message}</p>
-        <p className="small">
-          <Pill tone={CONFIDENCE_TONE[f.confidence]}>{f.confidence} confidence</Pill>{' '}
-          <span className="muted">{CONFIDENCE_NOTE[f.confidence]}</span>
-        </p>
 
         {f.evidence.map((e) => (
-          <EvidenceBlock key={e.ref} runId={props.runId} evidence={e} sections={props.sections} />
+          <EvidenceBlock key={e.ref} runId={props.runId} evidence={e} results={props.results} />
         ))}
 
         {f.nli.length > 0 && (
@@ -203,30 +124,13 @@ function FindingDetail(props: { runId: string; finding: Finding; sections: Map<s
             <ul className="plain-list small">
               {f.nli.map((n) => (
                 <li key={`${n.premise}|${n.hypothesis}`}>
-                  “{byRef.get(n.premise)?.text ?? n.premise}” ⇒ “{byRef.get(n.hypothesis)?.text ?? n.hypothesis}”: contradiction{' '}
+                  “{texts.get(n.premise) ?? n.premise}” ⇒ “{texts.get(n.hypothesis) ?? n.hypothesis}”: contradiction{' '}
                   {n.scores.contradiction.toFixed(2)}, neutral {n.scores.neutral.toFixed(2)}, entailment{' '}
                   {n.scores.entailment.toFixed(2)}
+                  {n.scores.truncated && ' (premise cut)'}
                 </li>
               ))}
             </ul>
-          </>
-        )}
-
-        {props.results && chunks.length > 0 && (
-          <>
-            <h3 className="label">Impact</h3>
-            <p className="small">
-              {impact.items.length === 0 ? (
-                <span className="muted">No test item of this run is about these sections.</span>
-              ) : (
-                <>
-                  <Pill tone={impact.failed > 0 ? 'bad' : 'muted'}>
-                    {impact.failed} of {impact.items.length} test items failed
-                  </Pill>{' '}
-                  <span className="muted">in {chunks.length === 1 ? 'this section' : 'these sections'}, by any model or mode</span>
-                </>
-              )}
-            </p>
           </>
         )}
 
@@ -242,30 +146,35 @@ function FindingDetail(props: { runId: string; finding: Finding; sections: Map<s
   )
 }
 
-function EvidenceBlock(props: { runId: string; evidence: FindingEvidence; sections: Map<string, Section> }) {
+/** One side of the comparison. `ref` tells apart two sides of one kind (K2: `….annotation` and
+ * `….documented`), whichever check made them. */
+function EvidenceBlock(props: { runId: string; evidence: FindingEvidence; results: RunResults | null }) {
   const e = props.evidence
-  const section = e.chunk_id ? props.sections.get(e.chunk_id) : undefined
-  const link = e.chunk_id ? `${runHref(props.runId, 'results')}?${new URLSearchParams({ section: e.chunk_id })}` : null
+  const items = e.chunk_id ? (props.results?.items.filter((i) => i.chunk_id === e.chunk_id).length ?? 0) : 0
   return (
     <div className="evidence">
       <h3 className="label">{EVIDENCE_LABEL[e.kind] ?? e.kind}</h3>
+      <p className="small mono muted">{e.ref}</p>
+      <pre className="code">{e.quote ?? e.text}</pre>
+      {e.quote !== null && e.quote !== e.text && <p className="small">{e.text}</p>}
       <p className="small muted">
-        {section ? (
-          <>
-            {section.breadcrumb} · <span className="mono">{section.source}</span>
-          </>
-        ) : (
-          <span className="mono">{e.section_id ?? e.pointer}</span>
-        )}
-        {link && (
+        {e.breadcrumb ?? e.pointer ?? 'section not in this run'}
+        {e.source && (
           <>
             {' '}
-            · <a href={link}>test items of this section</a>
+            · <span className="mono">{e.source}</span>
+          </>
+        )}
+        {e.chunk_id && items > 0 && (
+          <>
+            {' '}
+            ·{' '}
+            <a href={`${runHref(props.runId, 'results')}?${new URLSearchParams({ section: e.chunk_id })}`}>
+              {items} test {items === 1 ? 'item' : 'items'} of this section
+            </a>
           </>
         )}
       </p>
-      {e.quote && e.quote !== e.text && <pre className="code">{e.quote}</pre>}
-      <p className="small">{e.text}</p>
     </div>
   )
 }
