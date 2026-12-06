@@ -186,6 +186,12 @@ class Symbol:
     kind: str
     sources: tuple[Source, ...]
     signatures: tuple[Signature, ...] = ()  # sorted
+    # class or exception: its direct bases as the docs give them (Sphinx: autodoc's "Bases:"
+    # line, `Block.bases`), in documented order, which is the order of the MRO: a documented
+    # class's `Symbol.path` ("urllib3.HTTPConnectionPool"), another project's class
+    # ("object", "enum.IntEnum"), or an undocumented name as written ("RequestMethods").
+    # () = the docs name none
+    bases: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         sort_sources(self)
