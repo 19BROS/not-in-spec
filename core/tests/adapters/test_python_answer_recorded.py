@@ -29,6 +29,8 @@ from notinspec.adapters.python import (
     read_answer,
 )
 from notinspec.runner import ChatRequest, FakeProvider
+from notinspec.tasks.models import ReferenceCall
+from notinspec.verify.l3 import evaluate_calls
 
 HERE = Path(__file__).parent
 FIXTURES = HERE / "fixtures"
@@ -250,3 +252,39 @@ def test_crlf_and_py_tag_read_the_same(urllib3_api: ApiIndex) -> None:
         py = read_answer(ANSWERS[key].replace("```python", "```py"), urllib3_api)
         assert _same_records(lf, crlf)
         assert _same_records(lf, py)
+
+
+@pytest.mark.parametrize(
+    ("key", "reference", "category"),
+    [
+        (
+            ("retry-backoff", "code"),
+            ReferenceCall(
+                R,
+                (
+                    ("total", (3,)),
+                    ("backoff_factor", (0.5,)),
+                    ("status_forcelist", ((502, 503, 504),)),
+                ),
+            ),
+            "success",
+        ),
+        (
+            ("disable-retries", "session"),
+            ReferenceCall(
+                REQ,
+                (("method", ("GET",)), ("url", ("https://example.com",)), ("retries", (False,))),
+            ),
+            "wrong-arguments",
+        ),
+        (("top-level-json", "plain"), ReferenceCall("urllib3.request", ()), "wrong-symbol"),
+        (("headers-basic-auth", "plain"), ReferenceCall(H, ()), "hallucinated-api"),
+        (("partial-line", "code"), ReferenceCall(REQ, ()), "api-bypass"),
+        (("words-only", "words"), ReferenceCall(REQ, ()), "invalid-format"),
+    ],
+)
+def test_recorded_answer_evaluation(key, reference, category, urllib3_api):
+    answer = read_answer(ANSWERS[key], urllib3_api)
+    grade = evaluate_calls(answer, reference, urllib3_api)
+    assert grade.category == category
+    assert grade.score == float(category == "success")

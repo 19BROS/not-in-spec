@@ -130,15 +130,39 @@ def test_run_command_end_to_end(
         "L0": "available",
         "L1": "available",
         "L2": "not-implemented",
-        "L3": "not-implemented",
+        "L3": "available",
         "L4": "out-of-scope",
     }
-    assert {i.level for i in results.items} == {"L0", "L1"}
-    assert len(results.results) == provider.calls == 2
+    assert {i.level for i in results.items} == {"L0", "L1", "L3"}
+    assert len(results.results) == provider.calls == 3
     assert all(r.status == "evaluated" for r in results.results)
     assert results.modes == ("none",)
     # every raw response is logged (append-only)
-    assert len((tmp_path / "calls.jsonl").read_text("utf-8").splitlines()) == 2
+    assert len((tmp_path / "calls.jsonl").read_text("utf-8").splitlines()) == 3
+
+
+def test_run_classifies_truncated_l3_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    class Truncated(_Recorded):
+        def complete(self, request: ChatRequest) -> Completion:
+            answer = super().complete(request)
+            assert request.messages[-1].content.endswith("Reply with Python code.")
+            return Completion("import urllib3", None, "length", answer.model, answer.raw)
+
+    provider = Truncated()
+    monkeypatch.setattr(cli, "_live_provider", lambda name: provider)
+    config = str(EXAMPLES / "urllib3" / "notinspec.yaml")
+    assert (
+        cli.main(
+            ["run", "--config", config, "--out", str(tmp_path), "--level", "L3", "--per-level", "1"]
+        )
+        == 0
+    )
+    results = load(tmp_path)
+    assert {row.mode for row in results.results} == {"none", "gold"}
+    assert all(
+        row.category == "invalid-format" and row.detail["finish_reason"] == "length"
+        for row in results.results
+    )
 
 
 def test_run_records_then_replays_both_context_modes(
