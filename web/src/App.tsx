@@ -224,6 +224,7 @@ function App() {
         <Results
           key={runId}
           results={currentResults.data.data}
+          sample={currentResults.data.sample}
           item={route.query.get('item')}
           section={route.query.get('section')}
           model={route.query.get('model')}

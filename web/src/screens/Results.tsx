@@ -82,6 +82,8 @@ function failedItems(run: RunResults, model: string, mode: Mode): Set<string> {
 
 export function Results(props: {
   results: RunResults
+  /** the checked-in sample: not in the database, so it has no HTML report */
+  sample?: boolean
   item?: string | null
   section?: string | null
   model?: string | null
@@ -129,10 +131,15 @@ export function Results(props: {
       <div className="page-head">
         <h1>{run.project} results</h1>
         <p className="muted">
-          {meta.join(' · ')} ·{' '}
-          <a href={`/api/runs/${encodeURIComponent(run.run_id)}/report.html`} target="_blank" rel="noreferrer">
-            HTML report
-          </a>
+          {meta.join(' · ')}
+          {!props.sample && (
+            <>
+              {' · '}
+              <a href={`/api/runs/${encodeURIComponent(run.run_id)}/report.html`} target="_blank" rel="noreferrer">
+                HTML report
+              </a>
+            </>
+          )}
         </p>
       </div>
 
