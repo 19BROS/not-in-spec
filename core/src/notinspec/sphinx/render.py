@@ -21,6 +21,10 @@ Structure:
 - **Order inside a section or `desc_content`:** first all its own body content in document
   order, then nested `desc`s, then subsections. Prose that follows a `desc` in the source
   stays in the section's own chunk instead of being attached to the last API description.
+- **Description after an empty `desc`** (Django: `.. method:: filter(*args, **kwargs)`, then
+  the text unindented): when a `desc` has an empty `desc_content` and body content follows it
+  among its siblings, that content up to the next `desc` or `section` is the `desc`'s own, as
+  if it were indented. Otherwise the symbol's section would hold only its signature.
 
 Body nodes:
 
@@ -153,11 +157,15 @@ class _Renderer:
 
     def ordered(self, children: list[Element], level: int) -> list[Piece]:
         """Own body content first, then nested `desc`s, then subsections."""
-        body = [c for c in children if c.tag not in ("desc", "section", "title")]
+        adopted = _adopted(children)
+        taken = {id(e) for items in adopted.values() for e in items}
+        body = [
+            c for c in children if c.tag not in ("desc", "section", "title") and id(c) not in taken
+        ]
         out = self.content(body, level)
         for child in children:
             if child.tag == "desc":
-                out += self.desc(child, level + 1)
+                out += self.desc(child, level + 1, adopted.get(id(child), []))
         for child in children:
             if child.tag == "section":
                 out += self.section(child, level + 1)
@@ -173,7 +181,7 @@ class _Renderer:
         plain = inline(title, self.ctx, code=False)
         return Piece("heading", [f"{'#' * min(level, 6)} {line}"], heading=(level, plain))
 
-    def desc(self, el: Element, level: int) -> list[Piece]:
+    def desc(self, el: Element, level: int, adopted: Sequence[Element] = ()) -> list[Piece]:
         signatures = el.findall("desc_signature")
         name = _find(signatures[0], "desc_name") if signatures else None
         title = text(name) if name is not None else ""
@@ -185,9 +193,10 @@ class _Renderer:
         objtype = ":".join(filter(None, (el.get("domain"), el.get("objtype")))) or None
         out += [_signature_piece(s, objtype) for s in signatures]
         content = el.find("desc_content")
-        if content is not None:
+        items = [*(content if content is not None else ()), *adopted]
+        if content is not None or adopted:
             self.in_desc += 1
-            out += self.ordered(list(content), level)  # nested descs: level + 1
+            out += self.ordered(items, level)  # nested descs: level + 1
             self.in_desc -= 1
         return out
 
@@ -586,6 +595,31 @@ _BLOCK_TAGS = frozenset(
         *_TOPICS,
     }
 )
+
+
+def _adopted(children: list[Element]) -> dict[int, list[Element]]:
+    """`id(desc)` → the siblings after a Python `desc` with an empty `desc_content`, up to the
+    next `desc` or `section`, when the first of them that is content is a paragraph.
+
+    Only a paragraph: autosummary's class pages follow an empty `__init__` with the class's
+    own `rubric` and member tables, and C or rst examples follow a bare declaration with text
+    about the whole section; neither describes the `desc` before it."""
+    out: dict[int, list[Element]] = {}
+    for i, child in enumerate(children):
+        if child.tag != "desc" or child.get("domain") != "py":
+            continue
+        content = child.find("desc_content")
+        if content is not None and (len(content) or (content.text or "").strip()):
+            continue
+        following: list[Element] = []
+        for sibling in children[i + 1 :]:
+            if sibling.tag in ("desc", "section"):
+                break
+            following.append(sibling)
+        first = next((s for s in following if s.tag not in _IGNORED), None)
+        if first is not None and first.tag == "paragraph":
+            out[id(child)] = following
+    return out
 
 
 def _tagged(atom: Atom, tags: tuple[str, ...]) -> bool:
