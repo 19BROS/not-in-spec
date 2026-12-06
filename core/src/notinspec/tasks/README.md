@@ -286,6 +286,40 @@ reference and schema version. Design:
 
 ## Text and remaining integration
 
+### LLM writer / QC groundwork
+
+`tasks.wording.parse_wording` implements only QC 1 for the planned L0/L1/L3 writer:
+a JSON object with `text` and two or three distinct, nonempty `paraphrases`. Caller-owned
+writer metadata and references cannot be supplied by the response. Parser tests exercise
+schema validation only; they are not synthetic provider recordings. No LLM is wired yet.
+
+Proposed next integration, pending agreement on the per-level QC contract:
+
+- Generate references and apply the demo cap before spending writer calls. Frozen items
+  are reused with their original wording. Do not silently rewrite existing template items;
+  an intentional operator-version transition can create new candidates if required for demo.
+- L0/L1 writers receive the existing answer-free `Question` shape. Subject names are needed
+  for recall and are allowed. The answer remains internal (MCQ options are displayed as usual).
+- L3 writers receive the computed call and relevant documentation to describe its goal;
+  QC rejects explicit symbol/parameter names, missing argument values and invalid references.
+  Initially require values in an explicitly supported representation; unit conversions need
+  code validation, never acceptance based only on what the writer claims.
+- Keep L2's existing claim-question writer, checks and NLI self-check of every paraphrase;
+  do not rewrite those frozen questions through a second generic writer.
+- QC 4 reuses code-owned type/constraint checks. QC 5 compares non-copy usage references
+  against example calls; recall and claims need an explicit applicability policy.
+- Reject bad wording with a recorded QC reason. Quota/model/provider failure stops further
+  requests with partial output retained. Agree whether a bounded rewrite attempt is useful;
+  no silent fallback to a template that would bypass QC.
+- Use only an allowed FIIT model and append every raw attempt under `task-writer`.
+  After the prompt is settled, record real responses in an explicit offline-fixture workflow;
+  CI replays them using the fake provider. Round-trip QC 6 is outside this initial scope.
+
+The lead should confirm the per-level interpretation of QC 2/3 and the frozen-template
+transition. The L2 owner should confirm reuse of the existing writer; the run owner should
+review cap/retry/result wiring. These are integration questions, not a request to change
+references through an LLM.
+
 `TemplateWriter` is explicitly a local template implementation (`template-v4` for L0, `template-v2` for L1).
 It creates two deterministic wording variants. `TaskTextWriter.write(Question) -> TaskText`
 is the replacement interface for a recorded/fake or eventual LLM writer. Never send a whole
