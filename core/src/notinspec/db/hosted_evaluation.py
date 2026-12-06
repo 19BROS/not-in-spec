@@ -39,13 +39,13 @@ from notinspec.pipeline import (
 )
 from notinspec.results import Level, ModelRun
 from notinspec.runner import (
-    GROQ,
     ModelClient,
     Provider,
     QuotaExhausted,
     RateLimited,
 )
 from notinspec.runner.executor import EvaluatorUnavailable, StopReason
+from notinspec.runner.openai_compat import GROQ_EVALUATION
 from notinspec.tasks import TestItem
 
 MAX_QUOTA_DELAY = 24 * 60 * 60
@@ -69,13 +69,13 @@ class HostedEvaluation:
         self.engine = engine
         self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
-        selected_model = model or GROQ.default_model
+        selected_model = model or GROQ_EVALUATION.default_model
         assert selected_model is not None
         self.model = selected_model
         self.l2 = l2
         self.client = ModelClient(
             provider,
-            limits=GROQ.limiters(),
+            limits=GROQ_EVALUATION.limiters(),
             cache=DbResponseCache(engine),
             max_retry_after=MAX_QUOTA_DELAY,
         )
@@ -87,7 +87,7 @@ class HostedEvaluation:
         calls = DbCallLog(self.engine)
         plan: Plan | None = None
         modes = Profile().modes
-        model_runs: tuple[ModelRun, ...] = (model_under_test(self.model, GROQ.name),)
+        model_runs: tuple[ModelRun, ...] = (model_under_test(self.model, GROQ_EVALUATION.name),)
         with Session(self.engine) as session, session.begin():
             run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
             project = session.get_one(models.Project, run.project_id)
@@ -130,7 +130,7 @@ class HostedEvaluation:
             version,
             items,
             model_runs,
-            clients={GROQ.name: self.client},
+            clients={GROQ_EVALUATION.name: self.client},
             results=store,
             calls=calls,
             levels=levels,

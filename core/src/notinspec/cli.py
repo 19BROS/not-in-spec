@@ -69,6 +69,7 @@ from notinspec.runner import (
     RecordingProvider,
     TransientError,
 )
+from notinspec.runner.openai_compat import GROQ_EVALUATION
 from notinspec.timing import measure
 from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
@@ -756,7 +757,7 @@ def _run(args: argparse.Namespace) -> int:
         modes=tuple(m for m in MODES if m in (args.mode or DEMO.modes)),
         per_level=None if args.all_items else args.per_level,
     )
-    spec = PROVIDERS[args.provider]
+    spec = GROQ_EVALUATION if args.provider == GROQ.name else PROVIDERS[args.provider]
     models = (args.model,) if args.model else config.pr_models
     if not models and spec.default_model is not None:
         models = (spec.default_model,)
