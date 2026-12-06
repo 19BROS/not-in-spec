@@ -91,6 +91,52 @@ def test_prose_after_a_desc_stays_in_the_section() -> None:
     assert chunks[0].text == "# Low-level\n\nIntro.\n\nAfter the function."
 
 
+def _py(objtype: str, name: str, content: str = "") -> str:
+    return _desc(objtype, name, content).replace("<desc ", '<desc domain="py" ', 1)
+
+
+def test_description_after_an_empty_desc_is_its_own() -> None:
+    # Django: `.. method:: filter(*args, **kwargs)`, then its text unindented
+    body = _section(
+        "filter()",
+        _py("method", "filter")
+        + "<index entries='x'/><paragraph>Returns a new QuerySet.</paragraph>"
+        + "<versionmodified type='versionadded' version='5.0'><paragraph>New.</paragraph>"
+        + "</versionmodified>"
+        + _py("method", "exclude")
+        + "<paragraph>Excludes.</paragraph>"
+        + _section("Details", "<paragraph>More.</paragraph>"),
+    )
+    chunks = _chunks(body)
+    # the section has no text of its own left, so it gives no chunk
+    assert [c.heading_path for c in chunks] == [
+        ("filter()", "filter()"),
+        ("filter()", "exclude()"),
+        ("filter()", "Details"),
+    ]
+    assert chunks[0].text == "## filter()\n\n`filter`\n\nReturns a new QuerySet.\n\nNew."
+    assert [d for b in chunks[0].blocks for d in b.directives] == [("versionadded", "5.0")]
+    assert chunks[1].text == "## exclude()\n\n`exclude`\n\nExcludes."
+
+
+def test_what_follows_an_empty_desc_stays_unless_it_starts_with_a_paragraph() -> None:
+    # autosummary: an empty `__init__`, then the class's own rubric and member table
+    rubric = "<rubric>Methods</rubric><paragraph>Table.</paragraph>"
+    c_decl = _desc("function", "f").replace("<desc ", '<desc domain="c" ', 1)
+    for body in (_py("method", "__init__") + rubric, c_decl + "<paragraph>Not f.</paragraph>"):
+        chunks = _chunks(_section("Page", body))
+        assert chunks[0].heading_path == ("Page",)
+        assert chunks[1].text.count("\n\n") == 1  # heading and signature only
+
+
+def test_a_desc_with_content_keeps_what_follows_in_the_section() -> None:
+    ping = _py("function", "ping", "<paragraph>Ping.</paragraph>")
+    body = _section("Page", ping + "<paragraph>After.</paragraph>")
+    chunks = _chunks(body)
+    assert chunks[0].text == "# Page\n\nAfter."
+    assert chunks[1].text == "## ping()\n\n`ping`\n\nPing."
+
+
 def test_signatures() -> None:
     signature = (
         "<desc_annotation>class </desc_annotation><desc_addname>urllib3.util.</desc_addname>"

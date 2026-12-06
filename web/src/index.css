@@ -206,6 +206,31 @@ h3 {
   background: var(--warn-soft);
   color: var(--warn);
 }
+.banner.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.banner.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+/* run progress */
+.progress-head {
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.progress-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.log {
+  margin: 0;
+  min-height: 120px;
+}
 
 /* cards */
 .card {
@@ -515,6 +540,10 @@ a.bar-row:hover {
 .step-icon.idle {
   border: 1.5px solid var(--line-strong);
 }
+.step-icon.running {
+  border: 4px solid var(--accent);
+  background: #fff;
+}
 .step-label {
   font-size: 13px;
   display: flex;
@@ -797,4 +826,7 @@ input:focus {
   .level-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.stack-top {
+  margin-top: 16px;
 }

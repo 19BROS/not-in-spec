@@ -9,8 +9,9 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from notinspec.cli import main
-from notinspec.db import models, reads, save
+from notinspec.db import models, reads, rows, save
 from notinspec.db.importer import import_runs
+from notinspec.findings import Evidence, Finding
 
 TRIO = Path(__file__).parents[2] / "examples" / "sphinx" / "trio" / "notinspec.yaml"
 
@@ -131,3 +132,37 @@ def test_a_run_json_postgres_jsonb_refuses_does_not_break_the_list(engine: Engin
     assert (by_id["r-nul"]["counts"], by_id["r-nul"]["document"]) == (None, True)
     assert by_id["r-ok"]["counts"] == {"files": 1}
     assert reads.run_document(engine, "r-nul") is not None  # the dashboard still opens it
+
+
+def _finding(check: str, confidence: str, quote: str) -> dict[str, object]:
+    evidence = (
+        Evidence("claim", f"c/{quote}", quote, "s1", chunk_id="c", quote=quote),
+        Evidence("signature", "lib.f", "f(x: int)", "s1", chunk_id="c"),
+    )
+    found = Finding(check, "type-mismatch", "lib.f", "m", confidence, evidence,  # type: ignore[arg-type]
+                    versions=(("k2", "1"),))  # fmt: skip
+    return rows.plain(found)  # type: ignore[no-any-return]
+
+
+def test_findings_are_stored_once_per_key_and_read_most_trusted_first(engine: Engine) -> None:
+    low = _finding("K5a", "low", "x is a str")
+    medium = _finding("K2", "medium", "x is an int")
+    with Session(engine) as session, session.begin():
+        project = save.project(session, "lib")
+        run = models.Run(public_id="r-f", project_id=project.id, trigger="cli", status="done",
+                         tool_version="0")  # fmt: skip
+        empty = models.Run(public_id="r-none", project_id=project.id, trigger="cli",
+                           status="done", tool_version="0")  # fmt: skip
+        session.add_all([run, empty])
+        session.flush()
+        assert save.findings(session, run, [low, medium, low]) == 2
+        assert save.findings(session, run, [medium]) == 0  # already stored for this run
+
+    found = reads.findings(engine, "r-f")
+    assert found is not None
+    assert [(f["check"], f["confidence"]) for f in found] == [("K2", "medium"), ("K5a", "low")]
+    assert found[0]["key"] == medium["key"]
+    assert found[0]["versions"] == {"k2": "1"}
+    assert [e["ref"] for e in found[0]["evidence"]] == ["c/x is an int", "lib.f"]
+    assert reads.findings(engine, "r-none") == []
+    assert reads.findings(engine, "no-such-run") is None

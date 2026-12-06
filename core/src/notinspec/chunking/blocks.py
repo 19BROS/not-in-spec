@@ -89,6 +89,10 @@ class Block:
     # "urllib3.util.Retry"). Autodoc writes the object's own module into the title, so the
     # docs name an import path the symbol is not documented under (`Inventory.aliases`)
     xrefs: tuple[tuple[str, str], ...] = ()
+    # signature of a Sphinx class: the bases of its autodoc "Bases:" line, in documented order
+    # (`Symbol.bases`): a cross-reference's target ("urllib3.HTTPConnectionPool", "object"),
+    # else the name as written ("RequestMethods")
+    bases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

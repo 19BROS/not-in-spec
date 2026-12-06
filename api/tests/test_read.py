@@ -147,6 +147,23 @@ def test_run_document(client: TestClient, db: object, monkeypatch: pytest.Monkey
     assert client.get("/runs/a b/run.json").status_code == 422
 
 
+def test_run_findings(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    found = [
+        {
+            "key": "k", "check": "K2", "kind": "type-mismatch", "subject": "lib.f",
+            "message": "m", "confidence": "medium", "evidence": [], "nli": [], "versions": {},
+        }
+    ]  # fmt: skip
+    by_run = {"r1": found, "r2": []}
+    monkeypatch.setattr(
+        read.reads, "findings", lambda engine, run_id: by_run.get(run_id) if engine is db else None
+    )
+    assert client.get("/runs/r1/findings").json() == found
+    assert client.get("/runs/r2/findings").json() == []  # checks found nothing
+    assert client.get("/runs/r3/findings").status_code == 404
+    assert client.get("/runs/a b/findings").status_code == 422
+
+
 def test_reads_with_the_database_down(
     client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -155,5 +172,7 @@ def test_reads_with_the_database_down(
 
     monkeypatch.setattr(read.reads, "runs", down)
     monkeypatch.setattr(read.reads, "run_document", down)
+    monkeypatch.setattr(read.reads, "findings", down)
     assert client.get("/runs").status_code == 503
+    assert client.get("/runs/r1/findings").status_code == 503
     assert client.get("/runs/r1/run.json").status_code == 503
