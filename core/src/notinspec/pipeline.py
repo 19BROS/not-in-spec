@@ -13,12 +13,13 @@ from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 
+from notinspec.adapters.python import ApiIndex
 from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
 from notinspec.examples import Example, ExampleCallRecords, example_call_records
 from notinspec.ingestion import Ingestion
-from notinspec.inventory import Conflict, Inventory
+from notinspec.inventory import Conflict, Inventory, build_inventory
 from notinspec.nli import NliModel
 from notinspec.results import (
     LEVELS,
@@ -53,6 +54,7 @@ from notinspec.tasks.l3 import generate_l3
 from notinspec.tasks.models import ExistsReference, GenerationResult, TestItem
 from notinspec.timing import measure
 from notinspec.verify.comprehension import comprehension_prompt, evaluate_comprehension
+from notinspec.verify.l3 import evaluate_usage, usage_prompt
 from notinspec.verify.recall import evaluate_recall, recall_prompt
 
 log = logging.getLogger(__name__)
@@ -166,6 +168,19 @@ def comprehension_items(
         lambda item: (
             partial(comprehension_prompt, item),
             partial(evaluate_comprehension, item, nli),
+        ),
+    )
+
+
+def usage_items(items: Sequence[TestItem], chunks: Sequence[Chunk]) -> tuple[ExecutionItem, ...]:
+    inventory = build_inventory(chunks).inventory
+    api = ApiIndex(inventory)
+    return _execution_items(
+        items,
+        chunks,
+        lambda item: (
+            partial(usage_prompt, item),
+            partial(evaluate_usage, item, api, inventory.changes),
         ),
     )
 
@@ -286,7 +301,11 @@ GENERATORS: Mapping[Level, Generator] = {
     "L3": generate_l3,
 }
 # How the executor asks and evaluates the items of a level.
-PRESENTERS: Mapping[Level, Presenter] = {"L0": recall_items, "L1": recall_items}
+PRESENTERS: Mapping[Level, Presenter] = {
+    "L0": recall_items,
+    "L1": recall_items,
+    "L3": usage_items,
+}
 
 
 @dataclass(frozen=True)
