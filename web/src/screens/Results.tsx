@@ -96,9 +96,10 @@ export function Results(props: {
   const [mode, setMode] = useState<Mode>(linkedMode ?? (run.modes.includes('gold') ? 'gold' : (run.modes[0] ?? 'gold')))
   const [level, setLevel] = useState<Level | 'all'>('all')
   // the items table can be narrowed to one section (chunk) and to failed items, from "Worst sections"
-  // ?section=<chunk id> (the PR comment links worst sections so) opens with that section's failed items
+  // ?section=<chunk id> opens with that section's items; with ?mode= too (the PR comment and the
+  // report link a section that failed for one model and mode) only the failed ones
   const [section, setSection] = useState<string | null>(props.section ?? null)
-  const [failedOnly, setFailedOnly] = useState(props.section != null)
+  const [failedOnly, setFailedOnly] = useState(props.section != null && linkedMode !== undefined)
   const failed = failedItems(run, model, mode)
 
   useEffect(() => {
