@@ -86,15 +86,15 @@ def _item(item_id: str, level: str, chunk: str) -> ItemInfo:
     )  # type: ignore[arg-type]
 
 
-def _result(item: ItemInfo, mode: str, passed: bool) -> Result:
+def _result(item: ItemInfo, mode: str, passed: bool, model: str = "m") -> Result:
     return Result(
         item.id,
         item.level,
-        "m",
+        model,
         mode,  # type: ignore[arg-type]
         "evaluated",
         answer="a",
-        call=f"hash-{item.id}-{mode}",
+        call=f"hash-{item.id}-{model}-{mode}",
         score=1.0 if passed else 0.0,
         category="success" if passed else "wrong-answer",
         evaluator="e",
@@ -103,6 +103,7 @@ def _result(item: ItemInfo, mode: str, passed: bool) -> Result:
 
 
 def test_the_comment_lists_changed_sections_with_what_the_run_found_there() -> None:
+    # answers are counted per level, model and mode, never pooled (SPEC §1)
     l1, l2, other = _item("i1", "L1", "a2"), _item("i2", "L2", "a1"), _item("i3", "L1", "b1")
     results = RunResults(
         "pr-run",
@@ -110,7 +111,7 @@ def test_the_comment_lists_changed_sections_with_what_the_run_found_there() -> N
         "2026-12-05T10:00:00+00:00",
         "0.0.0",
         ("none", "gold"),
-        (ModelRun("m", "groq", {}),),
+        (ModelRun("m", "groq", {}), ModelRun("n", "groq", {})),
         tuple(
             LevelState(lv, "available") if lv in ("L1", "L2") else LevelState(lv, "no-items", "-")
             for lv in LEVELS
@@ -121,6 +122,7 @@ def test_the_comment_lists_changed_sections_with_what_the_run_found_there() -> N
             _result(l1, "gold", False),
             _result(l2, "none", True),
             _result(l2, "gold", True),
+            _result(l1, "none", False, model="n"),
             _result(other, "none", False),
         ),
     )
@@ -143,7 +145,8 @@ def test_the_comment_lists_changed_sections_with_what_the_run_found_there() -> N
         "1 added, 1 removed). Claims, NLI scores and answers whose inputs did not change were "
         "reused.",
         "",
-        "- `lib > A` (changed): 2 claims kept, 1 dropped · answers passed L1 1/2, L2 2/2",
+        "- `lib > A` (changed): 2 claims kept, 1 dropped · answers passed "
+        "L1: m (none) 1/1, m (gold) 0/1, n (none) 0/1; L2: m (none) 1/1, m (gold) 1/1",
         "- `lib > E` (added)",
         "- `lib > D` (removed)",
     ]

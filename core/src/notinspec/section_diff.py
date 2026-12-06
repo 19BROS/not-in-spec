@@ -6,7 +6,8 @@ compared with the PR run's by chunk: a chunk ID survives text edits (SPEC §6.1)
 changed or removed, `added` or `removed` when all of them were.
 
 The PR comment lists the changed sections with the claims of this run in them and the results
-of their items, per level: counts only, never averaged across levels (AGENTS.md). Everything
+of their items per level, model and mode (SPEC §1): counts only, never pooled or averaged
+across levels, models or modes (AGENTS.md). Everything
 else of the run was reused where its inputs did not change (claims, NLI scores, answers); the
 paired comparison with the baseline and the verdict come later (SCRUM-89).
 """
@@ -142,14 +143,28 @@ def _found(
         if statuses:
             parts.append(f"{kept} claims kept, {len(statuses) - kept} dropped")
     if results is not None and chunks:
-        items = {i.id: i.level for i in results.items if i.chunk_id in chunks}
-        evaluated: Counter[str] = Counter()
-        passed: Counter[str] = Counter()
+        items = {i.id for i in results.items if i.chunk_id in chunks}
+        # one count per level × model × mode: never pooled (SPEC §1)
+        evaluated: Counter[tuple[str, str, str]] = Counter()
+        passed: Counter[tuple[str, str, str]] = Counter()
         for r in results.results:
             if r.item_id in items and r.status == "evaluated":
-                evaluated[r.level] += 1
-                passed[r.level] += bool(r.passed)
-        levels = [f"{lv} {passed[lv]}/{evaluated[lv]}" for lv in LEVELS if evaluated[lv]]
+                evaluated[r.level, r.model, r.mode] += 1
+                passed[r.level, r.model, r.mode] += bool(r.passed)
+        models = [m.model for m in results.models]
+        models += sorted({m for _, m, _ in evaluated} - set(models))
+        modes: list[str] = list(results.modes)
+        modes += sorted({md for _, _, md in evaluated} - set(modes))
+        levels = []
+        for lv in LEVELS:
+            cells = [
+                f"{m} ({md}) {passed[lv, m, md]}/{evaluated[lv, m, md]}"
+                for m in models
+                for md in modes
+                if evaluated[lv, m, md]
+            ]
+            if cells:
+                levels.append(f"{lv}: " + ", ".join(cells))
         if levels:
-            parts.append("answers passed " + ", ".join(levels))
+            parts.append("answers passed " + "; ".join(levels))
     return " · ".join(parts)
