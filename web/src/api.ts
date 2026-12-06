@@ -1,4 +1,11 @@
-import { RESULTS_SCHEMA, RESULTS_SCHEMA_VERSION, type DemoRun, type RunResults, type RunSummary } from './types'
+import {
+  RESULTS_SCHEMA,
+  RESULTS_SCHEMA_VERSION,
+  type DemoRun,
+  type RunProgress,
+  type RunResults,
+  type RunSummary,
+} from './types'
 
 // Runs come from the database first (GET /api/runs, /api/runs/<id>/run.json), then from the
 // demo run folders (GET /api/demo/runs[/<id>]) while the database has none. If the API is
@@ -119,4 +126,9 @@ export async function getResults(id: string): Promise<Loaded<RunResults>> {
     if (fallback.run_id === id) return { data: fallback, sample: true }
     throw e
   }
+}
+
+/** A hosted run's status and steps (GET /api/runs/<id>); NotFoundError for an unknown run. */
+export async function getProgress(id: string): Promise<RunProgress> {
+  return getJson<RunProgress>(`/api/runs/${encodeURIComponent(id)}`)
 }
