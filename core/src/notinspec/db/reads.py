@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, TypedDict
 
-from sqlalchemy import Engine, cast, exists, func, or_, select
+from sqlalchemy import Engine, case, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -66,7 +66,13 @@ def runs(engine: Engine, *, limit: int = MAX_RUNS) -> list[RunSummary]:
     """
     r, a = models.Run, models.RunArtifact
     has_results = exists().where(models.Result.run_id == r.id)
-    counts = cast(func.convert_from(a.content, "UTF8"), JSONB)["counts"]
+    document = func.convert_from(a.content, "UTF8")
+    # JSON allows \u0000 but Postgres jsonb does not (#136): such a run gets counts None
+    # instead of failing the whole list. pg_input_is_valid needs Postgres 16+ (we run 17).
+    counts = case(
+        (func.pg_input_is_valid(document, "jsonb"), cast(document, JSONB)["counts"]),
+        else_=None,
+    )
     query = (
         select(r, models.Project.slug, counts, a.id.is_not(None), has_results)
         .join(models.Project, models.Project.id == r.project_id)

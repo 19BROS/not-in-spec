@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, Protocol
 
 type Role = Literal["system", "user", "assistant"]
@@ -54,6 +54,9 @@ class Completion:
     finish_reason: str | None
     model: str  # exact model ID that answered, as reported by the provider
     raw: dict[str, Any]  # the provider's full response body; stored as-is, append-only
+    # an earlier run's answer to the same request (`db.stores.DbResponseCache`): this run sent
+    # nothing and pays nothing for it
+    reused: bool = field(default=False, compare=False)
 
 
 class ProviderError(Exception):
