@@ -72,12 +72,17 @@ def test_comment_cells_escape_markdown_and_html() -> None:
 def test_report_shows_results_failed_answers_and_findings_escaped() -> None:
     finding = {
         "check": "K2", "confidence": "medium", "subject": "lib.f", "message": "<x>",
-        "evidence": [{"section_id": "s1", "quote": "x is <int>"}],
+        "evidence": [
+            {"ref": "lib.f", "section_id": "5ec710", "breadcrumb": "lib > F", "quote": "x is <int>"}
+        ],
     }  # fmt: skip
-    page = render_results_report(sample(), [finding])
+    unreviewed = {**finding, "confidence": "low", "message": "not reviewed yet"}
+    page = render_results_report(sample(), [finding, unreviewed])
+    assert "not reviewed yet" not in page  # SPEC §6.5
+    assert "lib &gt; F" in page and "5ec710" not in page  # section_id is a hash
     assert "<script" not in page
     assert "Results per level" in page and "Worst sections" in page
     assert "6 answers, highest level first." in page  # the sample's failed answers
     assert "/#/runs/20261202T1000Z-urllib3-ab12/results?section=700a3c199769b228&amp;model=" in page
     assert "&lt;x&gt;" in page and "x is &lt;int&gt;" in page
-    assert "No findings stored" in render_results_report(sample())
+    assert "No findings for this run" in render_results_report(sample())

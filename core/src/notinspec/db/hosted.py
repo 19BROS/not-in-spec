@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
 from notinspec.config import ConfigError, load_config
-from notinspec.db import golden, models, progress, save
+from notinspec.db import golden, models, progress, reads, save
 from notinspec.db.importer import _artifacts
 from notinspec.demo import with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
@@ -411,7 +411,11 @@ class HostedService:
                 return finished
             comment = comment.replace(
                 NOT_EVALUATED,
-                render_results_comment(outcome.results, f"{self.public_url}/#/runs/{public_id}"),
+                render_results_comment(
+                    outcome.results,
+                    f"{self.public_url}/#/runs/{public_id}",
+                    reads.findings(self.engine, public_id) or (),
+                ),
             )
         results = outcome.results if outcome is not None else None
         document = self._run_document(folder, results, enabled=enabled)

@@ -417,6 +417,9 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     runner = HostedEvaluation(service.engine, provider, per_level=1)
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
+    comment = service.status(run_id)["comment_md"]
+    assert "| L0 |" in comment and "<!-- notinspec:verdict -->" in comment
+    assert f"/api/runs/{run_id}/report.html" in comment
     assert service.status(run_id)["verdict"] is None
     assert steps(service, run_id)["models"] == ("done", None, 4, 4)
     assert evaluation_steps(service, run_id) == dict.fromkeys(

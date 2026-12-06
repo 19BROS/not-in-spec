@@ -632,7 +632,7 @@ def render_results_comment(
                 f"`{_md(s.model)}` {MODE_LABEL[s.mode]}"
             )
 
-    reported = [f for f in findings if f.get("confidence") != "low"]
+    reported = _reviewed(findings)
     if reported:
         by_check = Counter(str(f["check"]) for f in reported)
         lines += ["", "**Findings in the docs:** " + ", ".join(
@@ -779,17 +779,21 @@ def _failed_items(results: RunResults, web: str) -> list[str]:
     return out
 
 
+def _reviewed(findings: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """Without `low` findings: the docs author sees those only after our review (SPEC §6.5)."""
+    return [f for f in findings if f["confidence"] != "low"]
+
+
 def _findings(findings: Sequence[Mapping[str, Any]]) -> list[str]:
     out = ["<h2>Findings in the docs</h2>"]
-    if not findings:
-        return [*out, "<p class=meta>No findings stored for this run.</p>"]
-    out.append(
-        "<p class=meta>Low confidence (an NLI check) means our team reviews it before the "
-        "author sees it.</p><table><tr><th>Check<th>Confidence<th>Subject<th>Message<th>Where"
-    )
-    for f in findings:
+    reported = _reviewed(findings)
+    if not reported:
+        return [*out, "<p class=meta>No findings for this run.</p>"]
+    out.append("<table><tr><th>Check<th>Confidence<th>Subject<th>Message<th>Where")
+    for f in reported:
         where = "<br>".join(
-            f"{_e(str(e.get('section_id') or e.get('pointer') or ''))}: "
+            # not `section_id`: it is a hash
+            f"{_e(str(e.get('breadcrumb') or e.get('pointer') or e['ref']))}: "
             f"<q>{_e(str(e.get('quote') or e.get('text') or ''))}</q>"
             for e in f.get("evidence", [])
         )
