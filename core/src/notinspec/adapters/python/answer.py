@@ -141,10 +141,13 @@ def hallucinations(answer: AnswerCalls, api: ApiIndex) -> tuple[Hallucination, .
     `print` or `requests.get` is not a hallucination of this API (maybe an `api-bypass`), and a
     name that could be several symbols (`ambiguous`) or is read from a value of unknown type is
     not known to be one. Only called names are seen, not an import that is never called. An
-    import path the docs name in cross-reference titles (`documented-alias`) is none either."""
+    import path the docs name in cross-reference titles (`documented-alias`) is none either, nor
+    a member that may come from an undocumented base (`UnresolvedCall.bases`, issue #88)."""
     found: list[Hallucination] = []
     for call in answer.unresolved:
         path = call.path
+        if call.bases:
+            continue
         if call.reason == "not-in-inventory" and path and path.split(".")[0] in api.packages:
             found.append(Hallucination("symbol", call.index, call.line, path, call.symbol))
     for record in answer.calls:

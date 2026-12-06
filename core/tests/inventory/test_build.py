@@ -102,6 +102,27 @@ def test_directive_outside_an_api_description_gives_no_change(tmp_path: Path) ->
     assert _api(tmp_path, body).inventory == Inventory(())
 
 
+def test_signature_name_that_is_not_a_python_path_gives_no_symbol(tmp_path: Path) -> None:
+    # Django: `.. attribute:: kind = 'day'` and `.. method:: has_perm(perm, obj=None):`, which
+    # Sphinx cannot parse, so the whole text is the name
+    bad = "".join(
+        f'<desc domain="py" objtype="{objtype}"><desc_signature>'
+        f"<desc_name>{name}</desc_name></desc_signature><desc_content/></desc>"
+        for objtype, name in (("attribute", "kind = 'day'"), ("method", "has_perm(perm):"))
+    )
+    good = (
+        '<desc domain="py" objtype="function"><desc_signature fullname="run" module="pkg">'
+        "<desc_addname>pkg.</desc_addname><desc_name>run</desc_name><desc_parameterlist/>"
+        "</desc_signature><desc_content/></desc>"
+    )
+    built = _api(tmp_path, f"<section ids='a'><title>A</title>{bad}{good}</section>")
+    assert [s.path for s in built.inventory.symbols] == ["pkg.run"]
+    assert built.warnings == (
+        "signature name is not a Python path, skipped: \"kind = 'day'\"",
+        "signature name is not a Python path, skipped: 'has_perm(perm):'",
+    )
+
+
 def test_same_symbol_documented_twice_is_one_symbol(tmp_path: Path) -> None:
     built = _api(
         tmp_path, API + API.replace('ids="api"', 'ids="again"').replace(">API<", ">Again<")
@@ -245,3 +266,88 @@ def test_hydra_zen_parameter_deprecations() -> None:
 def test_trio_has_no_version_directives() -> None:
     built = build_inventory(_read(EXAMPLES / "trio" / "xml"))
     assert built.inventory.changes == () and built.inventory.symbols
+
+
+def _class(name: str, content: str, objtype: str = "class") -> str:
+    return (
+        f'<desc domain="py" objtype="{objtype}"><desc_signature fullname="{name}" module="pkg">'
+        f"<desc_name>{name}</desc_name><desc_parameterlist/></desc_signature>"
+        f"<desc_content>{content}</desc_content></desc>"
+    )
+
+
+def _bases_line(*bases: str) -> str:
+    return f"<paragraph>Bases: {', '.join(bases)}</paragraph>"
+
+
+def test_bases_line_gives_symbol_bases(tmp_path: Path) -> None:
+    """Issue #88. A cross-reference gives its target (`refid`, the anchor of `refuri`, also to
+    another project), plain text the name as written; type arguments in brackets are no base.
+    Only autodoc's English line, first in a class's or exception's content."""
+    obj = (
+        '<reference internal="0" reftitle="(in Python v3.15)" '
+        'refuri="https://docs.python.org/3/library/functions.html#object">'
+        '<literal classes="xref py py-class">object</literal></reference>'
+    )
+    generic = (
+        '<reference internal="0" refuri="https://docs.python.org/3/library/typing.html#typing.Generic">'
+        "<literal>Generic</literal></reference>["
+        '<reference classes="typevarref" internal="0" refuri="https://docs.python.org/3/library/typing.html#typing.TypeVar">'
+        "<literal>T</literal></reference>]"
+    )
+    body = "".join(
+        (
+            _class("Base", _bases_line(obj)),
+            _class(
+                "Pool",
+                _bases_line(
+                    '<reference internal="1" refid="pkg.Base" reftitle="pkg.base.Base">'
+                    '<literal classes="xref py py-class">Base</literal></reference>',
+                    '<literal classes="xref py py-class">Mixin</literal>',
+                )
+                + "<paragraph>A pool.</paragraph>",
+            ),
+            _class(
+                "Secure",
+                _bases_line(
+                    '<reference internal="1" refuri="other#pkg.Pool"><literal>Pool</literal>'
+                    "</reference>"
+                ),
+            ),
+            _class("Stream", _bases_line(generic)),
+            _class("Failure", _bases_line("<literal>Exception</literal>"), "exception"),
+            _class(
+                "Later", "<paragraph>A class.</paragraph>" + _bases_line("<literal>X</literal>")
+            ),
+            _class("Translated", "<paragraph>Základy: <literal>X</literal></paragraph>"),
+            _class("helper", _bases_line("<literal>X</literal>"), "function"),
+        )
+    )
+    built = _api(tmp_path, body)
+    assert {s.path: s.bases for s in built.inventory.symbols} == {
+        "pkg.Base": ("object",),
+        "pkg.Pool": ("pkg.Base", "Mixin"),
+        "pkg.Secure": ("pkg.Pool",),
+        "pkg.Stream": ("typing.Generic",),
+        "pkg.Failure": ("Exception",),
+        "pkg.Later": (),
+        "pkg.Translated": (),
+        "pkg.helper": (),
+    }
+    texts = [b for c in _read(tmp_path) for b in c.blocks if b.kind == "text"]
+    assert texts[0].bases == ()  # the line stays a text block; only signatures carry bases
+    assert any("Bases: `Base`, `Mixin`" in c.text for c in _read(tmp_path))
+
+
+def test_different_bases_of_one_class_are_a_conflict(tmp_path: Path) -> None:
+    pool = _class("Pool", _bases_line("<literal>A</literal>"))
+    again = _class("Pool", _bases_line("<literal>B</literal>"))
+    built = _api(
+        tmp_path,
+        f'<section ids="one"><title>One</title>{pool}</section>'
+        f'<section ids="two"><title>Two</title>{again}</section>',
+    )
+    assert [s.bases for s in built.inventory.symbols] == [("A",)]
+    assert [(c.subject, c.attribute, c.kept, c.other) for c in built.conflicts] == [
+        ("pkg.Pool", "bases", "A", "B")
+    ]
