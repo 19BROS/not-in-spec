@@ -6,7 +6,7 @@ the answers jev gave in `experiments/nli` runs 013 and 014 through the core code
 
 import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,11 +21,18 @@ from notinspec.jev.grade import QUESTION as GRADE_QUESTION
 from notinspec.jev.nli import QUESTION as NLI_QUESTION
 from notinspec.jev.nli import V0, v0_state
 from notinspec.jev.recorded import recording
+from notinspec.nli import NliModel, NliScores
 from notinspec.runner import Completion
 from notinspec.tasks import ClaimReference, Subject, TaskText
 from notinspec.tasks import TestItem as Item
 from notinspec.tasks.l2 import premise
-from notinspec.tasks.l2_eval import L2_EVAL_VERSION, L2Answer, evaluate_l2
+from notinspec.tasks.l2_eval import (
+    L2_EVAL_VERSION,
+    L2Answer,
+    evaluate_l2,
+    jev_of,
+    uses_jev_grade,
+)
 from notinspec.verify.comprehension import evaluate_comprehension
 
 ROOT = Path(__file__).parents[3]
@@ -167,6 +174,58 @@ def test_the_executor_records_the_grade() -> None:
     )
     empty = evaluate_comprehension(item(), nli, Completion("", None, "stop", "m", {}), None)
     assert (empty.evaluator, empty.category) == ("l2-jev-grade", "invalid-format")
+
+
+class Wrapped:
+    """A wrapper like the `CachedNli` of #153: the model it wraps in `inner`, every NLI call
+    forwarded and counted."""
+
+    def __init__(self, inner: NliModel) -> None:
+        self.inner = inner
+        self.model_id = inner.model_id
+        self.scored: list[tuple[str, str]] = []
+
+    @property
+    def revision(self) -> str:
+        return self.inner.revision
+
+    @property
+    def decision_rule(self) -> Any:
+        return self.inner.decision_rule
+
+    def score(self, pairs: Sequence[tuple[str, str]]) -> list[NliScores]:
+        self.scored.extend(pairs)
+        return self.inner.score(pairs)
+
+
+def test_a_wrapped_jev_nli_still_grades_and_confirms_through_the_wrapper() -> None:
+    """The worker wraps the run's NLI (`CachedNli`, #153): jev-grade stays on, at any depth, and
+    the confirmation of a `correct` grade goes through the wrapper, so it can be cached."""
+    proxy = Proxy({"seconds": "correct", "minutes": "wrong"}, {"seconds": "entailment"})
+    jev, _ = jev_nli(proxy)
+    outer = Wrapped(jev)
+    nli = Wrapped(outer)  # two layers: the unwrap loops
+    assert jev_of(nli) is jev and uses_jev_grade(nli)
+    completion = Completion("seconds", None, "stop", "m", {})
+    graded = evaluate_comprehension(item(), nli, completion, None)
+    assert (graded.evaluator, graded.category) == ("l2-jev-grade", "success")
+    assert graded.detail["grade"]["choice"] == "correct"
+    assert graded.detail["nli"]["model_id"] == "jev-openrouter/nli-v0"
+    wrong = evaluate_comprehension(item(), nli, Completion("minutes", None, "stop", "m", {}), None)
+    assert (wrong.evaluator, wrong.category) == ("l2-jev-grade", "wrong-answer")
+    # the grades go to jev directly, the one confirmation through both wrappers
+    confirmed = [(premise(QUESTION, "seconds"), CLAIM)]
+    assert nli.scored == outer.scored == confirmed
+    asked = [next(iter(b["questions"])) for b in proxy.bodies]
+    assert asked == [GRADE_QUESTION, NLI_QUESTION, GRADE_QUESTION]
+
+
+def test_a_wrapper_around_the_local_model_is_not_jev() -> None:
+    class Local:  # the bottom of the chain has no `inner`
+        model_id = "local"
+
+    nli = Wrapped(Wrapped(Local()))  # type: ignore[arg-type]
+    assert jev_of(nli) is None and not uses_jev_grade(nli)
 
 
 def test_a_spent_budget_stops_before_the_grade() -> None:

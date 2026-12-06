@@ -1,10 +1,10 @@
 """L2 evaluation (SPEC §6.10, design §6): the model's answer, with the question it was asked,
 against the claim. The LLM judge for `unclear` answers comes after the live demo.
 
-- jev (`NLI_PROVIDER=jev`, the NLI is a `JevNli`): `jev-grade` grades the answer correct / wrong /
-  unclear. A `correct` grade stands only if jev NLI (premise "Q: … A: …", hypothesis the claim)
-  also says entailment; otherwise the answer is `unclear`, for the judge. `wrong` and `unclear`
-  stay as graded (run 014 amendment 2, run 017).
+- jev (`NLI_PROVIDER=jev`, the NLI is a `JevNli`, wrapped or not): `jev-grade` grades the
+  answer correct / wrong / unclear. A `correct` grade stands only if jev NLI (premise
+  "Q: … A: …", hypothesis the claim) also says entailment; otherwise the answer is `unclear`, for
+  the judge. `wrong` and `unclear` stay as graded (run 014 amendment 2, run 017).
 - the local model (`NLI_PROVIDER=local`): NLI alone, entailment / contradiction / neutral →
   correct / wrong / unclear.
 """
@@ -52,9 +52,18 @@ class L2Result:
     eval_version: int = L2_EVAL_VERSION
 
 
+def jev_of(nli: NliModel) -> JevNli | None:
+    """The run's `JevNli`, also under a wrapper that keeps the model it wraps in `inner` (the
+    `CachedNli` of #153 reuses NLI scores across runs, SCRUM-105); None on the local model."""
+    model: object = nli
+    while not isinstance(model, JevNli) and (inner := getattr(model, "inner", None)) is not None:
+        model = inner
+    return model if isinstance(model, JevNli) else None
+
+
 def uses_jev_grade(nli: NliModel) -> bool:
     """jev grades the answers when the run's NLI is jev."""
-    return isinstance(nli, JevNli)
+    return jev_of(nli) is not None
 
 
 def evaluate_l2(answers: Sequence[L2Answer], nli: NliModel) -> list[L2Result]:
@@ -68,8 +77,8 @@ def evaluate_l2(answers: Sequence[L2Answer], nli: NliModel) -> list[L2Result]:
     asked = [i for i, a in enumerate(answers) if a.answer.strip()]
     premises = {i: premise(answers[i].question, answers[i].answer) for i in asked}
     decided: dict[int, _Decision]
-    if isinstance(nli, JevNli):
-        decided = _jev_grade(nli, answers, claims, premises)
+    if (jev := jev_of(nli)) is not None:
+        decided = _jev_grade(nli, JevGrade.of(jev), answers, claims, premises)
     else:
         scored = nli.score([(premises[i], claims[i]) for i in asked]) if asked else []
         local = NliVersion.of(nli)
@@ -91,11 +100,17 @@ type _Decision = tuple[L2Outcome, NliScores | None, NliVersion | None, Grade | N
 
 
 def _jev_grade(
-    nli: JevNli, answers: Sequence[L2Answer], claims: Sequence[str], premises: dict[int, str]
+    nli: NliModel,
+    grader: JevGrade,
+    answers: Sequence[L2Answer],
+    claims: Sequence[str],
+    premises: dict[int, str],
 ) -> dict[int, _Decision]:
+    """`nli` confirms the `correct` grades: the run's NLI as given, so a wrapper that caches
+    scores reuses its confirmations."""
     asked = list(premises)
     triples = [(answers[i].question, answers[i].answer, claims[i]) for i in asked]
-    grades = dict(zip(asked, JevGrade.of(nli).grade(triples) if asked else [], strict=True))
+    grades = dict(zip(asked, grader.grade(triples) if asked else [], strict=True))
     to_confirm = [i for i in asked if grades[i].choice == "correct"]
     scored = nli.score([(premises[i], claims[i]) for i in to_confirm]) if to_confirm else []
     confirmations = dict(zip(to_confirm, scored, strict=True))
