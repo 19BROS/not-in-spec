@@ -176,3 +176,19 @@ def test_reads_with_the_database_down(
     assert client.get("/runs").status_code == 503
     assert client.get("/runs/r1/findings").status_code == 503
     assert client.get("/runs/r1/run.json").status_code == 503
+
+
+def test_run_report(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    sample = results.loads(SAMPLE.read_bytes())
+    serve(lambda run_id: sample if run_id == sample.run_id else _missing(run_id))
+    monkeypatch.setattr(read.reads, "findings", lambda engine, run_id: [])
+    response = client.get(f"/runs/{sample.run_id}/report.html")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert f"<h1>{sample.project} results</h1>" in response.text
+    assert client.get("/runs/nope/report.html").status_code == 404
+    assert client.get("/runs/a b/report.html").status_code == 422
+
+
+def _missing(run_id: str) -> results.RunResults:
+    raise LookupError(run_id)

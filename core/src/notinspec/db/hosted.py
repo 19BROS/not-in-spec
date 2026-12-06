@@ -28,7 +28,7 @@ from notinspec.db.importer import _artifacts
 from notinspec.demo import with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
-from notinspec.report import NOT_EVALUATED
+from notinspec.report import NOT_EVALUATED, render_results_comment
 from notinspec.results import RunResults
 from notinspec.upload import extract_archive, process_upload
 
@@ -411,7 +411,7 @@ class HostedService:
                 return finished
             comment = comment.replace(
                 NOT_EVALUATED,
-                "Evaluation completed. The results page shows each level, model and mode.",
+                render_results_comment(outcome.results, f"{self.public_url}/#/runs/{public_id}"),
             )
         results = outcome.results if outcome is not None else None
         document = self._run_document(folder, results, enabled=enabled)

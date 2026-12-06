@@ -16,6 +16,7 @@ from notinspec import results
 from notinspec.db import reads
 from notinspec.db.results import DbResultStore, RunNotStarted
 from notinspec.diagnosis import with_diagnoses
+from notinspec.report import render_results_report
 from notinspec_api.database import engine
 
 router = APIRouter()
@@ -119,3 +120,31 @@ def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Respon
     except DATABASE_DOWN as error:
         raise _unavailable() from error
     return Response(results.dumps(found), media_type="application/json")
+
+
+@router.get(
+    "/runs/{run_id}/report.html",
+    responses={
+        200: {"description": "The run's HTML report", "content": {"text/html": {}}},
+        **_ERRORS,
+    },
+)
+def run_report(
+    run_id: str,
+    load: Annotated[Loader, Depends(loader)],
+    db: Annotated[Engine, Depends(engine)],
+) -> Response:
+    """The run's HTML report (`notinspec.report.render_results_report`): results per level,
+    worst sections, failed answers and findings. Built on read, so it is always current."""
+    if not _RUN_ID.fullmatch(run_id):
+        raise HTTPException(422, "bad run id")
+    try:
+        found = load(run_id)
+        findings = reads.findings(db, run_id) or []
+    except RunNotStarted as error:
+        raise HTTPException(404, "the run has no results yet") from error
+    except LookupError as error:
+        raise HTTPException(404, "run not found") from error
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    return Response(render_results_report(found, findings), media_type="text/html")
