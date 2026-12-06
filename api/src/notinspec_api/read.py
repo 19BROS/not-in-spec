@@ -80,6 +80,28 @@ def run_document(run_id: str, db: Annotated[Engine, Depends(engine)]) -> Respons
 
 
 @router.get(
+    "/runs/{run_id}/findings",
+    responses={
+        404: {"description": "Unknown run"},
+        422: {"description": "Malformed run ID"},
+        **_DOWN,
+    },
+)
+def run_findings(run_id: str, db: Annotated[Engine, Depends(engine)]) -> list[reads.FindingView]:
+    """The run's cross-check findings (`notinspec.db.reads.findings`), most trusted first.
+    Empty when its checks found nothing or did not run."""
+    if not _RUN_ID.fullmatch(run_id):
+        raise HTTPException(422, "bad run id")
+    try:
+        found = reads.findings(db, run_id)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    if found is None:
+        raise HTTPException(404, "run not found")
+    return found
+
+
+@router.get(
     "/runs/{run_id}/results",
     responses={200: {"description": "notinspec-run-results v1", **_JSON}, **_ERRORS},
 )
