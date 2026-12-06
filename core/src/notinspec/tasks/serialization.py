@@ -48,6 +48,12 @@ def _record(value: Any, cls: Any, extra: tuple[str, ...] = ()) -> dict[str, Any]
     return dict(value)
 
 
+def _dict(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError("expected a JSON object")
+    return value
+
+
 def _array(value: Any) -> list[Any]:
     if not isinstance(value, list):
         raise ValueError("expected a JSON array")
@@ -117,7 +123,8 @@ def _item(value: Any) -> TestItem:
     data["reference"] = _reference(data["reference"])
     data["sources"] = tuple(_source(s) for s in _array(data["sources"]))
     data["chunk_ids"] = tuple(_array(data["chunk_ids"]))
-    wording = _record(data["wording"], TaskText)
+    # `self_check` came later: items exported or stored before it have none
+    wording = _record({"self_check": None, **_dict(data["wording"])}, TaskText)
     wording["paraphrases"] = tuple(_array(wording["paraphrases"]))
     data["wording"] = TaskText(**wording)
     item = TestItem(**data)
