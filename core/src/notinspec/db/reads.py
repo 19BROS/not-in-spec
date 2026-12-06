@@ -32,6 +32,27 @@ class RunSummary(TypedDict):
     counts: dict[str, Any] | None  # `counts` of the run.json; None until it has one
 
 
+class FindingView(TypedDict):
+    """One finding of a run; the web's `Finding` (web/src/types.ts) mirrors it.
+
+    The shape of `notinspec.findings.Finding`. `low` confidence (an NLI check) means our team
+    has not reviewed it yet (SPEC §6.5): the web shows it apart, the PR comment does not.
+    """
+
+    key: str
+    check: str
+    kind: str
+    subject: str
+    message: str
+    confidence: str
+    evidence: list[dict[str, Any]]
+    nli: list[dict[str, Any]]
+    versions: dict[str, Any]
+
+
+_CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
 def _utc(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
@@ -80,3 +101,34 @@ def run_document(engine: Engine, public_id: str) -> bytes | None:
             .join(r, r.id == a.run_id)
             .where(r.public_id == public_id, a.name == RUN_DOCUMENT)
         )
+
+
+def findings(engine: Engine, public_id: str) -> list[FindingView] | None:
+    """The run's findings, most trusted first, then by check and subject; None for an unknown run.
+
+    A run whose checks found nothing (or did not run) has an empty list.
+    """
+    r, f = models.Run, models.Finding
+    with Session(engine) as session:
+        run_id = session.scalar(select(r.id).where(r.public_id == public_id))
+        if run_id is None:
+            return None
+        found = session.scalars(select(f).where(f.run_id == run_id).order_by(f.id)).all()
+        views = [
+            FindingView(
+                key=row.key,
+                check=row.check_code,
+                kind=row.kind,
+                subject=row.subject,
+                message=row.message,
+                confidence=row.confidence,
+                evidence=list(row.evidence),
+                nli=list(row.nli),
+                versions=dict(row.versions),
+            )
+            for row in found
+        ]
+    return sorted(
+        views,
+        key=lambda v: (_CONFIDENCE_ORDER.get(v["confidence"], 3), v["check"], v["subject"]),
+    )
