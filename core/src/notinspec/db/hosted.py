@@ -24,18 +24,21 @@ from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
 from notinspec.config import ConfigError, load_config
 from notinspec.db import golden, models, progress, reads, save
+from notinspec.db.baseline import pr_baseline
 from notinspec.db.importer import _artifacts
-from notinspec.demo import with_evaluation
+from notinspec.demo import reuse_detail, with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED, render_results_comment
 from notinspec.results import RunResults
+from notinspec.section_diff import render_changes
 from notinspec.upload import extract_archive, process_upload
 
 log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
+RESULTS_FALLBACK = "Evaluation completed. The results page shows each level, model and mode."
 MAX_STALLED_PASSES = 3
 PROVIDER_RETRY_DELAY = timedelta(minutes=1)
 EVALUATOR_RETRY_DELAY = timedelta(minutes=1)
@@ -47,6 +50,7 @@ class EvaluationPass:
     results: RunResults
     quota_delay: float | None = None  # seconds until the provider or local limiter can retry
     waiting_for_evaluator: bool = False
+    reused_answers: int | None = None  # answers of earlier runs (SCRUM-105); None: not counted
 
 
 EvaluationRunner = Callable[[str, Path], EvaluationPass | None]
@@ -361,8 +365,38 @@ class HostedService:
                 if (folder / "claims.json").is_file():
                     save.claims(session, run, json.loads((folder / "claims.json").read_bytes()))
                 session.add_all(_artifacts(folder, run.id))
+        # a PR run: its baseline and the sections changed since (SCRUM-105); on every pass, so
+        # a main run of the base commit that finished in the meantime is found
+        with Session(self.engine) as session, session.begin():
+            run = session.get_one(models.Run, run_id)
+            pr = run.trigger == "pull_request"
+            base_sha = session.scalars(
+                select(models.Upload.base_sha).where(models.Upload.run_id == run.id)
+            ).one()
+            baseline = pr_baseline(session, run, base_sha) if pr else None
 
-        comment = (folder / "comment.md").read_text(encoding="utf-8")
+        def with_baseline(text: str, results: RunResults | None) -> str:
+            if not pr:
+                return text
+            try:
+                part = render_changes(
+                    baseline,
+                    base_sha=base_sha,
+                    claims=_claims(folder),
+                    results=results,
+                    baseline_url=f"{self.public_url}/#/runs/{baseline.run_id}"
+                    if baseline
+                    else None,
+                )
+            except Exception:  # the comment's extra part must never stop the run
+                log.exception("could not list the changed sections of run %s", public_id)
+                return text
+            if NOT_EVALUATED not in text:
+                return f"{text.rstrip()}\n\n{part}\n"
+            return text.replace(NOT_EVALUATED, f"{part}\n\n{NOT_EVALUATED}", 1)
+
+        read = (folder / "comment.md").read_text(encoding="utf-8")
+        comment = with_baseline(read, None)
         before = 0
         if evaluation_runner is not None:
             with Session(self.engine) as session:
@@ -405,20 +439,17 @@ class HostedService:
             for step in ("tests", "models"):
                 self.progress.finish(run_id, step, "No model under test ran", status="skipped")
         if outcome is not None:
+            comment = with_baseline(read, outcome.results)
             if any(model.state == "stopped" for model in outcome.results.models):
                 finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
                 self._paused_step(run_id)
                 return finished
             comment = comment.replace(
-                NOT_EVALUATED,
-                render_results_comment(
-                    outcome.results,
-                    f"{self.public_url}/#/runs/{public_id}",
-                    reads.findings(self.engine, public_id) or (),
-                ),
+                NOT_EVALUATED, self._results_comment(public_id, outcome.results)
             )
         results = outcome.results if outcome is not None else None
-        document = self._run_document(folder, results, enabled=enabled)
+        reused = outcome.reused_answers if outcome is not None else None
+        document = self._run_document(folder, results, enabled=enabled, reused=reused)
         with Session(self.engine) as session, session.begin():
             run = session.get_one(models.Run, run_id)
             run.comment_md = comment
@@ -430,6 +461,19 @@ class HostedService:
             run.verdict = None
         self.progress.close(run_id)
         return public_id
+
+    def _results_comment(self, public_id: str, results: RunResults) -> str:
+        """The comment's results block; a plain line when it cannot be made, so the run still
+        ends."""
+        try:
+            return render_results_comment(
+                results,
+                f"{self.public_url}/#/runs/{public_id}",
+                reads.findings(self.engine, public_id) or (),
+            )
+        except Exception:
+            log.exception("could not write the results comment of run %s", public_id)
+            return RESULTS_FALLBACK
 
     def _pause_evaluation(
         self, run_id: int, public_id: str, comment: str, before: int, outcome: EvaluationPass
@@ -490,6 +534,7 @@ class HostedService:
                     enabled=True,
                     paused_until=retry_at,
                     failed=message if failed else None,
+                    reused=outcome.reused_answers,
                 )
             except (OSError, ValueError):
                 # Reporting must not undo the retry schedule or leave a failed run waiting.
@@ -516,6 +561,7 @@ class HostedService:
         enabled: bool,
         paused_until: datetime | None = None,
         failed: str | None = None,
+        reused: int | None = None,
     ) -> bytes:
         """Rewrites the folder's run.json with its evaluation steps set (#116); its new bytes."""
         path = folder / "run.json"
@@ -525,6 +571,7 @@ class HostedService:
             enabled=enabled,
             paused_until=paused_until,
             failed=failed,
+            reused=reused,
         )
         data = canonical_json(document, pretty=True)
         partial = folder / "run.json.tmp"
@@ -579,7 +626,16 @@ def _claims_detail(doc: dict[str, Any] | None) -> str | None:
         return None
     total = sum(n for row in counts.values() for n in row.values())
     kept = sum(row.get("kept", 0) for row in counts.values())
-    return f"{total} claims · {kept} kept"
+    return f"{total} claims · {kept} kept" + reuse_detail((doc or {}).get("reuse"))
+
+
+def _claims(folder: Path) -> list[dict[str, Any]] | None:
+    """The grounded claims of the run's claims.json; None when claims did not run."""
+    path = folder / "claims.json"
+    if not path.is_file():
+        return None
+    claims: list[dict[str, Any]] = json.loads(path.read_bytes())["claims"]
+    return claims
 
 
 def _utc(value: datetime | None) -> str | None:

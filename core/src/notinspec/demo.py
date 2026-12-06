@@ -133,6 +133,7 @@ def build_demo_run(
         )
         if failed:
             detail += f" · {failed} chunks failed"
+        detail += reuse_detail(claims.get("reuse"))
         if stopped:  # e.g. no quota left: the claims so far are kept, but the step did not finish
             detail = f"stopped: {'; '.join(stopped)}; run again to continue"
         steps += [
@@ -202,6 +203,17 @@ def build_demo_run(
     }
 
 
+def reuse_detail(reuse: Any) -> str:
+    """` · 2 new chunks, 155 reused · NLI 40 new, 1180 reused`: what a claims step recomputed
+    (`db.hosted_claims.claims_reuse`); "" without the counts."""
+    if not isinstance(reuse, dict):
+        return ""
+    detail = f" · {reuse.get('chunks_new', 0)} new chunks, {reuse.get('chunks_reused', 0)} reused"
+    if reuse.get("nli_new") is not None:
+        detail += f" · NLI {reuse['nli_new']} new, {reuse.get('nli_reused', 0)} reused"
+    return detail
+
+
 def with_evaluation(
     run: dict[str, Any],
     results: RunResults | None,
@@ -209,6 +221,7 @@ def with_evaluation(
     enabled: bool = True,
     paused_until: datetime | None = None,
     failed: str | None = None,
+    reused: int | None = None,
 ) -> dict[str, Any]:
     """The run.json with its evaluation steps set from the run's results (issue #116).
 
@@ -216,7 +229,8 @@ def with_evaluation(
     worker calls this after each evaluation pass. `results` None with `enabled`: the run was
     not evaluated (e.g. the project does not allow the service's model). A stopped model
     (quota) leaves the steps `running`: the worker retries, at `paused_until` when known.
-    If `failed` is set, the run ended with that evaluation error.
+    If `failed` is set, the run ended with that evaluation error. `reused`: answers that came
+    from earlier runs (SCRUM-105), shown in the `models` step.
     Only counts, never an average across levels, models or modes.
     """
     if failed is not None:
@@ -228,14 +242,14 @@ def with_evaluation(
     elif results is None:
         statuses = {key: ("skipped", "not evaluated in this run") for key, _ in EVALUATION_STEPS}
     else:
-        statuses = _evaluation_statuses(results, paused_until)
+        statuses = _evaluation_statuses(results, paused_until, reused)
     others = [s for s in run["steps"] if s["id"] not in statuses]
     steps = [*others, *(_step(key, label, *statuses[key]) for key, label in EVALUATION_STEPS)]
     return {**run, "steps": steps}
 
 
 def _evaluation_statuses(
-    results: RunResults, paused_until: datetime | None
+    results: RunResults, paused_until: datetime | None, reused: int | None = None
 ) -> dict[str, tuple[str, str]]:
     rows = results.results
     levels = [lv for lv in LEVELS if any(i.level == lv for i in results.items)]
@@ -247,6 +261,8 @@ def _evaluation_statuses(
     asked = (
         f"{_n(answers, 'answer')} · {_n(len(results.models), 'model')} · {', '.join(results.modes)}"
     )
+    if reused is not None:
+        asked += f" · {reused} reused · {answers - reused} new"
     if stopped:
         reason = "; ".join(m.reason or m.model for m in stopped)
         when = (

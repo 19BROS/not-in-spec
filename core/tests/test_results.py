@@ -692,3 +692,50 @@ def test_diagnosis_pairs_only_the_same_model_item_and_variant() -> None:
         ("retrieved", base.paraphrase): "retrieval-gap",
         ("none", 1): "unclassified",
     }
+
+
+def test_invalid_format_takes_precedence_over_a_successful_gold_pair() -> None:
+    from notinspec.diagnosis import diagnose
+
+    run = sample()
+    copy = sample_items()["copy"]
+    failed = answer(copy, QWEN, "none", "", "invalid-format")
+    passed = answer(copy, QWEN, "gold", "Python code", "success")
+    findings = diagnose(dataclasses.replace(run, results=(failed, passed)))
+    assert [row.code for row in findings] == ["invalid-answer-format"]
+
+
+@pytest.mark.parametrize(
+    ("signature_category", "copy_model", "claim_model", "expected"),
+    [
+        ("wrong-answer", QWEN, QWEN, "unclear-signature"),
+        ("success", QWEN, QWEN, "copy-only"),
+        ("success", GPT_OSS, QWEN, "missing-usage-guidance"),
+        ("success", GPT_OSS, GPT_OSS, "unclassified"),
+    ],
+)
+def test_l3_diagnosis_needs_evidence_for_the_same_model_and_symbol(
+    signature_category, copy_model, claim_model, expected
+) -> None:
+    from notinspec.diagnosis import diagnose
+
+    run = sample()
+    items = sample_items()
+    use = items["copy"]
+    variation = dataclasses.replace(items["variation"], symbol=use.symbol, chunk_id=use.chunk_id)
+    signature = dataclasses.replace(items["required"], symbol=use.symbol)
+    claim = dataclasses.replace(
+        use, id="claim", level="L2", kind="claim", reference="Related claim from the section"
+    )
+    rows = (
+        answer(use, copy_model, "gold", "Python code", "success"),
+        answer(variation, QWEN, "gold", "Python code", "wrong-arguments"),
+        answer(signature, QWEN, "gold", "method, url", signature_category),
+        answer(claim, claim_model, "gold", "Yes", "success"),
+    )
+    other_items = tuple(i for i in run.items if i.id not in {variation.id, signature.id})
+    levels = tuple(LevelState("L2", "available") if lv.level == "L2" else lv for lv in run.levels)
+    result = dataclasses.replace(
+        run, levels=levels, items=(*other_items, variation, signature, claim), results=rows
+    )
+    assert [d.code for d in diagnose(result) if d.item_id == variation.id] == [expected]
