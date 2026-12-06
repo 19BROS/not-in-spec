@@ -5,6 +5,7 @@ missing, crashes or finds nothing gets a `LevelState` that says why, and the run
 other levels (SPEC §1.1: a level that is not ready is shown as unavailable, never hidden).
 `evaluate` asks the models and stores each result as it comes (`notinspec.runner.executor`).
 `run_pipeline` does both on an `Ingestion`; the CLI (`notinspec run`) and the worker call it.
+`cross_check` runs the cross-checks of SPEC §6.5 on the same input; its K5a result goes to L2.
 """
 
 import logging
@@ -16,7 +17,14 @@ from functools import partial
 from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim
 from notinspec.claims.store import CallLog
+from notinspec.crosscheck import (
+    K5aResult,
+    check_claims_against_signatures,
+    check_claims_within_chunks,
+    check_documented_types,
+)
 from notinspec.examples import Example, ExampleCallRecords, example_call_records
+from notinspec.findings import Finding
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Conflict, Inventory
 from notinspec.nli import NliModel
@@ -215,12 +223,14 @@ def l2_generator(
     nli: NliModel,
     *,
     cap: int | None,
+    k5a: K5aResult | None = None,
 ) -> Generator:
     """L2 needs the run's claims, so it is built per run: `{**GENERATORS, "L2": l2_generator(…)}`.
 
     `claims`: None when the run has none (claims are off). `cap`: the profile's `per_level`. The
     generator must get it too: `plan_items` cuts the list only after every question was written
-    by the LLM. It can take minutes, so never call it inside a database transaction.
+    by the LLM. It can take minutes, so never call it inside a database transaction. `k5a`: the
+    run's K5a result (`cross_check`); L2 then skips the claims K5a did not keep. None: no filter.
     """
 
     def run(given: GenerationInput) -> GenerationResult:
@@ -236,6 +246,7 @@ def l2_generator(
             nli=nli,
             cap=len(claims) if cap is None else cap,  # at most one item per section anyway
             existing=given.existing,
+            k5a=k5a,
         )
         if guard.failed:
             # in the log: an `available` level has no reason
@@ -496,6 +507,51 @@ def generation_input(
     context = GenerationContext(project, f"snapshot-{snapshot[:12]}", snapshot)
     examples = example_call_records(chunks, inventory)
     return GenerationInput(inventory, conflicts, chunks, context, existing, examples)
+
+
+@dataclass(frozen=True)
+class CrossChecks:
+    findings: tuple[Finding, ...]  # of every check that ran, sorted by key, one per key
+    k5a: K5aResult | None  # None: K5a did not run (no claims or no NLI) or failed
+    failed: tuple[str, ...] = ()  # one line per check that raised
+
+
+def cross_check(
+    given: GenerationInput,
+    claims: Sequence[GroundedClaim] | None,
+    nli: NliModel | None,
+) -> CrossChecks:
+    """The cross-checks a run can do now (SPEC §6.5): K2's type check on the chunks, and with
+    claims and NLI K2 on the claims and K5a. K1 and K4 come with PR #163 (#159): one `attempt`
+    each, on `given.examples`.
+
+    A check that raises is logged and left out, the others still run: a failing check fails
+    only itself, never the run. NLI runs here, so never call it inside a database transaction.
+    """
+    failed: list[str] = []
+
+    def attempt[T](name: str, check: Callable[[], T]) -> T | None:
+        try:
+            return check()
+        except Exception as error:
+            log.exception("cross-check %s failed", name)
+            failed.append(_one_line(name, error))
+            return None
+
+    found = [attempt("K2 types", lambda: check_documented_types(given.chunks))]
+    k5a: K5aResult | None = None
+    if claims is not None and nli is not None:
+        k2 = attempt(
+            "K2",
+            lambda: check_claims_against_signatures(claims, given.chunks, given.inventory, nli),
+        )
+        k5a = attempt("K5a", lambda: check_claims_within_chunks(claims, given.chunks, nli))
+        found += [k2.findings if k2 else None, k5a.findings if k5a else None]
+    by_key: dict[str, Finding] = {}
+    for findings in found:
+        for finding in findings or ():
+            by_key.setdefault(finding.key, finding)  # the first check's, as the DB keeps it
+    return CrossChecks(tuple(by_key[k] for k in sorted(by_key)), k5a, tuple(failed))
 
 
 def _level_state(level: Level, *, available: bool) -> LevelState:
