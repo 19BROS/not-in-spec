@@ -205,20 +205,20 @@ def claims(session: Session, run: models.Run, doc: Doc) -> int:
 def findings(session: Session, run: models.Run, found: Iterable[Doc]) -> int:
     """A run's cross-check findings (`findings.Finding` as `rows.plain` writes it) → finding rows.
 
-    Append-only, like the run's other output. A key counts once per run: two checks of one
-    run that report the same problem in the docs give one row (the first). Returns the number
-    of rows stored.
+    Append-only, like the run's other output, and one row per key (a key includes its check). A
+    key the run already has is skipped, so a retried step may store its findings again. The same
+    key twice in `found` with different content is a bug in a check: ValueError. Returns the
+    number of rows stored.
     """
-    stored = set(session.scalars(select(models.Finding.key).where(models.Finding.run_id == run.id)))
-    count = 0
+    by_key: dict[str, Doc] = {}
     for f in found:
-        if f["key"] in stored:
-            continue
-        stored.add(f["key"])
-        session.add(rows.finding(f, run.id))
-        count += 1
+        if by_key.setdefault(f["key"], f) != f:
+            raise ValueError(f"two different {f['check']} findings have the key {f['key']}")
+    stored = set(session.scalars(select(models.Finding.key).where(models.Finding.run_id == run.id)))
+    new = [f for key, f in by_key.items() if key not in stored]
+    session.add_all(rows.finding(f, run.id) for f in new)
     session.flush()
-    return count
+    return len(new)
 
 
 def llm_calls(session: Session, run: models.Run | None, calls: Iterable[Doc]) -> int:

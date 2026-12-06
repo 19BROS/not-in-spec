@@ -3,10 +3,11 @@
 Each function opens its own read-only session. The API only calls these.
 """
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, TypedDict
 
-from sqlalchemy import Engine, cast, exists, func, select
+from sqlalchemy import Engine, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -33,10 +34,10 @@ class RunSummary(TypedDict):
 
 
 class FindingView(TypedDict):
-    """One finding of a run; the web's `Finding` (web/src/types.ts) mirrors it.
+    """One finding of a run: the shape of `notinspec.findings.Finding`.
 
-    The shape of `notinspec.findings.Finding`. `low` confidence (an NLI check) means our team
-    has not reviewed it yet (SPEC §6.5): the web shows it apart, the PR comment does not.
+    Each evidence also has the `breadcrumb` and `source` (docs page) of its section, because
+    `section_id` is a hash; both None when the run's docs have no such section.
     """
 
     key: str
@@ -103,17 +104,27 @@ def run_document(engine: Engine, public_id: str) -> bytes | None:
         )
 
 
-def findings(engine: Engine, public_id: str) -> list[FindingView] | None:
+def findings(
+    engine: Engine, public_id: str, *, include_low: bool = False
+) -> list[FindingView] | None:
     """The run's findings, most trusted first, then by check and subject; None for an unknown run.
 
-    A run whose checks found nothing (or did not run) has an empty list.
+    `low` findings are not reported to the docs author until our team reviewed them (SPEC §6.5),
+    and nothing records a review yet, so they are left out. `include_low` is for that review,
+    never for a public page. A run whose checks found nothing (or did not run) has an empty list.
     """
     r, f = models.Run, models.Finding
     with Session(engine) as session:
-        run_id = session.scalar(select(r.id).where(r.public_id == public_id))
-        if run_id is None:
+        run = session.execute(
+            select(r.id, r.ingestion_id).where(r.public_id == public_id)
+        ).one_or_none()
+        if run is None:
             return None
-        found = session.scalars(select(f).where(f.run_id == run_id).order_by(f.id)).all()
+        query = select(f).where(f.run_id == run.id).order_by(f.id)
+        if not include_low:
+            query = query.where(f.confidence != "low")
+        found = session.scalars(query).all()
+        place = _places(session, run.ingestion_id, [e for row in found for e in row.evidence])
         views = [
             FindingView(
                 key=row.key,
@@ -122,7 +133,7 @@ def findings(engine: Engine, public_id: str) -> list[FindingView] | None:
                 subject=row.subject,
                 message=row.message,
                 confidence=row.confidence,
-                evidence=list(row.evidence),
+                evidence=[{**e, **place(e)} for e in row.evidence],
                 nli=list(row.nli),
                 versions=dict(row.versions),
             )
@@ -132,3 +143,35 @@ def findings(engine: Engine, public_id: str) -> list[FindingView] | None:
         views,
         key=lambda v: (_CONFIDENCE_ORDER.get(v["confidence"], 3), v["check"], v["subject"]),
     )
+
+
+def _places(
+    session: Session, ingestion_id: int | None, evidence: list[dict[str, Any]]
+) -> Callable[[dict[str, Any]], dict[str, str | None]]:
+    """Evidence → the breadcrumb and docs page of its chunk, else of its section's first chunk."""
+    c = models.Chunk
+    keys = {e["chunk_id"] for e in evidence if e.get("chunk_id")}
+    sections = {e["section_id"] for e in evidence if e.get("section_id")}
+    by_chunk: dict[str, dict[str, str | None]] = {}
+    by_section: dict[str, dict[str, str | None]] = {}
+    if ingestion_id is not None and (keys or sections):
+        rows = session.execute(
+            select(c.chunk_key, c.section_id, c.breadcrumb, c.source)
+            .where(
+                c.ingestion_id == ingestion_id,
+                or_(c.chunk_key.in_(keys), c.section_id.in_(sections)),
+            )
+            .order_by(c.part)
+        )
+        for key, section, breadcrumb, source in rows:
+            where: dict[str, str | None] = {"breadcrumb": breadcrumb, "source": source}
+            by_chunk[key] = where
+            by_section.setdefault(section, where)
+    unknown: dict[str, str | None] = {"breadcrumb": None, "source": None}
+
+    def place(e: dict[str, Any]) -> dict[str, str | None]:
+        return by_chunk.get(e.get("chunk_id") or "") or by_section.get(
+            e.get("section_id") or "", unknown
+        )
+
+    return place
