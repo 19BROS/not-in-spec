@@ -25,8 +25,10 @@ docs_dir=${2:-}
 org=19BROS
 workflow=notinspec.yml
 # claim extractors (qwen also writes L2 questions; Haiku next to it, team decision 2026-12-03, #164)
-# and the model under test; add-project replaces the whole list on every run
-models="--allowed-model qwen3.8-flash-next --allowed-model claude-haiku-5.5-fiit --allowed-model qwen/qwen3.8-27b"
+# and both models under test (NOTINSPEC_EVALUATION_MODEL on the VM picks one, #174);
+# add-project replaces the whole list on every run
+models="--allowed-model qwen3.8-flash-next --allowed-model claude-haiku-5.5-fiit"
+models="$models --allowed-model qwen/qwen3.8-27b --allowed-model openai/gpt-oss-20b"
 here=$(dirname "$0")
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
