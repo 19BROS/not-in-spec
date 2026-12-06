@@ -996,6 +996,22 @@ def test_a_main_run_has_no_baseline_part(service, tmp_path):
     assert run.baseline_run_id is None and "whole documentation" not in run.comment_md
 
 
+def test_a_pr_run_finds_its_baseline_chunks_before_its_claims(service, identity, tmp_path):
+    from notinspec.db.baseline import baseline_chunks
+
+    main, _ = service.accept(main_identity(), markdown_archive(tmp_path, "main", "30"), META)
+    assert service.work_one() == main["run_id"]
+    changed = markdown_archive(tmp_path, "pr", "60")
+    pr, _ = service.accept(pr_identity(identity, 901), changed, META | {"base_sha": MAIN_SHA})
+    other, _ = service.accept(pr_identity(identity, 902), changed, META | {"base_sha": "e" * 40})
+    with Session(service.engine) as session:
+        before = baseline_chunks(session, pr["run_id"])  # the PR run is not worked on yet
+        assert before is not None
+        assert len(before) == 2 and before[0].breadcrumb == "test > API"  # the main run's
+        assert baseline_chunks(session, other["run_id"]) is None  # no main run of its base
+        assert baseline_chunks(session, main["run_id"]) is None  # not a PR run
+
+
 def test_a_rerun_reuses_claims_and_nli_scores(service, identity, tmp_path):
     """Real FIIT responses and a fake NLI classifier, as above: the second run asks nothing."""
     from notinspec.claims import GEMMA_EXTRACTOR, QWEN_EXTRACTOR

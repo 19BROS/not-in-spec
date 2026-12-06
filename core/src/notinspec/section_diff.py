@@ -77,6 +77,13 @@ def changed_sections(
     return tuple(out)
 
 
+def changed_chunk_ids(before: Sequence[ChunkState], after: Sequence[ChunkState]) -> set[str]:
+    """This run's chunks in the sections changed since the baseline (`changed_sections`). A PR
+    run asks claims for all of them, also outside the claims sample (`claims.sample_chunks`),
+    so every section its comment lists has claims."""
+    return {i for change in changed_sections(before, after) for i in change.chunk_ids}
+
+
 def _by_section(chunks: Iterable[ChunkState]) -> dict[str, list[ChunkState]]:
     sections: dict[str, list[ChunkState]] = {}
     for chunk in chunks:
