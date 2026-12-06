@@ -65,7 +65,7 @@ df -h / /data                                     # disk space
 
 ## NLI model (SPEC §6.4, §12)
 
-Since 2026-12-03 the worker asks **jev** on the FIIT proxy (`NLI_PROVIDER=jev`, the default; `FIIT_API_KEY`; at most `NOTINSPEC_JEV_COST_CAP_USD` per run, 1 $ when empty). The local model below is the fallback: set `NLI_PROVIDER=local` in `/opt/notinspec/.env` and restart the worker (`sudo docker compose -f deploy/docker-compose.yml --env-file /opt/notinspec/.env up -d worker`). The worker never switches on its own; a run already started finishes on its provider or fails. When to switch: [JEV_MIGRATION.md](JEV_MIGRATION.md#fallback-for-the-live-demo). Keep the model fetched, so the switch works.
+Since 2026-12-03 the worker asks **jev** on the FIIT proxy (`NLI_PROVIDER=jev`, the default; `FIIT_API_KEY`; at most `NOTINSPEC_JEV_COST_CAP_USD` per run, 1 $ when empty). The local model below is the fallback: set `NLI_PROVIDER=local` in `/opt/notinspec/.env`, then *Re-run all jobs* on the Deploy run of the version that is running now ([Rollback / redeploy](#rollback--redeploy): the same commit and images). Not `docker compose up -d worker` by hand: without `TAG` it pulls `:latest`, not the deployed version. The worker never switches on its own; a run already started finishes on its provider or fails. When to switch: [JEV_MIGRATION.md](JEV_MIGRATION.md#fallback-for-the-live-demo). Keep the model fetched, so the switch works.
 
 With `NLI_PROVIDER=local` the worker scores claims with a local cross-encoder (`MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` at the revision pinned in `core/src/notinspec/nli/local.py`, ~870 MB of weights, ~3 GB peak RAM in fp32). It is not in the image:
 
