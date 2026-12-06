@@ -61,5 +61,5 @@ jobs:
         run: |
           name=${GITHUB_REPOSITORY#*/}
           printf 'project: "%s"\ndocs:\n  sphinx_xml: "xml/"\n' "${name#demo-}" > out/notinspec.yaml
-      - uses: 19BROS/not-in-spec/action@a98b446e192c1a822bbde8e2c966382f62f642ba
+      - uses: 19BROS/not-in-spec/action@94de08a3169010df035867547065846ebdee5896
         with: { config: out/notinspec.yaml }
