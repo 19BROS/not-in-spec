@@ -756,11 +756,11 @@ The steps are what the web shows while a run is going (run progress, docs/design
 
 **`GET /api/runs/{run_id}/results`**: no token, for the web UI. The run's results as `notinspec.results` writes them (schema `notinspec-run-results` v1): its models, levels, items and results, with the summaries per level × model × mode derived on read, never stored ([§10](#10-data)). `404` for an unknown run, or for one no executor has begun yet ("no results yet"); `422` for a malformed run ID; `503` when the database is not configured or is down.
 
-**`GET /api/runs/{run_id}/report.html`**: no token. The run's results as one HTML page (`notinspec.report.render_results_report`), linked from the PR comment: results per level, model and mode, the worst sections, failed answers and the findings without the `low` ones ([§6.5](#65-cross-checks-k1k7)). Built on every read, never stored. `404`, `422` and `503` as above.
-
 **`GET /api/runs`**: no token, the web UI's run list. The newest 200 runs in the database, newest first by `created_at`, then by the newer run ID. A row has `id`, `project` (the project's slug), `created_at` (UTC, ISO 8601), `commit`, `trigger`, `status`, `verdict`, `error`, `results` (whether the run has any result yet, so the list can link to the results screen), `document` (whether the run has a run.json, so the list links to the dashboard only when it does) and `counts` (from the run's run.json, `null` until the run has one, e.g. while it is queued or when its inputs failed). `503` as above.
 
 **`GET /api/runs/{run_id}/run.json`**: no token, the run dashboard's data: the run's run.json as the pipeline stored it in the database. It stays until the dashboard reads the structured tables, after the demo. `404` for an unknown run or one without run.json yet; `422` and `503` as above.
+
+**`GET /api/runs/{run_id}/report.html`**: no token. The run's results as one HTML page (`notinspec.report.render_results_report`), linked from the PR comment: results per level, model and mode, the worst sections, failed answers and the findings without the `low` ones ([§6.5](#65-cross-checks-k1k7)). Built on every read, never stored. `404`, `422` and `503` as above.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 
