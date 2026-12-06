@@ -2,7 +2,14 @@
 
 import pytest
 
-from notinspec.adapters.python import Keyword, RawCallRecord, Value, accepts, parse_python
+from notinspec.adapters.python import (
+    Keyword,
+    RawCallRecord,
+    Value,
+    accepts,
+    failing_lines,
+    parse_python,
+)
 
 
 def calls(code: str, lang: str | None = "python") -> tuple[RawCallRecord, ...]:
@@ -244,6 +251,27 @@ b"User-agent: *"
     for lang in ("pycon", "python", "default", None):
         (record,) = calls(code, lang)
         assert (record.symbol, record.line, record.end_line) == ("urllib3.request", 2, 3)
+
+
+def test_failing_lines_are_the_statements_with_a_traceback_as_output() -> None:
+    """The output is dropped from the records; a check asks which calls fail on purpose."""
+    code = """\
+>>> import acme
+>>> acme.pop(
+...     1)
+Traceback (most recent call last):
+  ...
+acme.PopError: empty
+>>> acme.pop(2)
+3
+"""
+    assert [r.line for r in calls(code, "pycon")] == [2, 7]
+    for lang in ("pycon", "python", "default", None):
+        assert failing_lines(code, lang) == {2, 3}
+    # plain code has no output; a language the adapter does not read neither
+    assert failing_lines("acme.pop()\nTraceback (most recent call last):\n", "python") == set()
+    assert failing_lines(code, "console") == set()
+    assert failing_lines("  >>> if x:\n... y()\n", "pycon") == set()  # bad prompt
 
 
 def test_indented_code_is_dedented() -> None:

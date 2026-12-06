@@ -1,0 +1,566 @@
+{
+  "source": {
+    "run_id": "gh-1479563978-46861574031-1",
+    "results_url": "https://147-175-151-17.sslip.io/api/runs/gh-1479563978-46861574031-1/results",
+    "build_url": "https://github.com/19BROS/demo-pluggy/actions/runs/46861574031",
+    "sphinx_artifact": 15595130198,
+    "input_sha256": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+    "provenance": "Original returned answer text and request hashes from the public run. Each reconstructed request matched the published hash. Raw Groq envelopes, finish reasons and usage are not provided by the results API.",
+    "documentation_license": "MIT, see pluggy-LICENSE.txt"
+  },
+  "model": {
+    "model": "qwen/qwen3.8-27b",
+    "params": {
+      "max_tokens": 512,
+      "temperature": 0.0
+    },
+    "provider": "groq",
+    "reason": null,
+    "state": "done"
+  },
+  "tasks": {
+    "items": [
+      {
+        "chunk_id": "e6046477209d24c9",
+        "chunk_ids": [
+          "1d1f9e8954359f1c",
+          "200d1756f3b9c136",
+          "7a963811ba12b531",
+          "e6046477209d24c9"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "0359d795e014daaa81aff9c45d3334be03b2701fd6664547213387381e87d6ca",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L0",
+        "operator": null,
+        "operator_version": 4,
+        "project": "pluggy",
+        "question_kind": "choice",
+        "reference": {
+          "correct_id": "8c7d64d31ab930d06b4b070af91f0a5c9278ba5611fc94494a91fa935479116a",
+          "kind": "choice",
+          "options": [
+            {
+              "id": "343c99f23c545ff57aef90760a63c655959eb526579414be5e9d177413e6bd9c",
+              "text": "pluggy.PluginManager.fetch_canonical_name"
+            },
+            {
+              "id": "60beaa5443938ed3977eea41e88b8f6285b9b86ec61d3641acc95a2f4fc8d5d8",
+              "text": "pluggy.PluginManager.pending_check"
+            },
+            {
+              "id": "8c7d64d31ab930d06b4b070af91f0a5c9278ba5611fc94494a91fa935479116a",
+              "text": "pluggy.PluginManager.is_registered"
+            },
+            {
+              "id": "9e24a56016fd5ed81eab189ac7b979bde69e06118512e25d2ea80a8f6728e61f",
+              "text": "pluggy.PluginManager.update_blocked"
+            }
+          ],
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.PluginManager.is_registered"
+          },
+          "tested_version": null
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "113c9d83fdff5274",
+            "type": "signature"
+          },
+          {
+            "pointer": null,
+            "section_id": "1d7b79c03f062580",
+            "type": "signature"
+          },
+          {
+            "pointer": null,
+            "section_id": "bdb539823c109a77",
+            "type": "signature"
+          },
+          {
+            "pointer": null,
+            "section_id": "d00bfc96e84e9cba",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+            "For this API, Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D."
+          ],
+          "text": "Which listed symbol is part of the documented API according to the supplied documentation? Answer A, B, C or D.",
+          "writer": "template-v4"
+        }
+      },
+      {
+        "chunk_id": "4789da1f2526a819",
+        "chunk_ids": [
+          "4789da1f2526a819"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "0497a9d8345b1ffce0b1a94b61414961351530b0d664fae701402c9a30a52ffa",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L0",
+        "operator": null,
+        "operator_version": 4,
+        "project": "pluggy",
+        "question_kind": "exists",
+        "reference": {
+          "exists": false,
+          "kind": "exists",
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.PluginManager.name_get"
+          },
+          "tested_version": null
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "f6b9897d741ea5e3",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: Is `pluggy.PluginManager.name_get` part of the documented API according to the supplied documentation? Answer yes or no.",
+            "For this API, Is `pluggy.PluginManager.name_get` part of the documented API according to the supplied documentation? Answer yes or no."
+          ],
+          "text": "Is `pluggy.PluginManager.name_get` part of the documented API according to the supplied documentation? Answer yes or no.",
+          "writer": "template-v4"
+        }
+      },
+      {
+        "chunk_id": "1ddd9b742d30674c",
+        "chunk_ids": [
+          "1ddd9b742d30674c"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "05c83e969f8c55e2f61fec4a5e485a5bcb05c0ae8443a71f182437a83b78f7dd",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L1",
+        "operator": null,
+        "operator_version": 2,
+        "project": "pluggy",
+        "question_kind": "default",
+        "reference": {
+          "kind": "default",
+          "subject": {
+            "parameter": "result_callback",
+            "symbol": "pluggy.HookCaller.call_historic"
+          },
+          "value": "None"
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "bb6fc86b1337c0eb",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: What is the documented default of `result_callback` in `pluggy.HookCaller.call_historic` according to the supplied documentation?",
+            "For this API, What is the documented default of `result_callback` in `pluggy.HookCaller.call_historic` according to the supplied documentation?"
+          ],
+          "text": "What is the documented default of `result_callback` in `pluggy.HookCaller.call_historic` according to the supplied documentation?",
+          "writer": "template-v2"
+        }
+      },
+      {
+        "chunk_id": "038a8d9adb620f15",
+        "chunk_ids": [
+          "038a8d9adb620f15"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "0b65f9a529feb394410c63163d56ea80b5b32b204e1066c6433887f8aef56570",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L1",
+        "operator": null,
+        "operator_version": 2,
+        "project": "pluggy",
+        "question_kind": "path",
+        "reference": {
+          "kind": "path",
+          "path": "pluggy.HookCaller.is_historic",
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.HookCaller.is_historic"
+          }
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "579fdaf5000f700f",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: What is the fully qualified path of `is_historic` according to the supplied documentation?",
+            "For this API, What is the fully qualified path of `is_historic` according to the supplied documentation?"
+          ],
+          "text": "What is the fully qualified path of `is_historic` according to the supplied documentation?",
+          "writer": "template-v2"
+        }
+      },
+      {
+        "chunk_id": "77abe7746f7689ab",
+        "chunk_ids": [
+          "77abe7746f7689ab"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "0b7cc58a44c3caf3945f56f179b04371a72b329b3efef9549571195354b16302",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L0",
+        "operator": null,
+        "operator_version": 4,
+        "project": "pluggy",
+        "question_kind": "exists",
+        "reference": {
+          "exists": true,
+          "kind": "exists",
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.HookCaller.get_hookimpls"
+          },
+          "tested_version": null
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "a939bd0c5f15f268",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: Is `pluggy.HookCaller.get_hookimpls` part of the documented API according to the supplied documentation? Answer yes or no.",
+            "For this API, Is `pluggy.HookCaller.get_hookimpls` part of the documented API according to the supplied documentation? Answer yes or no."
+          ],
+          "text": "Is `pluggy.HookCaller.get_hookimpls` part of the documented API according to the supplied documentation? Answer yes or no.",
+          "writer": "template-v4"
+        }
+      },
+      {
+        "chunk_id": "c3ee62c3bbd8e3c0",
+        "chunk_ids": [
+          "c3ee62c3bbd8e3c0"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "16a2e337fa102eff66c81cb57cb3a7c19e406522c1148db15394a9ce5faf44e0",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L1",
+        "operator": null,
+        "operator_version": 2,
+        "project": "pluggy",
+        "question_kind": "path",
+        "reference": {
+          "kind": "path",
+          "path": "pluggy.PluginManager.has_plugin",
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.PluginManager.has_plugin"
+          }
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "f30eefb74c1a26a8",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: What is the fully qualified path of `has_plugin` according to the supplied documentation?",
+            "For this API, What is the fully qualified path of `has_plugin` according to the supplied documentation?"
+          ],
+          "text": "What is the fully qualified path of `has_plugin` according to the supplied documentation?",
+          "writer": "template-v2"
+        }
+      },
+      {
+        "chunk_id": "200d1756f3b9c136",
+        "chunk_ids": [
+          "200d1756f3b9c136"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "1907b412b881359ff24bc4f7f708b4acf56d56eb2d4f9642bb9cb36e27fc2d43",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L1",
+        "operator": null,
+        "operator_version": 2,
+        "project": "pluggy",
+        "question_kind": "required-parameters",
+        "reference": {
+          "kind": "required-parameters",
+          "names": [],
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.PluginManager.check_pending"
+          }
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "bdb539823c109a77",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: List the required parameters of `pluggy.PluginManager.check_pending` according to the supplied documentation, excluding *args and **kwargs.",
+            "For this API, List the required parameters of `pluggy.PluginManager.check_pending` according to the supplied documentation, excluding *args and **kwargs."
+          ],
+          "text": "List the required parameters of `pluggy.PluginManager.check_pending` according to the supplied documentation, excluding *args and **kwargs.",
+          "writer": "template-v2"
+        }
+      },
+      {
+        "chunk_id": "b9220d30a32185db",
+        "chunk_ids": [
+          "b9220d30a32185db"
+        ],
+        "difficulty": "explicit-single-step",
+        "docs_version": "snapshot-b16a34a6379c",
+        "format": "python",
+        "generator_version": 4,
+        "id": "2a93f82be11543d8a913f271714f267aa01839a0f999256c2cd3f4a51b888538",
+        "input_snapshot_hash": "b16a34a6379c60e958ee5f8e07635f056530057908366f96cbdb9a8ba3f265ca",
+        "level": "L1",
+        "operator": null,
+        "operator_version": 2,
+        "project": "pluggy",
+        "question_kind": "required-parameters",
+        "reference": {
+          "kind": "required-parameters",
+          "names": [
+            "name"
+          ],
+          "subject": {
+            "parameter": null,
+            "symbol": "pluggy.PluginManager.unblock"
+          }
+        },
+        "source_example_id": null,
+        "sources": [
+          {
+            "pointer": null,
+            "section_id": "6586cb9b0f137418",
+            "type": "signature"
+          }
+        ],
+        "status": "candidate",
+        "wording": {
+          "answer": null,
+          "paraphrases": [
+            "Using the documentation: List the required parameters of `pluggy.PluginManager.unblock` according to the supplied documentation, excluding *args and **kwargs.",
+            "For this API, List the required parameters of `pluggy.PluginManager.unblock` according to the supplied documentation, excluding *args and **kwargs."
+          ],
+          "text": "List the required parameters of `pluggy.PluginManager.unblock` according to the supplied documentation, excluding *args and **kwargs.",
+          "writer": "template-v2"
+        }
+      }
+    ],
+    "schema_version": 5,
+    "skipped": []
+  },
+  "samples": {
+    "0b65f9a529feb394410c63163d56ea80b5b32b204e1066c6433887f8aef56570": {
+      "breadcrumb": "pluggy > API Reference > HookCaller > is_historic()",
+      "source": "api_reference",
+      "gold": "### is_historic()\n\n`is_historic() -> bool`\n\nWhether this caller is historic.",
+      "modes": {
+        "none": {
+          "prompt_hash": "101675ee75abbc6913694061d1ea58a23795e4139d74811eb50973ae96c4733d",
+          "answer": "pluggy._hooks.is_historic",
+          "category": "wrong-answer",
+          "score": 0.0
+        },
+        "gold": {
+          "prompt_hash": "ea826c1c14fa2ce95423cbb8a6daec72cfd3a11b851af77393a93ef9cbdcd430",
+          "answer": "pluggy.PluginManager.is_historic",
+          "category": "wrong-answer",
+          "score": 0.0
+        }
+      }
+    },
+    "16a2e337fa102eff66c81cb57cb3a7c19e406522c1148db15394a9ce5faf44e0": {
+      "breadcrumb": "pluggy > API Reference > PluginManager > has_plugin()",
+      "source": "api_reference",
+      "gold": "### has_plugin()\n\n`has_plugin(name: str) -> bool`\n\nReturn whether a plugin with the given name is registered.",
+      "modes": {
+        "none": {
+          "prompt_hash": "3d7eb55c5840aaefa4028af0651c6aedd3371a4147be9f02a72d4c2e005d7a73",
+          "answer": "pluggy.PluginManager.has_plugin",
+          "category": "success",
+          "score": 1.0
+        },
+        "gold": {
+          "prompt_hash": "bb64eb9840f73d9a7be1f22dbf25617b72c0c4fe2a90ef77e18595302815e504",
+          "answer": "pluggy.PluginManager.has_plugin",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    },
+    "2a93f82be11543d8a913f271714f267aa01839a0f999256c2cd3f4a51b888538": {
+      "breadcrumb": "pluggy > API Reference > PluginManager > unblock()",
+      "source": "api_reference",
+      "gold": "### unblock()\n\n`unblock(name: str) -> bool`\n\nUnblocks a name.\n\nReturns whether the name was actually blocked.",
+      "modes": {
+        "none": {
+          "prompt_hash": "55c7eaf76ebf21e590225edbc79490cb2e4f865cbe7fb6508a725b8c7260bfad",
+          "answer": "[]",
+          "category": "wrong-answer",
+          "score": 0.0
+        },
+        "gold": {
+          "prompt_hash": "3678628a173ca6a55e5a2f90264b7ca5fbe0744a56a290d99e2801c2d6767b70",
+          "answer": "[\"name\"]",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    },
+    "0b7cc58a44c3caf3945f56f179b04371a72b329b3efef9549571195354b16302": {
+      "breadcrumb": "pluggy > API Reference > HookCaller > get_hookimpls()",
+      "source": "api_reference",
+      "gold": "### get_hookimpls()\n\n`get_hookimpls() -> list[HookImpl]`\n\nGet all registered hook implementations for this hook.",
+      "modes": {
+        "none": {
+          "prompt_hash": "4d361b2d8b0d1e7d2a33233b41449ad13209726fe3a41db35499193235aabdc2",
+          "answer": "no",
+          "category": "wrong-answer",
+          "score": 0.0
+        },
+        "gold": {
+          "prompt_hash": "442837e58e46f67843233be1046a9b4eaa09f86112356da5ca5b72393508326c",
+          "answer": "yes",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    },
+    "0497a9d8345b1ffce0b1a94b61414961351530b0d664fae701402c9a30a52ffa": {
+      "breadcrumb": "pluggy > API Reference > PluginManager > get_name()",
+      "source": "api_reference",
+      "gold": "### get_name()\n\n`get_name(plugin: object) -> str | None`\n\nReturn the name the plugin is registered under, or `None` if is isn’t.",
+      "modes": {
+        "none": {
+          "prompt_hash": "8c5095f5cdf8d943fb2f7270de84cdde141eee34194432fb991a5c7f9f185d2c",
+          "answer": "no",
+          "category": "success",
+          "score": 1.0
+        },
+        "gold": {
+          "prompt_hash": "a19217d55020d30c2e946b6f915dc99e6207a8c2120b9d7f3e769f44b118dc31",
+          "answer": "no",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    },
+    "1907b412b881359ff24bc4f7f708b4acf56d56eb2d4f9642bb9cb36e27fc2d43": {
+      "breadcrumb": "pluggy > API Reference > PluginManager > check_pending()",
+      "source": "api_reference",
+      "gold": "### check_pending()\n\n`check_pending() -> None`\n\nVerify that all hooks which have not been verified against a hook specification are optional, otherwise raise `PluginValidationError`.",
+      "modes": {
+        "none": {
+          "prompt_hash": "2ee0b36d900f2238bacf611d54965a26521a9f64220810d572035849eccd0079",
+          "answer": "[]",
+          "category": "success",
+          "score": 1.0
+        },
+        "gold": {
+          "prompt_hash": "bf7e20d8f05333c2adeb2243176ca354b99096d792805cdd774337ac8ac44120",
+          "answer": "[]",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    },
+    "05c83e969f8c55e2f61fec4a5e485a5bcb05c0ae8443a71f182437a83b78f7dd": {
+      "breadcrumb": "pluggy > API Reference > HookCaller > call_historic()",
+      "source": "api_reference",
+      "gold": "### call_historic()\n\n`call_historic(result_callback: Callable[[Any], None] | None = None, kwargs: Mapping[str, object] | None = None) -> None`\n\nCall the hook with given `kwargs` for all registered plugins and for all plugins which will be registered afterwards, see Historic hooks.\n\n**Parameters:**\n\n- `result_callback` – If provided, will be called for each non-`None` result obtained from a hook implementation.",
+      "modes": {
+        "none": {
+          "prompt_hash": "9fd05a2675d1b5c7c47a29b4102716b6274d2e559d47dad814d2f99eedbf0227",
+          "answer": "None",
+          "category": "success",
+          "score": 1.0
+        },
+        "gold": {
+          "prompt_hash": "cea5fda9f9051acd924ddcda048a97de656f5c6155bec366212bb0474d7c4d77",
+          "answer": "None",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    },
+    "0359d795e014daaa81aff9c45d3334be03b2701fd6664547213387381e87d6ca": {
+      "breadcrumb": "pluggy > API Reference > PluginManager > set_blocked()",
+      "source": "api_reference",
+      "gold": "### set_blocked()\n\n`set_blocked(name: str) -> None`\n\nBlock registrations of the given name, unregister if already registered.\n\n### is_registered()\n\n`is_registered(plugin: object) -> bool`\n\nReturn whether the plugin is already registered.\n\n### get_canonical_name()\n\n`get_canonical_name(plugin: object) -> str`\n\nReturn a canonical name for a plugin object.\n\nNote that a plugin may be registered under a different name specified by the caller of `register(plugin, name)`. To obtain the name of a registered plugin use `get_name(plugin)` instead.\n\n### check_pending()\n\n`check_pending() -> None`\n\nVerify that all hooks which have not been verified against a hook specification are optional, otherwise raise `PluginValidationError`.",
+      "modes": {
+        "none": {
+          "prompt_hash": "15bce7e0e4b0242785eadf99d0e56660a0175d8c592ea4b6bffc5f6d320b497a",
+          "answer": "C",
+          "category": "success",
+          "score": 1.0
+        },
+        "gold": {
+          "prompt_hash": "288e785dac7e9edb2758a50767bd4433540349264af0f701900dbe4792a291a6",
+          "answer": "C",
+          "category": "success",
+          "score": 1.0
+        }
+      }
+    }
+  }
+}
