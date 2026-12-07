@@ -290,6 +290,39 @@ def failure(output: str) -> str:
     return " / ".join([line for line in output.splitlines() if line.strip()][-3:])[:400]
 
 
+def installed(builder: Builder, *args: str) -> bool:
+    try:
+        builder.pip(*args)
+        return True
+    except subprocess.CalledProcessError:
+        return False
+
+
+def one_by_one(builder: Builder, src: Path, args: list[str]) -> None:
+    """A failed install again, one package at a time, so one that fails drops only itself (#192).
+    The project itself, when it does not build here (a C library), comes from PyPI as a wheel."""
+    found = requirements_of(src, args)
+    path, lines = found if found else (None, [args[0]])
+    target = None if args[0] in ("-r", "--group") else args[0].split("[", 1)[0]
+    lines = [line.strip() for line in lines if line.strip() and not line.strip().startswith("#")]
+    failed = []
+    for line in lines:
+        # a plain path failed as a whole already: straight to PyPI
+        if [line] != args and installed(builder, *pip_args(path, [line])):
+            continue
+        # shortcut: only a pyproject.toml name; a setup.py-only project gets no PyPI fallback
+        name = line == target and (pyproject(Path(line)).get("project") or {}).get("name")
+        if name and installed(builder, name):
+            builder.notes.append(f"`{shown(src, [line])}` did not install; used `{name}` from PyPI")
+            continue
+        failed.append(shown(src, [line]))
+    builder.notes.append(
+        f"could not install `{shown(src, args)}` as a whole; one by one: "
+        f"{len(lines) - len(failed)} of {len(lines)} installed"
+        + (f", not {', '.join(f'`{f}`' for f in failed)}" if failed else "")
+    )
+
+
 def install(builder: Builder, src: Path, docs: Path, rtd: dict | None) -> None:
     installs = rtd_installs(src, rtd) if rtd else None
     builder.notes.append(
@@ -307,8 +340,7 @@ def install(builder: Builder, src: Path, docs: Path, rtd: dict | None) -> None:
         except subprocess.CalledProcessError as error:
             conflict = SPHINX_CONFLICT.search(error.output)
             if not conflict:
-                # the library may not build here (C extensions); narrative docs may still work
-                builder.notes.append(f"could not install `{shown(src, args)}`, continuing")
+                one_by_one(builder, src, args)
                 continue
         # the project pins another Sphinx major: try its requirements with Sphinx 9.x instead,
         # then without the version of whatever pip blames for needing the old one
