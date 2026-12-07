@@ -53,7 +53,11 @@ def test_frozen_reuse_version_bump_and_changed_reference():
     reused = generate_l3(replace(g, existing=(frozen,)))
     assert frozen in reused.items
     bumped = generate_l3(
-        replace(g, context=replace(g.context, operator_version=2), existing=result.items)
+        replace(
+            g,
+            context=replace(g.context, operator_version=item.operator_version + 1),
+            existing=result.items,
+        )
     )
     assert not {i.id for i in result.items} & {i.id for i in bumped.items}
     changed = generate_l3(given("import pkg\npkg.connect('changed')"))
