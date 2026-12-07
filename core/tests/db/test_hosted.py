@@ -263,7 +263,7 @@ def test_recovery_after_artifact_publication(service, identity, archive, monkeyp
     ("error", "detail"),
     [
         (ClaimsFailed("Claim extraction was incomplete (x)"), "Claim extraction was incomplete"),
-        (RuntimeError("jev is down"), "Claims failed because of an internal error"),
+        (RuntimeError("jev is down"), "Internal error in the claims step"),
     ],
 )
 def test_failed_claims_do_not_fail_the_run(service, identity, archive, error, detail):
@@ -282,6 +282,20 @@ def test_failed_claims_do_not_fail_the_run(service, identity, archive, error, de
     assert "jev is down" not in status["comment_md"]
     assert count(service.engine, models.Claim) == 0
     assert not (service.runs_dir / accepted["run_id"] / "claims.json").exists()
+
+
+def test_a_database_error_in_the_claims_step_still_fails_the_run(service, identity, archive):
+    from sqlalchemy.exc import OperationalError
+
+    accepted, _ = service.accept(identity, archive, META)
+
+    def claims(ingestion, out, run_id, allowed):
+        raise OperationalError("INSERT INTO llm_call", {}, Exception("connection lost"))
+
+    assert service.work_one(claims) == accepted["run_id"]
+    status = service.status(accepted["run_id"])
+    assert (status["status"], status["error_kind"]) == ("error", "internal")
+    assert steps(service, accepted["run_id"])["claims"][0] == "failed"
 
 
 def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity, tmp_path):

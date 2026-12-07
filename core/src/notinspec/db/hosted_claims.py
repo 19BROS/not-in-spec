@@ -109,12 +109,15 @@ class HostedClaims:
             # the run's raw calls, also when the claims failed (#164)
             if journal.is_file():
                 shutil.copyfile(journal, out / "llm-calls.jsonl")
-        if incomplete := [r for r in result.results if r.failures]:
-            # #164: a provider outage must not fail L0/L1/L3, which need no claims. The run
-            # gets no claims.json (no half set for L2 and K5a); the answered chunks are stored
-            # and the next run asks only for the rest.
+        if any(r.stopped for r in result.results):
+            # #164: an extractor stopped (outage, budget, model gone), so a large part of its
+            # chunks is missing. The run goes on without claims (no half set for L2 and K5a);
+            # the answered chunks are stored and the next run asks only for the rest. A chunk
+            # that failed alone (cut off, malformed) is only listed in `failures`: it tends to
+            # fail again in every run, which must not cost every later run its claims.
+            incomplete = [r for r in result.results if r.failures]
             raise ClaimsFailed(
-                "Claim extraction was incomplete ("
+                "Claim extraction stopped ("
                 + "; ".join(_failed(r, len(chunks)) for r in incomplete)
                 + "), so this run has no claims. The answered chunks are kept for the next run"
             )

@@ -107,8 +107,13 @@ function Activity(props: { steps: ProgressStep[] }) {
 function Overall(props: { progress: RunProgress }) {
   const { progress } = props
   const steps = progress.steps
-  const current = steps.find((s) => s.status === 'running') ?? steps.find((s) => s.status === 'failed')
-  const finished = steps.filter((s) => s.status === 'done' || s.status === 'skipped').length
+  // a done run may have a failed step (claims failed, #164): it ended, the run went on
+  const over = progress.status === 'done'
+  const current =
+    steps.find((s) => s.status === 'running') ?? (over ? undefined : steps.find((s) => s.status === 'failed'))
+  const finished = steps.filter(
+    (s) => s.status === 'done' || s.status === 'skipped' || (over && s.status === 'failed'),
+  ).length
   const counted = current?.total != null
   const head =
     progress.status === 'queued'

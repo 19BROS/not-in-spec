@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 
 from notinspec.claims import ClaimsRun, ExtractionFailure, ExtractionResult, sample_chunks
 from notinspec.claims.model import ExtractorSpec
+from notinspec.claims.pipeline import GroundingVersions
 from notinspec.config import load_config
 from notinspec.db import hosted_claims
 from notinspec.db.hosted_claims import HOSTED_SAMPLE_CHUNKS, HostedClaims
@@ -101,41 +102,59 @@ def test_without_a_baseline_nothing_is_added(urllib3, monkeypatch, tmp_path):
     assert runner.sampled(urllib3, "run") == (tuple(sample_chunks(urllib3.chunks, 80)), None)
 
 
-def test_incomplete_claims_raise_claims_failed_without_claims_json(urllib3, monkeypatch, tmp_path):
-    """#164: the worker goes on without claims; the raw calls stay with the run."""
-    qwen = ExtractorSpec("qwen", "qwen-model")
-    luna = ExtractorSpec("luna", "luna-model")
+QWEN = ExtractorSpec("qwen", "qwen-model")
+LUNA = ExtractorSpec("luna", "luna-model")
+
+
+def with_failures(monkeypatch, tmp_path, cause: str, stopped: str | None) -> HostedClaims:
+    """A run where luna failed 5 chunks with `cause`; `stopped`: luna stopped too."""
 
     def run_claims(
         chunks: Any, specs: Any, client: Any, nli: Any, run_id: str, calls: Any, **kwargs: Any
     ) -> ClaimsRun:
         (tmp_path / "calls" / f"{run_id}.jsonl").write_text("{}\n")
-        failures = tuple(
-            ExtractionFailure(c.id, "luna", "provider-error", "not asked") for c in chunks[:5]
-        )
+        failures = tuple(ExtractionFailure(c.id, "luna", cause, "x") for c in chunks[:5])  # type: ignore[arg-type]
         results = (
-            ExtractionResult(qwen, (), (), (), len(chunks), 0, 0, None, 20),
-            ExtractionResult(luna, (), failures, (), 3, 0, 0, "provider-error", 3),
+            ExtractionResult(QWEN, (), (), (), len(chunks), 0, 0, None, 20),
+            ExtractionResult(LUNA, (), failures, (), 3, 0, 0, stopped, 3),  # type: ignore[arg-type]
         )
-        return ClaimsRun(results, (), {})  # type: ignore[arg-type]
+        versions = GroundingVersions(1, "rule", 1, 1, "fake/nli", "0", "argmax")
+        return ClaimsRun(results, (), versions)
 
     monkeypatch.setattr(hosted_claims, "run_claims", run_claims)
     monkeypatch.setattr(hosted_claims, "baseline_chunks", lambda session, run_id: None)
+    engine = create_engine("sqlite://")
+    return HostedClaims(engine, None, Nli(), tmp_path / "calls", extractors=(QWEN, LUNA))  # type: ignore[arg-type]
+
+
+def test_a_stopped_extractor_raises_claims_failed_without_claims_json(
+    urllib3, monkeypatch, tmp_path
+):
+    """#164: an outage; the worker goes on without claims, the raw calls stay with the run."""
+    runner = with_failures(monkeypatch, tmp_path, "provider-error", "provider-error")
     out = tmp_path / "out"
     out.mkdir()
-    runner = HostedClaims(
-        create_engine("sqlite://"),
-        None,
-        Nli(),
-        tmp_path / "calls",
-        extractors=(qwen, luna),  # type: ignore[arg-type]
-    )
     with pytest.raises(ClaimsFailed) as error:
         runner(urllib3, out, "run", ())
     assert str(error.value).startswith(
-        "Claim extraction was incomplete (luna: 5 of 80 chunks failed (provider-error), stopped)"
+        "Claim extraction stopped (luna: 5 of 80 chunks failed (provider-error), stopped)"
     )
     assert sorted(p.name for p in out.iterdir()) == ["llm-calls.jsonl"]
+
+
+def test_chunks_that_failed_alone_keep_the_claims(urllib3, monkeypatch, tmp_path):
+    """A chunk cut off at temperature 0 fails again in every run: it must not cost every later
+    run its claims (and L2). claims.json lists it in `failures`."""
+    runner = with_failures(monkeypatch, tmp_path, "truncated", None)
+    out = tmp_path / "out"
+    out.mkdir()
+    doc = runner(urllib3, out, "run", ())
+    assert [f["cause"] for f in doc["failures"]] == ["truncated"] * 5
+    assert sorted(p.name for p in out.iterdir()) == [
+        "claims.html",
+        "claims.json",
+        "llm-calls.jsonl",
+    ]
 
 
 def test_no_allowed_extractor_raises_claims_failed(urllib3, tmp_path):
