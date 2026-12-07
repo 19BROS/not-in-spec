@@ -211,7 +211,7 @@ def test_balanced_deterministic_roundtrip_and_label_reuse(api):
             writer=NoWriter(),
         )
         assert result == original
-    assert all(i.operator_version == 4 and i.generator_version == 4 for i in original.items)
+    assert all(i.operator_version == 4 and i.generator_version == 5 for i in original.items)
     l1 = generate_l1(inventory, context=ctx, chunks=chunks)
     old_l1 = generate_l1(
         inventory, context=replace(ctx, generator_version=2, operator_version=2), chunks=chunks

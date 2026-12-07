@@ -180,6 +180,20 @@ def test_models_probe(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFix
     assert all(r.response_schema is not None for r in stub.requests)
 
 
+def test_models_probes_only_the_requested_model(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    model = "openai/gpt-oss-20b"
+    stub = Stub('{"method": "GET", "path": "/pets/1"}')
+    use(monkeypatch, stub)
+    assert main(["models", "--model", model, "--probe"]) == 0
+    assert [r.model for r in stub.requests] == [model]
+    assert "probe: ok" in capsys.readouterr().out
+    assert main(["models", "--model", "unknown", "--probe"]) == 2
+    assert len(stub.requests) == 1
+    assert "not in the selected model list" in capsys.readouterr().err
+
+
 def test_models_probe_malformed(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
