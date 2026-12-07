@@ -38,16 +38,19 @@ class ExtractorSpec:
     thinking: bool | None = None
 
 
-# SPEC §6.4: two extractors with different models behind the FIIT LiteLLM proxy (SPEC §8): qwen,
-# a free local model, and Claude Haiku 5.5 (paid, $0.10 / $0.50 per million tokens; team decision
-# 2026-12-03). Haiku replaced gemma, the second local model: on run 009 72 % of gemma's kept claims
-# had a near-duplicate from qwen in the same chunk (Groq: 44 %), so it added little, and it runs
-# on a shared llama.cpp server (queue up to 85 s, ~90 tokens/s, loops when thinking). qwen is a
-# reasoning model. Measured 2026-11-21 on `Retry` (the urllib3 chunk Groq cut off at 2048
-# tokens): with thinking off qwen gave 54 claims (21 s of generation) and gemma 57 (62 s); with
-# thinking on qwen gave 61 claims in 7.4k tokens, and gemma never finished: it thought 5.5k
-# tokens for one claim on a trivial chunk, 16k with effort "low". Haiku has no `thinking` setting
-# (its thinking is off by default; `enable_thinking` is for vLLM and llama.cpp).
+# SPEC §6.4: two extractors with different models behind the FIIT LiteLLM proxy (SPEC §8): qwen, a
+# free local model, and GPT-6 Luna (`gpt-6-luna-fiit`, paid, through OpenRouter; measured ~$0.125 /
+# $0.50 per million tokens; team decision 2026-12-07). Luna replaced Claude Haiku 5.5 (team decision
+# 2026-12-03): from 2026-12-06 every Anthropic model on the proxy answers HTTP 400 "credit balance
+# is too low", the proxy's Anthropic account has no credit, so one extractor failed every hosted run
+# (#164, #186). Haiku had replaced gemma, the second local model: on run 009 72 % of gemma's kept
+# claims had a near-duplicate from qwen in the same chunk (Groq: 44 %), so it added little, and it
+# runs on a shared llama.cpp server (queue up to 85 s, ~90 tokens/s, loops when thinking). qwen is a
+# reasoning model. Measured 2026-11-21 on `Retry` (the urllib3 chunk Groq cut off at 2048 tokens):
+# with thinking off qwen gave 54 claims (21 s of generation) and gemma 57 (62 s); with thinking on
+# qwen gave 61 claims in 7.4k tokens, and gemma never finished: it thought 5.5k tokens for one claim
+# on a trivial chunk, 16k with effort "low". Haiku has no `thinking` setting (its thinking is off by
+# default; `enable_thinking` is for vLLM and llama.cpp).
 # Completion limit, not a thinking budget (thinking is off). Run 011: the longest of ~820 answers
 # had 6.4k tokens (qwen, 3 chunks), and two gemma answers looped on one unfinished claim until
 # the 16384 then in use, ~3 min of gemma each. 8192 halves what a loop costs; a request cut off
@@ -71,7 +74,11 @@ HAIKU_EXTRACTOR = ExtractorSpec(
 GEMMA_EXTRACTOR = ExtractorSpec(
     "gemma4-26b-a4b-hpc", "gemma4-26b-a4b-hpc", max_tokens=FIIT_MAX_TOKENS, thinking=False
 )
-DEFAULT_EXTRACTORS = (QWEN_EXTRACTOR, HAIKU_EXTRACTOR)
+# Luna is a reasoning model; its default effort used ~0.7k reasoning tokens of 1.1k on a nox
+# request (2026-12-07: 12 chunks, 63 claims, qwen 75, no failed chunk). The completion limit
+# counts the reasoning tokens too.
+LUNA_EXTRACTOR = ExtractorSpec("gpt-6-luna-fiit", "gpt-6-luna-fiit", max_tokens=FIIT_MAX_TOKENS)
+DEFAULT_EXTRACTORS = (QWEN_EXTRACTOR, LUNA_EXTRACTOR)
 
 # The extractors on Groq until 2026-11-21, kept for `--provider groq` and its recordings.
 # gpt-oss-20b is a reasoning model: with Groq's default completion limit it often ran out
@@ -94,6 +101,7 @@ KNOWN_EXTRACTORS: dict[str, ExtractorSpec] = {
     s.model: s
     for s in (
         *DEFAULT_EXTRACTORS,
+        HAIKU_EXTRACTOR,
         GEMMA_EXTRACTOR,
         *GROQ_EXTRACTORS,
         ExtractorSpec("openai/gpt-oss-120b", "openai/gpt-oss-120b", max_tokens=8192),

@@ -112,14 +112,14 @@ def test_fiit_sends_only_the_allowed_models(request_: ChatRequest, body: dict[st
         return httpx2.Response(200, json=body)
 
     fiit = provider(handler, FIIT)
-    # the other paid models draw from the team's budget; Haiku is the one allowed (SPEC §8)
-    for model in ("claude-sonnet-5.5-fiit", "gpt-6-luna-fiit", "openrouter-free"):
+    # the other paid models draw from the team's budget; Luna and Haiku are allowed (SPEC §8)
+    for model in ("claude-sonnet-5.5-fiit", "gpt-5.6-luna-fiit", "openrouter-free"):
         with pytest.raises(ModelUnavailable, match="not allowed"):
             fiit.complete(ChatRequest(model, request_.messages))
     assert sent == []  # refused before anything was sent
-    for model in ("qwen3.8-flash-next", "claude-haiku-5.5-fiit"):
+    for model in ("qwen3.8-flash-next", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"):
         fiit.complete(ChatRequest(model, request_.messages))
-    assert len(sent) == 2
+    assert len(sent) == 3
     assert str(sent[0].url) == "https://litellm.blockfinlab.xyz/v1/chat/completions"
 
 

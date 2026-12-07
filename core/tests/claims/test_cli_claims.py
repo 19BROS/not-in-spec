@@ -22,8 +22,8 @@ GUIDE_RECORDING = Path(__file__).parent / "fixtures" / "fiit-fixturelib-guide.js
 OUTPUT = "extracted-claims.json"
 QWEN = "qwen3.8-flash-next"
 GEMMA = "gemma4-26b-a4b-hpc"
-HAIKU = "claude-haiku-5.5-fiit"
-DEFAULT = [QWEN, GEMMA]  # the extractors of the recordings; the defaults on FIIT are qwen + Haiku
+LUNA = "gpt-6-luna-fiit"
+DEFAULT = [QWEN, GEMMA]  # the extractors of the recordings; the defaults on FIIT are qwen + Luna
 RECORDED = ("--extractor", QWEN, "--extractor", GEMMA)
 
 
@@ -96,18 +96,18 @@ def test_default_extractors_follow_the_provider(
     assert [e["name"] for e in data["extractors"]] == DEFAULT
     assert len(data["claims"]) == 30 and data["failures"] == []
 
-    # the defaults on FIIT: qwen (recorded) and Haiku (no recording: it stops on its first request)
-    class HaikuGone:
+    # the defaults on FIIT: qwen (recorded) and Luna (no recording: it stops on its first request)
+    class LunaGone:
         def complete(self, request: ChatRequest) -> Completion:
-            if request.model == HAIKU:
+            if request.model == LUNA:
                 raise ModelUnavailable(request.model)
             return _fake("fiit").complete(request)
 
-    monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or HaikuGone())
+    monkeypatch.setattr(cli, "_live_provider", lambda name: providers.append(name) or LunaGone())
     assert _extract_defaults(fixture_project, tmp_path / "defaults", "--source", "guide") == 2
     printed = capsys.readouterr().out
     assert f"{QWEN}: 15 claims, 8 chunks asked in 2 requests" in printed
-    assert f"{HAIKU}: 0 claims" in printed
+    assert f"{LUNA}: 0 claims" in printed
     assert providers == ["fiit", "fiit"]
 
     # Groq's extractors; no recording of them, so both stop on their first request
