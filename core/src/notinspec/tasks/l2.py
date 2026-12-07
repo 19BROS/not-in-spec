@@ -167,6 +167,7 @@ class _Resolver:
     def __init__(self, inventory: Inventory, project: str) -> None:
         self.names = inventory_names(inventory)
         self.has_api = bool(inventory.symbols)
+        self.project = project
         self.prefix = f"{project}."
         # every dotted end of a path, the short name and the path included:
         # `increment`, `Retry.increment`, … → symbols
@@ -230,9 +231,11 @@ class _Resolver:
 
     def about_project(self, text: str) -> bool:
         """A claim with no inventory name is about the project itself when the docs have no
-        Python API at all, or when it names no identifier. One that names an identifier the
-        inventory lacks (`ssl.SSLContext`) is about some other API, so it stays out."""
-        return not self.has_api or not identifiers_in(text, self.names)
+        Python API at all, or when it names no identifier but the project's name (`pip`). One
+        that names an identifier the inventory lacks (`ssl.SSLContext`) is about some other
+        API, so it stays out."""
+        named = [n for n in identifiers_in(text, self.names) if n != self.project]
+        return not self.has_api or not named
 
 
 def _norm(text: str) -> str:
@@ -274,16 +277,17 @@ def check_question(q: ClaimQuestion, claim: str, citation: str, premise: str) ->
 
 
 def _by_section(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:
-    """Sections ordered by the hash of their ID, a section's candidates by item ID. Claims
-    about the API come first, both among the sections and inside one: a claim about the project
-    only fills a place no API claim can (docs with little or no API reference)."""
+    """Sections ordered by the hash of their ID, a section's candidates by item ID. A claim
+    about the project only fills a place no API claim can (docs with little or no API
+    reference): the sections with an API claim come first and keep only their API claims, so
+    when the writer drops those, the next API section is tried, not a project claim."""
     by_section: dict[str, list[L2Candidate]] = defaultdict(list)
     for c in candidates:
         by_section[c.chunks[0].section_id].append(c)
-    sections = [
-        sorted(by_section[s], key=lambda c: (not c.about_api, c.item_id))
-        for s in sorted(by_section, key=content_hash)
-    ]
+    sections = []
+    for s in sorted(by_section, key=content_hash):
+        claims = sorted(by_section[s], key=lambda c: c.item_id)
+        sections.append([c for c in claims if c.about_api] or claims)
     return sorted(sections, key=lambda section: not section[0].about_api)  # stable
 
 

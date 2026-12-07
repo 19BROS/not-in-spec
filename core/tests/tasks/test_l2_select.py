@@ -262,5 +262,10 @@ def test_claims_about_the_api_come_first() -> None:
         claim("Retries can be turned off entirely in the configuration.", RETRY.id, "c3"),
     )
     by_section = sample(candidates)
-    # the section with an API claim first, and in it the API claim before the other one
-    assert [[c.about_api for c in section] for section in by_section] == [[True, False], [False]]
+    # the section with an API claim first, and it keeps only its API claims (review of #191)
+    assert [[c.about_api for c in section] for section in by_section] == [[True], [False]]
+
+
+def test_the_project_name_alone_is_no_other_api() -> None:
+    (candidate,), _ = select(claim("`urllib3` keeps one version per environment.", GUIDE.id))
+    assert candidate.reference.subject == Subject("urllib3")
