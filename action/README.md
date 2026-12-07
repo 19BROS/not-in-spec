@@ -91,7 +91,8 @@ docs:
 | verdict `pass` | ✓ | the run's comment |
 | verdict `fail` | ✗ | the run's comment |
 | run `error` with `error_kind: input` (bad inputs) or a bad setup (config, no `id-token: write`, upload rejected with `4xx` other than `429`) | ✗ | the error |
-| our service is down, answers `5xx` or `429`, the run fails on our side (`error_kind: internal`), has no verdict yet, or takes longer than `timeout-minutes` | ✓ with a warning | "no result" |
+| the run is done without a verdict yet | ✓ with a warning | the run's comment |
+| our service is down, answers `5xx` or `429`, the run fails on our side (any `error_kind` but `input`), or takes longer than `timeout-minutes` | ✓ with a warning | "no result" |
 
 An outage on our side never blocks your merges.
 
