@@ -141,6 +141,14 @@ This initial scope does not convert units, invent interior points of exclusive r
 interpret relations between parameters. `core/tests/tasks/test_adaptation.py` covers generation,
 validation, example-copy rejection, reuse, deduplication and schema compatibility.
 
+Leave-one-out groundwork: `GoldContext.render(item.chunk_ids,
+leave_out_id=item.source_example_id)` resolves the example from the current snapshot and
+omits only its code block. It retains the surrounding prose and other examples, including
+identical code in a different block. Missing or out-of-context IDs raise an error instead
+of returning the unmodified context. This helper does not enable leave-one-out in a run:
+persisting the context policy in item identity/results and wiring the L3 presenter remain
+to be agreed with the lead and evaluator owner.
+
 ## L0/L1 generation
 
 From the repository root, using the committed built Sphinx fixture:
