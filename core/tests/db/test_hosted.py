@@ -16,6 +16,7 @@ from notinspec.db import models, save
 from notinspec.db.hosted import HostedService, UploadTooLarge, upload_meta
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity
 from notinspec.pack import pack_inputs
+from notinspec.upload import ClaimsFailed
 from notinspec_api import hosted
 from notinspec_api.main import app
 
@@ -233,11 +234,9 @@ def test_worker_lock_prevents_duplicate_execution(service, identity, archive):
             release.set()
         public_id = running.result(timeout=15)
     status = service.status(public_id)
-    assert (status["status"], status["error_kind"], status["verdict"]) == (
-        "error",
-        "internal",
-        None,
-    )
+    # a failing claims step no longer fails the run (#164)
+    assert (status["status"], status["error_kind"], status["verdict"]) == ("done", None, None)
+    assert steps(service, public_id)["claims"][0] == "failed"
 
 
 def test_recovery_after_artifact_publication(service, identity, archive, monkeypatch):
@@ -258,6 +257,45 @@ def test_recovery_after_artifact_publication(service, identity, archive, monkeyp
 
     assert service.work_one(forbidden) == accepted["run_id"]
     assert service.status(accepted["run_id"])["status"] == "done"
+
+
+@pytest.mark.parametrize(
+    ("error", "detail"),
+    [
+        (ClaimsFailed("Claim extraction was incomplete (x)"), "Claim extraction was incomplete"),
+        (RuntimeError("jev is down"), "Internal error in the claims step"),
+    ],
+)
+def test_failed_claims_do_not_fail_the_run(service, identity, archive, error, detail):
+    """#164: a FIIT or jev outage in the claims step; L0/L1/L3 need no claims."""
+    accepted, _ = service.accept(identity, archive, META)
+
+    def claims(ingestion, out, run_id, allowed):
+        raise error
+
+    assert service.work_one(claims) == accepted["run_id"]
+    status = service.status(accepted["run_id"])
+    assert (status["status"], status["error"]) == ("done", None)
+    state, text, _, _ = steps(service, accepted["run_id"])["claims"]
+    assert state == "failed" and text.startswith(detail)
+    assert f"Claims failed: {detail}" in status["comment_md"]
+    assert "jev is down" not in status["comment_md"]
+    assert count(service.engine, models.Claim) == 0
+    assert not (service.runs_dir / accepted["run_id"] / "claims.json").exists()
+
+
+def test_a_database_error_in_the_claims_step_still_fails_the_run(service, identity, archive):
+    from sqlalchemy.exc import OperationalError
+
+    accepted, _ = service.accept(identity, archive, META)
+
+    def claims(ingestion, out, run_id, allowed):
+        raise OperationalError("INSERT INTO llm_call", {}, Exception("connection lost"))
+
+    assert service.work_one(claims) == accepted["run_id"]
+    status = service.status(accepted["run_id"])
+    assert (status["status"], status["error_kind"]) == ("error", "internal")
+    assert steps(service, accepted["run_id"])["claims"][0] == "failed"
 
 
 def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity, tmp_path):

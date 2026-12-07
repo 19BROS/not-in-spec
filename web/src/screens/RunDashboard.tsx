@@ -98,10 +98,18 @@ function Pipeline(props: { steps: Step[] }) {
 function ClaimsByStatus(props: { run: DemoRun }) {
   const block = props.run.claims
   if (!block) {
+    // a hosted run whose claims step failed (#164) has no claims either; say why
+    const step = props.run.steps.find((s) => s.id === 'claims')
     return (
       <Card title="Claims by status">
         <p className="muted">
-          Claims were not run for this run (<code>--no-claims</code>).
+          {step?.status === 'failed' ? (
+            <>Claims failed: {step.detail ?? 'no reason recorded'}.</>
+          ) : (
+            <>
+              Claims were not run for this run (<code>--no-claims</code>).
+            </>
+          )}
         </p>
       </Card>
     )

@@ -10,7 +10,8 @@ type ExtractionCause = Literal[
     "malformed-output",  # not JSON, or not the claims schema
     "truncated",  # the answer was cut off (finish reason `length`) before it was valid JSON
     "refusal",  # the model declined
-    "provider-error",  # no answer after the client's retries
+    "provider-error",  # no answer after the client's retries; after `claims.extract.ERRORS_TO_STOP`
+    # such requests in a row the provider counts as down: the rest is not asked, a later run goes on
     "model-unavailable",  # the model is gone; the rest of this extractor's chunks are not asked
     "quota-exhausted",  # the budget ran out; the rest is not asked, a later run continues
     "timed-out",  # no answer in time, also after the retry; after `claims.extract.TIMEOUTS_TO_STOP`
