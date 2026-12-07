@@ -234,11 +234,9 @@ def test_worker_lock_prevents_duplicate_execution(service, identity, archive):
             release.set()
         public_id = running.result(timeout=15)
     status = service.status(public_id)
-    assert (status["status"], status["error_kind"], status["verdict"]) == (
-        "error",
-        "internal",
-        None,
-    )
+    # a failing claims step no longer fails the run (#164)
+    assert (status["status"], status["error_kind"], status["verdict"]) == ("done", None, None)
+    assert steps(service, public_id)["claims"][0] == "failed"
 
 
 def test_recovery_after_artifact_publication(service, identity, archive, monkeypatch):
