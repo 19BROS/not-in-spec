@@ -328,6 +328,26 @@ def test_unexpected_error_is_internal_and_logged(
     assert "secret detail" in caplog.text and "Traceback" in caplog.text
 
 
+def test_failed_claims_leave_a_run_without_claims(tmp_path: Path) -> None:
+    """#164: the claims step fails (the FIIT proxy is down), the run goes on without claims."""
+
+    def claims(ingestion: object, out: Path) -> dict[str, Any]:
+        (out / "claims.json").write_text("{}")  # a runner that failed after writing it
+        (out / "llm-calls.jsonl").write_text("")
+        raise upload.ClaimsFailed("Claim extraction was incomplete (qwen: 3 of 3 chunks failed)")
+
+    result = run(tmp_path, folder(EXAMPLES), claims_runner=claims)
+    assert result.status == "done", result.error
+    out = tmp_path / "runs" / RUN_ID
+    assert {p.name for p in out.iterdir()} == ARTIFACTS | {"llm-calls.jsonl"}  # no claims.json
+    steps = json.loads((out / "run.json").read_bytes())["steps"]
+    claims_step = next(s for s in steps if s["id"] == "claims")
+    assert claims_step["status"] == "failed"
+    assert claims_step["detail"].startswith("Claim extraction was incomplete")
+    assert "Claims failed: Claim extraction was incomplete (qwen: 3" in result.comment_md
+    assert upload.NOT_EVALUATED in result.comment_md
+
+
 def test_git_never_reads_a_repo_from_the_archive(tmp_path: Path) -> None:
     members = [
         *folder(EXAMPLES),

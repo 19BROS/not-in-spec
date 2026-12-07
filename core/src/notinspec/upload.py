@@ -35,6 +35,7 @@ __all__ = [
     "MAX_MEMBER_BYTES",
     "MAX_TOTAL_BYTES",
     "ArchiveError",
+    "ClaimsFailed",
     "UploadResult",
     "extract_archive",
     "process_upload",
@@ -67,6 +68,12 @@ _PACK = "write it with `notinspec pack`"
 
 class ArchiveError(ValueError):
     """The uploaded archive cannot be used; the message is meant for the repo owner."""
+
+
+class ClaimsFailed(RuntimeError):
+    """The claims runner could not give the run its claims (#164: the FIIT proxy was down). The
+    run goes on without claims, so L2 is skipped and L0/L1/L3 still run. The message is shown
+    on the web and in the PR comment."""
 
 
 @dataclass(frozen=True)
@@ -228,7 +235,8 @@ def process_upload(
     From the OIDC token (SPEC §11): `project` is the repo name, the default of the config's
     `project:`, so breadcrumbs never contain the temporary folder's random name; `commit` is
     the token's `sha` (default: NOTINSPEC_COMMIT, else all zeros). Problems in the inputs and
-    our own failures come back as an error result, with no run folder left behind. Raises only
+    our own failures come back as an error result, with no run folder left behind; a runner's
+    `ClaimsFailed` does not: the run goes on without claims. Raises only
     for a bad `run_id`, `project` or `commit` and for a run folder that already exists.
     """
     for field, value in (("run_id", run_id), ("project", project)):
@@ -244,7 +252,7 @@ def process_upload(
     root = Path(workdir.name) / (project or _DEFAULT_FOLDER)
     try:
         with workdir:
-            counts = _run(archive, root, out, run_id, commit, claims_runner)
+            counts, claims_failed = _run(archive, root, out, run_id, commit, claims_runner)
     except _INPUT_ERRORS as error:
         shutil.rmtree(out, ignore_errors=True)
         message = _relative(str(error), root)
@@ -255,7 +263,7 @@ def process_upload(
         log.exception("upload %s: internal error", run_id)
         message = f"{_INTERNAL} (run {run_id})"
         return UploadResult(run_id, "error", "internal", message, None, _failed(message))
-    return UploadResult(run_id, "done", None, None, None, _comment(counts, web_url))
+    return UploadResult(run_id, "done", None, None, None, _comment(counts, web_url, claims_failed))
 
 
 def _run(
@@ -265,27 +273,38 @@ def _run(
     run_id: str,
     commit: str | None,
     claims_runner: Callable[[Ingestion, Path], dict[str, Any]] | None,
-) -> dict[str, Any]:
-    """Build the same demo artifacts, optionally running the hosted claim pipeline."""
+) -> tuple[dict[str, Any], str | None]:
+    """Build the same demo artifacts, optionally running the hosted claim pipeline; the
+    ingestion counts and why the claims failed (None: they did not, or did not run)."""
     extract_archive(archive, root)
     config = load_config(root / CONFIG_NAME)
     ingestion = ingest(config, output=out)
     # the folder above the inputs: without a commit, git must never read a .git from the archive
     results = build_results(ingestion, root.parent, commit=commit)
     write_artifacts(out, ingestion, results)
-    claims = claims_runner(ingestion, out) if claims_runner is not None else None
+    claims: dict[str, Any] | None = None
+    claims_failed: str | None = None
+    if claims_runner is not None:
+        try:
+            claims = claims_runner(ingestion, out)
+        except ClaimsFailed as error:
+            claims_failed = str(error)
+            # L2 and the database read claims.json: a run without claims has none at all
+            for name in ("claims.json", "claims.html"):
+                (out / name).unlink(missing_ok=True)
     run = build_demo_run(
         json.loads((out / "ingestion.json").read_bytes()),
         json.loads((out / "results.json").read_bytes()),
         claims,
         run_id,
+        claims_failed=claims_failed,
     )
     # last, and atomic: a run.json that exists is complete (the API lists only those)
     partial = out / "run.json.tmp"
     partial.write_bytes(canonical_json(run, pretty=True))
     os.replace(partial, out / "run.json")
     counts: dict[str, Any] = results["ingestion"]
-    return counts
+    return counts, claims_failed
 
 
 def _relative(message: str, root: Path) -> str:
@@ -295,7 +314,7 @@ def _relative(message: str, root: Path) -> str:
     return message
 
 
-def _comment(counts: dict[str, Any], web_url: str | None) -> str:
+def _comment(counts: dict[str, Any], web_url: str | None, claims_failed: str | None = None) -> str:
     """Counts only: never an averaged level or one overall score (AGENTS.md)."""
     lines = [
         "**NOT-IN-SPEC: inputs read, no verdict yet.**",
@@ -305,6 +324,8 @@ def _comment(counts: dict[str, Any], web_url: str | None) -> str:
     ]
     if counts["warnings"]:
         lines.append(f"{len(counts['warnings'])} warnings, listed in the run.")
+    if claims_failed:
+        lines += ["", f"Claims failed: {claims_failed}."]
     lines += ["", NOT_EVALUATED]
     if web_url:
         lines += ["", f"[Full results]({web_url})"]

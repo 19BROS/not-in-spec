@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine, func, or_, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from notinspec import __version__
@@ -32,7 +33,7 @@ from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED, render_results_comment
 from notinspec.results import RunResults
 from notinspec.section_diff import render_changes
-from notinspec.upload import extract_archive, process_upload
+from notinspec.upload import ClaimsFailed, extract_archive, process_upload
 
 log = logging.getLogger(__name__)
 
@@ -319,7 +320,21 @@ class HostedService:
                 assert claims_runner is not None
                 self.progress.finish(run_id, "read", _read_detail(ingestion))
                 self.progress.start(run_id, "claims")
-                doc = claims_runner(ingestion, out, public_id, allowed_models)
+                try:
+                    doc = claims_runner(ingestion, out, public_id, allowed_models)
+                except SQLAlchemyError:
+                    raise  # a broken database fails the run, as before
+                except Exception as error:
+                    # #164: the run goes on without claims (L2 skipped), not fail with them
+                    log.exception("claims failed for run %s", public_id)
+                    message = (
+                        str(error)
+                        if isinstance(error, ClaimsFailed)
+                        else f"Internal error in the claims step (run {public_id}); this run "
+                        "has no claims"
+                    )
+                    self.progress.finish(run_id, "claims", message, status="failed")
+                    raise ClaimsFailed(message) from error
                 self.progress.finish(run_id, "claims", _claims_detail(doc))
                 return doc
 
@@ -626,7 +641,10 @@ def _claims_detail(doc: dict[str, Any] | None) -> str | None:
         return None
     total = sum(n for row in counts.values() for n in row.values())
     kept = sum(row.get("kept", 0) for row in counts.values())
-    return f"{total} claims · {kept} kept" + reuse_detail((doc or {}).get("reuse"))
+    detail = f"{total} claims · {kept} kept"
+    if failed := len((doc or {}).get("failures") or ()):
+        detail += f" · {failed} chunks failed"  # cut off or malformed alone, not an outage
+    return detail + reuse_detail((doc or {}).get("reuse"))
 
 
 def _claims(folder: Path) -> list[dict[str, Any]] | None:
