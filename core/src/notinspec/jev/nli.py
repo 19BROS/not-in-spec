@@ -133,21 +133,25 @@ class JevNli:
         self._scores(answer.answers[self.question], answer.model)
 
     def _log(self, attempt: JevAttempt) -> None:
-        self.calls.append(
-            LlmCall(
-                run_id=self.run_id,
-                role=ROLE,
-                extractor=self.question,
-                chunk_id=None,
-                model=attempt.request["model"],
-                prompt_hash=attempt.prompt_hash,
-                request=attempt.request,
-                response=attempt.response,
-                error=attempt.error,
-                time=attempt.time,
-                cost_usd=attempt.cost_usd,
-            )
-        )
+        self.calls.append(call_of(self.run_id, self.question, attempt))
+
+
+def call_of(run_id: str, question: str, attempt: JevAttempt) -> LlmCall:
+    """One attempt for the run's call log (role `decision`, append-only); `question` names what
+    was asked (`nli`, `stated`, `grade`)."""
+    return LlmCall(
+        run_id=run_id,
+        role=ROLE,
+        extractor=question,
+        chunk_id=None,
+        model=attempt.request["model"],
+        prompt_hash=attempt.prompt_hash,
+        request=attempt.request,
+        response=attempt.response,
+        error=attempt.error,
+        time=attempt.time,
+        cost_usd=attempt.cost_usd,
+    )
 
 
 def scores_of(answer: dict[str, Any], model: str) -> NliScores:
