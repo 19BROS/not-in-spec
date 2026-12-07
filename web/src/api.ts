@@ -2,6 +2,7 @@ import {
   RESULTS_SCHEMA,
   RESULTS_SCHEMA_VERSION,
   type DemoRun,
+  type Finding,
   type RunProgress,
   type RunResults,
   type RunSummary,
@@ -124,6 +125,32 @@ export async function getResults(id: string): Promise<Loaded<RunResults>> {
     if (e instanceof SchemaError) throw e
     const fallback = await loadSampleResults()
     if (fallback.run_id === id) return { data: fallback, sample: true }
+    throw e
+  }
+}
+
+let sampleFindings: Promise<{ run_id: string; findings: Finding[] }> | null = null
+
+function loadSampleFindings(): Promise<{ run_id: string; findings: Finding[] }> {
+  sampleFindings ??= import('./fixtures/findings.sample.json').then(
+    (m) => m.default as unknown as { run_id: string; findings: Finding[] },
+  )
+  return sampleFindings
+}
+
+// Findings come from GET /api/runs/<id>/findings; the sample (for the sample results' run) with
+// ?fixture, or when the API is unreachable.
+export async function getFindings(id: string): Promise<Loaded<Finding[]>> {
+  if (fixtureForced()) {
+    const sample = await loadSampleFindings()
+    if (sample.run_id !== id) throw new NotFoundError(id)
+    return { data: sample.findings, sample: true }
+  }
+  try {
+    return { data: await getJson<Finding[]>(`/api/runs/${encodeURIComponent(id)}/findings`), sample: false }
+  } catch (e) {
+    const fallback = await loadSampleFindings()
+    if (fallback.run_id === id) return { data: fallback.findings, sample: true }
     throw e
   }
 }

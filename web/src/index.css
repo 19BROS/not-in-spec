@@ -857,3 +857,9 @@ input:focus {
 .stack-top {
   margin-top: 16px;
 }
+.evidence {
+  margin-top: 12px;
+}
+.nowrap {
+  white-space: nowrap;
+}

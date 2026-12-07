@@ -1,0 +1,83 @@
+{
+  "run_id": "20261202T1000Z-urllib3-ab12",
+  "findings": [
+    {
+      "check": "K2",
+      "kind": "type-mismatch",
+      "subject": "urllib3.util.Timeout.connect_timeout",
+      "message": "urllib3.util.Timeout.connect_timeout: the signature gives the type as `float | _TYPE_DEFAULT | None`, the docs text as `int, float, Timeout.DEFAULT_TIMEOUT or None`",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "kind": "signature",
+          "ref": "urllib3.util.Timeout.connect_timeout.annotation",
+          "text": "float | _TYPE_DEFAULT | None",
+          "section_id": "9c77341858bf8c9a",
+          "pointer": null,
+          "chunk_id": "aa0b73129092fb4b",
+          "quote": "float | _TYPE_DEFAULT | None",
+          "span": null,
+          "breadcrumb": "urllib3 > Utilities > Timeout > connect_timeout",
+          "source": "reference/urllib3.util"
+        },
+        {
+          "kind": "signature",
+          "ref": "urllib3.util.Timeout.connect_timeout.documented",
+          "text": "int, float, Timeout.DEFAULT_TIMEOUT or None",
+          "section_id": "9c77341858bf8c9a",
+          "pointer": null,
+          "chunk_id": "aa0b73129092fb4b",
+          "quote": "Return type: int, float, Timeout.DEFAULT_TIMEOUT or None",
+          "span": null,
+          "breadcrumb": "urllib3 > Utilities > Timeout > connect_timeout",
+          "source": "reference/urllib3.util"
+        }
+      ],
+      "nli": [],
+      "versions": {
+        "k2": "3",
+        "type_rule": "type-names"
+      },
+      "key": "164eceda084c45f52aa6a5e9c0a40309abccce825eb875af3ee6d6a7e4754514"
+    },
+    {
+      "check": "K2",
+      "kind": "type-mismatch",
+      "subject": "urllib3.util.Timeout.read_timeout",
+      "message": "urllib3.util.Timeout.read_timeout: the signature gives the type as `float | None`, the docs text as `int, float or None`",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "kind": "signature",
+          "ref": "urllib3.util.Timeout.read_timeout.annotation",
+          "text": "float | None",
+          "section_id": "4556b7752e7967fa",
+          "pointer": null,
+          "chunk_id": "0f1fe6bd0dcdec3d",
+          "quote": "float | None",
+          "span": null,
+          "breadcrumb": "urllib3 > Utilities > Timeout > read_timeout",
+          "source": "reference/urllib3.util"
+        },
+        {
+          "kind": "signature",
+          "ref": "urllib3.util.Timeout.read_timeout.documented",
+          "text": "int, float or None",
+          "section_id": "4556b7752e7967fa",
+          "pointer": null,
+          "chunk_id": "0f1fe6bd0dcdec3d",
+          "quote": "Return type: int, float or None",
+          "span": null,
+          "breadcrumb": "urllib3 > Utilities > Timeout > read_timeout",
+          "source": "reference/urllib3.util"
+        }
+      ],
+      "nli": [],
+      "versions": {
+        "k2": "3",
+        "type_rule": "type-names"
+      },
+      "key": "577af9e852452bb5c6ddb92e644b3aefd8c936e58bada4fc51aab06f5adbb963"
+    }
+  ]
+}
