@@ -1205,7 +1205,8 @@ def test_a_hosted_run_stores_its_findings_and_l2_skips_what_k5a_did_not_keep(
     assert [(check, kind) for check, kind, _ in found] == [("K5a", "contradiction")]
     from notinspec.db import reads
 
-    (shown,) = reads.findings(service.engine, run.run_id)
+    assert reads.findings(service.engine, run.run_id) == []  # low waits for our review
+    (shown,) = reads.findings(service.engine, run.run_id, include_low=True)
     assert shown["confidence"] == "low" and shown["key"] == found[0].key
     # both claims are `contradicted`, so L2 asks no question about them
     assert run.writer_calls == 0
