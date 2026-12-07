@@ -1070,3 +1070,193 @@ def test_a_rerun_reuses_claims_and_nli_scores(service, identity, tmp_path):
     assert details[0].split(" · ")[:2] == details[1].split(" · ")[:2]  # the same claims
     assert nli.asked == pairs and count(service.engine, models.NliScore) == pairs
     assert count(service.engine, models.LlmCall) == 4  # the first run's requests only
+
+
+# --- cross-checks of a hosted run (#160) -------------------------------------------------------
+
+QWEN_SAYS = "fixturelib.Connection.close() closes the connection."
+HAIKU_SAYS = "fixturelib.Connection.close() keeps the connection open."
+
+
+class FindingsRun:
+    """A Sphinx run whose two claims (two extractors, one chunk, same premise) contradict each
+    other for the fake NLI: K5a finds it and keeps neither, so L2 has no claim to ask about."""
+
+    def __init__(self, service, identity, tmp_path, monkeypatch):
+        from shutil import copytree
+
+        root = tmp_path / "findings-input"
+        copytree(Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain", root / "xml")
+        config = root / "notinspec.yaml"
+        config.write_text('project: test\ndocs: {sphinx_xml: "xml/"}\n', encoding="utf-8")
+        target = tmp_path / "findings-input.tar.gz"
+        pack_inputs(config, target)
+        self.service = service
+        self.run_id = service.accept(identity, target.read_bytes(), META)[0]["run_id"]
+        self.writer_calls = 0
+        # saving the claims is tested with HostedClaims; here they are only the checks' input
+        monkeypatch.setattr(save, "claims", lambda *args: None)
+
+    def claims(self, ingestion, out, run_id, allowed):
+        from notinspec.adapters.canonical import canonical_json
+        from notinspec.claims import ExtractedClaim, GroundedClaim
+
+        symbol = next(
+            s for s in ingestion.inventory.symbols if s.path == "fixturelib.Connection.close"
+        )
+        chunk = next(c for c in ingestion.chunks if c.section_id == symbol.sources[0].section_id)
+        grounded = [
+            GroundedClaim(
+                ExtractedClaim(chunk.id, name, "c1", text, text, "fact", run_id, "hash", name),
+                1,
+                "kept",
+                (0, 5),
+                1,
+                1,
+                text,
+                (0, 5),
+                None,
+                (),
+            )
+            for name, text in (("qwen", QWEN_SAYS), ("haiku", HAIKU_SAYS))
+        ]
+        doc = {"schema_version": 1, "versions": {}, "claims": grounded}
+        (out / "claims.json").write_bytes(canonical_json(doc))
+        return None
+
+    def worker(self):
+        from notinspec.db.hosted_evaluation import HostedEvaluation
+        from notinspec.db.hosted_l2 import HostedL2
+        from notinspec.jev import LocalNliSource
+        from notinspec.nli import ARGMAX, NliScores
+        from notinspec.runner import Completion, ModelClient
+
+        run = self
+
+        class Fiit:
+            def complete(self, request):
+                run.writer_calls += 1
+                content = json.dumps(
+                    {
+                        "question": "What happens?",
+                        "answer": QWEN_SAYS,
+                        "paraphrases": ["What does it do?", "Which effect does it have?"],
+                        "other_answers": [],
+                    }
+                )
+                raw = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+                return Completion(content, None, "stop", request.model, raw)
+
+        class Nli:
+            model_id = "fake/nli"
+            revision = "0" * 40
+            decision_rule = ARGMAX
+
+            def score(self, pairs):
+                claims = {QWEN_SAYS, HAIKU_SAYS}
+                return [
+                    NliScores(0.02, 0.08, 0.9)  # the two claims contradict each other
+                    if {p, h} == claims
+                    else NliScores(0.1, 0.8, 0.1)
+                    if p.endswith("A: yes")
+                    else NliScores(0.9, 0.05, 0.05)
+                    for p, h in pairs
+                ]
+
+        class Groq:
+            def complete(self, request):
+                gold = "Reference documentation:" in request.messages[1].content
+                content = "it closes the connection" if gold else "yes"
+                raw = {
+                    "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 300, "completion_tokens": 5},
+                }
+                return Completion(content, None, "stop", request.model, raw)
+
+        l2 = HostedL2(ModelClient(Fiit()), LocalNliSource(Nli()))
+        return HostedEvaluation(self.service.engine, Groq(), per_level=1, l2=l2)
+
+    def work(self):
+        return self.service.work_one(self.claims, self.worker())
+
+    def findings(self):
+        with Session(self.service.engine) as session:
+            return session.execute(
+                select(models.Finding.check_code, models.Finding.kind, models.Finding.key)
+                .join(models.Run, models.Run.id == models.Finding.run_id)
+                .where(models.Run.public_id == self.run_id)
+                .order_by(models.Finding.key)
+            ).all()
+
+    def l2_state(self):
+        from notinspec.db.results import DbResultStore
+
+        levels = DbResultStore(self.service.engine, self.run_id).load().levels
+        return next((s.availability, s.reason) for s in levels if s.level == "L2")
+
+
+def test_a_hosted_run_stores_its_findings_and_l2_skips_what_k5a_did_not_keep(
+    service, identity, tmp_path, monkeypatch
+):
+    run = FindingsRun(service, identity, tmp_path, monkeypatch)
+    assert run.work() == run.run_id
+    assert service.status(run.run_id)["status"] == "done"
+    found = run.findings()
+    assert [(check, kind) for check, kind, _ in found] == [("K5a", "contradiction")]
+    from notinspec.db import reads
+
+    assert reads.findings(service.engine, run.run_id) == []  # low waits for our review
+    (shown,) = reads.findings(service.engine, run.run_id, include_low=True)
+    assert shown["confidence"] == "low" and shown["key"] == found[0].key
+    # both claims are `contradicted`, so L2 asks no question about them
+    assert run.writer_calls == 0
+    assert run.l2_state() == ("no-items", "No claim of this documentation gives a question")
+
+
+def test_a_resumed_run_does_not_store_its_findings_twice(service, identity, tmp_path, monkeypatch):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    run = FindingsRun(service, identity, tmp_path, monkeypatch)
+    original = HostedEvaluation._store
+
+    def crash(self, run_id, plan):
+        raise SystemExit("the worker died after the checks, before the items were stored")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(HostedEvaluation, "_store", crash)
+        with pytest.raises(SystemExit):
+            run.work()
+    first = run.findings()
+    assert len(first) == 1
+    monkeypatch.setattr(HostedEvaluation, "_store", original)
+    assert run.work() == run.run_id  # the checks run again, their findings are stored already
+    assert service.status(run.run_id)["status"] == "done"
+    assert run.findings() == first
+
+
+@pytest.mark.parametrize("broken", ["check", "store"])
+def test_a_failing_cross_check_does_not_fail_the_run(
+    service, identity, tmp_path, monkeypatch, caplog, broken
+):
+    from notinspec import pipeline
+
+    def boom(*args, **kwargs):
+        raise ValueError("boom")
+
+    if broken == "check":
+        monkeypatch.setattr(pipeline, "check_claims_within_chunks", boom)
+    else:
+        monkeypatch.setattr(save, "findings", boom)
+    run = FindingsRun(service, identity, tmp_path, monkeypatch)
+    assert run.work() == run.run_id
+    status = service.status(run.run_id)
+    assert (status["status"], status["error"]) == ("done", None)
+    assert run.findings() == []
+    if broken == "check":
+        assert "cross-check K5a failed" in caplog.text
+        # without K5a's result L2 takes every kept claim, as before K5a ran
+        assert run.writer_calls == 1
+        assert run.l2_state() == ("available", None)
+    else:
+        assert "could not store the findings" in caplog.text
+        assert run.writer_calls == 0  # K5a's result still reaches L2

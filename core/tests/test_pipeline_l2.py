@@ -1,11 +1,14 @@
 """L2 in `notinspec.pipeline`: the docs and grounded claims of urllib3, fake writer, NLI, model."""
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from notinspec import pipeline
+from notinspec.chunking import Chunk
 from notinspec.claims import GroundedClaim, load_grounded_claims
 from notinspec.claims.store import MemoryCallLog
 from notinspec.config import load_config
@@ -17,6 +20,7 @@ from notinspec.pipeline import (
     PRESENTERS,
     GenerationInput,
     Profile,
+    cross_check,
     evaluate,
     execution_items,
     generation_input,
@@ -352,3 +356,123 @@ def test_without_the_run_inputs_l2_says_where_it_runs(urllib3: Ingestion) -> Non
         "not-implemented",
         "L2 runs only in the hosted worker for now",
     )
+
+
+# --- cross-checks of a run (#160): findings, and K5a's result for L2 --------------------------
+
+
+def test_cross_check_finds_k2_and_runs_k5a(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    checks = cross_check(given(urllib3), claims, Nli())
+    assert checks.failed == ()
+    # the fake NLI entails everything: no NLI contradiction, but K2's checks by code still find
+    # the narrower class of is_connection_dropped() and the two Timeout type mismatches
+    assert Counter((f.check, f.kind) for f in checks.findings) == {
+        ("K2", "type-mismatch"): 2,
+        ("K2", "narrower-class"): 1,
+    }
+    keys = [f.key for f in checks.findings]
+    assert keys == sorted(set(keys))
+    assert checks.k5a is not None
+    assert {c.status for c in checks.k5a.claims} == {"kept", "merged"}  # entailed both ways
+
+
+def test_k5a_result_reaches_l2(urllib3: Ingestion, claims: tuple[GroundedClaim, ...]) -> None:
+    checks = cross_check(given(urllib3), claims, Nli())
+    assert checks.k5a is not None
+    result = l2_generator(claims, Writer(), Nli(), cap=None, k5a=checks.k5a)(given(urllib3))
+    dropped = {c.ref for c in checks.k5a.claims if c.status != "kept"}
+    skipped = {s.symbol for s in result.skipped if s.reason == "k5a-not-kept"}
+    assert skipped and skipped <= dropped
+    without = l2_generator(claims, Writer(), Nli(), cap=None)(given(urllib3))
+    assert not any(s.reason == "k5a-not-kept" for s in without.skipped)
+
+
+def test_a_failing_check_fails_only_itself(
+    urllib3: Ingestion,
+    claims: tuple[GroundedClaim, ...],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def boom(*args: object) -> None:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(pipeline, "check_claims_against_signatures", boom)
+    checks = cross_check(given(urllib3), claims, Nli())
+    assert checks.failed == ("K2 failed: RuntimeError: boom",)
+    assert "cross-check K2 failed" in caplog.text
+    assert checks.k5a is not None  # K5a still ran, and so did the type check
+    assert Counter((f.check, f.kind) for f in checks.findings) == {("K2", "type-mismatch"): 2}
+
+    monkeypatch.setattr(pipeline, "check_claims_within_chunks", boom)
+    checks = cross_check(given(urllib3), claims, Nli())
+    assert checks.k5a is None  # L2 then takes every kept claim
+    assert len(checks.failed) == 2
+
+
+def test_without_claims_or_nli_only_the_type_check_runs(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    for run_claims, nli in ((None, Nli()), (claims, None)):
+        checks = cross_check(given(urllib3), run_claims, nli)
+        assert checks.k5a is None and checks.failed == ()
+        assert {(f.check, f.kind) for f in checks.findings} == {("K2", "type-mismatch")}
+
+
+def _k1_k4_given() -> GenerationInput:
+    """Hand-made docs (as in crosscheck/test_k1.py and test_k4.py): wrong calls of `acme.Pool`
+    and calls of names a version directive says were removed."""
+    from notinspec.chunking import Block, Document, SignatureParameter, chunk_document
+    from notinspec.inventory import Change, Source, build_inventory
+
+    def page(path: str, text: str) -> list[Chunk]:
+        return chunk_document(Document(path, text), project="acme")
+
+    p = SignatureParameter
+    api = page("api/pool.md", "# Pool\n\nAPI text.\n")[0]
+    api = replace(
+        api,
+        blocks=api.blocks
+        + (
+            Block(
+                "signature",
+                1,
+                1,
+                1,
+                name="acme.Pool",
+                objtype="py:class",
+                parameters=(
+                    p("host"),
+                    p("port", default="80"),
+                    p("*"),
+                    p("timeout", default="None"),
+                ),
+            ),
+        ),
+    )
+    code = 'import acme\nacme.Pool("h", retries=3)\nacme.Pool("h", 80, 1)\nacme.contrib.old(1)\n'
+    guide = page("guide.md", f"# Guide\n\nUse the pool.\n\n```python\n{code}```\n")
+    chunks = [api, *guide]
+    inventory = build_inventory([api]).inventory
+    removed = Change("acme.contrib", "removed", "2.0.0", (Source("signature", api.section_id),))
+    inventory = replace(inventory, changes=(removed,))  # what K1/K4 take by default
+    return generation_input(inventory, (), chunks, "acme", "0" * 64)
+
+
+def test_cross_check_runs_k1_and_k4_on_the_examples(monkeypatch: pytest.MonkeyPatch) -> None:
+    checks = cross_check(_k1_k4_given(), None, None)
+    assert checks.failed == ()
+    assert sorted((f.check, f.kind, f.confidence) for f in checks.findings) == [
+        ("K1", "too-many-positional", "high"),
+        ("K1", "unknown-parameter", "high"),
+        ("K4", "removed-symbol", "high"),
+    ]
+
+    def boom(*args: object) -> None:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(pipeline, "check_calls_against_signatures", boom)
+    checks = cross_check(_k1_k4_given(), None, None)
+    assert checks.failed == ("K1 failed: RuntimeError: boom",)
+    assert [f.check for f in checks.findings] == ["K4"]  # K4 still ran
