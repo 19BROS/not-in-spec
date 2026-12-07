@@ -12,7 +12,7 @@ from notinspec.inventory import Inventory, Parameter, Signature, Source, Symbol
 from notinspec.tasks import ClaimReference, Subject, TaskText
 from notinspec.tasks import TestItem as Item
 from notinspec.tasks.identity import identity_key
-from notinspec.tasks.l2 import L2_OPERATOR_VERSION, select_claims
+from notinspec.tasks.l2 import L2_OPERATOR_VERSION, sample, select_claims
 
 CHUNKS = chunk_document(
     Document(
@@ -101,12 +101,7 @@ def test_filters() -> None:
             "c3",
             claim=replace(claim("x", GUIDE.id).claim, local_id="c3", type="change"),
         ),
-        "no-inventory-name": claim(
-            "Python environments only allow for one version of a dependency to be installed "
-            "per environment.",
-            GUIDE.id,
-            "c4",
-        ),
+        "no-inventory-name": claim("`ssl.SSLContext` is used for TLS.", GUIDE.id, "c4"),
         "chunk-missing": claim("The PoolManager pools.", "no-such-chunk", "c5"),
     }
     _, skipped = select(*cases.values())
@@ -236,3 +231,41 @@ def test_no_candidates() -> None:
     items, skipped = select(claim("The PoolManager pools.", GUIDE.id, status="nli_neutral"))
     assert items == ()
     assert [s.reason for s in skipped] == ["not-kept"]
+
+
+# --- claims that name no API (rehearsal 2: narrative docs gave 0-2 L2 items) ---------------
+
+PROSE = (
+    "Python environments only allow for one version of a dependency to be installed per "
+    "environment."
+)
+
+
+def test_a_claim_that_names_no_identifier_is_about_the_project() -> None:
+    (candidate,), skipped = select(claim(PROSE, GUIDE.id))
+    assert skipped == ()
+    assert candidate.reference.subject == Subject("urllib3")
+    assert not candidate.about_api
+
+
+def test_without_an_api_every_claim_is_about_the_project() -> None:
+    claims = [claim("`pooch.retrieve` downloads a file once.", GUIDE.id)]
+    (candidate,), skipped = select_claims(claims, Inventory(()), CHUNKS, project="pooch")
+    assert skipped == ()
+    assert candidate.reference.subject == Subject("pooch")
+
+
+def test_claims_about_the_api_come_first() -> None:
+    candidates, _ = select(
+        claim(PROSE, GUIDE.id, "c1"),
+        claim("The PoolManager handles connection pooling.", GUIDE.id, "c2"),
+        claim("Retries can be turned off entirely in the configuration.", RETRY.id, "c3"),
+    )
+    by_section = sample(candidates)
+    # the section with an API claim first, and it keeps only its API claims (review of #191)
+    assert [[c.about_api for c in section] for section in by_section] == [[True], [False]]
+
+
+def test_the_project_name_alone_is_no_other_api() -> None:
+    (candidate,), _ = select(claim("`urllib3` keeps one version per environment.", GUIDE.id))
+    assert candidate.reference.subject == Subject("urllib3")

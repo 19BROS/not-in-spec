@@ -31,6 +31,7 @@ from notinspec.tasks.models import (
 # bump (in OPERATOR_VERSIONS) when a reference or its subject can change for the same claims:
 # selection, resolution, and the identifier rules of `grounding.identifiers` the subject is
 # found with (their changes bump GROUNDING_VERSION)
+# 2: a claim that names no API is about the project, after the API claims (rehearsal 2)
 L2_OPERATOR_VERSION = OPERATOR_VERSIONS["L2"]
 # a section gets its first candidate and at most this many replacements (design §2)
 REPLACEMENTS = 2
@@ -85,6 +86,8 @@ class L2Candidate:
     sources: tuple[Source, ...]  # (Source("claim", <the claim's section>, claim_ref),)
     chunks: tuple[Chunk, ...]  # all chunks of that section, sorted (section_id, part, id)
     item_id: str
+    # False: the claim names no API, so its subject is the project (`_Resolver.about_project`)
+    about_api: bool = True
 
 
 def select_claims(
@@ -125,6 +128,9 @@ def select_claims(
             skip("chunk-missing")
             continue
         subject = resolver.subject(grounded.claim.text, home.section_id)
+        about_api = True
+        if subject == "no-inventory-name" and resolver.about_project(grounded.claim.text):
+            subject, about_api = Subject(project), False
         if isinstance(subject, str):
             skip(subject)
             continue
@@ -144,6 +150,7 @@ def select_claims(
                 (Source("claim", home.section_id, ref),),
                 section,
                 item_id,
+                about_api,
             )
         )
     return tuple(candidates), tuple(skipped)
@@ -159,6 +166,8 @@ class _Resolver:
 
     def __init__(self, inventory: Inventory, project: str) -> None:
         self.names = inventory_names(inventory)
+        self.has_api = bool(inventory.symbols)
+        self.project = project
         self.prefix = f"{project}."
         # every dotted end of a path, the short name and the path included:
         # `increment`, `Retry.increment`, … → symbols
@@ -220,6 +229,14 @@ class _Resolver:
                 return everywhere[0]
         return "ambiguous-subject"
 
+    def about_project(self, text: str) -> bool:
+        """A claim with no inventory name is about the project itself when the docs have no
+        Python API at all, or when it names no identifier but the project's name (`pip`). One
+        that names an identifier the inventory lacks (`ssl.SSLContext`) is about some other
+        API, so it stays out."""
+        named = [n for n in identifiers_in(text, self.names) if n != self.project]
+        return not self.has_api or not named
+
 
 def _norm(text: str) -> str:
     return normalize(text).casefold()
@@ -260,13 +277,18 @@ def check_question(q: ClaimQuestion, claim: str, citation: str, premise: str) ->
 
 
 def _by_section(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:
-    """Sections ordered by the hash of their ID, a section's candidates by item ID."""
+    """Sections ordered by the hash of their ID, a section's candidates by item ID. A claim
+    about the project only fills a place no API claim can (docs with little or no API
+    reference): the sections with an API claim come first and keep only their API claims, so
+    when the writer drops those, the next API section is tried, not a project claim."""
     by_section: dict[str, list[L2Candidate]] = defaultdict(list)
     for c in candidates:
         by_section[c.chunks[0].section_id].append(c)
-    return [
-        sorted(by_section[s], key=lambda c: c.item_id) for s in sorted(by_section, key=content_hash)
-    ]
+    sections = []
+    for s in sorted(by_section, key=content_hash):
+        claims = sorted(by_section[s], key=lambda c: c.item_id)
+        sections.append([c for c in claims if c.about_api] or claims)
+    return sorted(sections, key=lambda section: not section[0].about_api)  # stable
 
 
 def sample(candidates: Sequence[L2Candidate]) -> list[list[L2Candidate]]:

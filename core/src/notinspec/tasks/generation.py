@@ -27,7 +27,7 @@ from notinspec.tasks.models import (
 from notinspec.tasks.text import TemplateWriter
 
 # per level, the default and the lowest version `GenerationContext` accepts
-OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2", "L3"], int] = {"L0": 4, "L1": 2, "L2": 1, "L3": 1}
+OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2", "L3"], int] = {"L0": 4, "L1": 2, "L2": 2, "L3": 1}
 
 
 @dataclass(frozen=True)

@@ -478,3 +478,29 @@ def test_wording_without_self_check_still_loads() -> None:
     (old,) = loads(json.dumps(data)).items
     assert old.wording.self_check is None and old.id == item.id
     assert loads(dumps(GenerationResult((item,), ()))).items == (item,)
+
+
+def prose(section: int) -> GroundedClaim:
+    """A claim that names no identifier, so its subject is the project."""
+    base = claim(section, 9)
+    text = "It keeps 9 connections open."
+    return replace(base, claim=replace(base.claim, local_id="p9", text=text, citation=text))
+
+
+def test_a_dropped_api_claim_gives_its_place_to_the_next_api_section() -> None:
+    """Review of #191: a section with an API claim never falls back to a project claim."""
+    claims = tuple(c for s in range(4) for c in (claim(s, 1), prose(s)))
+    first = sample(select_claims(claims, INVENTORY, CHUNKS, project="pkg")[0])[0][0]
+    result = generate_l2(
+        claims,
+        INVENTORY,
+        CHUNKS,
+        context=CONTEXT,
+        writer=Writer(bad=[first.reference.claim]),
+        nli=Nli(),
+        cap=3,
+    )
+    subjects = [item.reference.subject.symbol for item in result.items]
+    assert len(subjects) == 3
+    assert "pkg" not in subjects
+    assert first.reference.subject.symbol not in subjects
