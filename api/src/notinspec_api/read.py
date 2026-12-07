@@ -16,11 +16,20 @@ from notinspec import results
 from notinspec.db import reads
 from notinspec.db.results import DbResultStore, RunNotStarted
 from notinspec.diagnosis import with_diagnoses
+from notinspec.report import render_results_report
 from notinspec_api.database import engine
 
 router = APIRouter()
 
 _RUN_ID = re.compile(r"[A-Za-z0-9_.-]{1,200}")
+
+# The report shows text of the uploaded docs on our own origin. It is escaped; this also keeps a
+# missed escape from running a script. The report needs only its inline style.
+REPORT_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+}
 
 # The database is down or unreachable. Other SQLAlchemy errors (a missing migration after a
 # deploy, a broken query) are bugs: they stay 500s and get logged.
@@ -120,3 +129,33 @@ def run_results(run_id: str, load: Annotated[Loader, Depends(loader)]) -> Respon
     except DATABASE_DOWN as error:
         raise _unavailable() from error
     return Response(results.dumps(found), media_type="application/json")
+
+
+@router.get(
+    "/runs/{run_id}/report.html",
+    responses={
+        200: {"description": "The run's HTML report", "content": {"text/html": {}}},
+        **_ERRORS,
+    },
+)
+def run_report(
+    run_id: str,
+    load: Annotated[Loader, Depends(loader)],
+    db: Annotated[Engine, Depends(engine)],
+) -> Response:
+    """The run's HTML report (`notinspec.report.render_results_report`): results per level,
+    worst sections, failed answers and findings. Built on read, so it is always current."""
+    if not _RUN_ID.fullmatch(run_id):
+        raise HTTPException(422, "bad run id")
+    try:
+        found = load(run_id)
+        findings = reads.findings(db, run_id) or []
+    except RunNotStarted as error:
+        raise HTTPException(404, "the run has no results yet") from error
+    except LookupError as error:
+        raise HTTPException(404, "run not found") from error
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    return Response(
+        render_results_report(found, findings), media_type="text/html", headers=REPORT_HEADERS
+    )

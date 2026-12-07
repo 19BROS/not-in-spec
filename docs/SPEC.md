@@ -765,6 +765,8 @@ The steps are what the web shows while a run is going (run progress, docs/design
 
 **`GET /api/runs/{run_id}/run.json`**: no token, the run dashboard's data: the run's run.json as the pipeline stored it in the database. It stays until the dashboard reads the structured tables, after the demo. `404` for an unknown run or one without run.json yet; `422` and `503` as above.
 
+**`GET /api/runs/{run_id}/report.html`**: no token. The run's results as one HTML page (`notinspec.report.render_results_report`), linked from the PR comment: results per level, model and mode, the worst sections, failed answers and the findings without the `low` ones ([§6.5](#65-cross-checks-k1k7)). Built on every read, never stored. `404`, `422` and `503` as above.
+
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 
 **The Action's side** (*proposal* for the open item in [§18](#18-open-items)):
@@ -860,13 +862,13 @@ Candidate data: [NovelAPIBench](https://arxiv.org/html/2606.03657), [CodeUpdateA
 3. Adapter Python `ast`; cross-checks K1 and K4; `Claim` with NLI grounding and K5a ([§6.4](#64-prose-and-changelog--claim)).
 4. L0 (also from `Change`), L1, L2 from grounded claims, L3 tasks (copy, adaptation, variation). For the live demo, L3 tasks are explicit only ([§6.7](#67-tasks-and-operators)) and the L0, L1 and L3 task text comes from code templates; semantic L3 tasks, the LLM task-text writer for L0, L1 and L3, and leave-one-out come after it. "Not in the documentation" L2 questions (perturbation) after the live demo.
 5. 2 small models + 1 large model, 3 modes.
-6. Output: PR comment and status check (UC2) with findings and diagnosis through the thin Action; web UI with results.
+6. Output: PR comment and status check (UC2) with findings and diagnosis through the thin Action; web UI with results; an HTML report of each run ([§11.1](#111-upload-api)).
 7. CI/CD to the faculty VM, nightly runs of the pilot.
 8. Hosted-only: every run on our service, everything in Postgres, the golden set versioned there and reviewed by our team ([§2.5](#25-golden-set-review), [§10](#10-data)).
 
 ### 16.2 Next iteration
 
-**OpenAPI** (moved out of the MVP): a pilot OpenAPI spec with guides, the spec parser (component A) and its `description` texts as chunks, the curl adapter, K7, L4 via Prism and hypothesis H1. Further: cross-checks K3, K5b, K6, composition, statistics in CI, HTML report, readers for other documentation generators (*candidates:* MkDocs, Docusaurus, TypeDoc).
+**OpenAPI** (moved out of the MVP): a pilot OpenAPI spec with guides, the spec parser (component A) and its `description` texts as chunks, the curl adapter, K7, L4 via Prism and hypothesis H1. Further: cross-checks K3, K5b, K6, composition, statistics in CI, readers for other documentation generators (*candidates:* MkDocs, Docusaurus, TypeDoc).
 
 ### 16.3 Future development
 
@@ -950,5 +952,5 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] Definition of "gold context" for multi-step tasks
 - [ ] NLI for non-English docs
 - [x] Retrieval for the `retrieved` mode: BM25 over whole sections, top 3 ([§6.9](#69-modes)). Embeddings or hybrid after the MVP
-- [ ] Shape of the report and the web UI: target screens of the web UI in [docs/design/](design/README.md) (where they differ from this spec, the spec wins); the HTML report is still open
+- [ ] Shape of the report and the web UI: target screens of the web UI in [docs/design/](design/README.md) (where they differ from this spec, the spec wins); the HTML report has a first version ([§11.1](#111-upload-api))
 - [ ] Model terms on publishing outputs ([§10](#10-data))

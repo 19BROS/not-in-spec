@@ -419,6 +419,9 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     runner = HostedEvaluation(service.engine, provider, per_level=1, model=different)
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
+    comment = service.status(run_id)["comment_md"]
+    assert "| L0 |" in comment and "<!-- notinspec:verdict -->" in comment
+    assert f"/api/runs/{run_id}/report.html" in comment
     assert service.status(run_id)["verdict"] is None
     assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
     assert evaluation_steps(service, run_id) == dict.fromkeys(
@@ -968,7 +971,37 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
         f"No section changed since the [main run](https://example.org/#/runs/{main['run_id']}) "
         "of the base commit `ddddddd`" in second.comment_md
     )
-    assert "Evaluation completed" in second.comment_md
+    # then the results: the changed sections come first
+    comment = second.comment_md
+    assert comment.index("No section changed") < comment.index("Evaluation completed.")
+    assert comment.index("Evaluation completed.") < comment.index("| L0 |")
+
+
+@pytest.mark.parametrize("broken", ["reads.findings", "render_results_comment"])
+def test_a_results_comment_that_fails_does_not_stop_the_run(
+    service, identity, sphinx_archive, monkeypatch, broken
+):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.runner import Completion
+
+    class Groq:
+        def complete(self, request):
+            raw = {"choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}]}
+            return Completion("yes", None, "stop", request.model, raw)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(f"notinspec.db.hosted.{broken}", fail)
+    meta = META | {"base_sha": "e" * 40}
+    run, _ = service.accept(pr_identity(identity, 901), sphinx_archive.read_bytes(), meta)
+    runner = HostedEvaluation(service.engine, Groq(), per_level=1)
+    assert service.work_one(evaluation_runner=runner) == run["run_id"]
+    status = service.status(run["run_id"])
+    assert status["status"] == "done"
+    assert "Evaluation completed. The results page shows" in status["comment_md"]
+    assert "No main run of the base commit `eeeeeee` yet" in status["comment_md"]  # kept
+    assert "broken" not in status["comment_md"]
 
 
 def test_a_pr_run_lists_the_sections_changed_since_its_baseline(service, identity, tmp_path):

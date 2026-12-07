@@ -23,13 +23,13 @@ from sqlalchemy.orm import Session
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
 from notinspec.config import ConfigError, load_config
-from notinspec.db import golden, models, progress, save
+from notinspec.db import golden, models, progress, reads, save
 from notinspec.db.baseline import pr_baseline
 from notinspec.db.importer import _artifacts
 from notinspec.demo import reuse_detail, with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
-from notinspec.report import NOT_EVALUATED
+from notinspec.report import NOT_EVALUATED, render_results_comment
 from notinspec.results import RunResults
 from notinspec.section_diff import render_changes
 from notinspec.upload import extract_archive, process_upload
@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 ClaimsRunner = Callable[[Ingestion, Path, str, tuple[str, ...]], dict[str, Any]]
+RESULTS_FALLBACK = "Evaluation completed. The results page shows each level, model and mode."
 MAX_STALLED_PASSES = 3
 PROVIDER_RETRY_DELAY = timedelta(minutes=1)
 EVALUATOR_RETRY_DELAY = timedelta(minutes=1)
@@ -444,8 +445,7 @@ class HostedService:
                 self._paused_step(run_id)
                 return finished
             comment = comment.replace(
-                NOT_EVALUATED,
-                "Evaluation completed. The results page shows each level, model and mode.",
+                NOT_EVALUATED, self._results_comment(public_id, outcome.results)
             )
         results = outcome.results if outcome is not None else None
         reused = outcome.reused_answers if outcome is not None else None
@@ -461,6 +461,19 @@ class HostedService:
             run.verdict = None
         self.progress.close(run_id)
         return public_id
+
+    def _results_comment(self, public_id: str, results: RunResults) -> str:
+        """The comment's results block; a plain line when it cannot be made, so the run still
+        ends."""
+        try:
+            return render_results_comment(
+                results,
+                f"{self.public_url}/#/runs/{public_id}",
+                reads.findings(self.engine, public_id) or (),
+            )
+        except Exception:
+            log.exception("could not write the results comment of run %s", public_id)
+            return RESULTS_FALLBACK
 
     def _pause_evaluation(
         self, run_id: int, public_id: str, comment: str, before: int, outcome: EvaluationPass

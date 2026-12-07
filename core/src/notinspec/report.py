@@ -11,10 +11,11 @@ import shutil
 import subprocess
 import tempfile
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlencode
 
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
@@ -28,9 +29,12 @@ from notinspec.claims import (
 )
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Source, Symbol
+from notinspec.results import LEVELS, Mode, Result, RunResults, SectionCell, Tally
 
 COMMENT_MARKER = "<!-- notinspec -->"
 NOT_EVALUATED = "LLM evaluation has not run. No L0-L4 scores or regression verdict are available."
+# where the regression verdict goes in the PR comment (role 7, SPEC §7); invisible until then
+VERDICT_SLOT = "<!-- notinspec:verdict -->"
 
 
 def build_results(ingestion: Ingestion, root: Path, *, commit: str | None = None) -> dict[str, Any]:
@@ -495,3 +499,307 @@ def _claim_row(claim: GroundedClaim) -> str:
         f"<td class=meta>{_e(claim.premise or '')}<td class=num>{scores}"
         f"<td>{_e(', '.join(claim.missing))}"
     )
+
+
+# --- results of an evaluated run: the PR comment block and the HTML report (SCRUM-42) ---------
+#
+# Every number belongs to one level, one model and one mode (SPEC §1.1): no averages across
+# levels, models or modes, and no overall score. Worst sections rank within a level by the
+# number of failed items, as the web's results screen does.
+
+MODE_LABEL: dict[str, str] = {
+    "none": "no context",
+    "retrieved": "retrieved context",
+    "gold": "gold context",
+}
+COMMENT_SECTIONS = 5  # worst sections in the PR comment; the report lists more
+REPORT_SECTIONS = 20
+
+
+def is_failure(r: Result) -> bool:
+    """An evaluated answer that surely failed; unclear (L2 without a judge) is not a failure."""
+    return r.status == "evaluated" and r.category not in ("success", "unclear")
+
+
+def _unclear(t: Tally) -> int:
+    return t.categories.get("unclear", 0)
+
+
+def _rate(t: Tally) -> str:
+    """ "2/3 (67 %)"; "≥" when unclear answers make the rate a lower bound; "–" when none."""
+    if t.evaluated == 0 or t.success_rate is None:
+        return "–"
+    bound = "≥ " if _unclear(t) else ""
+    return f"{t.passed}/{t.evaluated} ({bound}{round(t.success_rate * 100)} %)"
+
+
+def _columns(results: RunResults) -> list[tuple[str, Mode]]:
+    """Model × mode pairs that have results, models in run order, modes in SPEC order."""
+    have = {(c.model, c.mode) for c in results.cells if c.tally.results}
+    return [
+        (m.model, mode) for m in results.models for mode in results.modes if (m.model, mode) in have
+    ]
+
+
+def worst_sections(results: RunResults, limit: int) -> list[tuple[SectionCell, int]]:
+    """Sections with failed items, most failed first within a level, highest level first.
+
+    One row per section × level × model × mode; the count is of distinct items with at least
+    one failed answer there.
+    """
+    chunk_of = {i.id: (i.chunk_id, i.level) for i in results.items}
+    failed: dict[tuple[str, str, str, str], set[str]] = {}
+    for r in results.results:
+        if is_failure(r):
+            chunk, level = chunk_of[r.item_id]
+            failed.setdefault((chunk, level, r.model, r.mode), set()).add(r.item_id)
+    rows = [
+        (s, len(failed.get((s.chunk_id, s.level, s.model, s.mode), ()))) for s in results.sections
+    ]
+    rows = [(s, n) for s, n in rows if n > 0]
+    rows.sort(
+        key=lambda row: (
+            -LEVELS.index(row[0].level),
+            -row[1],
+            row[0].tally.success_rate if row[0].tally.success_rate is not None else 2,
+            row[0].breadcrumb,
+            row[0].model,
+            row[0].mode,
+        )
+    )
+    return rows[:limit]
+
+
+def _md(text: str) -> str:
+    """Text safe in a Markdown table cell: no pipes, line breaks or HTML."""
+    return html.escape(" ".join(text.split()).replace("|", "\\|"), quote=False)
+
+
+def render_results_comment(
+    results: RunResults, web_url: str, findings: Sequence[Mapping[str, Any]] = ()
+) -> str:
+    """The PR comment's block for an evaluated run, in place of `NOT_EVALUATED`.
+
+    `web_url`: the run's page, "https://…/#/runs/<id>". `findings`: the run's stored findings
+    (`notinspec.db.reads.findings`); only those our team does not have to review first (not
+    `low`) are counted, SPEC §6.5.
+    """
+    lines = ["Evaluation completed.", "", VERDICT_SLOT, ""]
+    columns = _columns(results)
+    cells = {(c.level, c.model, c.mode): c.tally for c in results.cells}
+    available = [lv for lv in results.levels if lv.availability == "available"]
+    if columns and available:
+        lines += [
+            "| Level | "
+            + " | ".join(f"`{_md(m)}` {MODE_LABEL[mode]}" for m, mode in columns)
+            + " |",
+            "|---|" + "---|" * len(columns),
+        ]
+        for lv in available:
+            row = [
+                _rate(t) if (t := cells.get((lv.level, m, mode))) is not None else "–"
+                for m, mode in columns
+            ]
+            lines.append(f"| {lv.level} | " + " | ".join(row) + " |")
+        lines += ["", "Passed of evaluated answers, per level, model and mode; never averaged."]
+        if any(_unclear(c.tally) for c in results.cells):
+            lines.append(
+                "≥: some L2 answers are unclear (no LLM judge yet), so the rate is a lower bound."
+            )
+    else:
+        lines.append("No level has evaluated answers yet.")
+    off = [lv for lv in results.levels if lv.availability != "available"]
+    if off:
+        lines += ["", "Not evaluated: " + "; ".join(
+            f"{lv.level} ({_md(lv.reason or lv.availability)})" for lv in off
+        ) + "."]  # fmt: skip
+    for m in results.models:
+        if m.state != "done":
+            lines += [
+                "",
+                f"`{_md(m.model)}` {m.state}: {_md(m.reason or '')}. "
+                "Its numbers cover only what it answered.",
+            ]
+
+    worst = worst_sections(results, COMMENT_SECTIONS)
+    if worst:
+        lines += ["", "**Worst sections**", ""]
+        for s, n in worst:
+            link = _section_link(web_url, s)
+            item_word = "item" if n == 1 else "items"
+            lines.append(
+                f"- [{_md(s.breadcrumb)}]({link}): {n} failed {item_word} at {s.level}, "
+                f"`{_md(s.model)}` {MODE_LABEL[s.mode]}"
+            )
+
+    reported = _reviewed(findings)
+    if reported:
+        by_check = Counter(str(f["check"]) for f in reported)
+        lines += ["", "**Findings in the docs:** " + ", ".join(
+            f"{n} {check}" for check, n in sorted(by_check.items())
+        ) + "."]  # fmt: skip
+    lines += [
+        "",
+        f"[Results]({web_url}/results) · [HTML report]({_report_url(web_url)})",
+    ]
+    return "\n".join(lines)
+
+
+def _section_link(web: str, s: SectionCell) -> str:
+    """The web's results at this section's failed items, for its model and mode."""
+    query = urlencode({"section": s.chunk_id, "model": s.model, "mode": s.mode})
+    return f"{web}/results?{query}"
+
+
+def _report_url(web_url: str) -> str:
+    """https://host/#/runs/<id> → https://host/api/runs/<id>/report.html"""
+    base, _, path = web_url.partition("/#/")
+    return f"{base}/api/{path}/report.html"
+
+
+def render_results_report(
+    results: RunResults, findings: Sequence[Mapping[str, Any]] = (), *, web_url: str = ""
+) -> str:
+    """The HTML report of an evaluated run: results per level, worst sections, failed items and
+    findings. Like `render_report`: no scripts, no external files, every input string escaped.
+
+    `web_url`: the run's page, for the links to sections; "" leaves them relative to the site.
+    """
+    web = web_url or f"/#/runs/{quote(results.run_id)}"
+    columns = _columns(results)
+    cells = {(c.level, c.model, c.mode): c.tally for c in results.cells}
+    out = [
+        "<!doctype html><html lang=en><meta charset=utf-8>",
+        "<meta name=viewport content='width=device-width,initial-scale=1'>",
+        f"<title>{_e(results.project)} results · not-in-spec</title><style>{_STYLE}</style>",
+        f"<h1>{_e(results.project)} results</h1>",
+        f"<p class=meta>run {_e(results.run_id)} · {_e(results.created_at)} · "
+        f"notinspec {_e(results.tool_version)} · "
+        f"<a href='{_e(web)}/results'>open in not-in-spec</a></p>",
+        "<p>Every number is passed of evaluated answers for one level, one model and one mode. "
+        "Levels, models and modes are never averaged, and there is no overall score.</p>",
+    ]
+    for m in results.models:
+        if m.state != "done":
+            out.append(
+                f"<aside><code>{_e(m.model)}</code> {_e(m.state)}: {_e(m.reason or '')}. "
+                "Its numbers cover only what it answered.</aside>"
+            )
+
+    out.append("<h2>Results per level</h2>")
+    if columns:
+        head = "".join(
+            f"<th>{_e(m)}<br><span class=meta>{MODE_LABEL[mode]}</span>" for m, mode in columns
+        )
+        out.append(f"<table><tr><th>Level{head}")
+        for lv in results.levels:
+            if lv.availability != "available":
+                out.append(
+                    f"<tr><td>{lv.level}<td colspan={len(columns)} class=meta>"
+                    f"{_e(lv.availability)}: {_e(lv.reason or '')}"
+                )
+                continue
+            row = "".join(
+                f"<td class=num>{_e(_rate(t)) if (t := cells.get((lv.level, m, mode))) else '–'}"
+                f"{_e(_extra(t)) if t else ''}"
+                for m, mode in columns
+            )
+            out.append(f"<tr><td>{lv.level}{row}")
+        out.append("</table>")
+        if any(_unclear(c.tally) for c in results.cells):
+            out.append(
+                "<p class=meta>≥: some L2 answers are unclear (NLI neutral, no LLM judge yet). "
+                "They count as not passed, so the rate is a lower bound.</p>"
+            )
+    else:
+        out.append("<p class=meta>No model has answered yet.</p>")
+
+    worst = worst_sections(results, REPORT_SECTIONS)
+    out.append("<h2>Worst sections</h2>")
+    if worst:
+        out.append(
+            "<p class=meta>Sections with failed items: per level (highest first), most failed "
+            "items first.</p><table><tr><th>Section<th>Level<th>Model<th>Mode"
+            "<th>Failed items<th>Passed"
+        )
+        for s, n in worst:
+            link = _section_link(web, s)
+            out.append(
+                f"<tr><td><a href='{_e(link)}'>{_e(s.breadcrumb)}</a>"
+                f"<div class=meta>{_e(s.source)}</div><td>{s.level}<td><code>{_e(s.model)}</code>"
+                f"<td>{MODE_LABEL[s.mode]}<td class='num over'>{n}"
+                f"<td class=num>{_e(_rate(s.tally))}"
+            )
+        out.append("</table>")
+    else:
+        out.append("<p class=meta>No failed items.</p>")
+
+    out += _failed_items(results, web)
+    out += _findings(findings)
+    out.append("</html>")
+    return "\n".join(out) + "\n"
+
+
+def _extra(t: Tally) -> str:
+    parts = []
+    if _unclear(t):
+        parts.append(f"{_unclear(t)} unclear")
+    if t.no_answer:
+        parts.append(f"{t.no_answer} no answer")
+    if t.not_evaluated:
+        parts.append(f"{t.not_evaluated} not evaluated")
+    return f" · {', '.join(parts)}" if parts else ""
+
+
+def _failed_items(results: RunResults, web: str) -> list[str]:
+    items = {i.id: i for i in results.items}
+    failed = [r for r in results.results if is_failure(r)]
+    out = ["<h2>Failed answers</h2>"]
+    if not failed:
+        return [*out, "<p class=meta>None.</p>"]
+    failed.sort(
+        key=lambda r: (
+            -LEVELS.index(r.level), items[r.item_id].breadcrumb, r.item_id, r.model, r.mode,
+            r.paraphrase, r.repeat,
+        )
+    )  # fmt: skip
+    out.append(f"<p class=meta>{len(failed)} answers, highest level first.</p>")
+    for r in failed:
+        item = items[r.item_id]
+        link = f"{web}/results?item={quote(item.id)}"
+        answer = "(empty answer)" if r.answer == "" else (r.answer or "")
+        out.append(
+            f"<details class=chunk><summary>{r.level} · {_e(r.category or '')} · "
+            f"<code>{_e(r.model)}</code> {MODE_LABEL[r.mode]} · {_e(item.breadcrumb)}</summary>"
+            f"<p>{_e(item.task)}</p><p class=meta>Reference (computed by code)</p>"
+            f"<pre>{_e(item.reference)}</pre><p class=meta>Answer</p><pre>{_e(answer)}</pre>"
+            f"<p class=meta>{_e(item.source)} · <a href='{_e(link)}'>open the item</a></p>"
+            "</details>"
+        )
+    return out
+
+
+def _reviewed(findings: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """Without `low` findings: the docs author sees those only after our review (SPEC §6.5)."""
+    return [f for f in findings if f["confidence"] != "low"]
+
+
+def _findings(findings: Sequence[Mapping[str, Any]]) -> list[str]:
+    out = ["<h2>Findings in the docs</h2>"]
+    reported = _reviewed(findings)
+    if not reported:
+        return [*out, "<p class=meta>No findings for this run.</p>"]
+    out.append("<table><tr><th>Check<th>Confidence<th>Subject<th>Message<th>Where")
+    for f in reported:
+        where = "<br>".join(
+            # not `section_id`: it is a hash
+            f"{_e(str(e.get('breadcrumb') or e.get('pointer') or e['ref']))}: "
+            f"<q>{_e(str(e.get('quote') or e.get('text') or ''))}</q>"
+            for e in f.get("evidence", [])
+        )
+        out.append(
+            f"<tr><td>{_e(str(f['check']))}<td>{_e(str(f['confidence']))}"
+            f"<td><code>{_e(str(f['subject']))}</code><td>{_e(str(f['message']))}<td>{where}"
+        )
+    out.append("</table>")
+    return out
