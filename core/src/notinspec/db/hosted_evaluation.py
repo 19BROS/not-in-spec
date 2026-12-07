@@ -39,17 +39,18 @@ from notinspec.pipeline import (
     execution_items,
     generation_input,
     l2_presenter,
+    model_under_test,
     plan_items,
 )
 from notinspec.results import Level, ModelRun
 from notinspec.runner import (
-    GROQ,
     ModelClient,
     Provider,
     QuotaExhausted,
     RateLimited,
 )
 from notinspec.runner.executor import EvaluatorUnavailable, StopReason
+from notinspec.runner.openai_compat import GROQ_EVALUATION
 from notinspec.tasks import TestItem
 
 log = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ class HostedEvaluation:
         provider: Provider,
         *,
         per_level: int | None = None,
+        model: str | None = None,
         l2: HostedL2 | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -74,10 +76,13 @@ class HostedEvaluation:
         self.engine = engine
         self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
+        selected_model = model or GROQ_EVALUATION.default_model
+        assert selected_model is not None
+        self.model = selected_model
         self.l2 = l2
         self.client = ModelClient(
             provider,
-            limits=GROQ.limiters(),
+            limits=GROQ_EVALUATION.limiters(),
             cache=DbResponseCache(engine),
             max_retry_after=MAX_QUOTA_DELAY,
         )
@@ -85,20 +90,14 @@ class HostedEvaluation:
     def __call__(self, run_id: str, folder: Path) -> EvaluationPass | None:
         doc = json.loads((folder / "ingestion.json").read_bytes())
         chunks = tuple(_chunk(value) for value in doc["chunks"])
-        model = GROQ.default_model
-        assert model is not None
         store = DbResultStore(self.engine, run_id)
         calls = DbCallLog(self.engine)
         plan: Plan | None = None
         modes = Profile().modes
-        model_runs: tuple[ModelRun, ...] = (
-            ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),
-        )
+        model_runs: tuple[ModelRun, ...] = (model_under_test(self.model, GROQ_EVALUATION.name),)
         with Session(self.engine) as session, session.begin():
             run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
             project = session.get_one(models.Project, run.project_id)
-            if project.allowed_models and model not in project.allowed_models:
-                return None
             slug, created_at, version = project.slug, run.created_at.isoformat(), run.tool_version
             row_id = run.id
             allowed_models = tuple(project.allowed_models)
@@ -111,6 +110,8 @@ class HostedEvaluation:
                     previous.levels,
                 )
                 model_runs, modes = previous.models, previous.modes
+            if allowed_models and any(m.model not in allowed_models for m in model_runs):
+                return None
         if plan is None:
             given = _generation_input(chunks, frozen, slug, doc["input_hash"])
             # before the items: L2 skips the claims K5a did not keep. A resumed run has its
@@ -145,7 +146,7 @@ class HostedEvaluation:
             version,
             items,
             model_runs,
-            clients={GROQ.name: self.client},
+            clients={GROQ_EVALUATION.name: self.client},
             results=store,
             calls=calls,
             levels=levels,

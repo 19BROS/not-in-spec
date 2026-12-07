@@ -48,9 +48,9 @@ from notinspec.ingestion import ingest, plan_ingestion
 from notinspec.jev import NliSource, nli_source
 from notinspec.nli import JsonlNliStore, RecordingNli, cached_nli
 from notinspec.pack import pack_inputs
-from notinspec.pipeline import DEMO, Profile, run_pipeline
+from notinspec.pipeline import DEMO, Profile, model_under_test, run_pipeline
 from notinspec.report import build_results, claim_counts, render_claims, write_artifacts
-from notinspec.results import LEVELS, MODES, MemoryResultStore, ModelRun
+from notinspec.results import LEVELS, MODES, MemoryResultStore
 from notinspec.results import save as save_results
 from notinspec.runner import (
     FIIT,
@@ -69,6 +69,7 @@ from notinspec.runner import (
     RecordingProvider,
     TransientError,
 )
+from notinspec.runner.openai_compat import GROQ_EVALUATION
 from notinspec.timing import measure
 from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
@@ -137,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="ask each listed model one question with the answer schema (one request per model)",
     )
+    models.add_argument("--model", help="limit the list or probe to one model ID")
     _provider_option(models)
 
     claims = commands.add_parser("claims", help="claims from prose (SPEC §6.4)")
@@ -296,7 +298,9 @@ def main(argv: list[str] | None = None) -> int:
             return _ask(provider, model, args.prompt, schema=not args.no_schema, record=args.record)
         if args.command == "models":
             provider = OpenAICompatProvider.from_env(PROVIDERS[args.provider])
-            return _models(provider, structured_only=args.structured, probe=args.probe)
+            return _models(
+                provider, structured_only=args.structured, probe=args.probe, model=args.model
+            )
     except Exception as exc:
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
@@ -753,7 +757,7 @@ def _run(args: argparse.Namespace) -> int:
         modes=tuple(m for m in MODES if m in (args.mode or DEMO.modes)),
         per_level=None if args.all_items else args.per_level,
     )
-    spec = PROVIDERS[args.provider]
+    spec = GROQ_EVALUATION if args.provider == GROQ.name else PROVIDERS[args.provider]
     models = (args.model,) if args.model else config.pr_models
     if not models and spec.default_model is not None:
         models = (spec.default_model,)
@@ -781,10 +785,7 @@ def _run(args: argparse.Namespace) -> int:
             run_id,
             created_at,
             __version__,
-            tuple(
-                ModelRun(model, spec.name, {"max_tokens": 512, "temperature": 0.0})
-                for model in models
-            ),
+            tuple(model_under_test(model, spec.name) for model in models),
             clients={spec.name: client},
             results=MemoryResultStore(),
             calls=JsonlCallLog(args.out / "calls.jsonl"),
@@ -903,9 +904,18 @@ def _ask(
 _PROBE_PROMPT = "Fetch the pet with ID 1 from the Petstore API: GET /pets/1."
 
 
-def _models(provider: OpenAICompatProvider, *, structured_only: bool, probe: bool) -> int:
+def _models(
+    provider: OpenAICompatProvider, *, structured_only: bool, probe: bool, model: str | None
+) -> int:
     client = ModelClient(provider, limits=provider.config.limiters(), max_attempts=1)
-    listed = [m for m in provider.list_models() if m.structured_output or not structured_only]
+    listed = [
+        m
+        for m in provider.list_models()
+        if (m.structured_output or not structured_only) and (model is None or m.id == model)
+    ]
+    if model is not None and not listed:
+        print(f"error: {model} is not in the selected model list", file=sys.stderr)
+        return 2
     for done, m in enumerate(listed):
         structured = "structured-output" if m.structured_output else "-"
         line = f"{m.id:<50} {m.context_length or '?':>8}  {structured:<17}"

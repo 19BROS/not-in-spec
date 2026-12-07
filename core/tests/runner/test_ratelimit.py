@@ -115,6 +115,22 @@ def test_gold_prompts_are_paced_and_models_have_independent_budgets() -> None:
     assert [model for model, _ in provider.calls] == ["model-a", "model-b", "model-a"]
 
 
+def test_groq_gpt_oss_paces_the_demo_completion_budget() -> None:
+    from notinspec.pipeline import model_under_test
+    from notinspec.runner import ChatRequest, Message
+    from notinspec.runner.openai_compat import GROQ_EVALUATION
+
+    clock = Clock()
+    model = model_under_test("openai/gpt-oss-20b", "groq")
+    limit = GROQ_EVALUATION.limiters(clock=clock, sleep=clock.sleep).for_model(model.model)
+    request = ChatRequest(model.model, (Message("user", "Answer briefly"),), **model.params)
+    for _ in range(3):
+        limit.acquire(request)
+    assert clock.slept == []
+    limit.acquire(request)
+    assert clock.slept == [60.0]
+
+
 def test_output_and_daily_tokens_are_counted_separately() -> None:
     from notinspec.runner import ChatRequest, Completion, Message
     from notinspec.runner.ratelimit import TokenBudget, TokenBudgetExceeded

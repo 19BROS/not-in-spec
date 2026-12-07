@@ -363,8 +363,9 @@ def test_invalid_metadata(text):
         upload_meta(text)
 
 
+@pytest.mark.parametrize("model", ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
 def test_hosted_evaluation_resumes_result_write_after_response_commit(
-    service, identity, sphinx_archive, monkeypatch
+    service, identity, sphinx_archive, monkeypatch, model
 ):
     from notinspec.db.hosted_evaluation import HostedEvaluation
     from notinspec.db.results import DbResultStore
@@ -390,7 +391,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
             )
 
     provider = Replay()
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, model=model)
     original = DbResultStore.add
 
     def interrupt(self, results):
@@ -414,7 +415,8 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     }
 
     # New worker/client: the successful answer must come from PostgreSQL's append-only log.
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    different = "qwen/qwen3.8-27b" if model == "openai/gpt-oss-20b" else "openai/gpt-oss-20b"
+    runner = HostedEvaluation(service.engine, provider, per_level=1, model=different)
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     assert service.status(run_id)["verdict"] is None
@@ -423,6 +425,9 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
         ("tests", "models", "evaluate"), "done"
     )
     assert len(provider.requests) == 4
+    assert {request.model for request in provider.requests} == {model}
+    if model == "openai/gpt-oss-20b":
+        assert {request.reasoning_effort for request in provider.requests} == {"low"}
     assert count(service.engine, models.LlmCall) == 4
     assert count(service.engine, models.Result) == 4
     with Session(service.engine) as session:
