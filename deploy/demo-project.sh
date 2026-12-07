@@ -24,11 +24,11 @@ docs_dir=${2:-}
 
 org=19BROS
 workflow=notinspec.yml
-# claim extractor and L2 writer (qwen), and both models under test (NOTINSPEC_EVALUATION_MODEL on
-# the VM picks one, #174); add-project replaces the whole list on every run.
-# Not claude-haiku-5.5-fiit: the FIIT proxy answers 400 "credit balance is too low" (2026-12-06),
-# and one failed extractor fails the whole run (#164).
-models="--allowed-model qwen3.8-flash-next --allowed-model qwen/qwen3.8-27b --allowed-model openai/gpt-oss-20b"
+# both claim extractors (qwen, also the L2 writer, and Luna, #199), and both models under test
+# (NOTINSPEC_EVALUATION_MODEL on the VM picks one, #174); add-project replaces the whole list on
+# every run. Not claude-haiku-5.5-fiit: the FIIT proxy answers 400 "credit balance is too low"
+# (2026-12-06), and one failed extractor fails the whole run (#164).
+models="--allowed-model qwen3.8-flash-next --allowed-model gpt-6-luna-fiit --allowed-model qwen/qwen3.8-27b --allowed-model openai/gpt-oss-20b"
 here=$(dirname "$0")
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
