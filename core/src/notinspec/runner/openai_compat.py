@@ -3,7 +3,7 @@
 import os
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC
 from email.utils import parsedate_to_datetime
 from functools import partial
@@ -96,6 +96,17 @@ GROQ = ProviderConfig(
     default_model="qwen/qwen3.8-27b",  # the only model under test for now (SPEC §8)
     token_budgets={
         "qwen/qwen3.8-27b": TokenBudget(8000, output_per_minute=1000, per_day=200_000),
+    },
+)
+
+# The evaluation requests use a smaller completion cap than the older Groq claim extractor.
+# Scope the backup model's local token budget to evaluation so that path can still ask Groq.
+GROQ_EVALUATION = replace(
+    GROQ,
+    token_budgets={
+        **GROQ.token_budgets,
+        # Published Free Plan limits. The organization may have different limits.
+        "openai/gpt-oss-20b": TokenBudget(8000, per_day=200_000),
     },
 )
 

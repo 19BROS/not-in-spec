@@ -1,16 +1,21 @@
 """L2 generation: sampling one claim per section, writer checks, NLI self-check, reuse."""
 
+import json
 from collections.abc import Sequence
 from dataclasses import replace
 
+import httpx2
 import pytest
 
 from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import Document, chunk_document
 from notinspec.claims import ExtractedClaim, GroundedClaim
+from notinspec.claims.store import MemoryCallLog
 from notinspec.inventory import Inventory, Source, Symbol
+from notinspec.jev import Budget, JevClient, JevNli
+from notinspec.jev.nli import V0
 from notinspec.nli import ARGMAX, NliScores
-from notinspec.tasks import GenerationContext
+from notinspec.tasks import GenerationContext, GenerationResult
 from notinspec.tasks.generation import OPERATOR_VERSIONS
 from notinspec.tasks.l2 import (
     ClaimPrompt,
@@ -22,6 +27,7 @@ from notinspec.tasks.l2 import (
     sample,
     select_claims,
 )
+from notinspec.tasks.serialization import dumps, loads
 
 SECTIONS = ("Alpha", "Beta", "Gamma", "Delta")
 CHUNKS = chunk_document(
@@ -432,3 +438,43 @@ def test_self_check_covers_every_paraphrase(wording: str) -> None:
         texts = (item.wording.text, *item.wording.paraphrases)
         claim_text = item.reference.claim  # type: ignore[union-attr]
         assert all((premise(t, item.wording.answer or ""), claim_text) in nli.pairs for t in texts)
+
+
+def test_item_records_the_nli_of_its_self_check() -> None:
+    """Review of #141, point 2: the wording says which NLI checked it (SCRUM-103)."""
+    result = generate(Writer(), Nli(), cap=2)
+    assert {i.wording.self_check for i in result.items} == {"stub@0 argmax"}
+
+
+def test_self_check_on_jev() -> None:
+    """NLI_PROVIDER=jev: the self-check asks jev's V0 question, logs every request (role
+    `decision`) and records the model that answered on the item."""
+    bodies: list[dict[str, object]] = []
+
+    def proxy(request: httpx2.Request) -> httpx2.Response:
+        bodies.append(json.loads(request.content))
+        p = {"entailment": 0.97, "neutral": 0.02, "contradiction": 0.01}
+        answer = {"type": "choice", "choice": "entailment", "confidence": 0.95, "probabilities": p}
+        raw = {"model": "typesafe/jev-1.14-20261014", "answers": {"nli": answer}}
+        return httpx2.Response(200, json=raw, headers={"x-litellm-response-cost": "0.00002"})
+
+    calls = MemoryCallLog()
+    client = JevClient("k", transport=httpx2.MockTransport(proxy), sleep=lambda s: None)
+    nli = JevNli(client, run_id="run", calls=calls, budget=Budget(1.0))
+    result = generate(Writer(), nli, cap=2)  # type: ignore[arg-type]
+    assert len(result.items) == 2 and len(bodies) == 2 * 3
+    assert all(b["questions"] == {"nli": V0} for b in bodies)
+    assert {i.wording.self_check for i in result.items} == {
+        "jev-openrouter/nli-v0@typesafe/jev-1.14-20261014 argmax"
+    }
+    assert {(c.role, c.extractor) for c in calls.calls} == {("decision", "nli")}
+
+
+def test_wording_without_self_check_still_loads() -> None:
+    """Items exported or stored before `self_check` existed load with None."""
+    (item,) = generate(Writer(), Nli(), cap=1).items
+    data = json.loads(dumps(GenerationResult((item,), ())))
+    del data["items"][0]["wording"]["self_check"]
+    (old,) = loads(json.dumps(data)).items
+    assert old.wording.self_check is None and old.id == item.id
+    assert loads(dumps(GenerationResult((item,), ()))).items == (item,)

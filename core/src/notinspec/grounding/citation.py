@@ -21,7 +21,12 @@ The exact citation is tried first. Only if it is not found in prose, two looser 
   leaves one part). Each part must lie in the unit's prose sentences, so code nested in a list
   item never matches. Every part needs at least two words, so a part like "the" can't match
   anywhere. The span is the shortest window from the first part to the last one, the skipped
-  text included. Parts found in order only inside a code block are `not_checkable`.
+  text included. Parts found in order only inside a code block are `not_checkable`;
+- a list's lead-in quoted together with one item of that list (`… in configs:\n\n- bool`,
+  one claim per item, #64): the part up to a colon must end the sentence that introduces
+  the list (the premise's lead-in, at least two words), the rest must lie in one item's
+  prose as whole words (`bool` is not in `boolean`). The span is the item; its premise puts
+  the lead-in in front.
 
 A match is mapped back to offsets in the raw `chunk.text`, which is what NLI premises and
 `Source` point into. A citation found only outside prose (code, table, signature, heading) is
@@ -35,7 +40,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from notinspec.chunking import Chunk, Sentence, prose_sentences
-from notinspec.grounding.premise import ProseUnit, prose_units
+from notinspec.grounding.premise import ProseUnit, lead_in, prose_units
 
 type CitationStatus = Literal["found", "not_found", "not_checkable"]
 
@@ -60,6 +65,8 @@ _MARKUP = re.compile(r"`|\*\*")
 _MIDLINE_MARKER = re.compile(r"(?<=:) [-*+•] ")
 _ELLIPSIS = re.compile(r" ?(?:\.\.\.|…) ?")
 _MIN_PART_WORDS = 2
+# on the normalized citation: where a list's lead-in may end and the quoted item start
+_LEAD_IN_END = re.compile(r": ")
 
 
 @dataclass(frozen=True)
@@ -89,10 +96,11 @@ class ChunkCitations:
         self.chunk = chunk
         self.sentences = prose_sentences(chunk)
         self._haystack, self._offsets = _normalized(chunk.text)
-        grouped: dict[ProseUnit, list[Sentence]] = {}
-        for sentence, unit in zip(self.sentences, prose_units(chunk, self.sentences), strict=True):
-            grouped.setdefault(unit, []).append(sentence)
-        self._units = list(grouped.values())
+        self._unit_of = prose_units(chunk, self.sentences)
+        self._grouped: dict[ProseUnit, list[Sentence]] = {}
+        for sentence, unit in zip(self.sentences, self._unit_of, strict=True):
+            self._grouped.setdefault(unit, []).append(sentence)
+        self._units = list(self._grouped.values())
 
     def check(self, citation: str) -> CitationCheck:
         exact = normalize(citation)
@@ -108,6 +116,9 @@ class ChunkCitations:
         elided = self._match_parts(loose)
         if elided is not None and elided.status == "found":
             return elided
+        listed = self._match_lead_in(loose)
+        if listed is not None:
+            return listed
         for result in results:
             if result.status == "not_checkable":
                 return result
@@ -155,17 +166,60 @@ class ChunkCitations:
                 return CitationCheck("not_checkable", span, (span,))
         return None
 
+    def _match_lead_in(self, needle: str) -> CitationCheck | None:
+        """A list's lead-in sentence quoted with one item of that list, or None.
+
+        The span is the item's: the premise of a list item puts the lead-in in front anyway.
+        """
+        for colon in (m.start() for m in _LEAD_IN_END.finditer(needle)):
+            lead, item = needle[: colon + 1], needle[colon + 2 :].strip()
+            if len(lead.split()) < _MIN_PART_WORDS or not item:
+                continue
+            spans: list[tuple[int, int]] = []
+            for unit, members in self._grouped.items():
+                if unit.item is None or self.chunk.blocks[unit.block].kind == "field":
+                    continue
+                index = lead_in(self.chunk, self.sentences, self._unit_of, unit)
+                if index is None or not _ends_with_words(
+                    normalize(self.sentences[index].text), lead
+                ):
+                    continue
+                span = self._in_order(
+                    [item], members[0].start, members[-1].end, members, whole_words=True
+                )
+                if span is not None:
+                    spans.append(span)
+            if spans:
+                return CitationCheck("found", spans[0], tuple(spans))
+        return None
+
     def _in_order(
-        self, parts: list[str], raw_start: int, raw_end: int, sentences: list[Sentence] | None
+        self,
+        parts: list[str],
+        raw_start: int,
+        raw_end: int,
+        sentences: list[Sentence] | None,
+        *,
+        whole_words: bool = False,
     ) -> tuple[int, int] | None:
         """Shortest raw span with `parts` in order inside [raw_start, raw_end), or None.
 
         With `sentences`, every character of a part must be in one of them (or whitespace
-        between them), so code nested in the same list item is skipped.
+        between them), so code nested in the same list item is skipped. With `whole_words`, a
+        part must not start or end inside a word (`bool` is not in `boolean`).
         """
         text, haystack, offsets = self.chunk.text, self._haystack, self._offsets
 
         def fits(at: int, part: str) -> bool:
+            if whole_words and (
+                (at > 0 and _is_word(haystack[at - 1]) and _is_word(part[0]))
+                or (
+                    at + len(part) < len(haystack)
+                    and _is_word(haystack[at + len(part)])
+                    and _is_word(part[-1])
+                )
+            ):
+                return False
             return sentences is None or all(
                 text[offsets[k]].isspace() or any(s.start <= offsets[k] < s.end for s in sentences)
                 for k in range(at, at + len(part))
@@ -203,6 +257,15 @@ class ChunkCitations:
             for b in self.chunk.blocks
             if not any(b.start_line <= n <= b.end_line for n in prose_lines)
         ]
+
+
+def _is_word(char: str) -> bool:
+    return char.isalnum() or char == "_"
+
+
+def _ends_with_words(sentence: str, lead: str) -> bool:
+    """`sentence` ends with `lead`, and `lead` starts at a word boundary."""
+    return sentence == lead or sentence.endswith(" " + lead)
 
 
 def _widen(text: str, start: int, end: int) -> tuple[int, int]:

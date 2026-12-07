@@ -45,6 +45,16 @@ def test_project_prefix_is_optional() -> None:
     )
 
 
+def test_a_class_doubled_by_an_autosummary_breadcrumb_passes_once() -> None:
+    # #64: `hydra-zen > hydra_zen.ZenStore > ZenStore > __call__()` read as one path
+    ref = "hydra-zen > hydra_zen.ZenStore > ZenStore > __call__()\nhydra_zen.ZenStore.__call__ obj"
+    claim = "The `obj` parameter of `hydra_zen.ZenStore.ZenStore.__call__` is positional-only."
+    assert _missing(claim, ref) == ()
+    assert _missing("`hydra_zen.ZenStore.ZenStore` stores configs.", ref) == ()
+    assert _missing("`hydra_zen.Zen.Zen` stores configs.", ref) == ("hydra_zen.Zen.Zen",)
+    assert _missing("`a.b.b` is it.", "`a.b.b` and `a.b`") == ()  # a real path matches as is
+
+
 def test_quotes_backticks_and_abbreviations() -> None:
     assert _missing("It’s `Retry.total`, e.g. three.", "Set Retry.total to retry.") == ()
 

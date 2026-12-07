@@ -5,9 +5,10 @@ which takes minutes.
 """
 
 import json
+import logging
 import math
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,7 +18,8 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
-from notinspec.db import golden, models, progress
+from notinspec.crosscheck import K5aResult
+from notinspec.db import golden, models, progress, rows, save
 from notinspec.db.hosted import EvaluationPass
 from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.db.results import DbResultStore
@@ -26,26 +28,32 @@ from notinspec.inventory import build_inventory
 from notinspec.pipeline import (
     GENERATORS,
     PRESENTERS,
+    CrossChecks,
+    GenerationInput,
     Generator,
     Plan,
     Presenter,
     Profile,
+    cross_check,
     evaluate,
     execution_items,
     generation_input,
     l2_presenter,
+    model_under_test,
     plan_items,
 )
 from notinspec.results import Level, ModelRun
 from notinspec.runner import (
-    GROQ,
     ModelClient,
     Provider,
     QuotaExhausted,
     RateLimited,
 )
 from notinspec.runner.executor import EvaluatorUnavailable, StopReason
+from notinspec.runner.openai_compat import GROQ_EVALUATION
 from notinspec.tasks import TestItem
+
+log = logging.getLogger(__name__)
 
 MAX_QUOTA_DELAY = 24 * 60 * 60
 
@@ -59,6 +67,7 @@ class HostedEvaluation:
         provider: Provider,
         *,
         per_level: int | None = None,
+        model: str | None = None,
         l2: HostedL2 | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -67,10 +76,13 @@ class HostedEvaluation:
         self.engine = engine
         self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
+        selected_model = model or GROQ_EVALUATION.default_model
+        assert selected_model is not None
+        self.model = selected_model
         self.l2 = l2
         self.client = ModelClient(
             provider,
-            limits=GROQ.limiters(),
+            limits=GROQ_EVALUATION.limiters(),
             cache=DbResponseCache(engine),
             max_retry_after=MAX_QUOTA_DELAY,
         )
@@ -78,20 +90,14 @@ class HostedEvaluation:
     def __call__(self, run_id: str, folder: Path) -> EvaluationPass | None:
         doc = json.loads((folder / "ingestion.json").read_bytes())
         chunks = tuple(_chunk(value) for value in doc["chunks"])
-        model = GROQ.default_model
-        assert model is not None
         store = DbResultStore(self.engine, run_id)
         calls = DbCallLog(self.engine)
         plan: Plan | None = None
         modes = Profile().modes
-        model_runs: tuple[ModelRun, ...] = (
-            ModelRun(model, GROQ.name, {"max_tokens": 512, "temperature": 0.0}),
-        )
+        model_runs: tuple[ModelRun, ...] = (model_under_test(self.model, GROQ_EVALUATION.name),)
         with Session(self.engine) as session, session.begin():
             run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
             project = session.get_one(models.Project, run.project_id)
-            if project.allowed_models and model not in project.allowed_models:
-                return None
             slug, created_at, version = project.slug, run.created_at.isoformat(), run.tool_version
             row_id = run.id
             allowed_models = tuple(project.allowed_models)
@@ -104,13 +110,24 @@ class HostedEvaluation:
                     previous.levels,
                 )
                 model_runs, modes = previous.models, previous.modes
+            if allowed_models and any(m.model not in allowed_models for m in model_runs):
+                return None
         if plan is None:
+            given = _generation_input(chunks, frozen, slug, doc["input_hash"])
+            # before the items: L2 skips the claims K5a did not keep. A resumed run has its
+            # items, so it skips this; a pass that ended before them stores no finding twice
+            k5a = self._cross_check(run_id, folder, calls, given)
             generators: dict[Level, Generator] = {**GENERATORS, "L2": l2_off}
             if self.l2 is not None:
                 generators["L2"] = self.l2.generator(
-                    run_id, folder, calls, allowed_models=allowed_models, cap=self.per_level
+                    run_id,
+                    folder,
+                    calls,
+                    allowed_models=allowed_models,
+                    cap=self.per_level,
+                    k5a=k5a,
                 )
-            plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
+            plan = plan_items(given, Profile(per_level=self.per_level), generators=generators)
             plan = self._store(run_id, plan)
         # a pass after a pause: tests ended in the first pass, keep that time
         self.progress.finish(row_id, "tests", _tests_detail(plan), unless_done=True)
@@ -129,7 +146,7 @@ class HostedEvaluation:
             version,
             items,
             model_runs,
-            clients={GROQ.name: self.client},
+            clients={GROQ_EVALUATION.name: self.client},
             results=store,
             calls=calls,
             levels=levels,
@@ -174,19 +191,53 @@ class HostedEvaluation:
             stored = {item.id: item for item in golden.existing_items(session, project)}
         return replace(plan, items=tuple(stored[item.id] for item in plan.items))
 
-    def _generate(
-        self,
-        chunks: Sequence[Chunk],
-        frozen: Sequence[TestItem],
-        project: str,
-        snapshot: str,
-        generators: Mapping[Level, Generator],
-    ) -> Plan:
-        built = build_inventory(chunks)
-        given = generation_input(
-            built.inventory, built.conflicts, chunks, project, snapshot, tuple(frozen)
+    def _cross_check(
+        self, run_id: str, folder: Path, calls: DbCallLog, given: GenerationInput
+    ) -> K5aResult | None:
+        """Runs the cross-checks and stores their findings; the K5a result for L2.
+
+        Never fails the run (SPEC §1.1: a failing step fails only itself): an error is logged,
+        and without a K5a result L2 takes every kept claim, as before K5a ran.
+        """
+        try:
+            checks = (
+                self.l2.cross_check(run_id, folder, calls, given)
+                if self.l2 is not None
+                else cross_check(given, None, None)
+            )
+        except Exception:
+            log.exception("cross-checks failed for run %s", run_id)
+            return None
+        self._store_findings(run_id, checks)
+        return checks.k5a
+
+    def _store_findings(self, run_id: str, checks: CrossChecks) -> None:
+        """Append-only and once per key (`save.findings`): a repeated pass adds nothing."""
+        try:
+            with Session(self.engine) as session, session.begin():
+                run = session.scalars(
+                    select(models.Run).where(models.Run.public_id == run_id)
+                ).one()
+                stored = save.findings(session, run, [rows.plain(f) for f in checks.findings])
+        except Exception:
+            log.exception("could not store the findings of run %s", run_id)
+            return
+        log.info(
+            "run %s: %d findings, %d new%s",
+            run_id,
+            len(checks.findings),
+            stored,
+            f"; failed: {'; '.join(checks.failed)}" if checks.failed else "",
         )
-        return plan_items(given, Profile(per_level=self.per_level), generators=generators)
+
+
+def _generation_input(
+    chunks: Sequence[Chunk], frozen: Sequence[TestItem], project: str, snapshot: str
+) -> GenerationInput:
+    built = build_inventory(chunks)
+    return generation_input(
+        built.inventory, built.conflicts, chunks, project, snapshot, tuple(frozen)
+    )
 
 
 def _tests_detail(plan: Plan) -> str:

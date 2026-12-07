@@ -20,10 +20,13 @@ What the claim is checked for (both sides normalized like the citation check):
   Matching is case-sensitive on name boundaries: `ssl_context` does not match inside
   `proxy_ssl_context`, but does match `ProxyConfig.ssl_context`. A trailing `()` and a leading
   dot (`.request()`) are ignored. A dotted name that starts with the project name also passes
-  without it (`urllib3.Timeout` on `Timeout`). Only a capitalized inventory name that starts
-  a sentence of the claim (and is not backticked) matches regardless of case: "Timeout errors
-  are retried." passes on "Read timeout errors". Everywhere else case matters, because short
-  class names are also words (`Request` would pass in 81 instead of 7 of 481 urllib3 sections).
+  without it (`urllib3.Timeout` on `Timeout`), and one with a component repeated right after
+  itself also passes as the name without the repeat (`hydra_zen.ZenStore.ZenStore.__call__` on
+  `hydra_zen.ZenStore.__call__`, an autosummary breadcrumb read as one path, #64). Only a
+  capitalized inventory name that starts a sentence of the claim (and is not backticked)
+  matches regardless of case: "Timeout errors are retried." passes on "Read timeout errors".
+  Everywhere else case matters, because short class names are also words (`Request` would
+  pass in 81 instead of 7 of 481 urllib3 sections).
 - **number**: compared as written; the only extra equality is trailing zeros against an
   integer, so "1 second" matches `Timeout(connect=1.0)` but `3.10` is not `3.1`. Thousands
   separators are dropped (`1,000` = `1000`, groups of exactly 3 digits). A unit glued to the
@@ -63,9 +66,12 @@ def missing_identifiers(
     prefix = f"{project}."
     out: list[str] = []
     for name, any_case in _identifiers(claim, known_names).items():
-        if _name_in(name, ref, any_case):
-            continue
-        if name.startswith(prefix) and _name_in(name.removeprefix(prefix), ref, any_case):
+        forms = dict.fromkeys((name, _undoubled(name)))
+        if any(
+            _name_in(form, ref, any_case)
+            or (form.startswith(prefix) and _name_in(form.removeprefix(prefix), ref, any_case))
+            for form in forms
+        ):
             continue
         out.append(name)
     ref_numbers = {_value(n) for n in _numbers(ref)}
@@ -175,6 +181,16 @@ def _value(number: str) -> str:
     """The number as written, but `1.0` and `1.00` are `1`."""
     match = _TRAILING_ZEROS.fullmatch(number)
     return match.group(1) if match else number
+
+
+def _undoubled(name: str) -> str:
+    """The dotted name with every run of a repeated component kept once: `a.B.B.c` → `a.B.c`.
+
+    An autosummary page is titled with the full path and its class heading with the short
+    name (`hydra-zen > hydra_zen.ZenStore > ZenStore`), and extractors join the two (#64).
+    """
+    parts = name.split(".")
+    return ".".join(p for i, p in enumerate(parts) if i == 0 or p != parts[i - 1])
 
 
 def _name_in(name: str, ref: str, any_case: bool = False) -> bool:

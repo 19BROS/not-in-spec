@@ -43,6 +43,7 @@ def hosted_worker():
             engine,
             OpenAICompatProvider.from_env(GROQ),
             per_level=int(cap) if cap else None,
+            model=os.environ.get("NOTINSPEC_EVALUATION_MODEL", "").strip() or None,
             l2=l2,
         )
     return service, claims, evaluation

@@ -73,7 +73,7 @@ class ChunkPremises:
         first = units[picked[0]]
         block = chunk.blocks[first.block]
         if block.kind != "field" and first.list_start is not None:
-            lead = _lead_in(chunk, sentences, units, first)
+            lead = lead_in(chunk, sentences, units, first)
             if lead is not None and lead not in picked:
                 picked.insert(0, lead)
 
@@ -98,8 +98,8 @@ def prose_units(chunk: Chunk, sentences: Sequence[Sentence]) -> list[ProseUnit]:
     return [_unit(chunk, lines, s) for s in sentences]
 
 
-def _lead_in(
-    chunk: Chunk, sentences: tuple[Sentence, ...], units: list[ProseUnit], first: ProseUnit
+def lead_in(
+    chunk: Chunk, sentences: Sequence[Sentence], units: Sequence[ProseUnit], first: ProseUnit
 ) -> int | None:
     """Index of the sentence that introduces the list of `first`, if there is one.
 
