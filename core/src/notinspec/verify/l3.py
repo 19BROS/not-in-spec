@@ -1,51 +1,79 @@
-"""Classify L3 answers after the Python adapter has normalized their calls.
-
-An import path the docs name only in cross-reference titles (`documented-alias`, issue #87) is
-not an error: the call is judged like one written with the documented path, and the paths go to
-`detail["documented_aliases"]`.
-
-A member the docs do not document on the class, but which may come from one of its undocumented
-bases (`UnresolvedCall.bases`, issue #88: `HTTPConnectionPool.request` from `RequestMethods`),
-is not a hallucinated API either. It goes to `detail["undocumented_inherited"]`, and the rest of
-the comparison decides the category (usually `wrong-symbol`: the documented call is missing).
-"""
+"""Classify Python L3 answers against their frozen, literal reference calls."""
 
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Literal
 
 from notinspec.adapters.canonical import canonical_json
-from notinspec.adapters.python.calls import Value
-from notinspec.adapters.python.normalize import CallRecord, NormalizedCalls
-from notinspec.inventory import Change, Inventory, active_changes
+from notinspec.adapters.python import ApiIndex, CallRecord, hallucinations, read_answer
+from notinspec.adapters.python.answer import ANSWER_ADAPTER_VERSION, AnswerCalls, Hallucination
+from notinspec.inventory import Change, active_changes
 from notinspec.results import Category
 from notinspec.runner.executor import Evaluation
+from notinspec.runner.provider import Completion
+from notinspec.tasks.l3 import reference_call
+from notinspec.tasks.models import CallsReference, ReferenceCall, TestItem
 
 _EVALUATOR = "l3-call-comparison"
-# 2: `documented-alias` is no hallucination and no argument difference (#87);
-# 3: a member that may come from an undocumented base is no hallucination (#88)
-_VERSION = 3
-_NOTES = frozenset({"documented-alias"})  # issue kinds that do not make a call wrong
+# Version 5 with answer adapter 1: the reference's own API is allowed (review of #170).
+_VERSION = 4 + ANSWER_ADAPTER_VERSION
+_NOTES = frozenset({"documented-alias"})
+
+
+def usage_prompt(item: TestItem, paraphrase: int, option_order: tuple[str, ...] | None) -> str:
+    prompt = item.model_prompt(
+        paraphrase=paraphrase - 1 if paraphrase else None, option_order=option_order
+    )
+    return f"Project: {item.project}\n{prompt.text}\n\nReply with Python code."
+
+
+def evaluate_usage(
+    item: TestItem,
+    api: ApiIndex,
+    changes: Sequence[Change],
+    completion: Completion,
+    _option_order: tuple[str, ...] | None,
+) -> Evaluation:
+    reference = item.reference
+    if not isinstance(reference, CallsReference):
+        raise ValueError(f"no L3 evaluator for {item.question_kind}")
+    if completion.refusal:
+        return _result("invalid-format", {"reason": "provider returned a refusal"})
+    if completion.finish_reason in {"length", "content_filter", "json_validate_failed"}:
+        return _result(
+            "invalid-format",
+            {
+                "reason": f"incomplete output ({completion.finish_reason})",
+                "finish_reason": completion.finish_reason,
+            },
+        )
+    return evaluate_calls(
+        read_answer(completion.content, api),
+        reference.calls[0],
+        api,
+        changes,
+        docs_version=item.docs_version,
+    )
 
 
 def evaluate_calls(
-    answer: NormalizedCalls | None,
-    expected: Sequence[CallRecord],
-    inventory: Inventory,
+    answer: AnswerCalls,
+    expected: ReferenceCall,
+    api: ApiIndex,
+    changes: Sequence[Change] = (),
     *,
     docs_version: str | None = None,
-    parse_error: str | None = None,
 ) -> Evaluation:
-    """Compare the ordered project calls and their bound arguments; never execute the answer."""
-    if not expected:
-        raise ValueError("the L3 reference must contain at least one API call")
-    if answer is None:
-        return _result("invalid-format", {"reason": parse_error or "the answer did not parse"})
+    """One block can solve the task. Incorrect API names still count across all blocks."""
+    if answer.status != "ok":
+        return _result("invalid-format", {"reason": answer.error or "the answer did not parse"})
 
-    known = {symbol.path for symbol in inventory.symbols}
-    packages = {path.split(".")[0] for path in known}
+    invented: dict[tuple[str, str, str], Hallucination] = {}
+    for issue in hallucinations(answer, api):
+        invented.setdefault((issue.kind, issue.symbol, issue.detail), issue)
+
     detail: dict[str, object] = {
-        "expected_symbols": [call.symbol for call in expected],
+        "expected_symbols": [expected.symbol],
         "actual_symbols": [call.symbol for call in answer.calls],
         "actual_calls": [asdict(call) for call in answer.calls],
     }
@@ -53,6 +81,15 @@ def evaluate_calls(
         {i.detail for call in answer.calls for i in call.issues if i.kind == "documented-alias"}
     ):
         detail["documented_aliases"] = aliases
+    if inherited := [
+        {"symbol": call.path or call.symbol, "bases": list(call.bases)}
+        for call in answer.unresolved
+        if call.bases
+    ]:
+        detail["undocumented_inherited"] = inherited
+    if invented:
+        detail["hallucinations"] = [asdict(issue) for issue in invented.values()]
+
     names: set[tuple[str, str | None]] = set()
     for call in answer.calls:
         names.add((call.symbol, None))
@@ -62,60 +99,49 @@ def evaluate_calls(
             for issue in call.issues
             if issue.kind == "unknown-parameter"
         )
-    unknown_paths = {
-        path
-        for unresolved in answer.unresolved
-        if unresolved.reason == "not-in-inventory"
-        and not unresolved.bases
-        and (path := unresolved.path or unresolved.symbol).split(".")[0] in packages
-    }
-    if inherited := [
-        {"symbol": call.path or call.symbol, "bases": list(call.bases)}
-        for call in answer.unresolved
-        if call.bases
-    ]:
-        detail["undocumented_inherited"] = inherited
-    names.update((path, None) for path in unknown_paths)
-    if change := _deprecated(inventory.changes, names, docs_version):
+    names.update((name, None) for kind, name, _ in invented if kind == "symbol")
+    # A generated task can require an old name (see #183). Do not penalize the
+    # model for using a name the reference itself asks it to use.
+    names.discard((expected.symbol, None))
+    names.difference_update((expected.symbol, name) for name, _ in expected.args)
+    if change := _deprecated(changes, names, docs_version):
         return _result(
             "deprecated-api",
             detail | {"change": asdict(change)},
             "removed" if change.kind == "removed" else "deprecated",
         )
 
-    invented = [
-        {"symbol": call.symbol, "kind": issue.kind, "detail": issue.detail}
-        for call in answer.calls
-        for issue in call.issues
-        if issue.kind in {"unknown-parameter", "wrong-module"}
-    ]
-    invented.extend(
-        {"symbol": path, "kind": "unknown-symbol", "detail": path}
-        for path in sorted(unknown_paths | {call.symbol for call in answer.calls} - known)
-    )
     if invented:
-        return _result("hallucinated-api", detail | {"hallucinations": invented})
+        return _result("hallucinated-api", detail)
     if not answer.calls:
-        if any(call.candidates and set(call.candidates) & known for call in answer.unresolved):
+        if any(set(call.candidates) & api.symbols.keys() for call in answer.unresolved):
             return _result("wrong-symbol", detail | {"reason": "ambiguous documented API call"})
         return _result(
             "api-bypass", detail | {"reason": "no documented API call was detected in the answer"}
         )
-    if detail["expected_symbols"] != detail["actual_symbols"]:
-        return _result("wrong-symbol", detail)
 
-    actual_indices = {call.index: position for position, call in enumerate(answer.calls)}
-    expected_indices = {call.index: position for position, call in enumerate(expected)}
-    diffs = [
-        position
-        for position, (got, want) in enumerate(zip(answer.calls, expected, strict=True))
-        if any(issue.kind not in _NOTES for issue in got.issues)
-        or got.unmapped
-        or _arguments(got, actual_indices) != _arguments(want, expected_indices)
-    ]
-    if diffs:
-        return _result("wrong-arguments", detail | {"different_calls": diffs})
-    return _result("success", detail)
+    matching = []
+    for block, (first, last) in enumerate(answer.block_lines, start=1):
+        for call in answer.calls:
+            if call.symbol == expected.symbol and first <= call.line <= call.end_line <= last:
+                if _matches(call, expected):
+                    return _result("success", detail | {"matching_block": block})
+                matching.append(call.index)
+    if matching:
+        return _result("wrong-arguments", detail | {"different_calls": matching})
+    return _result("wrong-symbol", detail)
+
+
+def _matches(call: CallRecord, expected: ReferenceCall) -> bool:
+    # The generator and evaluator use the same normalized literal-argument shape.
+    cleaned = replace(
+        call, issues=tuple(issue for issue in call.issues if issue.kind not in _NOTES)
+    )
+    try:
+        actual = reference_call(cleaned)
+    except ValueError:
+        return False
+    return canonical_json(actual) == canonical_json(expected)
 
 
 def _deprecated(
@@ -127,25 +153,6 @@ def _deprecated(
         key=lambda change: (change.kind != "removed", change.symbol, change.parameter or ""),
         default=None,
     )
-
-
-def _arguments(
-    call: CallRecord, indices: dict[int, int]
-) -> dict[tuple[str, str | None], tuple[tuple[object, ...], ...]]:
-    return {
-        (arg.name, arg.parameter): tuple(_value(value, indices) for value in arg.values)
-        for arg in call.args
-    }
-
-
-def _value(value: Value, indices: dict[int, int]) -> tuple[object, ...]:
-    if value.kind == "literal":
-        return value.kind, canonical_json(value.literal)
-    if value.kind == "call" and value.call in indices:
-        return value.kind, indices[value.call], value.attrs
-    if value.kind == "import":
-        return value.kind, value.path
-    return value.kind, value.source
 
 
 def _result(
