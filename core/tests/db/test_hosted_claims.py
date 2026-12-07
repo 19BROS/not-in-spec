@@ -7,12 +7,14 @@ from typing import Any
 import pytest
 from sqlalchemy import create_engine
 
-from notinspec.claims import sample_chunks
+from notinspec.claims import ClaimsRun, ExtractionFailure, ExtractionResult, sample_chunks
+from notinspec.claims.model import ExtractorSpec
 from notinspec.config import load_config
 from notinspec.db import hosted_claims
 from notinspec.db.hosted_claims import HOSTED_SAMPLE_CHUNKS, HostedClaims
 from notinspec.ingestion import Ingestion, ingest
 from notinspec.section_diff import ChunkState
+from notinspec.upload import ClaimsFailed
 
 CORE = Path(__file__).parents[2]
 
@@ -97,3 +99,46 @@ def test_without_a_baseline_nothing_is_added(urllib3, monkeypatch, tmp_path):
     asked(monkeypatch, tmp_path, urllib3, baseline=None)
     runner = HostedClaims(create_engine("sqlite://"), None, Nli(), tmp_path)  # type: ignore[arg-type]
     assert runner.sampled(urllib3, "run") == (tuple(sample_chunks(urllib3.chunks, 80)), None)
+
+
+def test_incomplete_claims_raise_claims_failed_without_claims_json(urllib3, monkeypatch, tmp_path):
+    """#164: the worker goes on without claims; the raw calls stay with the run."""
+    qwen = ExtractorSpec("qwen", "qwen-model")
+    luna = ExtractorSpec("luna", "luna-model")
+
+    def run_claims(
+        chunks: Any, specs: Any, client: Any, nli: Any, run_id: str, calls: Any, **kwargs: Any
+    ) -> ClaimsRun:
+        (tmp_path / "calls" / f"{run_id}.jsonl").write_text("{}\n")
+        failures = tuple(
+            ExtractionFailure(c.id, "luna", "provider-error", "not asked") for c in chunks[:5]
+        )
+        results = (
+            ExtractionResult(qwen, (), (), (), len(chunks), 0, 0, None, 20),
+            ExtractionResult(luna, (), failures, (), 3, 0, 0, "provider-error", 3),
+        )
+        return ClaimsRun(results, (), {})  # type: ignore[arg-type]
+
+    monkeypatch.setattr(hosted_claims, "run_claims", run_claims)
+    monkeypatch.setattr(hosted_claims, "baseline_chunks", lambda session, run_id: None)
+    out = tmp_path / "out"
+    out.mkdir()
+    runner = HostedClaims(
+        create_engine("sqlite://"),
+        None,
+        Nli(),
+        tmp_path / "calls",
+        extractors=(qwen, luna),  # type: ignore[arg-type]
+    )
+    with pytest.raises(ClaimsFailed) as error:
+        runner(urllib3, out, "run", ())
+    assert str(error.value).startswith(
+        "Claim extraction was incomplete (luna: 5 of 80 chunks failed (provider-error), stopped)"
+    )
+    assert sorted(p.name for p in out.iterdir()) == ["llm-calls.jsonl"]
+
+
+def test_no_allowed_extractor_raises_claims_failed(urllib3, tmp_path):
+    runner = HostedClaims(create_engine("sqlite://"), None, Nli(), tmp_path)  # type: ignore[arg-type]
+    with pytest.raises(ClaimsFailed, match="allows none of the claim extractors"):
+        runner(urllib3, tmp_path, "run", ("some/other-model",))

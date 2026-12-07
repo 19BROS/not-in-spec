@@ -13,9 +13,10 @@ one hard chunk does not cost its neighbours their claims; a chunk the answer lef
 empty is asked again alone too (run 011: models leave some sections of a batch empty, and a
 stored answer is reused until the chunk changes, so only an empty answer to the chunk alone is
 stored). A failure of one chunk is recorded and the run goes on, except when the model
-is gone, the budget is used up or `TIMEOUTS_TO_STOP` requests in a row timed out: then the
-chunks not asked yet are recorded as not asked, and a later run continues where this one stopped
-(the store has the finished chunks).
+is gone, the budget is used up, `TIMEOUTS_TO_STOP` requests in a row timed out or
+`ERRORS_TO_STOP` requests in a row failed otherwise: then the chunks not asked yet are recorded
+as not asked, and a later run continues where this one stopped (the store has the finished
+chunks).
 
 `workers` requests may be in flight at once. Results never depend on it: claims come out in
 chunk order, whatever order the answers arrive in. An unexpected exception (a bug, Ctrl+C) or a
@@ -55,6 +56,11 @@ ROLE = "claim-extractor"
 # chunk that always times out would then stop every later run at the same chunk. Not more: a
 # stuck shared server costs 2 x timeout per request (FIIT: 30 min) and may keep generating.
 TIMEOUTS_TO_STOP = 2
+# Requests in a row that failed with any other provider error (after the client's retries)
+# before the extractor stops: the provider is down (#164: FIIT answered 503 to every request for
+# minutes) or refuses the model (HTTP 400, no credit). Each such request already cost the
+# client's 5 attempts (~30 s), so going on through every batch only adds minutes of retries.
+ERRORS_TO_STOP = 3
 # Chunk tokens per request: the chunker's soft limit, so a batch is as long as the longest
 # single chunk, which both FIIT extractors answer whole (run 010: up to 4.7k completion tokens
 # for 1.8k chunk tokens; run 011: up to 6.4k for 3 chunks).
@@ -135,6 +141,7 @@ class _State:
     lock: threading.Lock = field(default_factory=threading.Lock)
     stopped: ExtractionCause | None = None
     timeouts_in_a_row: int = 0
+    errors_in_a_row: int = 0  # provider errors other than timeouts
     requests: int = 0
     asked: set[str] = field(default_factory=set)  # chunk ids
 
@@ -298,16 +305,20 @@ def _ask(
         cause: ExtractionCause = "timed-out" if timed_out else "provider-error"
         with state.lock:
             state.timeouts_in_a_row = state.timeouts_in_a_row + 1 if timed_out else 0
+            if not timed_out:
+                state.errors_in_a_row += 1
             if isinstance(e, QuotaExhausted):
                 cause = state.stopped = "quota-exhausted"
             elif isinstance(e, ModelUnavailable):
                 cause = state.stopped = "model-unavailable"
             elif state.timeouts_in_a_row >= TIMEOUTS_TO_STOP:
                 state.stopped = state.stopped or "timed-out"
+            elif state.errors_in_a_row >= ERRORS_TO_STOP:
+                state.stopped = state.stopped or "provider-error"
         calls.append(_call(run_id, spec, batch, request, None, f"{type(e).__name__}: {e}", clock))
         return {c.id: _Outcome(cause=cause, detail=str(e)[:300]) for c in batch}
     with state.lock:
-        state.timeouts_in_a_row = 0
+        state.timeouts_in_a_row = state.errors_in_a_row = 0
     calls.append(_call(run_id, spec, batch, request, completion.raw, None, clock))
     ids = section_ids(len(batch))
     parsed = parse_answer(

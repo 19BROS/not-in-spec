@@ -16,6 +16,7 @@ from notinspec.db import models, save
 from notinspec.db.hosted import HostedService, UploadTooLarge, upload_meta
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity
 from notinspec.pack import pack_inputs
+from notinspec.upload import ClaimsFailed
 from notinspec_api import hosted
 from notinspec_api.main import app
 
@@ -258,6 +259,31 @@ def test_recovery_after_artifact_publication(service, identity, archive, monkeyp
 
     assert service.work_one(forbidden) == accepted["run_id"]
     assert service.status(accepted["run_id"])["status"] == "done"
+
+
+@pytest.mark.parametrize(
+    ("error", "detail"),
+    [
+        (ClaimsFailed("Claim extraction was incomplete (x)"), "Claim extraction was incomplete"),
+        (RuntimeError("jev is down"), "Claims failed because of an internal error"),
+    ],
+)
+def test_failed_claims_do_not_fail_the_run(service, identity, archive, error, detail):
+    """#164: a FIIT or jev outage in the claims step; L0/L1/L3 need no claims."""
+    accepted, _ = service.accept(identity, archive, META)
+
+    def claims(ingestion, out, run_id, allowed):
+        raise error
+
+    assert service.work_one(claims) == accepted["run_id"]
+    status = service.status(accepted["run_id"])
+    assert (status["status"], status["error"]) == ("done", None)
+    state, text, _, _ = steps(service, accepted["run_id"])["claims"]
+    assert state == "failed" and text.startswith(detail)
+    assert f"Claims failed: {detail}" in status["comment_md"]
+    assert "jev is down" not in status["comment_md"]
+    assert count(service.engine, models.Claim) == 0
+    assert not (service.runs_dir / accepted["run_id"] / "claims.json").exists()
 
 
 def test_recorded_fiit_pipeline_persists_claims_and_raw_calls(service, identity, tmp_path):

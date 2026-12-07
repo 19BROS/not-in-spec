@@ -49,11 +49,14 @@ def build_demo_run(
     run_id: str,
     *,
     stopped: Sequence[str] = (),
+    claims_failed: str | None = None,
 ) -> dict[str, Any]:
     """run.json v0 from ingestion.json, results.json and claims.json (None: claims not run).
 
     `stopped`: `<extractor>: <reason>` for each extractor whose run stopped (quota, model gone,
     timeout), which claims.json does not record; it makes step `claims` `failed`.
+    `claims_failed`: why a run without claims has none (`upload.ClaimsFailed`); its step
+    `claims` is then `failed`, not `skipped`.
     """
     inventory = ingestion["inventory"]
     symbols: list[dict[str, Any]] = inventory["symbols"]
@@ -90,7 +93,9 @@ def build_demo_run(
     n_kept: int | None = None
     if claims is None:
         steps += [
-            _step("claims", "Extract claims", "skipped", "not run (--no-claims)"),
+            _step("claims", "Extract claims", "failed", claims_failed)
+            if claims_failed
+            else _step("claims", "Extract claims", "skipped", "not run (--no-claims)"),
             _step(
                 "grounding",
                 "Ground claims (citation, NLI, identifiers)",

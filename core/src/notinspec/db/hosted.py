@@ -32,7 +32,7 @@ from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED, render_results_comment
 from notinspec.results import RunResults
 from notinspec.section_diff import render_changes
-from notinspec.upload import extract_archive, process_upload
+from notinspec.upload import ClaimsFailed, extract_archive, process_upload
 
 log = logging.getLogger(__name__)
 
@@ -319,7 +319,19 @@ class HostedService:
                 assert claims_runner is not None
                 self.progress.finish(run_id, "read", _read_detail(ingestion))
                 self.progress.start(run_id, "claims")
-                doc = claims_runner(ingestion, out, public_id, allowed_models)
+                try:
+                    doc = claims_runner(ingestion, out, public_id, allowed_models)
+                except Exception as error:
+                    # #164: the run goes on without claims (L2 skipped), not fail with them
+                    log.exception("claims failed for run %s", public_id)
+                    message = (
+                        str(error)
+                        if isinstance(error, ClaimsFailed)
+                        else f"Claims failed because of an internal error (run {public_id}), "
+                        "so this run has no claims"
+                    )
+                    self.progress.finish(run_id, "claims", message, status="failed")
+                    raise ClaimsFailed(message) from error
                 self.progress.finish(run_id, "claims", _claims_detail(doc))
                 return doc
 

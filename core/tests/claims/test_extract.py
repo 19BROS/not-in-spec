@@ -23,7 +23,7 @@ from notinspec.claims import (
     extract_claims,
     plan_batches,
 )
-from notinspec.claims.extract import reuse_key
+from notinspec.claims.extract import ERRORS_TO_STOP, reuse_key
 from notinspec.claims.prompt import build_request
 from notinspec.runner import (
     ChatRequest,
@@ -34,6 +34,7 @@ from notinspec.runner import (
     ProviderError,
     QuotaExhausted,
     RequestTimeout,
+    TransientError,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -470,17 +471,19 @@ def test_a_stop_fails_the_whole_batch(guide_chunks: list[Chunk]) -> None:
 
 
 class _TimesOut:
-    """Scripted answers, except for requests with the chunks given: those time out every time."""
+    """Scripted answers, except for requests with the chunks given: those time out every time
+    (or raise `error`)."""
 
-    def __init__(self, chunks: Sequence[Chunk]) -> None:
+    def __init__(self, chunks: Sequence[Chunk], error: ProviderError | None = None) -> None:
         self.scripted = Scripted()
         self.hanging = {c.text.strip() for c in chunks}
+        self.error = error or RequestTimeout("no answer within 900s")
         self.calls = 0
 
     def complete(self, request: ChatRequest) -> Completion:
         self.calls += 1
         if any(t in self.hanging for _, t in _sections(request)):
-            raise RequestTimeout("no answer within 900s")
+            raise self.error
         return self.scripted.complete(request)
 
 
@@ -519,11 +522,51 @@ def test_two_requests_in_a_row_timing_out_stop_and_a_later_run_continues(
 
 
 def test_provider_error_fails_its_batch_and_goes_on(guide_chunks: list[Chunk]) -> None:
-    provider = _Raising(ProviderError("HTTP 400: bad"))
+    # two in a row, then an answer: not enough to stop
+    bad = [guide_chunks[1], guide_chunks[2], guide_chunks[4], guide_chunks[5]]
+    provider = _TimesOut(bad, ProviderError("HTTP 400: bad"))
     result = _alone(guide_chunks, client=_client(provider), run_id="r", calls=MemoryCallLog())
-    assert result.stopped is None
+    assert result.stopped is None and result.asked == 8
     assert provider.calls == 8  # a provider error is not asked again chunk by chunk
-    assert {f.cause for f in result.failures} == {"provider-error"}
+    assert [(f.chunk_id, f.cause) for f in result.failures] == [
+        (c.id, "provider-error") for c in bad
+    ]
+
+
+def test_provider_errors_in_a_row_stop_and_a_later_run_continues(
+    guide_chunks: list[Chunk],
+) -> None:
+    """#164: the FIIT proxy answered 503 to every request; each costs the client's retries."""
+    assert ERRORS_TO_STOP == 3
+    store = MemoryClaimStore()
+    provider = _TimesOut(guide_chunks[2:], TransientError("HTTP 503: no_db_connection"))
+    first = _alone(
+        guide_chunks, client=_client(provider, 2), run_id="r1", calls=MemoryCallLog(), store=store
+    )
+    # chunks 3-5 failed after 2 attempts each, the other 3 were not asked
+    assert first.stopped == "provider-error" and first.asked == 5 and provider.calls == 2 + 3 * 2
+    assert [f.cause for f in first.failures] == ["provider-error"] * 6
+    assert [f.detail for f in first.failures[3:]] == ["not asked"] * 3
+
+    again = extract_claims(
+        guide_chunks, SPEC, _client(Scripted()), "r2", MemoryCallLog(), store=store
+    )
+    assert again.stopped is None and again.reused == 2 and again.failures == ()
+
+
+def test_a_timeout_does_not_reset_the_provider_errors_in_a_row(guide_chunks: list[Chunk]) -> None:
+    class Flaky:
+        calls = 0
+
+        def complete(self, request: ChatRequest) -> Completion:
+            self.calls += 1
+            if self.calls in (1, 3):
+                raise RequestTimeout("slow")
+            raise ProviderError("HTTP 400: bad")
+
+    result = _alone(guide_chunks, client=_client(Flaky()), run_id="r", calls=MemoryCallLog())
+    # timeout, error, timeout, error, error: the third error (timeouts aside) stops it
+    assert result.stopped == "provider-error" and result.asked == 5
 
 
 def test_cancel_leaves_the_batches_not_started_unasked(guide_chunks: list[Chunk]) -> None:

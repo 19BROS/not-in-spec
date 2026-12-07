@@ -14,6 +14,7 @@ from notinspec.claims import (
     DEFAULT_EXTRACTORS,
     FIIT_WORKERS,
     ClaimsRun,
+    ExtractionResult,
     ExtractorSpec,
     run_claims,
     sample_chunks,
@@ -28,6 +29,7 @@ from notinspec.nli import NliModel, nli_reuse
 from notinspec.report import claim_counts, render_claims
 from notinspec.runner import ModelClient
 from notinspec.section_diff import ChunkState, changed_chunk_ids
+from notinspec.upload import ClaimsFailed
 
 log = logging.getLogger(__name__)
 
@@ -71,9 +73,10 @@ class HostedClaims:
     ) -> dict[str, Any]:
         specs = tuple(s for s in self.extractors if not allowed_models or s.model in allowed_models)
         if not specs:
-            raise RuntimeError(
-                "project allows none of the FIIT extractors: "
+            raise ClaimsFailed(
+                "The project allows none of the claim extractors ("
                 + ", ".join(s.model for s in self.extractors)
+                + "), so this run has no claims"
             )
         if skipped := [s.model for s in self.extractors if s not in specs]:
             # e.g. a project registered before Haiku replaced gemma (2026-12-03)
@@ -88,19 +91,33 @@ class HostedClaims:
         # grounding's model (jev: `stated`); jev's calls go to the same journal and table
         nli = self.nli.stated_for_run(run_id, calls)
         chunks, changed = self.sampled(ingestion, run_id)
-        result = run_claims(
-            chunks,
-            specs,
-            self.client,
-            nli,
-            run_id,
-            calls,
-            sections=ingestion.chunks,
-            inventory=ingestion.inventory,
-            project=ingestion.project,
-            store=DbClaimStore(self.engine),
-            workers=FIIT_WORKERS,
-        )
+        try:
+            result = run_claims(
+                chunks,
+                specs,
+                self.client,
+                nli,
+                run_id,
+                calls,
+                sections=ingestion.chunks,
+                inventory=ingestion.inventory,
+                project=ingestion.project,
+                store=DbClaimStore(self.engine),
+                workers=FIIT_WORKERS,
+            )
+        finally:
+            # the run's raw calls, also when the claims failed (#164)
+            if journal.is_file():
+                shutil.copyfile(journal, out / "llm-calls.jsonl")
+        if incomplete := [r for r in result.results if r.failures]:
+            # #164: a provider outage must not fail L0/L1/L3, which need no claims. The run
+            # gets no claims.json (no half set for L2 and K5a); the answered chunks are stored
+            # and the next run asks only for the rest.
+            raise ClaimsFailed(
+                "Claim extraction was incomplete ("
+                + "; ".join(_failed(r, len(chunks)) for r in incomplete)
+                + "), so this run has no claims. The answered chunks are kept for the next run"
+            )
         doc = {
             "schema_version": GROUNDED_SCHEMA_VERSION,
             "project": ingestion.project,
@@ -120,12 +137,6 @@ class HostedClaims:
         }
         (out / "claims.json").write_bytes(canonical_json(doc, pretty=True))
         (out / "claims.html").write_text(render_claims(ingestion, chunks, result), encoding="utf-8")
-        if journal.is_file():
-            shutil.copyfile(journal, out / "llm-calls.jsonl")
-        if any(r.failures for r in result.results):
-            raise RuntimeError(
-                "claim extraction was incomplete; raw calls and completed answers kept"
-            )
         import json
 
         # not in claims.json: how much this run recomputed, for the `claims` step (SCRUM-105)
@@ -145,6 +156,14 @@ class HostedClaims:
         ]
         chunks = sample_chunks(ingestion.chunks, self.sample, changed_chunk_ids(before, after))
         return tuple(chunks), len(chunks) - len(plain)
+
+
+def _failed(result: ExtractionResult, chunks: int) -> str:
+    """`qwen: 40 of 80 chunks failed (provider-error), stopped`."""
+    causes = sorted({f.cause for f in result.failures})
+    text = f"{result.extractor.name}: {len(result.failures)} of {chunks} chunks failed"
+    text += f" ({', '.join(causes)})"
+    return text + (", stopped" if result.stopped else "")
 
 
 def claims_reuse(result: ClaimsRun, nli: NliModel) -> dict[str, int | None]:
