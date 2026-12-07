@@ -82,6 +82,12 @@ identity. Adapter line/index/signature/resolution diagnostics do not. Operator v
 covers verification, value selection and template rules; bump it when these rules change.
 Existing references are recomputed before frozen wording is reused.
 
+Generator version 5 records the expanded output set that includes adaptation (follow-up
+to #145). It is metadata, outside item identity: copy/variation IDs, operator versions
+and references stay unchanged. Newly generated items record version 5; frozen items
+are reused as stored, including their original generator version and wording. This
+does not rewrite append-only item rows or force regeneration of frozen task text.
+
 Exports now use schema 5 for the adaptation operator. Schema 4 items can still be loaded;
 existing copy/variation identities do not change. Schema 3 files must be regenerated.
 No L0/L1/L2 identity fields changed. Generated task text and two paraphrases come from

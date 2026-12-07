@@ -29,7 +29,8 @@ from notinspec.grounding.premise import PREMISE_RULE, ChunkPremises, Premise, nl
 # WINDOWS_VERSION and CHUNKER_VERSION next to this one (`notinspec.claims.GroundingVersions`).
 # 2: hyphen variants, control characters, list marker after a colon, ...
 # 3: on jev, the `stated` question on the section and the excerpt apart (SCRUM-102)
-GROUNDING_VERSION = 3
+# 4: a list's lead-in quoted with one item; a doubled component in a dotted name (#64)
+GROUNDING_VERSION = 4
 
 __all__ = [
     "GROUNDING_VERSION",

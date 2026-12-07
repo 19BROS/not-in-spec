@@ -106,6 +106,9 @@ verdict=$(jq -r .verdict "$out/run.json")
 case "$verdict" in
   pass) finish 0 pass "$text" ;;
   fail) echo "::error::NOT-IN-SPEC: documentation change lowers usage, see $run_url"; finish 1 fail "$text" ;;
-  null) no_result "no verdict yet, see $run_url" ;;
+  # the run is done but has no verdict: post its comment (what it read, changed sections, results)
+  null)
+    echo "::warning::NOT-IN-SPEC: no verdict yet, see $run_url"
+    finish 0 "" "${text:-**NOT-IN-SPEC** ⚠ no result: no verdict yet, see $run_url. This does not block the PR.}" ;;
   *) no_result "our service returned an unknown verdict: $verdict" ;;
 esac

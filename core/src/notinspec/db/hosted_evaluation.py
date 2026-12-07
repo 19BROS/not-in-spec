@@ -5,9 +5,10 @@ which takes minutes.
 """
 
 import json
+import logging
 import math
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,7 +18,8 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
-from notinspec.db import golden, models, progress
+from notinspec.crosscheck import K5aResult
+from notinspec.db import golden, models, progress, rows, save
 from notinspec.db.hosted import EvaluationPass
 from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.db.results import DbResultStore
@@ -26,10 +28,13 @@ from notinspec.inventory import build_inventory
 from notinspec.pipeline import (
     GENERATORS,
     PRESENTERS,
+    CrossChecks,
+    GenerationInput,
     Generator,
     Plan,
     Presenter,
     Profile,
+    cross_check,
     evaluate,
     execution_items,
     generation_input,
@@ -47,6 +52,8 @@ from notinspec.runner import (
 from notinspec.runner.executor import EvaluatorUnavailable, StopReason
 from notinspec.runner.openai_compat import GROQ_EVALUATION
 from notinspec.tasks import TestItem
+
+log = logging.getLogger(__name__)
 
 MAX_QUOTA_DELAY = 24 * 60 * 60
 
@@ -106,12 +113,21 @@ class HostedEvaluation:
             if allowed_models and any(m.model not in allowed_models for m in model_runs):
                 return None
         if plan is None:
+            given = _generation_input(chunks, frozen, slug, doc["input_hash"])
+            # before the items: L2 skips the claims K5a did not keep. A resumed run has its
+            # items, so it skips this; a pass that ended before them stores no finding twice
+            k5a = self._cross_check(run_id, folder, calls, given)
             generators: dict[Level, Generator] = {**GENERATORS, "L2": l2_off}
             if self.l2 is not None:
                 generators["L2"] = self.l2.generator(
-                    run_id, folder, calls, allowed_models=allowed_models, cap=self.per_level
+                    run_id,
+                    folder,
+                    calls,
+                    allowed_models=allowed_models,
+                    cap=self.per_level,
+                    k5a=k5a,
                 )
-            plan = self._generate(chunks, frozen, slug, doc["input_hash"], generators)
+            plan = plan_items(given, Profile(per_level=self.per_level), generators=generators)
             plan = self._store(run_id, plan)
         # a pass after a pause: tests ended in the first pass, keep that time
         self.progress.finish(row_id, "tests", _tests_detail(plan), unless_done=True)
@@ -175,19 +191,53 @@ class HostedEvaluation:
             stored = {item.id: item for item in golden.existing_items(session, project)}
         return replace(plan, items=tuple(stored[item.id] for item in plan.items))
 
-    def _generate(
-        self,
-        chunks: Sequence[Chunk],
-        frozen: Sequence[TestItem],
-        project: str,
-        snapshot: str,
-        generators: Mapping[Level, Generator],
-    ) -> Plan:
-        built = build_inventory(chunks)
-        given = generation_input(
-            built.inventory, built.conflicts, chunks, project, snapshot, tuple(frozen)
+    def _cross_check(
+        self, run_id: str, folder: Path, calls: DbCallLog, given: GenerationInput
+    ) -> K5aResult | None:
+        """Runs the cross-checks and stores their findings; the K5a result for L2.
+
+        Never fails the run (SPEC §1.1: a failing step fails only itself): an error is logged,
+        and without a K5a result L2 takes every kept claim, as before K5a ran.
+        """
+        try:
+            checks = (
+                self.l2.cross_check(run_id, folder, calls, given)
+                if self.l2 is not None
+                else cross_check(given, None, None)
+            )
+        except Exception:
+            log.exception("cross-checks failed for run %s", run_id)
+            return None
+        self._store_findings(run_id, checks)
+        return checks.k5a
+
+    def _store_findings(self, run_id: str, checks: CrossChecks) -> None:
+        """Append-only and once per key (`save.findings`): a repeated pass adds nothing."""
+        try:
+            with Session(self.engine) as session, session.begin():
+                run = session.scalars(
+                    select(models.Run).where(models.Run.public_id == run_id)
+                ).one()
+                stored = save.findings(session, run, [rows.plain(f) for f in checks.findings])
+        except Exception:
+            log.exception("could not store the findings of run %s", run_id)
+            return
+        log.info(
+            "run %s: %d findings, %d new%s",
+            run_id,
+            len(checks.findings),
+            stored,
+            f"; failed: {'; '.join(checks.failed)}" if checks.failed else "",
         )
-        return plan_items(given, Profile(per_level=self.per_level), generators=generators)
+
+
+def _generation_input(
+    chunks: Sequence[Chunk], frozen: Sequence[TestItem], project: str, snapshot: str
+) -> GenerationInput:
+    built = build_inventory(chunks)
+    return generation_input(
+        built.inventory, built.conflicts, chunks, project, snapshot, tuple(frozen)
+    )
 
 
 def _tests_detail(plan: Plan) -> str:

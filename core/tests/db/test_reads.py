@@ -109,6 +109,31 @@ def test_newest_first_by_creation_time_not_by_id(engine: Engine) -> None:
     assert [r["id"] for r in reads.runs(engine)] == ["r-upload", "r-imported"]
 
 
+def test_a_run_json_postgres_jsonb_refuses_does_not_break_the_list(engine: Engine) -> None:
+    """#136: JSON allows the escape of NUL, Postgres jsonb does not; that run gets counts None."""
+    with Session(engine) as session, session.begin():
+        project = save.project(session, "lib")
+        for public_id, citation in (("r-nul", "we\x00"), ("r-ok", "we")):
+            run = models.Run(
+                public_id=public_id, project_id=project.id, trigger="cli", status="done",
+                tool_version="0",
+            )  # fmt: skip
+            session.add(run)
+            session.flush()
+            content = json.dumps({"counts": {"files": 1}, "citation": citation}).encode()
+            session.add(
+                models.RunArtifact(
+                    run_id=run.id, name="run.json", media_type="application/json",
+                    content=content, sha256="0" * 64,
+                )
+            )  # fmt: skip
+    assert r"\u0000" in json.dumps("we\x00")  # the escape Postgres refuses
+    by_id = {r["id"]: r for r in reads.runs(engine)}
+    assert (by_id["r-nul"]["counts"], by_id["r-nul"]["document"]) == (None, True)
+    assert by_id["r-ok"]["counts"] == {"files": 1}
+    assert reads.run_document(engine, "r-nul") is not None  # the dashboard still opens it
+
+
 def _finding(check: str, confidence: str, quote: str) -> dict[str, object]:
     evidence = (
         Evidence("claim", f"c/{quote}", quote, "s1", chunk_id="c", quote=quote),
@@ -133,7 +158,10 @@ def test_findings_are_stored_once_per_key_and_read_most_trusted_first(engine: En
         assert save.findings(session, run, [low, medium, low]) == 2
         assert save.findings(session, run, [medium]) == 0  # already stored for this run
 
-    found = reads.findings(engine, "r-f")
+    public = reads.findings(engine, "r-f")
+    assert public is not None
+    assert [f["check"] for f in public] == ["K2"]  # SPEC §6.5: low waits for our review
+    found = reads.findings(engine, "r-f", include_low=True)
     assert found is not None
     assert [(f["check"], f["confidence"]) for f in found] == [("K2", "medium"), ("K5a", "low")]
     assert found[0]["key"] == medium["key"]
@@ -141,3 +169,38 @@ def test_findings_are_stored_once_per_key_and_read_most_trusted_first(engine: En
     assert [e["ref"] for e in found[0]["evidence"]] == ["c/x is an int", "lib.f"]
     assert reads.findings(engine, "r-none") == []
     assert reads.findings(engine, "no-such-run") is None
+
+
+def test_one_key_with_different_content_in_one_call_is_an_error(engine: Engine) -> None:
+    first = _finding("K2", "medium", "x is an int")
+    with Session(engine) as session, session.begin():
+        project = save.project(session, "lib")
+        run = models.Run(public_id="r-dup", project_id=project.id, trigger="cli", status="done",
+                         tool_version="0")  # fmt: skip
+        session.add(run)
+        session.flush()
+        with pytest.raises(ValueError, match="two different K2 findings"):
+            save.findings(session, run, [first, {**first, "message": "other"}])
+    assert reads.findings(engine, "r-dup") == []
+
+
+def test_finding_evidence_names_its_section_and_page(engine: Engine, demo_run: Path) -> None:
+    """`section_id` is a hash, so the reader gets the breadcrumb, also without a chunk (K4)."""
+    import_runs(engine, demo_run.parent)
+    with Session(engine) as session, session.begin():
+        run = session.scalars(select(models.Run)).one()
+        chunk = session.scalars(select(models.Chunk).order_by(models.Chunk.id)).first()
+        assert chunk is not None
+        evidence = (
+            Evidence("call_record", "call", "f(1)", chunk.section_id, chunk_id=chunk.chunk_key),
+            Evidence("change", "change", "f removed in 2", chunk.section_id),
+            Evidence("signature", "gone", "f()", "no-such-section"),
+        )
+        found = Finding("K4", "type-mismatch", "lib.f", "m", "high", evidence)
+        save.findings(session, run, [rows.plain(found)])
+        public_id, expected = run.public_id, (chunk.breadcrumb, chunk.source)
+
+    views = reads.findings(engine, public_id)
+    assert views is not None
+    places = {e["ref"]: (e["breadcrumb"], e["source"]) for e in views[0]["evidence"]}
+    assert places == {"call": expected, "change": expected, "gone": (None, None)}

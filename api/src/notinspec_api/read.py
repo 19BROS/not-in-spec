@@ -88,7 +88,8 @@ def run_document(run_id: str, db: Annotated[Engine, Depends(engine)]) -> Respons
     },
 )
 def run_findings(run_id: str, db: Annotated[Engine, Depends(engine)]) -> list[reads.FindingView]:
-    """The run's cross-check findings (`notinspec.db.reads.findings`), most trusted first.
+    """The run's cross-check findings (`notinspec.db.reads.findings`), most trusted first, without
+    the `low` ones: they wait for our team's review (SPEC §6.5) and this endpoint is public.
     Empty when its checks found nothing or did not run."""
     if not _RUN_ID.fullmatch(run_id):
         raise HTTPException(422, "bad run id")

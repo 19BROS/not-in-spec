@@ -102,7 +102,7 @@ jobs:
       - run: test "$(tar tzf "$RUNNER_TEMP"/archives/stub-1.tar.gz | xargs)" = "docs/index.md docs/pets.md notinspec.yaml openapi.yaml"
       # the client alone: a fail verdict exits 1, bad inputs or config exit 2 (never 1), our crash passes
       - run: |
-          for m in fail input-error internal-error; do
+          for m in fail no-verdict input-error internal-error; do
             cp -r deploy/fixtures "$RUNNER_TEMP/$m" && echo "<!-- notinspec-mock: $m -->" >> "$RUNNER_TEMP/$m/docs/pets.md"
           done
           echo 'docs: {paths: "docs/*.md"}' > "$RUNNER_TEMP/fail/broken.yaml"
@@ -115,6 +115,9 @@ jobs:
           test "$(client "$RUNNER_TEMP/fail/notinspec.yaml")" = code=1
           test "$(client "$RUNNER_TEMP/input-error/notinspec.yaml")" = code=2
           test "$(client "$RUNNER_TEMP/internal-error/notinspec.yaml")" = code=0
+          # no verdict yet: the job passes and the comment is the run's, not "no result"
+          test "$(client "$RUNNER_TEMP/no-verdict/notinspec.yaml")" = code=0
+          grep -q "(stub)\*\* no verdict yet" "$RUNNER_TEMP/notinspec/comment.md"
           test "$(client "$RUNNER_TEMP/fail/broken.yaml")" = code=2
 
   images:
