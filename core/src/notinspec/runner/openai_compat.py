@@ -123,10 +123,11 @@ OPENROUTER = ProviderConfig(
 # The faculty's LiteLLM proxy (fiit-ba.github.io/docs/litellm-quickstart, read 2026-11-21). One key
 # for the whole team, with a budget the paid models (Claude, GPT, OpenRouter) draw from;
 # `openrouter-free` may log prompts. The local models did not change the key's spend, so they are
-# allowed, and of the paid ones only `claude-haiku-5.5-fiit` (the second claim extractor, $0.10 /
-# $0.50 per million tokens, team decision 2026-12-03; SPEC §8). The proxy publishes no rate
-# limits: the limiter is a guess. A request waited up to 85 s in the queue of the shared server,
-# and a long reasoning answer ran past 10 minutes.
+# allowed, and of the paid ones only `gpt-6-luna-fiit` (the second claim extractor, ~$0.125 /
+# $0.50 per million tokens, team decision 2026-12-07) and `claude-haiku-5.5-fiit` (team decision
+# 2026-12-03; the proxy's Anthropic account has had no credit since 2026-12-06; SPEC §8). The
+# proxy publishes no rate limits: the limiter is a guess. A request waited up to 85 s in the
+# queue of the shared server, and a long reasoning answer ran past 10 minutes.
 FIIT = ProviderConfig(
     name="fiit",
     base_url="https://litellm.blockfinlab.xyz/v1",
@@ -134,12 +135,14 @@ FIIT = ProviderConfig(
     per_minute=20,
     per_day=5000,
     per_model_limits=True,
-    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both)
+    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both), Luna 2026-12-07
     structured_output_models=frozenset(
-        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit"}
+        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"}
     ),
     timeout=900.0,
-    allowed_models=frozenset({"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit"}),
+    allowed_models=frozenset(
+        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"}
+    ),
     # checked live 2026-12-03: HTTP 400 "anthropic does not support parameters: ['temperature']"
     no_temperature_models=frozenset({"claude-haiku-5.5-fiit"}),
 )

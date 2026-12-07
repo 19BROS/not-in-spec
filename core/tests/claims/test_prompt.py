@@ -8,6 +8,7 @@ from notinspec.claims import (
     GEMMA_EXTRACTOR,
     GROQ_EXTRACTORS,
     HAIKU_EXTRACTOR,
+    LUNA_EXTRACTOR,
     SYSTEM_PROMPT,
     ExtractorSpec,
     build_request,
@@ -68,8 +69,10 @@ def test_unknown_prompt_version(guide_chunks: list[Chunk]) -> None:
 
 def test_extractors_from_model_ids() -> None:
     assert extractor_for("qwen3.8-flash-next") == DEFAULT_EXTRACTORS[0]
-    assert extractor_for("claude-haiku-5.5-fiit") == DEFAULT_EXTRACTORS[1] == HAIKU_EXTRACTOR
-    assert HAIKU_EXTRACTOR.thinking is None  # `enable_thinking` is for vLLM and llama.cpp only
+    assert extractor_for("gpt-6-luna-fiit") == DEFAULT_EXTRACTORS[1] == LUNA_EXTRACTOR
+    assert extractor_for("claude-haiku-5.5-fiit") == HAIKU_EXTRACTOR  # no credit, not a default
+    # `enable_thinking` is for vLLM and llama.cpp only
+    assert HAIKU_EXTRACTOR.thinking is None and LUNA_EXTRACTOR.thinking is None
     assert extractor_for("gemma4-26b-a4b-hpc") == GEMMA_EXTRACTOR  # recorded, not a default
     assert all(s.max_tokens == 8192 for s in DEFAULT_EXTRACTORS)
     assert DEFAULT_EXTRACTORS[0].thinking is False and GEMMA_EXTRACTOR.thinking is False
