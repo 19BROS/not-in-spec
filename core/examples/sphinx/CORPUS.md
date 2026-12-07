@@ -186,3 +186,38 @@ Both for the builder, #165.
   a section inside a docstring, so outside the parameter list); MyST-NB `Setter accepts`.
 - Notebooks (MyST-NB) read well: an input cell is an `ipython3` code block, its output a
   `myst-ansi` block (an example without an adapter, so no call record).
+
+## Corpus 3 (2026-12-06)
+
+Three more Python projects, built like corpus 2 with `build-xml.yml` (Python 3.12, nothing
+else; each build under a minute) and run through the whole deterministic path on `main`
+(`33e3b3b`, reader 8, inventory builder 5), plus K1/K4 from #163. The XML is in
+`tmp/corpus3/<project>/` of whoever built it, not in git.
+
+| Project | Shape | Ref | Docs | Chunks | Symbols | Signatures | Calls in examples |
+|---|---|---|---|---|---|---|---|
+| pallets/click | hand-written guides + autodoc API, decorators, `sphinxcontrib-log-cabinet` | `8.5.1` | 38 | 501 | 214 | 171 | 481 |
+| python-attrs/attrs | MyST + doctests, the old `attr` namespace next to `attrs` | `26.1.0` | 16 | 274 | 112 | 78 | 137 |
+| more-itertools/more-itertools | one API page of ~170 functions, a doctest each, signatures written in `api.rst` | `v11.2.1` | 6 | 258 | 173 | 175 | 374 |
+
+**No crash** in reader, chunker, inventory, examples, `notinspec demo --no-claims`, the offline
+L0/L1 survey (PASS on all 3) or K1/K4. Hosted claims profile (`--sample-chunks 80`, qwen +
+Haiku, jev) on FIIT: 2.5–3.5 min a project, no failed request except one Haiku answer per
+project cut at the completion limit in attrs and more-itertools. `notinspec run` on Groq
+(`qwen/qwen3.8-27b`, demo profile) on more-itertools and click: L0 `gold` 10/10, L1 `gold` 8/10
+and 9/10, every miss the model's (`unique_justseen`'s `key` named required, `click.core` for
+`click.Context`); L2 and L3 unavailable on `main` with their reason.
+
+- **K1** (#163): 4 findings, all false. click calls a method through its class,
+  `click.Group.get_command(self, ctx, matches[0])`; attrs documents its old names as
+  `.. function:: attr.fields_dict` (no parameter list, so `attr.fields_dict()`) with "Same as
+  `attrs.fields_dict`". Both are skipped in #163 now (K1 3). The 2 left are more-itertools'
+  hand-written signature lines that leave out what the prose explains (`sample(…)` without
+  `counts`, `islice_extended(it)[10:20:2]`), the open item of Django's `get_model` (SPEC §18).
+  K4: none (click and attrs only deprecate; nothing removed is called).
+- **Aliases without a parameter list** also give L1 a wrong reference: 16 of attrs' 24
+  `required-parameters` items are on `attr.*` aliases and expect no parameters, and 7 of those
+  take one (`attr.fields_dict` takes `cls`, like `attrs.fields_dict`). Issue after the demo.
+- **`CollapsedLog`** (`sphinxcontrib-log-cabinet`, every Pallets project: Flask, Werkzeug, Jinja,
+  Click): 110 unknown-node warnings on click; the text and its 192 version directives are read
+  (made transparent the result is the same), so only the warning is left. Issue after the demo.
