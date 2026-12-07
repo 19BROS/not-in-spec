@@ -80,6 +80,11 @@ function failedItems(run: RunResults, model: string, mode: Mode): Set<string> {
   return new Set(run.results.filter((r) => r.model === model && r.mode === mode && isFailure(r)).map((r) => r.item_id))
 }
 
+/** An L2 item about the project as a whole: its symbol is the project's name, not an API path (#193). */
+function aboutProject(run: RunResults, item: ItemInfo): boolean {
+  return item.level === 'L2' && item.parameter === null && item.symbol === run.project
+}
+
 export function Results(props: {
   results: RunResults
   /** the checked-in sample: not in the database, so it has no HTML report */
@@ -651,7 +656,8 @@ function ItemDetail(props: {
 
         <h3 className="label">Reference (computed by code)</h3>
         <pre className="code">{item.reference}</pre>
-        {item.symbol && (
+        {aboutProject(props.run, item) && <p className="small muted">about the project</p>}
+        {item.symbol && !aboutProject(props.run, item) && (
           <p className="small muted">
             subject <span className="mono">{item.symbol}</span>
             {item.parameter && (
