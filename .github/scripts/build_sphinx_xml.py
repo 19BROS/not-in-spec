@@ -290,6 +290,39 @@ def failure(output: str) -> str:
     return " / ".join([line for line in output.splitlines() if line.strip()][-3:])[:400]
 
 
+def installed(builder: Builder, *args: str) -> bool:
+    try:
+        builder.pip(*args)
+        return True
+    except subprocess.CalledProcessError:
+        return False
+
+
+def one_by_one(builder: Builder, src: Path, args: list[str]) -> None:
+    """A failed install again, one package at a time, so one that fails drops only itself (#192).
+    The project itself, when it does not build here (a C library), comes from PyPI as a wheel."""
+    found = requirements_of(src, args)
+    path, lines = found if found else (None, [args[0]])
+    target = None if args[0] in ("-r", "--group") else args[0].split("[", 1)[0]
+    lines = [line.strip() for line in lines if line.strip() and not line.strip().startswith("#")]
+    failed = []
+    for line in lines:
+        # a plain path failed as a whole already: straight to PyPI
+        if [line] != args and installed(builder, *pip_args(path, [line])):
+            continue
+        # shortcut: only a pyproject.toml name; a setup.py-only project gets no PyPI fallback
+        name = line == target and (pyproject(Path(line)).get("project") or {}).get("name")
+        if name and installed(builder, name):
+            builder.notes.append(f"`{shown(src, [line])}` did not install; used `{name}` from PyPI")
+            continue
+        failed.append(shown(src, [line]))
+    builder.notes.append(
+        f"could not install `{shown(src, args)}` as a whole; one by one: "
+        f"{len(lines) - len(failed)} of {len(lines)} installed"
+        + (f", not {', '.join(f'`{f}`' for f in failed)}" if failed else "")
+    )
+
+
 def install(builder: Builder, src: Path, docs: Path, rtd: dict | None) -> None:
     installs = rtd_installs(src, rtd) if rtd else None
     builder.notes.append(
@@ -307,8 +340,7 @@ def install(builder: Builder, src: Path, docs: Path, rtd: dict | None) -> None:
         except subprocess.CalledProcessError as error:
             conflict = SPHINX_CONFLICT.search(error.output)
             if not conflict:
-                # the library may not build here (C extensions); narrative docs may still work
-                builder.notes.append(f"could not install `{shown(src, args)}`, continuing")
+                one_by_one(builder, src, args)
                 continue
         # the project pins another Sphinx major: try its requirements with Sphinx 9.x instead,
         # then without the version of whatever pip blames for needing the old one
@@ -339,12 +371,36 @@ def install(builder: Builder, src: Path, docs: Path, rtd: dict | None) -> None:
         builder.run(["bash", "-c", command], check=False)
 
 
+def pandoc(builder: Builder) -> None:
+    """nbsphinx converts notebook text with the `pandoc` program, which the image lacks and a
+    non-root container cannot apt-get; pypandoc_binary ships it, so it goes on the venv's PATH."""
+    if not installed(builder, "pypandoc_binary"):
+        builder.notes.append("could not install `pypandoc_binary`; notebooks may fail (no pandoc)")
+        return
+    output = builder.run(
+        [str(builder.python), "-c", "import pypandoc; print(pypandoc.get_pandoc_path())"],
+        check=False,
+    )
+    found = Path((output.strip().splitlines() or [""])[-1])
+    if builder.code or not found.is_file():
+        builder.notes.append("pypandoc_binary has no pandoc; notebooks may fail")
+        return
+    (builder.env / "bin" / "pandoc").symlink_to(found)
+    builder.notes.append("installed `pandoc` (pypandoc_binary) for nbsphinx")
+
+
 def build(builder: Builder, docs: Path, rtd: dict | None) -> int:
     """sphinx-build's exit code: not 0 with XML means it may have stopped part way."""
     for command in rtd_jobs(rtd, "pre_build"):
         builder.run(["bash", "-c", command], check=False)
     xml = builder.out / "xml"
     tried: set[str] = set()
+    # nbsphinx runs the notebooks, and one failing cell stops the build (#192); only when
+    # conf.py uses it, as Sphinx warns about an unknown override
+    conf = (docs / "conf.py").read_text(encoding="utf-8", errors="replace")
+    overrides = ["-D", "nbsphinx_execute=never"] if "nbsphinx" in conf else []
+    if overrides:
+        pandoc(builder)
     for _ in range(EXTENSION_RETRIES + 1):
         output = builder.run(
             [
@@ -358,6 +414,7 @@ def build(builder: Builder, docs: Path, rtd: dict | None) -> int:
                 "/tmp/doctrees",
                 "-w",
                 str(builder.out / "build-warnings.txt"),
+                *overrides,
                 str(docs),
                 str(xml),
             ],

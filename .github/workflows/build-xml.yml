@@ -63,6 +63,11 @@ jobs:
           ref: ${{ inputs.ref }}
           path: src
           persist-credentials: false
+      # reno reads release notes from git history, which the shallow clone lacks (#192)
+      - run: |
+          if grep -rqs --include=conf.py reno.sphinxext src; then
+            git -C src fetch --quiet --unshallow --tags
+          fi
       # the full image, not slim: git (setuptools-scm versions) and gcc (C extensions).
       # Not the runner's python3 (3.14): libraries with C extensions may have no wheels for it yet
       - name: Build in a container
