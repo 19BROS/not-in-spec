@@ -770,7 +770,8 @@ The steps are what the web shows while a run is going (run progress, docs/design
 - It polls `status_url` every 15 s, for at most `timeout-minutes` (default 60).
 - A problem on our side does not fail the caller's job, so our outage never blocks their merges. This covers our service being unreachable, a `5xx`, and a timeout. The Action posts a warning and a "no result" comment instead.
 - A `4xx` on upload except `429` means the caller's setup is wrong, so the job fails and shows `detail`. A `429` is our limit, so it is "no result".
-- `verdict: fail` and `status: error` with `error_kind: input` fail the job, and that failure is the status check. `error_kind: provider` (model provider stops without progress after the retry limit), `error_kind: internal` (e.g. the worker runs out of memory), and `done` with `verdict: null` (e.g. ingestion only) are "no result".
+- `verdict: fail` and `status: error` with `error_kind: input` fail the job, and that failure is the status check. `error_kind: provider` (model provider stops without progress after the retry limit) and `error_kind: internal` (e.g. the worker runs out of memory) are "no result".
+- `done` with `verdict: null` (e.g. ingestion only, or a PR run before verdicts exist) passes the job with a warning and posts the run's comment; if the run has no comment, it is "no result".
 
 ## 12. DevOps
 
