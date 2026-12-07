@@ -377,6 +377,10 @@ def build(builder: Builder, docs: Path, rtd: dict | None) -> int:
         builder.run(["bash", "-c", command], check=False)
     xml = builder.out / "xml"
     tried: set[str] = set()
+    # nbsphinx runs the notebooks, and one failing cell stops the build (#192); only when
+    # conf.py uses it, as Sphinx warns about an unknown override
+    conf = (docs / "conf.py").read_text(encoding="utf-8", errors="replace")
+    overrides = ["-D", "nbsphinx_execute=never"] if "nbsphinx" in conf else []
     for _ in range(EXTENSION_RETRIES + 1):
         output = builder.run(
             [
@@ -390,6 +394,7 @@ def build(builder: Builder, docs: Path, rtd: dict | None) -> int:
                 "/tmp/doctrees",
                 "-w",
                 str(builder.out / "build-warnings.txt"),
+                *overrides,
                 str(docs),
                 str(xml),
             ],
