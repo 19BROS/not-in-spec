@@ -220,7 +220,17 @@ function App() {
       )
     else {
       sample = currentResults.data.sample
-      body = <Results key={runId} results={currentResults.data.data} item={route.query.get('item')} />
+      body = (
+        <Results
+          key={runId}
+          results={currentResults.data.data}
+          sample={currentResults.data.sample}
+          item={route.query.get('item')}
+          section={route.query.get('section')}
+          model={route.query.get('model')}
+          mode={route.query.get('mode')}
+        />
+      )
     }
   } else if (!current) {
     body = <p className="muted">Loading run…</p>
