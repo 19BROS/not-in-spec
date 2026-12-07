@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from notinspec.db import models, rows
 from notinspec.tasks import TestItem
 from notinspec.tasks.generation import trusted
+from notinspec.tasks.l0 import balance_l0
 
 AUTO = "auto"  # reviewer of an automatic approval
 PR_CLOSED = "pr-closed"  # reviewer of a candidate whose PR was closed without merging
@@ -235,7 +236,15 @@ def golden_set_version(
         if new_id is None:  # another transaction created it meanwhile
             created = False
         else:
-            approved = sorted(k for k in keys if current[k] == "approved")
+            eligible = {k for k in keys if current[k] == "approved"}
+            # Review may reject only one class of L0 yes/no items. Balance the
+            # approved subset, not the pre-review candidate pool (issue #70).
+            approved = [
+                item.id
+                for item in balance_l0(
+                    item for item in existing_items(session, project) if item.id in eligible
+                )
+            ]
             ids = _item_ids(session, project, approved)
             session.add_all(
                 models.GoldenSetItem(version_id=new_id, test_item_id=ids[k]) for k in approved

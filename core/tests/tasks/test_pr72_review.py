@@ -71,10 +71,10 @@ def test_removals_positives_and_near_misses_have_the_same_writer_framing(label, 
         )
 
 
-@pytest.mark.parametrize("version", [1, 2, 3])
+@pytest.mark.parametrize("version", [1, 2, 3, 4])
 def test_old_l0_override_is_rejected_even_without_candidates(version):
     inv, chunks, ctx = fixture("pool_key")
-    with pytest.raises(ValueError, match="L0 operator_version must be at least 4"):
+    with pytest.raises(ValueError, match="L0 operator_version must be at least 5"):
         generate_l0(Inventory(()), context=replace(ctx, operator_version=version), chunks=chunks)
     old_l1 = generate_l1(inv, context=replace(ctx, operator_version=2), chunks=chunks)
     assert old_l1.items and all(i.operator_version == 2 for i in old_l1.items)

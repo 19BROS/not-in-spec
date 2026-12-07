@@ -27,7 +27,7 @@ from notinspec.tasks.models import (
 from notinspec.tasks.text import TemplateWriter
 
 # per level, the default and the lowest version `GenerationContext` accepts
-OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2", "L3"], int] = {"L0": 4, "L1": 2, "L2": 2, "L3": 2}
+OPERATOR_VERSIONS: dict[Literal["L0", "L1", "L2", "L3"], int] = {"L0": 5, "L1": 2, "L2": 2, "L3": 2}
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ class GenerationContext:
     project: str
     docs_version: str
     input_snapshot_hash: str
-    generator_version: int = 6  # active-change filtering changes the L3 output set (#183)
+    generator_version: int = 7  # L0 changelog review candidates change the output set (#70)
     operator_version: int | None = None
     api_version: str | None = None
 
@@ -104,8 +104,6 @@ def existence(
         if parsed is None:
             return Evidence(None, (), "invalid change version")
         dated.append((parsed, change))
-    if any(not trusted(c.sources) for c in changes):
-        return Evidence(None, (), "change requires review; no spec/signature evidence")
     effective = [(v, c) for v, c in dated if v <= target]
     latest: list[Change] = []
     if effective:
@@ -115,6 +113,15 @@ def existence(
     if "removed" in kinds and len(kinds) > 1:
         return Evidence(None, (), "contradictory changes at the same version")
     proof = tuple(s for c in latest for s in c.sources)
+    if any(not trusted(c.sources) for c in changes):
+        # Only an effective removal can become a low-confidence L0 candidate.
+        # Keep its changelog provenance: store_items must not auto-approve it.
+        if "removed" not in kinds or any(
+            not trusted(c.sources)
+            and (not c.sources or any(s.type != "changelog" for s in c.sources))
+            for c in changes
+        ):
+            return Evidence(None, (), "change requires review; no spec/signature evidence")
     if "removed" in kinds:
         if present:
             return Evidence(None, (), "removed name still appears in snapshot")

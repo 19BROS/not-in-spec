@@ -350,3 +350,46 @@ leave its answer internal. Usage-task value checks and LLM round-trip QC are not
 here. Approval, review decisions, DB reuse, golden-set versions, runner/evaluator integration,
 recorded LLM wording and reviewed changelog changes remain separate work. JSON here is a local
 verification/export format, not a replacement for the hosted golden set required by §10.
+
+
+## L0 removals from changelog claims (#70)
+
+`existence` accepts an effective, uncontradicted removal backed only by changelog
+sources as a low-confidence candidate. It keeps those sources, so `db.golden.store_items`
+does not auto-approve it. Invalid/future versions, removals contradicted by the current
+snapshot, and unsupported evidence are still skipped. A deprecation alone is never a `no`.
+A comparable API version is required (`--api-version` when the docs label is `main`).
+
+When a changelog candidate is present, `generate_l0` keeps the complete eligible yes/no
+review pool instead of balancing it before review. This pool is not an approved benchmark.
+`golden_set_version` filters by the latest decisions, then `balance_l0` selects equal yes/no
+counts from the approved items. With only one approved class, neither class enters the
+version. MCQs and other levels are retained; stored items, decisions and older versions
+remain append-only. A later approval can join a later golden-set version, as before.
+
+A changelog removal may enter an MCQ only after approval of its exact versioned existence
+item. Pass approved item IDs explicitly in `generate_l0(..., approved_removals=...)`.
+Frozen wording (`existing`) never implies approval. A typical core review flow is:
+
+```python
+# `inventory.changes` includes candidates from claims.changes_from_claims.
+first = generate_l0(inventory, context=context, chunks=chunks)
+golden.store_items(session, project, first.items)
+# The team reviews pending existence items with golden.review(...).
+approved = {key for key, state in golden.states(session, project).items() if state == "approved"}
+again = generate_l0(
+    inventory,
+    context=context,
+    chunks=chunks,
+    existing=golden.existing_items(session, project),
+    approved_removals=approved,
+)
+golden.store_items(session, project, again.items)
+# Freeze with golden.golden_set_version(..., identity_keys=[i.id for i in again.items]).
+```
+
+This is the core candidate/review integration. Automatic changelog extraction in hosted
+runs and a review CLI are separate work; this change adds neither provider calls nor a
+new review entity. Reviews remain per item, using the existing database decisions.
+L0 operator version 5 and generator version 7 record the changed output set. L1/L2
+operator versions and identities are unchanged; L3 version 2 comes from #195.
