@@ -23,6 +23,14 @@ router = APIRouter()
 
 _RUN_ID = re.compile(r"[A-Za-z0-9_.-]{1,200}")
 
+# The report shows text of the uploaded docs on our own origin. It is escaped; this also keeps a
+# missed escape from running a script. The report needs only its inline style.
+REPORT_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+}
+
 # The database is down or unreachable. Other SQLAlchemy errors (a missing migration after a
 # deploy, a broken query) are bugs: they stay 500s and get logged.
 DATABASE_DOWN = (OperationalError, InterfaceError)
@@ -147,4 +155,6 @@ def run_report(
         raise HTTPException(404, "run not found") from error
     except DATABASE_DOWN as error:
         raise _unavailable() from error
-    return Response(render_results_report(found, findings), media_type="text/html")
+    return Response(
+        render_results_report(found, findings), media_type="text/html", headers=REPORT_HEADERS
+    )

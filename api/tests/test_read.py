@@ -186,6 +186,10 @@ def test_run_report(client: TestClient, db: object, monkeypatch: pytest.MonkeyPa
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert f"<h1>{sample.project} results</h1>" in response.text
+    # text of any docs on our origin: no script may run
+    policy = response.headers["content-security-policy"]
+    assert "default-src 'none'" in policy and "script-src" not in policy
+    assert response.headers["x-content-type-options"] == "nosniff"
     assert client.get("/runs/nope/report.html").status_code == 404
     assert client.get("/runs/a b/report.html").status_code == 422
 
