@@ -329,3 +329,35 @@ def _scored_models(session: Session, score: models.RunScore) -> int:
         p.z.is_not(None),
     )
     return len(session.scalars(found).all())
+
+
+def store_replay_step(
+    session: Session, run: models.Run, previous: models.Run, model: str
+) -> models.ScorePoint:
+    """One model's calibration step at a main run from the replay of a new model
+    (SCORING_PLAN §5.2), stored once: `run` against `previous`, with the PR's groups, in base
+    mode, beside the run's other points. A model without a touched item (or without answers)
+    gets a point with `e` NULL, so the replay knows the run is done. The caller commits."""
+    p = models.ScorePoint
+    stored = session.scalar(
+        select(p).where(p.run_id == run.id, p.model == model, p.scoring_version == SCORING_VERSION)
+    )
+    if stored is not None:
+        return stored
+    groups = score_groups_between(session, previous, run)
+    found = next((m for m in groups.models if m.model == model), None)
+    if found is None:
+        point = models.ScorePoint(
+            run_id=run.id, model=model, mode="base", e=None, se=None, z=None, per_level={},
+            count_a=0, count_b=0, count_removed=groups.removed, scoring_version=SCORING_VERSION,
+            previous_run_id=previous.id, items=0,
+        )  # fmt: skip
+        session.add(point)
+    else:
+        weights = level_weights({m.model: m.references for m in groups.models})
+        score = score_model(found.model, found.outcomes, found.references, weights)
+        _add_points(session, run, previous.id, groups, [score], {})
+    session.flush()
+    return session.scalars(
+        select(p).where(p.run_id == run.id, p.model == model, p.scoring_version == SCORING_VERSION)
+    ).one()

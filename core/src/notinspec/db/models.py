@@ -68,6 +68,7 @@ APPEND_ONLY = (
     "run_score",
     "score_point",
     "model_state",
+    "sentinel_point",
 )
 
 # closed value sets, shared with the CHECKs below and the tests
@@ -135,6 +136,7 @@ CONFIDENCES = ("high", "medium", "low")
 CALIBRATION = ("on", "off")  # the project's switch (docs/SCORING_PLAN.md §5.3)
 SCORE_MODES = ("base", "calibrated")  # how a model's z was computed (SCORING_PLAN §5)
 CALIBRATION_STATES = ("calibrating", "active", "retired")  # a model on a project (SCORING_PLAN §9)
+REPLAY_STATUSES = ("pending", "done", "failed")  # a calibration replay job (SCORING_PLAN §5.2)
 
 
 def one_of(column: str, values: tuple[str, ...], *, nullable: bool = False) -> CheckConstraint:
@@ -984,3 +986,51 @@ class ModelState(Base):
     model: Mapped[str] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text)
     at: Mapped[datetime] = _created()
+
+
+class CalibrationReplay(Base):
+    """The worker's replay job of one model on one project (SCORING_PLAN §5.2): its main runs,
+    newest first, each against the one before, until the model has 30 steps or 100 main runs
+    were looked at. Mutable: the job's progress, attempts and next try.
+
+    One row per project and model; asking again (the model came back, calibration was switched
+    on again) sets it `pending` again.
+    """
+
+    __tablename__ = "calibration_replay"
+    __table_args__ = (
+        UniqueConstraint("project_id", "model"),
+        one_of("status", REPLAY_STATUSES),
+    )
+
+    id: Mapped[int] = _id()
+    project_id: Mapped[int] = _fk("project.id", index=False)
+    model: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    runs: Mapped[int] = mapped_column(Integer, server_default=text("0"))  # main runs looked at
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))  # failed passes
+    # $ the job's replays spent; it stops at NOTINSPEC_REPLAY_COST_CAP_USD
+    spent_usd: Mapped[float] = mapped_column(Double, server_default=text("0"))
+    next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # NULL: now
+    detail: Mapped[str | None] = mapped_column(Text)  # why it ended, or the last error
+    created_at: Mapped[datetime] = _created()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SentinelPoint(Base):
+    """One model's sentinel items at one main run (SCORING_PLAN §8.2): 20 fixed untouched items
+    asked again without reuse. `share` is their mean score; `z` is against the model's earlier
+    sentinel points (NULL without enough of them), `alert` when it is below −3."""
+
+    __tablename__ = "sentinel_point"
+    __table_args__ = (UniqueConstraint("run_id", "model"),)
+
+    id: Mapped[int] = _id()
+    run_id: Mapped[int] = _fk("run.id", index=False)
+    model: Mapped[str] = mapped_column(Text)
+    items: Mapped[int] = mapped_column(Integer)  # items with a counted answer
+    correct: Mapped[float] = mapped_column(Double)  # the sum of their scores
+    share: Mapped[float] = mapped_column(Double)
+    z: Mapped[float | None] = mapped_column(Double)
+    alert: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = _created()

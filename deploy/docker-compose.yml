@@ -79,12 +79,14 @@ services:
       NOTINSPEC_ANSWERS_PER_ITEM: ${NOTINSPEC_ANSWERS_PER_ITEM:-} # k in gold; empty = 3
       NOTINSPEC_EVALUATION_MODELS: ${NOTINSPEC_EVALUATION_MODELS:-} # FIIT proxy; empty = all three
       NOTINSPEC_EVALUATION_COST_CAP_USD: ${NOTINSPEC_EVALUATION_COST_CAP_USD:-} # per run; empty = 1 $
+      NOTINSPEC_REPLAY_COST_CAP_USD: ${NOTINSPEC_REPLAY_COST_CAP_USD:-} # per replay job; empty = 2 $
       FIIT_API_KEY: ${FIIT_API_KEY:-} # extractors, models under test, jev; notinspec.runner (SPEC §8)
       NLI_PROVIDER: ${NLI_PROVIDER:-jev} # jev (FIIT proxy) or local (DeBERTa on the CPU), SPEC §6.4
       NOTINSPEC_JEV_COST_CAP_USD: ${NOTINSPEC_JEV_COST_CAP_USD:-} # per run; empty = 1 $
       GROQ_API_KEY: ${GROQ_API_KEY:-} # only the CLI here (`--provider groq`), SPEC §8
       NOTINSPEC_MOCK_URL: http://mock:4011 # POST /serve {"spec": "<sha256>.yaml"}, deploy/mock
-      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      # docs score alerts; empty = off; the old SLACK_WEBHOOK_URL still works
+      NOTINSPEC_SLACK_WEBHOOK_URL: ${NOTINSPEC_SLACK_WEBHOOK_URL:-${SLACK_WEBHOOK_URL:-}}
       OMP_NUM_THREADS: "3" # torch ignores the cpus limit and would start 4 threads
     # NLI peaks at ~3.1 GB on all cores (SPEC §6.4); 1 vCPU stays for postgres, api, proxy
     mem_limit: 6g

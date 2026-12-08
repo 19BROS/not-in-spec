@@ -317,9 +317,11 @@ def main(argv: list[str] | None = None) -> int:
 def _db(args: argparse.Namespace) -> int:
     """`notinspec db …`; imported here, so the rest of the CLI works without notinspec[db]."""
     try:
+        from sqlalchemy import select
         from sqlalchemy.orm import Session
 
-        from notinspec.db import database_url, make_engine, migrate
+        from notinspec.db import database_url, make_engine, migrate, models
+        from notinspec.db.calibration import request_replays
         from notinspec.db.grants import APP_ROLE, grant_app_role
         from notinspec.db.importer import import_runs
         from notinspec.db.save import Registration, register_project
@@ -355,6 +357,9 @@ def _db(args: argparse.Namespace) -> int:
         engine = make_engine(url)
         try:
             with Session(engine) as session, session.begin():
+                before = session.scalar(
+                    select(models.Project.calibration).where(models.Project.slug == args.project)
+                )
                 project, created = register_project(session, registration)
                 print(
                     f"{'registered' if created else 'updated'} {project.slug}: "
@@ -362,6 +367,10 @@ def _db(args: argparse.Namespace) -> int:
                     f"workflow {project.workflow_path}, branch {project.default_branch}, "
                     f"calibration {project.calibration}"
                 )
+                if project.calibration == "on" and before != "on":
+                    # switched on: replay the main runs with every current model (§5.2)
+                    queued = request_replays(session, project)
+                    print(f"calibration replay queued for {len(queued)} models")
         finally:
             engine.dispose()
         return 0
