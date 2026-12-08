@@ -1,6 +1,7 @@
 import { STATUS_LABEL, STATUS_TONE, STEP_LABEL, STEP_TONE, claimsHref, formatDate, num, short } from '../format'
 import { CLAIM_STATUSES, type DemoRun, type Step } from '../types'
 import { Bar, Card, Pill, Stat } from '../ui'
+import { ScoreCard } from './Score'
 
 export function RunDashboard(props: { run: DemoRun }) {
   const { run } = props
@@ -19,6 +20,9 @@ export function RunDashboard(props: { run: DemoRun }) {
         <h1>{run.project} docs</h1>
         <p className="muted">{meta.join(' · ')}</p>
       </div>
+
+      {/* the PR comment links here: a PR run's docs score first (nothing for CLI and main runs) */}
+      <ScoreCard runId={run.id} />
 
       {run.warnings.length > 0 && (
         <div className="banner warn">

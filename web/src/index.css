@@ -875,3 +875,41 @@ input:focus {
 .nowrap {
   white-space: nowrap;
 }
+
+/* docs score (design screen 3) */
+.table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 16px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.score-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.score-value {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.score-of {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.score-line {
+  margin: 0 0 4px;
+}
+.score-models {
+  margin: 14px -16px 0;
+}
+.score-pill {
+  margin-left: 8px;
+}
+.score-notes {
+  margin: 12px 0 0;
+}

@@ -13,6 +13,7 @@ import {
 } from '../types'
 import { Bar, Card, Pill } from '../ui'
 import { CostCard } from './Cost'
+import { ScoreCard } from './Score'
 
 // Results of one run (design screen 3 "Dashboard" and 4 "Test item", docs/design/README.md).
 // Every number belongs to one level, one model and one mode: tiles, categories, sections and items
@@ -148,6 +149,9 @@ export function Results(props: {
           )}
         </p>
       </div>
+
+      {/* a PR run's docs score first, as in the PR comment; the sample is not in the database */}
+      {!props.sample && <ScoreCard runId={run.run_id} />}
 
       {blocked.map((m) => (
         <div key={m.model} className="banner warn">
