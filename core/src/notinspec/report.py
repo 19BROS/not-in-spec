@@ -578,7 +578,7 @@ def _md(text: str) -> str:
 
 _NO_SCORE = {
     "no-baseline": "no main run of the base commit",
-    "no-touched-item": "no item changed",
+    "no-touched-item": "no item to score",
     "failed": "the score step failed",
     "skipped": "the score step was skipped",
 }
@@ -592,6 +592,10 @@ def _num(x: float, digits: int) -> str:
 
 def _percentile(score: int) -> str:
     """The score as one sentence (SCORING_PLAN §6.2): a percentile among typical PRs."""
+    if score <= 0:
+        return "worse than more than 99 % of typical PRs"
+    if score >= 100:
+        return "better than more than 99 % of typical PRs"
     if score < 50:
         return f"worse than {100 - score} % of typical PRs"
     if score > 50:
@@ -638,7 +642,8 @@ def score_headline(score: Mapping[str, Any]) -> str | None:
 
 
 def score_notes(score: Mapping[str, Any]) -> list[str]:
-    """The lines below the model rows: removed items and when the score only warns."""
+    """The lines below the model rows: removed items and when the score only warns. Without a
+    touched item only the removed items (a PR that only deletes docs)."""
     notes = []
     removed = score.get("removed") or 0
     if removed:
@@ -650,7 +655,7 @@ def score_notes(score: Mapping[str, Any]) -> list[str]:
                 "so the score covers much less of the docs"
             )
         notes.append(note)
-    if score["hard"] is False:
+    if score["state"] == "scored" and score["hard"] is False:
         notes.append("Fewer than 2 models have a z, so the score only warns.")
     return notes
 
@@ -661,7 +666,8 @@ def render_score_comment(score: Mapping[str, Any] | None) -> list[str]:
     if score is None or (headline := score_headline(score)) is None:
         return []
     if score["state"] != "scored":
-        return [f"**{_md(headline)}**"]
+        notes = score_notes(score) if score["state"] == "no-touched-item" else []
+        return [f"**{_md(headline)}**", *(["", *(_md(n) for n in notes)] if notes else [])]
     rows = []
     width = max(len(m["model"]) for m in score["models"]) if score["models"] else 0
     for m in score["models"]:
@@ -871,6 +877,8 @@ def _score_html(score: Mapping[str, Any] | None) -> list[str]:
     if score is None or (headline := score_headline(score)) is None:
         return []
     out = ["<h2>Docs score</h2>", f"<p><strong>{_e(headline)}</strong></p>"]
+    if score["state"] == "no-touched-item":
+        return out + [f"<p class=meta>{_e(n)}</p>" for n in score_notes(score)]
     if score["state"] != "scored":
         return out
     levels = sorted({lv for m in score["models"] for lv in m["per_level"]}, reverse=True)

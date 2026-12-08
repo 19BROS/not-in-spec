@@ -176,9 +176,8 @@ def test_no_score_is_one_line_and_main_runs_show_nothing() -> None:
     assert render_score_comment({"state": "no-baseline"}) == [
         "**No docs score: no main run of the base commit**"
     ]
-    assert render_score_comment({"state": "no-touched-item"}) == [
-        "**No docs score: no item changed**"
-    ]
+    untouched = score_view(state="no-touched-item", score=None, z=None, models=[])
+    assert render_score_comment(untouched) == ["**No docs score: no item to score**"]
     assert render_score_comment({"state": "failed"}) == ["**No docs score: the score step failed**"]
     assert render_score_comment({"state": "not-a-pr"}) == []
     assert render_score_comment(None) == []
@@ -212,3 +211,26 @@ def test_report_shows_the_cost_by_role() -> None:
     assert "without a price is not free" in page
     empty = render_results_report(sample(), cost=EMPTY)
     assert "sent no LLM calls" in empty and "not free" not in empty
+
+
+def test_without_a_touched_item_removed_items_are_still_shown() -> None:
+    deleted = score_view(
+        state="no-touched-item", score=None, z=None, hard=False, models=[],
+        removed=40, baseline_items=60, removed_warning=True,
+    )  # fmt: skip
+    block = "\n".join(render_score_comment(deleted))
+    assert "No docs score: no item to score" in block
+    assert "removed: 40 items" in block and "over 20 % of the baseline's 60 items" in block
+    assert "Fewer than 2 models" not in block
+    page = render_results_report(sample(), score=deleted)
+    assert "no item to score" in page and "removed: 40 items" in page
+
+
+def test_scores_0_and_100_are_more_than_99_percent() -> None:
+    assert render_score_comment(score_view(score=0))[0].startswith(
+        "**Docs score 0 / 100: worse than more than 99 % of typical PRs"
+    )
+    assert render_score_comment(score_view(score=100))[0].startswith(
+        "**Docs score 100 / 100: better than more than 99 % of typical PRs"
+    )
+    assert "worse than 99 % of typical PRs" in render_score_comment(score_view(score=1))[0]

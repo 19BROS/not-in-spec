@@ -90,8 +90,9 @@ def upload_meta(value: str) -> dict[str, Any]:
 
 
 def _score_field(score: reads.RunScoreView | None) -> reads.RunScoreView | None:
-    """The `score` of `GET /api/runs/{run_id}`: the stored docs score, None without one."""
-    if score is None or score["state"] not in ("scored", "no-touched-item"):
+    """The `score` of `GET /api/runs/{run_id}`: the docs score of a PR run, or its `state` when
+    there is none (no baseline, failed, skipped, pending); None for main runs."""
+    if score is None or score["state"] == "not-a-pr":
         return None
     return score
 
