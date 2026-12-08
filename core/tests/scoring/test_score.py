@@ -3,6 +3,7 @@
 import pytest
 
 from notinspec.scoring import (
+    SCORING_VERSION,
     ItemOutcome,
     Level,
     ModelScore,
@@ -106,6 +107,15 @@ def test_perfect_levels_weigh_the_same() -> None:
     assert level_weights({}) == {}
 
 
+def test_a_level_every_model_solves_still_weighs() -> None:
+    """L0 solved, L3 at 1/3: without the floor L0 would weigh 0 and an L0 drop would not show."""
+    weights = level_weights({"a": [ref("L0", None, 3, 3), ref("L3", "copy", 1, 3)]})
+    assert weights == pytest.approx({"L0": 0.05 / (0.05 + 2 / 3), "L3": (2 / 3) / (0.05 + 2 / 3)})
+    drop = ItemOutcome("x", "L0", None, "A", 0, 3, 0.0, 3, 3)
+    # d = −1, v = 2 · 0.0533 → z = −1 / sqrt(0.1067)
+    assert score_model("m", [drop], [], weights).z == pytest.approx(-3.06, abs=0.01)
+
+
 # §4.4 effect and uncertainty
 
 
@@ -170,6 +180,13 @@ def test_new_items_without_reference_are_left_out() -> None:
     assert (score.z, score.count_b) == (None, 0)
 
 
+def test_items_without_a_counted_answer_are_left_out() -> None:
+    unanswered = ItemOutcome("a", "L3", "copy", "B", 0, 0, 0.0)
+    no_baseline_answer = ItemOutcome("b", "L3", "copy", "A", 1, 3, 0.0, 0, 0)
+    score = score_model("m", [unanswered, no_baseline_answer, stable("c", 3, 0)], [], L3_WEIGHTS)
+    assert (score.count_a, score.count_b, score.e) == (1, 0, -1.0)
+
+
 def test_stable_item_needs_its_baseline() -> None:
     with pytest.raises(ValueError, match="no baseline"):
         score_model("m", [ItemOutcome("a", "L3", "copy", "A", 1, 3, 0.0)], [], L3_WEIGHTS)
@@ -196,8 +213,15 @@ def test_single_model_guard_caps_the_score() -> None:
 
 
 def test_guard_follows_the_threshold() -> None:
-    run = score_run([z_only("a", -5.0), z_only("b", 3.0), z_only("c", 3.0)], threshold=3)
-    assert (run.score, run.capped_by) == (2, "a")
+    models = [z_only("a", -5.0), z_only("b", 3.0), z_only("c", 3.0)]
+    run = score_run(models, threshold=3)
+    assert (run.score, run.capped_by) == (2, "a")  # a threshold below 5 lowers the cap
+    run = score_run(models, threshold=20)
+    assert (run.score, run.capped_by, run.fails) == (4, "a", True)  # a higher one does not raise it
+
+
+def test_scoring_version_is_an_integer() -> None:
+    assert SCORING_VERSION == 1  # `run_score.scoring_version` is an integer column
 
 
 def test_models_without_z_are_not_counted() -> None:

@@ -78,7 +78,7 @@ The section is not part of the expectation: a new section has no history, a sect
 
 ### 4.3 Level weights
 
-`w_L ∝ 1 − mean p'_L`, over all models, normalised to sum to 1 and **frozen** in the scoring version. The first scoring version computes them from the main runs of the pilot projects (urllib3, trio, hydra-zen). Until that exists (the live demo), they come from the PR's base run, over its models. L3 is expected to weigh most because it is the hardest, but the data decides.
+`w_L ∝ max(1 − mean p'_L, 0.05)`, over all models, normalised to sum to 1. The floor keeps a weight for a level every model solves in the base run: without it a drop there (L0 from 3/3 to 0/3) would not count. The weights are **frozen** in the scoring version. The first scoring version computes them from the main runs of the pilot projects (urllib3, trio, hydra-zen). Until that exists (the live demo), they come from the PR's base run, over its models. L3 is expected to weigh most because it is the hardest, but the data decides.
 
 ### 4.4 Effect and uncertainty
 
