@@ -112,6 +112,20 @@ def model_under_test(model: str, provider: str) -> ModelRun:
         return ModelRun(
             model, provider, {"max_tokens": 2048, "temperature": 0.0, "reasoning_effort": "low"}
         )
+    if provider == "fiit":
+        # thinking off, as for the extractors (SPEC §8). Measured through the proxy 2026-12-08:
+        # DeepSeek reasons ~400 tokens by default and then ran into a limit of 800
+        if model in ("qwen3.8-flash-next", "gemma4-26b-a4b-hpc"):
+            return ModelRun(
+                model, provider, {"max_tokens": 512, "temperature": 0.0, "thinking": False}
+            )
+        if model == "deepseek-v4.1-flash-openrouter":
+            return ModelRun(
+                model, provider, {"max_tokens": 512, "temperature": 0.0, "reasoning_enabled": False}
+            )
+        if model == "gpt-6-luna-fiit":
+            # it reasons at its default effort (76–235 tokens measured), and the cap counts them
+            return ModelRun(model, provider, {"max_tokens": 2048, "temperature": 0.0})
     return ModelRun(model, provider, {"max_tokens": 512, "temperature": 0.0})
 
 

@@ -44,7 +44,7 @@ from notinspec.pipeline import (
     plan_items,
     scored_answers,
 )
-from notinspec.results import Level, ModelRun
+from notinspec.results import Level
 from notinspec.runner import (
     ModelClient,
     Provider,
@@ -52,7 +52,7 @@ from notinspec.runner import (
     RateLimited,
 )
 from notinspec.runner.executor import EvaluatorUnavailable, StopReason
-from notinspec.runner.openai_compat import GROQ_EVALUATION
+from notinspec.runner.openai_compat import FIIT, FIIT_MODELS_UNDER_TEST
 from notinspec.tasks import TestItem
 
 log = logging.getLogger(__name__)
@@ -61,9 +61,10 @@ MAX_QUOTA_DELAY = 24 * 60 * 60
 
 
 class HostedEvaluation:
-    """`l2`: None when claims are off; then L2 is `skipped` and says so. `answers_per_item`: k,
-    the answers of each item in `gold` (its paraphrases first, docs/SCORING_PLAN.md §4.1);
-    `none` is asked once."""
+    """`models`: the models under test of a new run, all on the FIIT proxy (SPEC §8); a project
+    that lists `allowed_models` runs those of them it allows. `l2`: None when claims are off;
+    then L2 is `skipped` and says so. `answers_per_item`: k, the answers of each item in `gold`
+    (its paraphrases first, docs/SCORING_PLAN.md §4.1); `none` is asked once."""
 
     def __init__(
         self,
@@ -71,7 +72,7 @@ class HostedEvaluation:
         provider: Provider,
         *,
         per_level: int | None = None,
-        model: str | None = None,
+        models: Sequence[str] = FIIT_MODELS_UNDER_TEST,
         l2: HostedL2 | None = None,
         answers_per_item: int = ANSWERS_PER_ITEM,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -84,13 +85,17 @@ class HostedEvaluation:
         self.engine = engine
         self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
-        selected_model = model or GROQ_EVALUATION.default_model
-        assert selected_model is not None
-        self.model = selected_model
+        if not models:
+            raise ValueError("hosted evaluation needs at least one model under test")
+        if FIIT.allowed_models is not None and (
+            refused := [m for m in models if m not in FIIT.allowed_models]
+        ):
+            raise ValueError(f"not allowed on the FIIT proxy (SPEC §8): {', '.join(refused)}")
+        self.models = tuple(dict.fromkeys(models))
         self.l2 = l2
         self.client = ModelClient(
             provider,
-            limits=GROQ_EVALUATION.limiters(),
+            limits=FIIT.limiters(),
             cache=DbResponseCache(engine),
             max_retry_after=MAX_QUOTA_DELAY,
         )
@@ -102,7 +107,7 @@ class HostedEvaluation:
         calls = DbCallLog(self.engine)
         plan: Plan | None = None
         modes = Profile().modes
-        model_runs: tuple[ModelRun, ...] = (model_under_test(self.model, GROQ_EVALUATION.name),)
+        model_runs = tuple(model_under_test(model, FIIT.name) for model in self.models)
         with Session(self.engine) as session, session.begin():
             run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
             project = session.get_one(models.Project, run.project_id)
@@ -118,8 +123,20 @@ class HostedEvaluation:
                     previous.levels,
                 )
                 model_runs, modes = previous.models, previous.modes
-            if allowed_models and any(m.model not in allowed_models for m in model_runs):
-                return None
+                # a run paused before the move to the FIIT proxy asked Groq, which we no longer
+                # ask; and a resumed run keeps all its models or none
+                if any(m.provider != FIIT.name for m in model_runs) or (
+                    allowed_models and any(m.model not in allowed_models for m in model_runs)
+                ):
+                    log.warning("run %s: cannot resume its models under test", run_id)
+                    return None
+            elif allowed_models:
+                kept = tuple(m for m in model_runs if m.model in allowed_models)
+                if skipped := [m.model for m in model_runs if m not in kept]:
+                    log.info("run %s: the project does not allow %s", run_id, ", ".join(skipped))
+                if not kept:
+                    return None
+                model_runs = kept
         if plan is None:
             given = _generation_input(chunks, frozen, slug, doc["input_hash"])
             # before the items: L2 skips the claims K5a did not keep. A resumed run has its
@@ -154,7 +171,7 @@ class HostedEvaluation:
             version,
             items,
             model_runs,
-            clients={GROQ_EVALUATION.name: self.client},
+            clients={FIIT.name: self.client},
             results=store,
             calls=calls,
             levels=levels,

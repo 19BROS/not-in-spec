@@ -34,6 +34,10 @@ class ChatRequest:
     # {"enable_thinking": false} (vLLM, llama.cpp; the FIIT proxy passes it on). None = the
     # model's default, and nothing is sent
     thinking: bool | None = None
+    # False turns reasoning off on a model the FIIT proxy serves through OpenRouter, sent as
+    # `reasoning` {"enabled": false} (`deepseek-v4.1-flash-openrouter`). None = the model's
+    # default, and nothing is sent
+    reasoning_enabled: bool | None = None
     # the n-th repeat of the same messages, when an item is asked more times than it has
     # wordings (docs/SCORING_PLAN.md §4.1). Only in the prompt hash, so reuse across runs keeps
     # the repeats apart; never sent (`openai_compat.chat_payload`). None for the first answer

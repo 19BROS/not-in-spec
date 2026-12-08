@@ -21,6 +21,8 @@ from notinspec_api import hosted
 from notinspec_api.main import app
 
 META = {"schema_version": 0, "head_sha": "b" * 40, "base_sha": None}
+# one model under test, so the counts below are per model; the default three have their own test
+ONE = ("qwen3.8-flash-next",)
 
 
 @pytest.fixture
@@ -401,7 +403,7 @@ def test_invalid_metadata(text):
         upload_meta(text)
 
 
-@pytest.mark.parametrize("model", ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
+@pytest.mark.parametrize("model", ["qwen3.8-flash-next", "deepseek-v4.1-flash-openrouter"])
 def test_hosted_evaluation_resumes_result_write_after_response_commit(
     service, identity, sphinx_archive, monkeypatch, model
 ):
@@ -429,7 +431,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
             )
 
     provider = Replay()
-    runner = HostedEvaluation(service.engine, provider, per_level=1, model=model)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, models=(model,))
     original = DbResultStore.add
 
     def interrupt(self, results):
@@ -453,8 +455,8 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     }
 
     # New worker/client: the successful answer must come from PostgreSQL's append-only log.
-    different = "qwen/qwen3.8-27b" if model == "openai/gpt-oss-20b" else "openai/gpt-oss-20b"
-    runner = HostedEvaluation(service.engine, provider, per_level=1, model=different)
+    different = "gpt-6-luna-fiit"
+    runner = HostedEvaluation(service.engine, provider, per_level=1, models=(different,))
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     comment = service.status(run_id)["comment_md"]
@@ -467,8 +469,10 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     )
     assert len(provider.requests) == 8
     assert {request.model for request in provider.requests} == {model}
-    if model == "openai/gpt-oss-20b":
-        assert {request.reasoning_effort for request in provider.requests} == {"low"}
+    if model == "deepseek-v4.1-flash-openrouter":
+        assert {request.reasoning_enabled for request in provider.requests} == {False}
+    else:
+        assert {request.thinking for request in provider.requests} == {False}
     assert count(service.engine, models.LlmCall) == 8
     assert count(service.engine, models.Result) == 8
     with Session(service.engine) as session:
@@ -592,7 +596,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             raise ProviderError("HTTP 401: rejected")
 
     provider = Provider()
-    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
+    runner = HostedEvaluation(service.engine, provider, models=ONE, per_level=1, clock=lambda: now)
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
     assert service.status(run_id)["status"] == "running"
@@ -625,7 +629,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         service.public_url,
         clock=lambda: now,
     )
-    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
+    runner = HostedEvaluation(service.engine, provider, models=ONE, per_level=1, clock=lambda: now)
     if wait_for_quota:
         assert "paused for quota" in service.status(run_id)["comment_md"]
         now += timedelta(seconds=retry_after - 10)
@@ -851,7 +855,7 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
 
     def worker(with_l2=True):
         l2 = HostedL2(ModelClient(fiit), LocalNliSource(Nli())) if with_l2 else None
-        return HostedEvaluation(service.engine, Groq(), per_level=1, l2=l2)
+        return HostedEvaluation(service.engine, Groq(), models=ONE, per_level=1, l2=l2)
 
     original = DbResultStore.add
 
@@ -911,7 +915,8 @@ def test_hosted_l2_is_skipped_with_a_reason_when_claims_are_off(service, identit
 
     accepted, _ = service.accept(identity, archive, META)
     run_id = accepted["run_id"]
-    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, Unused())) == run_id
+    runner = HostedEvaluation(service.engine, Unused(), models=ONE)
+    assert service.work_one(evaluation_runner=runner) == run_id
     states = {s.level: s for s in DbResultStore(service.engine, run_id).load().levels}
     assert (states["L2"].availability, states["L2"].reason) == (
         "skipped",
@@ -979,7 +984,7 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
             return parse_completion(raw, request.model)
 
     provider = Replay()
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, models=ONE, per_level=1)
     data = sphinx_archive.read_bytes()
     main, _ = service.accept(main_identity(), data, META)
     assert service.work_one(evaluation_runner=runner) == main["run_id"]
@@ -996,7 +1001,9 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
 
     meta = META | {"base_sha": MAIN_SHA}
     pr, _ = service.accept(pr_identity(identity, 901), data, meta)
-    runner = HostedEvaluation(service.engine, provider, per_level=1)  # a restarted worker
+    runner = HostedEvaluation(
+        service.engine, provider, models=ONE, per_level=1
+    )  # a restarted worker
     assert service.work_one(evaluation_runner=runner) == pr["run_id"]
     assert len(provider.requests) == 8  # nothing asked again, no answer merged into another
     assert count(service.engine, models.LlmCall) == 8  # nothing logged or copied
@@ -1046,7 +1053,7 @@ def test_a_results_comment_that_fails_does_not_stop_the_run(
     monkeypatch.setattr(f"notinspec.db.hosted.{broken}", fail)
     meta = META | {"base_sha": "e" * 40}
     run, _ = service.accept(pr_identity(identity, 901), sphinx_archive.read_bytes(), meta)
-    runner = HostedEvaluation(service.engine, Groq(), per_level=1)
+    runner = HostedEvaluation(service.engine, Groq(), models=ONE, per_level=1)
     assert service.work_one(evaluation_runner=runner) == run["run_id"]
     status = service.status(run["run_id"])
     assert status["status"] == "done"
@@ -1263,7 +1270,7 @@ class FindingsRun:
                 return Completion(content, None, "stop", request.model, raw)
 
         l2 = HostedL2(ModelClient(Fiit()), LocalNliSource(Nli()))
-        return HostedEvaluation(self.service.engine, Groq(), per_level=1, l2=l2)
+        return HostedEvaluation(self.service.engine, Groq(), models=ONE, per_level=1, l2=l2)
 
     def work(self):
         return self.service.work_one(self.claims, self.worker())
@@ -1349,3 +1356,110 @@ def test_a_failing_cross_check_does_not_fail_the_run(
     else:
         assert "could not store the findings" in caplog.text
         assert run.writer_calls == 0  # K5a's result still reaches L2
+
+
+class _Answers:
+    """Answers `yes` to every request, as any model would."""
+
+    def __init__(self, fail: bool = False):
+        self.requests = []
+        self.fail = fail
+
+    def complete(self, request):
+        from notinspec.runner import ProviderError
+        from notinspec.runner.openai_compat import parse_completion
+
+        self.requests.append(request)
+        if self.fail:
+            raise ProviderError("HTTP 503: the proxy is down")
+        raw = {
+            "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+            "model": request.model,
+            "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+        }
+        return parse_completion(raw, request.model)
+
+
+def _allow(service, *names):
+    with Session(service.engine) as session, session.begin():
+        session.scalars(select(models.Project)).one().allowed_models = list(names)
+
+
+def test_a_hosted_run_asks_the_three_models_on_the_fiit_proxy(service, identity, sphinx_archive):
+    """SPEC §8 (decision 2026-12-08): qwen and DeepSeek with thinking off, Luna at its default."""
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+    from notinspec.runner.openai_compat import FIIT_MODELS_UNDER_TEST
+
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+    provider = _Answers()
+    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider)) == run_id
+    # 2 items × 3 models × (1 in none + 3 in gold)
+    assert steps(service, run_id)["models"] == ("done", "24 answers · 0 reused · 24 new", 24, 24)
+    sent = {(r.model, r.thinking, r.reasoning_enabled, r.max_tokens) for r in provider.requests}
+    assert sent == {
+        ("qwen3.8-flash-next", False, None, 512),
+        ("gpt-6-luna-fiit", None, None, 2048),
+        ("deepseek-v4.1-flash-openrouter", None, False, 512),
+    }
+    ran = DbResultStore(service.engine, run_id).load().models
+    assert {(m.model, m.provider, m.state) for m in ran} == {
+        (model, "fiit", "done") for model in FIIT_MODELS_UNDER_TEST
+    }
+
+
+def test_a_project_runs_only_the_models_under_test_it_allows(service, identity, sphinx_archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    _allow(service, "gpt-6-luna-fiit", "qwen/qwen3.8-27b")
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    provider = _Answers()
+    runner = HostedEvaluation(service.engine, provider)
+    assert service.work_one(evaluation_runner=runner) == accepted["run_id"]
+    assert {r.model for r in provider.requests} == {"gpt-6-luna-fiit"}
+    assert steps(service, accepted["run_id"])["models"][:2] == (
+        "done",
+        "8 answers · 0 reused · 8 new",
+    )
+
+    _allow(service, "qwen/qwen3.8-27b")  # none of the three
+    second, _ = service.accept(main_identity(), sphinx_archive.read_bytes(), META)
+    provider = _Answers()
+    runner = HostedEvaluation(service.engine, provider)
+    assert service.work_one(evaluation_runner=runner) == second["run_id"]
+    assert provider.requests == []
+    assert steps(service, second["run_id"])["models"][:2] == ("skipped", "No model under test ran")
+
+
+def test_a_run_paused_on_groq_is_not_resumed_on_the_proxy(service, identity, sphinx_archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+    down = _Answers(fail=True)
+    assert (
+        service.work_one(evaluation_runner=HostedEvaluation(service.engine, down, models=ONE))
+        is None
+    )
+    assert service.status(run_id)["status"] == "running"  # paused
+    # as a run paused before the move to the FIIT proxy left it
+    with Session(service.engine) as session, session.begin():
+        run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+        (model,) = session.scalars(select(models.RunModel).where(models.RunModel.run_id == run.id))
+        model.model, model.provider = "qwen/qwen3.8-27b", "groq"
+        run.evaluation_retry_at = None
+    provider = _Answers()
+    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider)) == run_id
+    assert provider.requests == []
+    assert service.status(run_id)["status"] == "done"
+    assert steps(service, run_id)["models"][:2] == ("skipped", "No model under test ran")
+
+
+def test_hosted_evaluation_refuses_a_model_the_proxy_does_not_allow(engine):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    with pytest.raises(ValueError, match="not allowed on the FIIT proxy"):
+        HostedEvaluation(engine, _Answers(), models=("qwen/qwen3.8-27b",))
+    with pytest.raises(ValueError, match="at least one model"):
+        HostedEvaluation(engine, _Answers(), models=())
