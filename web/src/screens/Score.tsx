@@ -25,15 +25,10 @@ export function DocsScore(props: { score: RunScore }) {
   return (
     <Card title="Docs score" sub="This PR against its baseline, the main run of its base commit">
       {scored ? (
-        <div className="score-head">
-          <div className={`score-value${s.fails ? ' tone-text-bad' : ''}`}>
-            {s.score}
-            <span className="score-of"> / 100</span>
-          </div>
-          <div>
-            <p className="strong score-line">{s.headline}</p>
-            {s.gate && <p className="small muted score-line">{s.gate}</p>}
-          </div>
+        // the headline already says "Docs score N / 100: …", so no big number repeats it
+        <div>
+          <p className={`score-headline${s.fails ? ' tone-text-bad' : ''}`}>{s.headline}</p>
+          {s.gate && <p className="small muted score-line">{s.gate}</p>}
         </div>
       ) : (
         <p className={s.state === 'failed' ? 'tone-text-bad' : 'muted'}>{s.headline}.</p>

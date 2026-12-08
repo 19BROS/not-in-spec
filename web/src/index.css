@@ -884,22 +884,10 @@ input:focus {
   font-size: 12px;
   color: var(--muted);
 }
-.score-head {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.score-value {
-  font-size: 40px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.score-of {
+.score-headline {
+  margin: 0 0 4px;
   font-size: 16px;
-  font-weight: 500;
-  color: var(--muted);
+  font-weight: 600;
 }
 .score-line {
   margin: 0 0 4px;
