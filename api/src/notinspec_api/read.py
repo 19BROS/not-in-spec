@@ -112,6 +112,28 @@ def run_findings(run_id: str, db: Annotated[Engine, Depends(engine)]) -> list[re
 
 
 @router.get(
+    "/runs/{run_id}/cost",
+    responses={
+        404: {"description": "Unknown run"},
+        422: {"description": "Malformed run ID"},
+        **_DOWN,
+    },
+)
+def run_cost(run_id: str, db: Annotated[Engine, Depends(engine)]) -> dict[str, Any]:
+    """What the run cost (`notinspec.db.cost`): its new LLM calls by role, the unpriced ones
+    apart, and the answers it reused with what they cost before. Computed on read."""
+    if not _RUN_ID.fullmatch(run_id):
+        raise HTTPException(422, "bad run id")
+    try:
+        found = reads.run_cost(db, run_id)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    if found is None:
+        raise HTTPException(404, "run not found")
+    return found.as_json()
+
+
+@router.get(
     "/runs/{run_id}/results",
     responses={200: {"description": "notinspec-run-results v1", **_JSON}, **_ERRORS},
 )
