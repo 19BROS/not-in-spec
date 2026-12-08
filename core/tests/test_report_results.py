@@ -1,9 +1,11 @@
 """The PR comment block and the HTML report of an evaluated run (SCRUM-42)."""
 
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 
 from notinspec import results
+from notinspec.cost import EMPTY, RoleCost, RunCost
 from notinspec.report import (
     VERDICT_SLOT,
     render_results_comment,
@@ -86,3 +88,22 @@ def test_report_shows_results_failed_answers_and_findings_escaped() -> None:
     assert "/#/runs/20261202T1000Z-urllib3-ab12/results?section=700a3c199769b228&amp;model=" in page
     assert "&lt;x&gt;" in page and "x is &lt;int&gt;" in page
     assert "No findings for this run" in render_results_report(sample())
+
+
+def test_report_shows_the_cost_by_role() -> None:
+    cost = RunCost(
+        (
+            RoleCost("decision", 2, Decimal("0.031"), 0),
+            RoleCost("model-under-test", 5, Decimal(0), 5),
+        ),
+        reused=120,
+        saved_usd=Decimal("0.012"),
+        reused_unpriced=0,
+    )
+    page = render_results_report(sample(), cost=cost)
+    assert "Cost of this run" in page
+    assert "$0.031 + 5 calls without a price (120 answers reused)" in page
+    assert "<td>model-under-test<td class=num>5<td class=num>$0 + 5 without a price" in page
+    assert "<td>reused answers (saved)<td class=num>120<td class=num>$0.012" in page
+    assert "Cost of this run" not in render_results_report(sample())
+    assert "sent no LLM calls" in render_results_report(sample(), cost=EMPTY)

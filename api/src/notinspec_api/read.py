@@ -144,12 +144,14 @@ def run_report(
     db: Annotated[Engine, Depends(engine)],
 ) -> Response:
     """The run's HTML report (`notinspec.report.render_results_report`): results per level,
-    worst sections, failed answers and findings. Built on read, so it is always current."""
+    worst sections, failed answers, findings and the run's cost by role. Built on read, so it
+    is always current."""
     if not _RUN_ID.fullmatch(run_id):
         raise HTTPException(422, "bad run id")
     try:
         found = load(run_id)
         findings = reads.findings(db, run_id) or []
+        cost = reads.run_cost(db, run_id)
     except RunNotStarted as error:
         raise HTTPException(404, "the run has no results yet") from error
     except LookupError as error:
@@ -157,5 +159,7 @@ def run_report(
     except DATABASE_DOWN as error:
         raise _unavailable() from error
     return Response(
-        render_results_report(found, findings), media_type="text/html", headers=REPORT_HEADERS
+        render_results_report(found, findings, cost=cost),
+        media_type="text/html",
+        headers=REPORT_HEADERS,
     )

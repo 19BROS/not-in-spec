@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from notinspec import results
+from notinspec.cost import EMPTY
 from notinspec.db.results import RunNotStarted
 from notinspec_api import database, read
 from notinspec_api.main import app
@@ -182,8 +183,10 @@ def test_run_report(client: TestClient, db: object, monkeypatch: pytest.MonkeyPa
     sample = results.loads(SAMPLE.read_bytes())
     serve(lambda run_id: sample if run_id == sample.run_id else _missing(run_id))
     monkeypatch.setattr(read.reads, "findings", lambda engine, run_id: [])
+    monkeypatch.setattr(read.reads, "run_cost", lambda engine, run_id: EMPTY)
     response = client.get(f"/runs/{sample.run_id}/report.html")
     assert response.status_code == 200
+    assert "Cost of this run" in response.text
     assert response.headers["content-type"].startswith("text/html")
     assert f"<h1>{sample.project} results</h1>" in response.text
     # text of any docs on our origin: no script may run

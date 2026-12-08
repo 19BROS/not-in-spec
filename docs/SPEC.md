@@ -105,7 +105,7 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
 
 Example PR comment (UC2):
 ```text
-NOT-IN-SPEC · 3 changed sections · 2 models · 0.18 €
+NOT-IN-SPEC · 3 changed sections · 2 models · $0.180 (120 answers reused)
 ✗ Docs score 2 / 100: worse than 98 % of this project's PRs (fails below 5)
   model-a  z = −2.8   L3 −0.45 · L2 −0.10 · L1 0.00 · L0 0.00
   model-b  z = −1.9   L3 −0.30 · L2 0.00 · L1 0.00 · L0 0.00
