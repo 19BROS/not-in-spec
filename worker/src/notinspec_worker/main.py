@@ -18,6 +18,7 @@ def hosted_worker():
     from notinspec.db.stores import DbNliStore
     from notinspec.jev import nli_source
     from notinspec.nli import CachedNliSource
+    from notinspec.pipeline import ANSWERS_PER_ITEM
     from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
 
     engine = make_engine(database_url())
@@ -39,12 +40,14 @@ def hosted_worker():
     evaluation = None
     if os.environ.get("NOTINSPEC_HOSTED_EVALUATION") == "1":
         cap = os.environ.get("NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL")
+        answers = os.environ.get("NOTINSPEC_ANSWERS_PER_ITEM", "").strip()
         evaluation = HostedEvaluation(
             engine,
             OpenAICompatProvider.from_env(GROQ),
             per_level=int(cap) if cap else None,
             model=os.environ.get("NOTINSPEC_EVALUATION_MODEL", "").strip() or None,
             l2=l2,
+            answers_per_item=int(answers) if answers else ANSWERS_PER_ITEM,
         )
     return service, claims, evaluation
 
