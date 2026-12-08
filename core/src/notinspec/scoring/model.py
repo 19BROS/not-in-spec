@@ -22,6 +22,8 @@ class ItemOutcome:
     partial score counts as it is. `chance` is the chance of guessing the answer: 0.5 for
     yes / no, 0.25 for 4 options (L0), otherwise 0. Part A (a stable item whose request changed)
     also carries the same numbers from the baseline; part B (new, or a replacement) has none.
+    An item without a counted answer (`answers` 0, or `before_answers` 0 in part A) is left out
+    of the score, like an unanswered one.
     """
 
     item_id: str
