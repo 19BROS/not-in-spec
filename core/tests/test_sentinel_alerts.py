@@ -70,3 +70,15 @@ def test_a_webhook_must_be_https(monkeypatch: pytest.MonkeyPatch) -> None:
         Alerts("http://hooks.slack.example/x")
     monkeypatch.setenv("NOTINSPEC_SLACK_WEBHOOK_URL", "")
     assert not Alerts.from_env().enabled
+
+
+def test_an_invalid_webhook_turns_alerts_off_and_never_raises(monkeypatch, caplog) -> None:
+    """A typo in the URL must not stop the worker (`hosted_worker()` is cached): an error in
+    the log, and alerts are off."""
+    monkeypatch.setenv("NOTINSPEC_SLACK_WEBHOOK_URL", "http://hooks.slack.example/x")
+    with caplog.at_level("ERROR"):
+        found = Alerts.from_env()
+    assert not found.enabled
+    assert "must be an https:// URL" in caplog.text
+    monkeypatch.setenv("NOTINSPEC_SLACK_WEBHOOK_URL", "https://hooks.slack.example/x")
+    assert Alerts.from_env().enabled

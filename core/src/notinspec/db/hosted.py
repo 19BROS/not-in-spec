@@ -270,13 +270,10 @@ class HostedService:
                 "score": _score_field(reads.run_score(self.engine, public_id)),
             }
 
-    def work_one(
-        self,
-        claims_runner: ClaimsRunner | None = None,
-        evaluation_runner: EvaluationRunner | None = None,
-    ) -> str | None:
+    def _due_runs(self, limit: int) -> list[int]:
+        """Uploaded runs waiting for `work_one` (queued, or running and due), oldest first."""
         with Session(self.engine) as session:
-            candidates = list(
+            return list(
                 session.scalars(
                     select(models.Run.id)
                     .where(
@@ -288,10 +285,20 @@ class HostedService:
                         ),
                     )
                     .order_by(models.Run.id)
-                    .limit(100)
+                    .limit(limit)
                 )
             )
-        for run_id in candidates:
+
+    def has_due_runs(self) -> bool:
+        """A run waits for the worker: the calibration replay lets it go first."""
+        return bool(self._due_runs(1))
+
+    def work_one(
+        self,
+        claims_runner: ClaimsRunner | None = None,
+        evaluation_runner: EvaluationRunner | None = None,
+    ) -> str | None:
+        for run_id in self._due_runs(100):
             # A session lock is released on process death, unlike a permanent running flag.
             with self.engine.connect() as connection:
                 key = (0x4E49 << 48) + run_id

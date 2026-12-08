@@ -95,11 +95,12 @@ def update_states(
 
 def request_replay(session: Session, project_id: int, model: str) -> None:
     """Ask the worker to replay the project's main runs with `model` (SCORING_PLAN §5.2): a new
-    job, or the model's job `pending` again from the start of its backoff. The job itself
-    stops when the model has its 30 steps."""
+    job, or the model's job `pending` again from the start of its backoff and its cost cap. The
+    job itself stops when the model has its 30 steps."""
     values = {
         "status": "pending",
         "attempts": 0,
+        "spent_usd": 0.0,
         "next_at": None,
         "detail": None,
         "finished_at": None,

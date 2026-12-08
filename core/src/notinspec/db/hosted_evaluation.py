@@ -21,6 +21,7 @@ from notinspec.chunking import Block, Chunk, SignatureParameter
 from notinspec.claims.store import LlmCall
 from notinspec.crosscheck import K5aResult
 from notinspec.db import golden, models, progress, rows, save
+from notinspec.db.calibration_replay import model_spent
 from notinspec.db.hosted import EvaluationPass
 from notinspec.db.hosted_l2 import HostedL2, l2_off
 from notinspec.db.results import DbResultStore, _upsert_model
@@ -247,24 +248,20 @@ class HostedEvaluation:
 
     # --- calibration (docs/SCORING_PLAN.md §5.2, §8.2) -----------------------------------------
 
-    def _model_client(self, run_row: int, model: str) -> ModelClient:
+    def _model_client(
+        self, run_row: int, model: str, budget_usd: float | None = None
+    ) -> ModelClient:
         """A client for one model's extra answers in a run (a replay, sentinel items): its cost
         cap counts only what that model spent in the run, so the run's own spend never blocks
-        it."""
-        call = models.LlmCall
-        with Session(self.engine) as session:
-            spent = session.scalar(
-                select(func.sum(call.cost_usd)).where(
-                    call.run_id == run_row,
-                    call.role == CALL_ROLE,
-                    call.model == model,
-                    call.cost_usd > 0,
-                )
-            )
+        it. `budget_usd`: what the caller may still spend (a replay job's cap), when less."""
+        spent = model_spent(self.engine, run_row, model)
+        cap = self.cost_cap_usd
+        if budget_usd is not None and budget_usd > 0:
+            cap = min(cap, spent + budget_usd)
         capped = CappedProvider(
             self.provider,
-            self.cost_cap_usd,
-            spent_usd=float(spent or 0),
+            cap,
+            spent_usd=spent,
             charged=(model,) if spent else (),
         )
         return ModelClient(
@@ -309,29 +306,31 @@ class HostedEvaluation:
         items, _ = execution_items(plan, chunks, presenters=presenters)
         return previous, items, row_id, slug
 
-    def replay(self, run_id: str, folder: Path, model: str) -> bool:
+    def replay(
+        self, run_id: str, folder: Path, model: str, *, budget_usd: float | None = None
+    ) -> bool:
         """Ask `model` the items of an earlier finished run in `gold` (k answers each), and add
         its results to that run (SCORING_PLAN §5.2: the replay of a new model). Answers of the
         same requests are reused, so only the items whose request changed since another
-        replayed run cost anything. False when the model stopped (quota, provider down)."""
+        replayed run cost anything. True only when the model ended `done` in that run; False
+        when it stopped (quota, provider down) or is unavailable (a cost cap, the proxy refused
+        it). `budget_usd`: what the replay job may still spend (its own cap)."""
         previous, items, row_id, slug = self._stored_items(run_id, folder)
-        stops: list[StopReason] = []
-        evaluate(
+        results = evaluate(
             run_id,
             slug,
             previous.created_at,
             previous.tool_version,
             items,
             (model_under_test(model, FIIT.name),),
-            clients={FIIT.name: self._model_client(row_id, model)},
+            clients={FIIT.name: self._model_client(row_id, model, budget_usd)},
             results=_ReplayResultStore(self.engine, run_id),
             calls=DbCallLog(self.engine),
             modes=("gold",),
             answers_per_item=self.answers,
-            on_stop=stops.append,
             serial_grading=self.l2 is None or self.l2.nli.provider == "local",
         )
-        return not stops
+        return any(m.model == model and m.state == "done" for m in results.models)
 
     def ask_sentinels(
         self, run_id: str, folder: Path, picks: dict[str, list[str]]

@@ -1009,6 +1009,8 @@ class CalibrationReplay(Base):
     status: Mapped[str] = mapped_column(Text)
     runs: Mapped[int] = mapped_column(Integer, server_default=text("0"))  # main runs looked at
     attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))  # failed passes
+    # $ the job's replays spent; it stops at NOTINSPEC_REPLAY_COST_CAP_USD
+    spent_usd: Mapped[float] = mapped_column(Double, server_default=text("0"))
     next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # NULL: now
     detail: Mapped[str | None] = mapped_column(Text)  # why it ended, or the last error
     created_at: Mapped[datetime] = _created()

@@ -43,7 +43,13 @@ class Alerts:
 
     @classmethod
     def from_env(cls) -> "Alerts":
-        return cls(os.environ.get(WEBHOOK_ENV))
+        """From `NOTINSPEC_SLACK_WEBHOOK_URL`. An invalid URL never stops the worker: it is
+        logged as an error and alerts are off."""
+        try:
+            return cls(os.environ.get(WEBHOOK_ENV))
+        except ValueError as error:
+            log.error("%s; Slack alerts are off", error)
+            return cls(None)
 
     @property
     def enabled(self) -> bool:

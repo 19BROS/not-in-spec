@@ -1,11 +1,18 @@
 import logging
 import os
+import threading
 from functools import lru_cache
 from pathlib import Path
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 log = logging.getLogger("notinspec.worker")
+
+# `queued_runs` and `calibration_replays` are two APScheduler jobs, so they run in two threads
+# of its pool, and both use the one `HostedEvaluation` (and, with NLI_PROVIDER=local, the one
+# DeBERTa) of `hosted_worker()`. This lock keeps them apart: a run waits at most for the main
+# run a replay is asking, and the replay only starts, and only goes on, while no run waits.
+EVALUATION_LOCK = threading.Lock()
 
 ANSWERS_PER_ITEM = 3  # notinspec.pipeline.ANSWERS_PER_ITEM, kept here so the import stays lazy
 
@@ -98,7 +105,8 @@ def queued_runs() -> None:
         return
     try:
         service, claims, evaluation = hosted_worker()
-        run_id = service.work_one(claims, evaluation)
+        with EVALUATION_LOCK:
+            run_id = service.work_one(claims, evaluation)
         if run_id:
             log.info("hosted run finished: %s", run_id)
     except Exception:
@@ -107,16 +115,29 @@ def queued_runs() -> None:
 
 def calibration_replays() -> None:
     """One pass of the next due replay job of a new model (docs/SCORING_PLAN.md §5.2). Its own
-    timer, so it never holds up the queue of runs; an error is only logged."""
+    timer, only while no run waits (`EVALUATION_LOCK`), so it never holds up the queue for
+    more than one main run; an error is only logged."""
     if os.environ.get("NOTINSPEC_UPLOADS_ENABLED") != "1":
         return
+    if not EVALUATION_LOCK.acquire(blocking=False):
+        return  # a run is being worked on
     try:
         service, _, evaluation = hosted_worker()
-        if evaluation is None:
+        if evaluation is None or service.has_due_runs():
             return
-        from notinspec.db.calibration_replay import CalibrationReplay
+        from notinspec.db.calibration_replay import (
+            REPLAY_COST_CAP_ENV,
+            CalibrationReplay,
+            replay_cost_cap,
+        )
 
-        done = CalibrationReplay(service.engine, evaluation, service.runs_dir).run_one()
+        done = CalibrationReplay(
+            service.engine,
+            evaluation,
+            service.runs_dir,
+            cost_cap_usd=replay_cost_cap(os.environ.get(REPLAY_COST_CAP_ENV)),
+            busy=service.has_due_runs,
+        ).run_one()
         if done is not None:
             log.info(
                 "calibration replay of %s on %s: %s (%s)",
@@ -127,6 +148,8 @@ def calibration_replays() -> None:
             )
     except Exception:
         log.exception("the calibration replay could not run")
+    finally:
+        EVALUATION_LOCK.release()
 
 
 def build_scheduler() -> BlockingScheduler:

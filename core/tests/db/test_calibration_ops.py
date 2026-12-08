@@ -3,6 +3,7 @@ items on main runs, Slack alerts. The Sphinx fixture through the worker with fak
 (AGENTS.md: never a real LLM); alerts go to a fake sender, never to Slack."""
 
 import re
+from dataclasses import replace
 from pathlib import Path
 from shutil import copytree
 
@@ -19,6 +20,7 @@ from notinspec.db.hosted import HostedService
 from notinspec.db.hosted_evaluation import HostedEvaluation
 from notinspec.oidc import WorkflowIdentity
 from notinspec.pack import pack_inputs
+from notinspec.runner import ModelUnavailable, QuotaExhausted
 from notinspec.runner.openai_compat import parse_completion
 from notinspec.scoring import SCORING_VERSION
 
@@ -237,11 +239,11 @@ def test_a_stopped_replay_waits_and_an_error_backs_off(service, tmp_path, monkey
         )
 
     class Stopped:
-        def replay(self, run_id, folder, model):
+        def replay(self, run_id, folder, model, *, budget_usd=None):
             return False
 
     class Broken:
-        def replay(self, run_id, folder, model):
+        def replay(self, run_id, folder, model, *, budget_usd=None):
             raise RuntimeError("bad")
 
     stopped = CalibrationReplay(service.engine, Stopped(), service.runs_dir).run_one()
@@ -383,3 +385,150 @@ def test_the_cusum_alert_goes_to_slack(service, sender):
     service._cusum_alert("pr1")
     (text,) = sender.sent
     assert "Slow docs drift on test" in text and "pr1" in text
+
+
+class Failing(Model):
+    """`Model`, but Luna fails with `error` after `answers` answers while `failing` is set."""
+
+    def __init__(self, error, answers=0):
+        super().__init__()
+        self.error, self.answers, self.failing, self.luna = error, answers, True, 0
+
+    def complete(self, request):
+        if request.model == LUNA and self.failing:
+            if self.luna >= self.answers:
+                raise self.error
+            self.luna += 1
+        return super().complete(request)
+
+
+def two_main_runs(service, tmp_path, model):
+    zero = work(service, model, archive(tmp_path, "r0"), identity("push", 900))
+    one = work(service, model, archive(tmp_path, "r1", edit=True), identity("push", 901))
+    with Session(service.engine) as session, session.begin():
+        request_replay(session, session.scalars(select(models.Project)).one().id, LUNA)
+        session.execute(
+            update(models.CalibrationReplay)
+            .where(models.CalibrationReplay.model == QWEN)
+            .values(status="done")
+        )
+    return run_id(service.engine, zero), run_id(service.engine, one)
+
+
+def luna_state(engine, run_row):
+    with Session(engine) as session:
+        return session.scalar(
+            select(models.RunModel.state).where(
+                models.RunModel.run_id == run_row, models.RunModel.model == LUNA
+            )
+        )
+
+
+def test_a_stopped_replay_is_asked_again_not_scored_from_part_of_it(service, tmp_path):
+    """Jana's review, point 1: a stop after a few answers must not leave a step of those few."""
+    model = Failing(QuotaExhausted("quota"), answers=3)
+    zero, one = two_main_runs(service, tmp_path, model)
+    replay = CalibrationReplay(service.engine, evaluation(service, model), service.runs_dir)
+    stopped = replay.run_one()
+    assert stopped is not None and stopped.status == "pending" and "stopped" in stopped.detail
+    assert luna_state(service.engine, one) == "stopped"
+    assert points(service.engine, LUNA) == {}
+
+    model.failing = False
+    with Session(service.engine) as session, session.begin():
+        job_row(session, LUNA).next_at = None
+    done = replay.run_one()
+    assert done is not None and done.status == "done"
+    assert luna_state(service.engine, one) == "done" == luna_state(service.engine, zero)
+    luna, qwen = points(service.engine, LUNA)[one], points(service.engine, QWEN)[one]
+    assert luna.items == qwen.items and luna.e == pytest.approx(qwen.e)  # every answer
+
+
+def test_an_unavailable_model_is_an_attempt_and_stores_no_point(service, tmp_path):
+    """Jana's review, point 2: a cost cap or a refusal is not `done`; it fails after 5."""
+    model = Failing(ModelUnavailable("HTTP 403: model not allowed"))
+    _, one = two_main_runs(service, tmp_path, model)
+    replay = CalibrationReplay(service.engine, evaluation(service, model), service.runs_dir)
+    for attempt in range(1, 6):
+        found = replay.run_one()
+        assert found is not None and "unavailable" in found.detail
+        assert job(service.engine, LUNA).attempts == attempt
+        with Session(service.engine) as session, session.begin():
+            job_row(session, LUNA).next_at = None
+    assert luna_state(service.engine, one) == "unavailable"
+    assert job(service.engine, LUNA).status == "failed"
+    assert points(service.engine, LUNA) == {}  # no point with e NULL marks a run done
+
+
+class Priced(Model):
+    """`Model`, but every answer of Luna costs a cent."""
+
+    def complete(self, request):
+        completion = super().complete(request)
+        return replace(completion, cost_usd=0.01) if request.model == LUNA else completion
+
+
+def test_a_replay_job_stops_at_its_cost_cap(service, tmp_path):
+    """Damián's review, point 3: the job has its own cap over all its main runs."""
+    model = Priced()
+    two_main_runs(service, tmp_path, model)
+    replay = CalibrationReplay(
+        service.engine, evaluation(service, model), service.runs_dir, cost_cap_usd=0.05
+    )
+    for _ in range(3):
+        found = replay.run_one()
+        if found is None or found.status != "pending":
+            break
+        with Session(service.engine) as session, session.begin():
+            job_row(session, LUNA).next_at = None
+    ended = job(service.engine, LUNA)
+    assert ended.status == "done" and ended.detail is not None
+    assert ended.detail.startswith("stopped at the job's cost cap of 0.05 $")
+    assert 0.05 <= ended.spent_usd < 0.1  # the answers in flight at most
+    asked = len([r for r in model.requests if r.model == LUNA])
+    assert ended.spent_usd == pytest.approx(0.01 * asked)
+
+    with Session(service.engine) as session, session.begin():  # asked again: a new budget
+        request_replay(session, session.scalars(select(models.Project)).one().id, LUNA)
+    assert job(service.engine, LUNA).spent_usd == 0
+
+
+def test_a_replay_lets_a_waiting_run_go_first(service, tmp_path):
+    """Damián's review, point 4: the pass ends before its next main run while a run waits."""
+    model = Model()
+    two_main_runs(service, tmp_path, model)
+    before = len(model.requests)
+    found = CalibrationReplay(
+        service.engine, evaluation(service, model), service.runs_dir, busy=lambda: True
+    ).run_one()
+    assert found is not None and (found.status, found.replayed) == ("pending", 0)
+    assert len(model.requests) == before
+    assert not service.has_due_runs()
+    service.accept(identity("push", 950), archive(tmp_path, "r9"), META)
+    assert service.has_due_runs()
+
+
+def test_an_old_scoring_version_point_does_not_count(service, tmp_path):
+    """Jana's review, minor: `_has_point` counts only points of this scoring version."""
+    model = Model()
+    _, one = two_main_runs(service, tmp_path, model)
+    replay = CalibrationReplay(service.engine, evaluation(service, model), service.runs_dir)
+    with Session(service.engine) as session, session.begin():
+        session.add(
+            models.ScorePoint(
+                run_id=one,
+                model=LUNA,
+                mode="base",
+                e=None,
+                se=None,
+                z=None,
+                per_level={},
+                count_a=0,
+                count_b=0,
+                count_removed=0,
+                scoring_version=SCORING_VERSION - 1,
+                items=0,
+            )  # fmt: skip
+        )
+    assert not replay._has_point(one, LUNA)
+    assert replay._has_point(one, QWEN)
