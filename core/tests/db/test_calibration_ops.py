@@ -7,7 +7,7 @@ from pathlib import Path
 from shutil import copytree
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from notinspec.alerts import Alerts
@@ -152,6 +152,12 @@ def job(engine, model: str) -> models.CalibrationReplay:
     return found
 
 
+def job_row(session, model):
+    return session.scalars(
+        select(models.CalibrationReplay).where(models.CalibrationReplay.model == model)
+    ).one()
+
+
 def test_a_new_model_is_replayed_over_the_main_runs(service, tmp_path):
     model = Model()
     zero = work(service, model, archive(tmp_path, "r0"), identity("push", 900))
@@ -165,24 +171,24 @@ def test_a_new_model_is_replayed_over_the_main_runs(service, tmp_path):
         request_replay(session, session.scalars(select(models.Project)).one().id, LUNA)
     replayer = evaluation(service, model)
     replay = CalibrationReplay(service.engine, replayer, service.runs_dir, runs_per_pass=1)
-
+    # qwen was new on the project too, so its job was queued with its first run: it has its
+    # steps from the normal runs and asks nothing
     before = len(model.requests)
-    first = replay.run_one()  # run 2 against run 1: both asked with Luna
+    qwen = replay.run_one()
+    assert qwen is not None and (qwen.model, qwen.status, qwen.replayed) == (QWEN, "done", 0)
+    assert len(model.requests) == before
+
+    first = replay.run_one()  # run 2 against run 1: run 1 costs only its touched items
     assert first is not None and (first.model, first.status, first.replayed) == (LUNA, "pending", 1)
     asked = [r for r in model.requests[before:] if r.model == LUNA]
     assert asked and all(r.model == LUNA for r in model.requests[before:])
     full = len(asked)
     second = replay.run_one()  # run 1 against run 0: run 0 costs only its touched items
-    assert second is not None and (second.status, second.replayed) == ("pending", 1)
-    third = replay.run_one()  # nothing left: done
-    assert (
-        third is not None
-        and third.status == "done"
-        and third.detail == ("2 steps from 2 main runs")
-    )
+    assert second is not None and (second.status, second.replayed) == ("done", 1)
+    assert second.detail == "2 steps from 2 main runs"
     assert replay.run_one() is None  # no job is due
     later = len([r for r in model.requests[before:] if r.model == LUNA]) - full
-    assert 0 < later < full / 2  # reuse: only the items whose request changed
+    assert later == 0  # run 0 has the docs of run 2: every request was answered already
 
     found = points(service.engine, LUNA)
     assert set(found) == {ids[one], ids[two]}
@@ -208,6 +214,13 @@ def test_a_new_model_is_replayed_over_the_main_runs(service, tmp_path):
         )
     assert sorted(tuple(s) for s in states) == [(LUNA, "done"), (QWEN, "done")]
     assert set(run.modes) == {"none", "gold"} and luna_modes == {"gold"}
+    with Session(service.engine) as session:
+        answers = session.scalar(
+            select(func.count())
+            .select_from(models.Result)
+            .where(models.Result.run_id == ids[two], models.Result.model == LUNA)
+        )
+    assert answers and answers < full < 2 * answers  # run 1 cost only its touched items
     assert job(service.engine, LUNA).status == "done"
 
 
@@ -217,6 +230,11 @@ def test_a_stopped_replay_waits_and_an_error_backs_off(service, tmp_path, monkey
     work(service, model, archive(tmp_path, "r1", edit=True), identity("push", 901))
     with Session(service.engine) as session, session.begin():
         request_replay(session, session.scalars(select(models.Project)).one().id, LUNA)
+        session.execute(
+            update(models.CalibrationReplay)
+            .where(models.CalibrationReplay.model == QWEN)
+            .values(status="done")
+        )
 
     class Stopped:
         def replay(self, run_id, folder, model):
@@ -233,12 +251,12 @@ def test_a_stopped_replay_waits_and_an_error_backs_off(service, tmp_path, monkey
     assert CalibrationReplay(service.engine, Stopped(), service.runs_dir).run_one() is None
 
     with Session(service.engine) as session, session.begin():
-        session.scalars(select(models.CalibrationReplay)).one().next_at = None
+        job_row(session, LUNA).next_at = None
     for attempt in range(1, 6):
         broken = CalibrationReplay(service.engine, Broken(), service.runs_dir).run_one()
         assert broken is not None and job(service.engine, LUNA).attempts == attempt
         with Session(service.engine) as session, session.begin():
-            session.scalars(select(models.CalibrationReplay)).one().next_at = None
+            job_row(session, LUNA).next_at = None
     assert job(service.engine, LUNA).status == "failed"
     assert points(service.engine, LUNA) == {}
 

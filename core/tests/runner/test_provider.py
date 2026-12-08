@@ -46,5 +46,6 @@ def test_every_parameter_added_later_defaults_to_none() -> None:
         "thinking",
         "reasoning_enabled",
         "repeat",
+        "sentinel",
     ]
     assert all(f.default is None for f in later)
