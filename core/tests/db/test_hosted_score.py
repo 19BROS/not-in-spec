@@ -20,6 +20,7 @@ from notinspec.db.hosted import HostedService
 from notinspec.db.hosted_evaluation import HostedEvaluation
 from notinspec.oidc import WorkflowIdentity
 from notinspec.pack import pack_inputs
+from notinspec.runner import ModelUnavailable
 from notinspec.runner.openai_compat import parse_completion
 from notinspec.scoring import SCORING_VERSION, IndexStep, model_index_step
 
@@ -82,8 +83,11 @@ class Model:
 
     def __init__(self):
         self.requests = []
+        self.down = False  # True: the model is unavailable, as when the proxy refuses it
 
     def complete(self, request):
+        if self.down:
+            raise ModelUnavailable("the proxy does not serve this model now")
         self.requests.append(request)
         edited = any(EDIT in str(message) for message in request.messages)
         content = "it depends" if edited else "yes"
@@ -130,7 +134,10 @@ def count(engine, table):
 def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
     model = Model()
     main = work(service, model, archive(tmp_path, "main"), identity("push", 900))
-    assert step(service, main) == ("skipped", "no calibration step: first main run")
+    assert step(service, main) == (
+        "skipped",
+        "no calibration step: no earlier main run with answers",
+    )
     assert rows(service.engine, main)[1:] == (None, [])
     assert reads.run_score(service.engine, main)["state"] == "not-a-pr"
     assert service.status(main)["score"] is None  # main runs only
@@ -313,7 +320,10 @@ def states(engine):
 def test_a_main_run_that_touched_items_is_a_calibration_step(service, tmp_path):
     model = Model()
     first = work(service, model, archive(tmp_path, "main"), identity("push", 900))
-    assert step(service, first) == ("skipped", "no calibration step: first main run")
+    assert step(service, first) == (
+        "skipped",
+        "no calibration step: no earlier main run with answers",
+    )
     assert step_points(service.engine, first)[1] == []
     assert states(service.engine) == [(QWEN, "calibrating")]
 
@@ -615,3 +625,49 @@ def test_a_main_run_without_evaluation_is_never_the_previous_main_run(service, t
     _, (point,) = step_points(service.engine, third)
     assert point.previous_run_id == previous.id and point.e is not None
     assert step(service, third)[1].endswith(f"since {first}")
+
+
+def test_a_run_where_the_model_has_no_answers_is_never_its_step_base(service, tmp_path):
+    """Case 1 of the review of #226: the model was unavailable in run B, so B has no step for
+    it, and C is compared with A: B's docs change is in C's step, not lost."""
+    model = Model()
+    first = work(service, model, archive(tmp_path, "a"), identity("push", 900))
+    model.down = True
+    b = work(service, model, archive(tmp_path, "b", edit=True), identity("push", 901))
+    assert step_points(service.engine, b)[1] == []
+    model.down = False
+    c = work(service, model, archive(tmp_path, "c", edit=True), identity("push", 902))
+    a_row, _ = step_points(service.engine, first)
+    _, (point,) = step_points(service.engine, c)
+    assert point.previous_run_id == a_row.id
+    assert point.e is not None and point.e < 0 and point.count_a > 0  # B's edit counts here
+    assert step(service, c)[1].endswith(f"since {first}")
+
+
+def test_a_paused_main_run_never_counts_a_change_twice(service, tmp_path, monkeypatch):
+    """Case 2 of the review of #226: run 1 waits for a retry while run 2 finishes and is
+    compared with run 0. When run 1 finishes, a later main run has the model's step, so run 1
+    stores none."""
+    from notinspec.db.hosted_score import store_step
+
+    def later(*args, **kwargs):
+        raise RuntimeError("the step runs below, in another order")
+
+    model = Model()
+    monkeypatch.setattr("notinspec.db.hosted.store_step", later)
+    zero = work(service, model, archive(tmp_path, "r0"), identity("push", 900))
+    one = work(service, model, archive(tmp_path, "r1", edit=True), identity("push", 901))
+    two = work(service, model, archive(tmp_path, "r2", edit=True), identity("push", 902))
+    ids = {key: step_points(service.engine, key)[0].id for key in (zero, one, two)}
+    with Session(service.engine) as session, session.begin():
+        session.get_one(models.Run, ids[one]).status = "running"  # paused for a retry
+        stored = store_step(session, session.get_one(models.Run, ids[two]))
+        (point,) = stored.points
+        assert point.previous_run_id == ids[zero] and point.e is not None and point.e < 0
+    with Session(service.engine) as session, session.begin():
+        run = session.get_one(models.Run, ids[one])
+        run.status = "done"
+        stored = store_step(session, run)
+        assert stored.points == () and stored.later == (QWEN,)
+        assert stored.detail.endswith(f"{QWEN}: a later main run has the step")
+    assert step_points(service.engine, one)[1] == []

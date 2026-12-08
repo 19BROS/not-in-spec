@@ -200,77 +200,124 @@ def _answered(groups: ModelGroups) -> int:
 class StoredStep:
     """What the step of a main run stored or found."""
 
-    previous: models.Run | None  # None: the project's first main run
+    previous: models.Run | None  # the latest run compared with; None: nothing to compare with
     points: tuple[models.ScorePoint, ...]  # empty: no step
+    later: tuple[str, ...] = ()  # models left out: a later main run already has their step
 
     @property
     def detail(self) -> str:
         """The `score` step's detail on a main run."""
+        later = ""
+        if self.later:
+            later = f" · {', '.join(self.later)}: a later main run has the step"
         if self.previous is None:
-            return "no calibration step: first main run"
+            return f"no calibration step: no earlier main run with answers{later}"
         stepped = [p for p in self.points if p.e is not None]
         if not stepped:
-            return f"no calibration step: no item touched since {self.previous.public_id}"
+            return f"no calibration step: no item touched since {self.previous.public_id}{later}"
         touched = sum(p.count_a + p.count_b for p in stepped)
         plural = "s" if len(stepped) != 1 else ""
         return (
             f"calibration step · {len(stepped)} model{plural} · {touched} touched items "
-            f"since {self.previous.public_id}"
+            f"since {self.previous.public_id}{later}"
         )
 
 
-def previous_main_run(session: Session, run: models.Run) -> models.Run | None:
-    """The project's latest main run before `run` on the same ref that finished `done` with
-    its inputs read and stored scored results (mode `gold`). A main run without evaluation is
-    skipped: it has no answers to compare with, so it would hide the step."""
-    r, res = models.Run, models.Result
+def previous_main_run(session: Session, run: models.Run, model: str) -> models.Run | None:
+    """The main run a step of `model` at `run` compares with: the project's latest main run
+    before `run` (by run ID, the order the uploads came in) on the same ref that finished
+    `done` with its inputs read, where `model` finished (`done`, not `unavailable` or
+    `stopped`) and has stored `gold` results. A run where the model has no answers is skipped,
+    so its docs change is not lost: the next step of the model spans it."""
+    r, res, rm = models.Run, models.Result, models.RunModel
     query = select(r).where(
         r.project_id == run.project_id,
         r.id < run.id,
         r.trigger.in_(MAIN_TRIGGERS),
         r.status == "done",
         r.ingestion_id.is_not(None),
-        exists().where(res.run_id == r.id, res.mode.in_(SCORED_MODES)),
+        exists().where(rm.run_id == r.id, rm.model == model, rm.state == "done"),
+        exists().where(res.run_id == r.id, res.model == model, res.mode.in_(SCORED_MODES)),
     )
     if run.ref is not None:
         query = query.where(r.ref == run.ref)
     return session.scalar(query.order_by(r.id.desc()).limit(1))
 
 
+def _later_step(session: Session, run: models.Run, model: str) -> bool:
+    """A later main run of the project (by run ID) already has a step point of `model`: it was
+    compared with a run before this one, so it spans this run's change (a run that paused and
+    finished after a later one). Storing this run's step too would count the change twice."""
+    p, r = models.ScorePoint, models.Run
+    found = (
+        select(p.id)
+        .join(r, r.id == p.run_id)
+        .where(
+            r.project_id == run.project_id,
+            r.id > run.id,
+            r.trigger.in_(MAIN_TRIGGERS),
+            p.model == model,
+            p.scoring_version == SCORING_VERSION,
+        )
+        .limit(1)
+    )
+    return session.scalar(found) is not None
+
+
 def store_step(session: Session, run: models.Run) -> StoredStep:
     """A main run's calibration step, computed and stored once (SCORING_PLAN §5.2).
 
-    Against the project's previous main run, with the PR's groups: when no model has a touched
-    item, nothing is stored (not a step). Otherwise a base-mode `score_point` per model; a model
-    without a touched item gets one with `e` NULL, which is not a step for it. The run's models
-    are the project's models now, so any other model is `retired` (§9). The caller holds the run
-    (lock) and commits.
+    Per model of the run that finished (`done`): against its previous main run
+    (`previous_main_run`, the latest earlier one where the model has answers), with the PR's
+    groups. A model that did not finish here has no step at this run, and a model whose step a
+    later main run already has (`_later_step`) gets none either. When no model has a touched
+    item, nothing is stored (not a step). Otherwise a base-mode `score_point` per compared
+    model; one without a touched item gets `e` NULL, which is not a step for it. The run's
+    models are the project's models now, so any other model is `retired` (§9). The caller holds
+    the run (lock) and commits.
     """
-    previous = previous_main_run(session, run)
     p = models.ScorePoint
+    found = session.execute(
+        select(models.RunModel.model, models.RunModel.state).where(models.RunModel.run_id == run.id)
+    ).all()
+    present = [model for model, _ in found]
+    finished = sorted(model for model, state in found if state == "done")
+    later = tuple(model for model in finished if _later_step(session, run, model))
+    by_previous: dict[int, list[str]] = {}
+    runs: dict[int, models.Run] = {}
+    for model in finished:
+        if model in later:
+            continue
+        previous = previous_main_run(session, run, model)
+        if previous is not None:
+            by_previous.setdefault(previous.id, []).append(model)
+            runs[previous.id] = previous
+    latest = runs[max(runs)] if runs else None
     stored = session.scalars(
         select(p).where(p.run_id == run.id, p.scoring_version == SCORING_VERSION).order_by(p.model)
     ).all()
     if stored:
-        return StoredStep(previous, tuple(stored))
+        return StoredStep(latest, tuple(stored), later)
     project = session.get_one(models.Project, run.project_id)
-    present = list(
-        session.scalars(select(models.RunModel.model).where(models.RunModel.run_id == run.id))
-    )
-    if previous is None:
-        update_states(session, project, present, retire_others=True)
-        return StoredStep(None, ())
-    groups = score_groups_between(session, previous, run)
-    weights = level_weights({m.model: m.references for m in groups.models})
-    scores = [score_model(m.model, m.outcomes, m.references, weights) for m in groups.models]
-    if any(score.e is not None for score in scores):
-        _add_points(session, run, previous.id, groups, scores, {})
+    compared: list[tuple[models.Run, ScoreGroups, list[ModelScore]]] = []
+    for previous_id, names in sorted(by_previous.items()):
+        groups = score_groups_between(session, runs[previous_id], run)
+        weights = level_weights({m.model: m.references for m in groups.models})
+        scores = [
+            score_model(m.model, m.outcomes, m.references, weights)
+            for m in groups.models
+            if m.model in names
+        ]
+        compared.append((runs[previous_id], groups, scores))
+    if any(score.e is not None for _, _, scores in compared for score in scores):
+        for previous, groups, scores in compared:
+            _add_points(session, run, previous.id, groups, scores, {})
     update_states(session, project, present, retire_others=True)
     session.flush()
     points = session.scalars(
         select(p).where(p.run_id == run.id, p.scoring_version == SCORING_VERSION).order_by(p.model)
     ).all()
-    return StoredStep(previous, tuple(points))
+    return StoredStep(latest, tuple(points), later)
 
 
 def _scored_models(session: Session, score: models.RunScore) -> int:
