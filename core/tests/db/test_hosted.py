@@ -1394,7 +1394,10 @@ def test_a_hosted_run_asks_the_three_models_on_the_fiit_proxy(service, identity,
     accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
     run_id = accepted["run_id"]
     provider = _Answers()
-    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider)) == run_id
+    assert (
+        service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider, per_level=1))
+        == run_id
+    )
     # 2 items × 3 models × (1 in none + 3 in gold)
     assert steps(service, run_id)["models"] == ("done", "24 answers · 0 reused · 24 new", 24, 24)
     sent = {(r.model, r.thinking, r.reasoning_enabled, r.max_tokens) for r in provider.requests}
@@ -1415,7 +1418,7 @@ def test_a_project_runs_only_the_models_under_test_it_allows(service, identity, 
     _allow(service, "gpt-6-luna-fiit", "qwen/qwen3.8-27b")
     accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
     provider = _Answers()
-    runner = HostedEvaluation(service.engine, provider)
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
     assert service.work_one(evaluation_runner=runner) == accepted["run_id"]
     assert {r.model for r in provider.requests} == {"gpt-6-luna-fiit"}
     assert steps(service, accepted["run_id"])["models"][:2] == (
@@ -1426,7 +1429,7 @@ def test_a_project_runs_only_the_models_under_test_it_allows(service, identity, 
     _allow(service, "qwen/qwen3.8-27b")  # none of the three
     second, _ = service.accept(main_identity(), sphinx_archive.read_bytes(), META)
     provider = _Answers()
-    runner = HostedEvaluation(service.engine, provider)
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
     assert service.work_one(evaluation_runner=runner) == second["run_id"]
     assert provider.requests == []
     assert steps(service, second["run_id"])["models"][:2] == ("skipped", "No model under test ran")
@@ -1439,7 +1442,9 @@ def test_a_run_paused_on_groq_is_not_resumed_on_the_proxy(service, identity, sph
     run_id = accepted["run_id"]
     down = _Answers(fail=True)
     assert (
-        service.work_one(evaluation_runner=HostedEvaluation(service.engine, down, models=ONE))
+        service.work_one(
+            evaluation_runner=HostedEvaluation(service.engine, down, models=ONE, per_level=1)
+        )
         is None
     )
     assert service.status(run_id)["status"] == "running"  # paused
@@ -1450,7 +1455,10 @@ def test_a_run_paused_on_groq_is_not_resumed_on_the_proxy(service, identity, sph
         model.model, model.provider = "qwen/qwen3.8-27b", "groq"
         run.evaluation_retry_at = None
     provider = _Answers()
-    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider)) == run_id
+    assert (
+        service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider, per_level=1))
+        == run_id
+    )
     assert provider.requests == []
     assert service.status(run_id)["status"] == "done"
     assert steps(service, run_id)["models"][:2] == ("skipped", "No model under test ran")
