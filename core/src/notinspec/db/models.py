@@ -903,7 +903,8 @@ class RunScore(Base):
     """The docs score of a run (SCORING_PLAN §6), stored once and never recomputed: it depends on
     the calibration at the time of the PR. Its breakdown is the run's `score_point` rows.
 
-    `score` is NULL when the run has no score (no baseline, no touched item). `capped_by` names
+    `score` is NULL when no model has a z (no touched item). A PR run without a baseline has
+    no row (SPEC §7: "no baseline"), and neither has a main run. `capped_by` names
     the model that fired the single-model guard. As in `scoring.RunScore`: `hard` when at least
     2 models have a z (otherwise the score only warns), `fails` when the score is below
     `threshold` (the config's `thresholds.fail_below_score` at the time) and `hard`.

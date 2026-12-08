@@ -136,6 +136,7 @@ def test_api_worker_roundtrip(service, identity, archive):
                 ("claims", "skipped", "Claims are off on this server"),
                 ("tests", "skipped", "Evaluation is off on this server"),
                 ("models", "skipped", "Evaluation is off on this server"),
+                ("score", "skipped", "Evaluation is off on this server"),
             ]
             read = result["steps"][0]
             assert read["started_at"] <= read["finished_at"] <= result["finished_at"]
@@ -450,6 +451,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
         "claims": ("skipped", "Claims are off on this server", None, None),
         "tests": ("done", "L0 1 · L1 1 · L2 skipped · L3 no-items", None, None),
         "models": ("running", None, 0, 8),  # 2 items × 1 model × (1 in none + 3 in gold)
+        "score": ("pending", None, None, None),
     }
 
     # New worker/client: the successful answer must come from PostgreSQL's append-only log.
@@ -462,6 +464,8 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert f"/api/runs/{run_id}/report.html" in comment
     assert service.status(run_id)["verdict"] is None
     assert steps(service, run_id)["models"] == ("done", "8 answers · 0 reused · 8 new", 8, 8)
+    # a PR run without a main run of its base commit: no score, no verdict (only warns)
+    assert steps(service, run_id)["score"] == ("done", "no score: no baseline", None, None)
     assert evaluation_steps(service, run_id) == dict.fromkeys(
         ("tests", "models", "evaluate"), "done"
     )
@@ -633,9 +637,9 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
         assert steps(service, run_id)["models"] == ("done", "8 answers · 0 reused · 8 new", 8, 8)
-        models_step = service.status(run_id)["steps"][-1]
+        models_step = service.status(run_id)["steps"][-2]
         # the resumed pass leaves the time tests ended in the first pass
-        assert service.status(run_id)["steps"][-2]["finished_at"] == tests_finished
+        assert service.status(run_id)["steps"][-3]["finished_at"] == tests_finished
         assert (models_step["retry_at"], models_step["finished_at"]) == (None, now.isoformat())
         assert set(evaluation_steps(service, run_id).values()) == {"done"}
         assert provider.called == 9
@@ -1017,7 +1021,10 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
     assert len(results) == 8 and {r.llm_call_id for r in results} == calls
     assert all(r.cost_usd == 0 and r.status == "evaluated" for r in results)
     # the baseline: the main run of the base commit, where nothing changed
-    assert second.baseline_run_id == first.id and second.verdict is None
+    assert second.baseline_run_id == first.id
+    # nothing changed: no touched item, no score, and the verdict passes (SCRUM-112)
+    assert second.verdict == "pass"
+    assert steps(service, pr["run_id"])["score"][:2] == ("done", "no score: no touched item")
     assert (
         f"No section changed since the [main run](https://example.org/#/runs/{main['run_id']}) "
         "of the base commit `ddddddd`" in second.comment_md

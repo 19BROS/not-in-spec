@@ -18,7 +18,10 @@ from notinspec.upload import ArchiveError, extract_archive, process_upload
 EXAMPLES = Path(__file__).parents[1] / "examples" / "cli"
 SPHINX_XML = Path(__file__).parent / "fixtures" / "sphinx" / "xml-plain"
 RUN_ID = "20261119T1200Z-items-0a1b"
-ARTIFACTS = {"comment.md", "ingestion.json", "report.html", "results.json", "run.json"}
+# notinspec.yaml: the config the run read, for the docs score's threshold in the worker
+ARTIFACTS = {
+    "comment.md", "ingestion.json", "notinspec.yaml", "report.html", "results.json", "run.json",
+}  # fmt: skip
 
 Member = tuple[tarfile.TarInfo, bytes | None]
 
