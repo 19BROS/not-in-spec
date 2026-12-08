@@ -1,0 +1,15 @@
+docs: say get_hookimpls returns a copy
+
+diff --git a/src/pluggy/_caller.py b/src/pluggy/_caller.py
+index 50aa179..152154f 100644
+--- a/src/pluggy/_caller.py
++++ b/src/pluggy/_caller.py
+@@ -121,7 +121,7 @@ class HookCaller:
+         self._hookimpls[:] = remaining
+ 
+     def get_hookimpls(self) -> list[HookImpl]:
+-        """Get all registered hook implementations for this hook."""
++        """Get all registered hook implementations for this hook, as a new list."""
+         return self._hookimpls.copy()
+ 
+     def _add_hookimpl(self, hookimpl: HookImpl) -> None:

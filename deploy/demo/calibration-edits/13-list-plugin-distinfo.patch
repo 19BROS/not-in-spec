@@ -1,0 +1,15 @@
+docs: reword list_plugin_distinfo
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index ff92a70..9408914 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -539,7 +539,7 @@ class PluginManager:
+ 
+     def list_plugin_distinfo(self) -> list[tuple[_Plugin, DistFacade]]:
+         """Return a list of (plugin, distinfo) pairs for all
+-        setuptools-registered plugins.
++        plugins loaded from setuptools entry points.
+ 
+         .. note::
+             The distinfo objects are wrapped with :class:`~pluggy._compat.DistFacade`

@@ -1,0 +1,15 @@
+docs: reword has_plugin
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index caabbea..9e9873b 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -428,7 +428,7 @@ class PluginManager:
+         return self._name2plugin.get(name)
+ 
+     def has_plugin(self, name: str) -> bool:
+-        """Return whether a plugin with the given name is registered."""
++        """Return whether a plugin is registered under the given name."""
+         return self.get_plugin(name) is not None
+ 
+     def get_name(self, plugin: _Plugin) -> str | None:

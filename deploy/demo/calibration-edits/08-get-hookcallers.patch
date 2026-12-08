@@ -1,0 +1,16 @@
+docs: clarify what get_hookcallers returns
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 8c4c220..5123cbf 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -574,7 +574,8 @@ class PluginManager:
+         """Get all hook callers for the specified plugin.
+ 
+         :returns:
+-            The hook callers, or ``None`` if ``plugin`` is not registered in
++            The hook callers that ``plugin`` implements, or ``None`` if
++            ``plugin`` is not registered in
+             this plugin manager.
+         """
+         if self.get_name(plugin) is None:

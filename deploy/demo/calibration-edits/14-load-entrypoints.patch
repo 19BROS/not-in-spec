@@ -1,0 +1,15 @@
+docs: reword load_setuptools_entrypoints
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 9408914..4e48bc2 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -506,7 +506,7 @@ class PluginManager:
+                         )
+ 
+     def load_setuptools_entrypoints(self, group: str, name: str | None = None) -> int:
+-        """Load modules from querying the specified setuptools ``group``.
++        """Load plugins from the entry points of the given setuptools ``group``.
+ 
+         :param group:
+             Entry point group to load plugins.

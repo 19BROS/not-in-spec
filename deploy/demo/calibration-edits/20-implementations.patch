@@ -1,0 +1,15 @@
+docs: reword the hashable note
+
+diff --git a/docs/index.rst b/docs/index.rst
+index f2aaf95..365e646 100644
+--- a/docs/index.rst
++++ b/docs/index.rst
+@@ -225,7 +225,7 @@ which has been appropriately marked.
+ *hookimpls* are loaded from a plugin using the
+ :py:meth:`~pluggy.PluginManager.register()` method:
+ 
+-*hookimpls* must be hashable.
++A *hookimpl* must be hashable.
+ 
+ .. code-block:: python
+ 
