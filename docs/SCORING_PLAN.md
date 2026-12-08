@@ -210,7 +210,7 @@ It **warns** (PR comment and Slack) and never fails the build.
 
 ### 8.2 Model drift at the provider
 
-A provider can swap the model behind a name (Groq previews, the FIIT proxy's aliases, [SPEC §18](SPEC.md#18-open-items)). A calibrated score would then blame the docs. Nightly runs used to catch this; they are gone, so with `calibration: on` **every main run asks 20 fixed untouched items per model again, without reuse** (sentinel items). On unchanged docs their results should not move. When they drop significantly (`z < −3` against their own history), a Slack alert goes out. Whether the model also goes back to base mode on its own is open ([§13](#13-decisions-and-open-questions)).
+A provider can swap the model behind a name (Groq previews, the FIIT proxy's aliases, [SPEC §18](SPEC.md#18-open-items)). A calibrated score would then blame the docs. To catch this, with `calibration: on` **every main run asks 20 fixed untouched items per model again, without reuse** (sentinel items). On unchanged docs their results should not move. When they drop significantly (`z < −3` against their own history), a Slack alert goes out. Whether the model also goes back to base mode on its own is open ([§13](#13-decisions-and-open-questions)).
 
 ## 9. Models over time
 
@@ -263,13 +263,11 @@ All logic in `core` ([AGENTS.md](../AGENTS.md)). Base mode first, so it works wi
 
 1. **`notinspec.scoring`**: pure functions over numbers: item values and noise, expectation, PR effect and `SE`, base-mode z, combination, score, guard, docs index, CUSUM. Unit tests on fixed inputs with known results; no LLM, no DB.
 2. **Repeated answers**: k answers per item in the executor, with the repeat in the prompt hash. **Built (SCRUM-112 part 1):** the hosted run asks every item k = 3 times in `gold` and once in `none` (`pipeline.ANSWERS_PER_ITEM`, `SCORED_MODES`). The k answers are the task text, then the paraphrases, then repeats of them in the same order (`runner.executor.answer_variants`); every item of L0–L3 has 2 paraphrases today, so no repeat is asked yet. A repeat sends the same messages, and `ChatRequest.repeat` (only in the hash, never sent) keeps it a request of its own. Each answer of a choice question shows the options in another order. The first answer of an item keeps the request it had before, so earlier answers are still reused.
-3. **DB** (`notinspec.db`, migration): `model_state`, `score_point` (run × model: mode, e, SE, z, counts of A / B / removed), `run_score` (run: Z, score, guard, models, scoring version); all append-only. The project setting `calibration`.
+3. **DB** (`notinspec.db`, migration 0008): `model_state`, `score_point` (run × model: mode, e, SE, z, effect per level, counts of A / B / removed), `run_score` (run: Z, score, guard, hard or warn only, fails, the fail threshold, the baseline's item count for the warning on removed items, models, scoring version); all append-only. The project setting `calibration` (`off` by default). The same migration removed the trigger value of the old scheduled runs from `run.trigger`, and the worker's scheduled job is gone.
 4. **Verdict and PR comment** (base mode): `verdict` from the score and the findings; the comment of [§6.3](#63-what-the-pr-comment-shows). A `score` field in `GET /api/runs/{run_id}` is a change of the upload API contract ([SPEC §11.1](SPEC.md#111-upload-api)).
 5. **Web**: the score with its breakdown on the run page, the docs index chart per model and combined, model states and modes.
 6. **Calibration** (`calibration: on`): calibrated z and calibration statistics from `score_point`; the worker's replay job for a new model; sentinel items on main runs; Slack alerts.
 7. **Backtest** in `experiments/` ([§10](#10-validation-backtest)), before the score may fail builds.
-
-Still in the code from the nightly runs: the `nightly` value of `run.trigger` and the worker's empty `nightly_runs` job. They go in a follow-up PR.
 
 ## 13. Decisions and open questions
 

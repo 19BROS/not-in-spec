@@ -240,3 +240,193 @@ def test_grant_app_role_follows_the_models(engine: Engine, schema: str) -> None:
         with engine.begin() as conn:
             conn.execute(text(f"DROP OWNED BY {role}"))
             conn.execute(text(f"DROP ROLE {role}"))
+
+
+def _docs_score(engine: Engine) -> None:
+    """A project and a PR run with its docs score, one model's part of it and the model's state."""
+    with Session(engine) as session, session.begin():
+        project = models.Project(slug="lib", name="lib")
+        session.add(project)
+        session.flush()
+        run = models.Run(
+            public_id="pr-run", project_id=project.id, trigger="pull_request", status="done",
+            tool_version="0",
+        )  # fmt: skip
+        session.add(run)
+        session.flush()
+        session.add(
+            models.RunScore(
+                run_id=run.id,
+                z=-1.15,
+                score=12,
+                capped_by=None,
+                hard=False,
+                fails=False,
+                threshold=5,
+                baseline_items=300,
+                models=[{"model": "qwen/qwen3.8-27b", "mode": "base", "version": "q"}],
+                scoring_version=1,
+            )  # fmt: skip
+        )
+        session.add(
+            models.ScorePoint(
+                run_id=run.id,
+                model="qwen/qwen3.8-27b",
+                mode="base",
+                e=-0.111,
+                se=0.096,
+                z=-1.15,
+                per_level={"L3": -0.111},
+                count_a=12,
+                count_b=0,
+                count_removed=0,
+                scoring_version=1,
+            )  # fmt: skip
+        )
+        session.add(
+            models.ModelState(project_id=project.id, model="qwen/qwen3.8-27b", state="calibrating")
+        )
+
+
+def test_docs_score_tables_accept_rows(engine: Engine) -> None:
+    _docs_score(engine)
+    with engine.connect() as conn:
+        score = conn.execute(
+            text("SELECT score, z, hard, fails, models, threshold, baseline_items FROM run_score")
+        ).one()
+        point = conn.execute(
+            text("SELECT mode, count_a, per_level, scoring_version FROM score_point")
+        ).one()
+        state = conn.execute(text("SELECT state, at IS NOT NULL FROM model_state")).one()
+    assert tuple(score[:4]) == (12, -1.15, False, False)
+    assert score.models[0]["mode"] == "base"
+    assert (score.threshold, score.baseline_items) == (5, 300)
+    assert tuple(point) == ("base", 12, {"L3": -0.111}, 1)
+    assert tuple(state) == ("calibrating", True)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE run_score SET score = 90",
+        "DELETE FROM run_score",
+        "TRUNCATE run_score CASCADE",
+        "UPDATE score_point SET z = 0",
+        "DELETE FROM score_point",
+        "TRUNCATE score_point CASCADE",
+        "UPDATE model_state SET state = 'retired'",
+        "DELETE FROM model_state",
+        "TRUNCATE model_state CASCADE",
+    ],
+)
+def test_docs_score_rows_cannot_change(engine: Engine, statement: str) -> None:
+    _docs_score(engine)
+    with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
+        conn.execute(text(statement))
+    with engine.connect() as conn:  # still there, unchanged
+        assert conn.execute(text("SELECT score FROM run_score")).scalar() == 12
+        assert conn.execute(text("SELECT z FROM score_point")).scalar() == -1.15
+        assert conn.execute(text("SELECT state FROM model_state")).scalar() == "calibrating"
+
+
+@pytest.mark.parametrize(
+    ("statement", "constraint"),
+    [
+        ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+         "count_removed, scoring_version) SELECT id, 'm', 'gold', '{}', 0, 0, 0, 1 FROM run",
+         "ck_score_point_mode"),
+        ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+         "count_removed, scoring_version) "
+         "SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0, 1 FROM run",
+         "uq_score_point_run_id_model_scoring_version"),
+        ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+         "count_removed) SELECT id, 'm', 'base', '{}', 0, 0, 0 FROM run", "scoring_version"),
+        ("INSERT INTO run_score (run_id, score, hard, fails, threshold, models, "
+         "scoring_version) SELECT id, 101, false, false, 5, '[]', 1 FROM run",
+         "ck_run_score_score"),
+        ("INSERT INTO run_score (run_id, hard, fails, threshold, models, scoring_version) "
+         "SELECT id, false, false, 5, '[]', 1 FROM run", "uq_run_score_run_id"),
+        ("INSERT INTO run_score (run_id, hard, fails, models, scoring_version) "
+         "SELECT id, false, false, '[]', 1 FROM run", "threshold"),
+        ("INSERT INTO model_state (project_id, model, state) "
+         "SELECT id, 'm', 'active-ish' FROM project", "ck_model_state_state"),
+    ],
+)  # fmt: skip
+def test_docs_score_checks(engine: Engine, statement: str, constraint: str) -> None:
+    _docs_score(engine)
+    with pytest.raises(DBAPIError, match=constraint), engine.begin() as conn:
+        conn.execute(text(statement))
+
+
+def test_score_point_keeps_one_row_per_scoring_version(engine: Engine) -> None:
+    _docs_score(engine)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+                "count_removed, scoring_version) "
+                "SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0, 2 FROM run"
+            )
+        )
+        versions = conn.execute(
+            text("SELECT scoring_version FROM score_point ORDER BY scoring_version")
+        ).scalars()
+        assert list(versions) == [1, 2]
+
+
+def test_project_calibration_is_off_unless_set_on(engine: Engine) -> None:
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO project (slug, name) VALUES ('p', 'p')"))
+        conn.execute(text("INSERT INTO project (slug, name, calibration) VALUES ('q', 'q', 'on')"))
+        rows = conn.execute(text("SELECT slug, calibration FROM project ORDER BY slug")).all()
+    assert [tuple(row) for row in rows] == [("p", "off"), ("q", "on")]
+    with pytest.raises(DBAPIError, match="ck_project_calibration"), engine.begin() as conn:
+        conn.execute(text("INSERT INTO project (slug, name, calibration) VALUES ('r', 'r', 'yes')"))
+
+
+_NIGHTLY = text(
+    "INSERT INTO run (public_id, project_id, trigger, status, tool_version) "
+    "SELECT 'n', id, 'nightly', 'done', '0' FROM project"
+)
+
+
+def test_nightly_runs_are_rejected(engine: Engine) -> None:
+    assert "nightly" not in models.TRIGGERS
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO project (slug, name) VALUES ('p', 'p')"))
+    with pytest.raises(DBAPIError, match="ck_run_trigger"), engine.begin() as conn:
+        conn.execute(_NIGHTLY)
+
+
+def test_docs_score_upgrade_and_downgrade(bare: Engine) -> None:
+    """0008 adds the score tables and the switch and drops `nightly`; the downgrade undoes it."""
+    with bare.begin() as conn:
+        config = migrate.alembic_config(connection=conn)
+        migrate.upgrade(config, "0007")
+        conn.execute(text("INSERT INTO project (slug, name) VALUES ('p', 'p')"))
+        migrate.upgrade(config, "0008")
+        assert MigrationContext.configure(conn).get_current_heads() == ("0008",)
+        tables = set(inspect(conn).get_table_names())
+        assert {"run_score", "score_point", "model_state"} <= tables
+        assert conn.execute(text("SELECT calibration FROM project")).scalar() == "off"
+
+        migrate.downgrade(config, "0007")
+        assert MigrationContext.configure(conn).get_current_heads() == ("0007",)
+        tables = set(inspect(conn).get_table_names())
+        assert not {"run_score", "score_point", "model_state"} & tables
+        columns = {column["name"] for column in inspect(conn).get_columns("project")}
+        assert "calibration" not in columns
+        conn.execute(_NIGHTLY)  # allowed again
+
+
+def test_docs_score_upgrade_refuses_existing_nightly_runs(bare: Engine) -> None:
+    """No run is rewritten: with a `nightly` run in the table, 0008 stops."""
+    with bare.begin() as conn:
+        migrate.upgrade(migrate.alembic_config(connection=conn), "0007")
+        conn.execute(text("INSERT INTO project (slug, name) VALUES ('p', 'p')"))
+        conn.execute(_NIGHTLY)
+    with pytest.raises(DBAPIError, match="trigger nightly"), bare.begin() as conn:
+        migrate.upgrade(migrate.alembic_config(connection=conn), "0008")
+    with bare.connect() as conn:  # still at 0007, the run unchanged
+        assert MigrationContext.configure(conn).get_current_heads() == ("0007",)
+        assert conn.execute(text("SELECT trigger FROM run")).scalar() == "nightly"

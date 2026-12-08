@@ -52,6 +52,9 @@ class Registration:
     budget_per_run_usd: Decimal | None = None
     budget_per_month_usd: Decimal | None = None
     max_upload_bytes: int | None = None
+    # the docs score's switch (SCORING_PLAN §5.3); None: a new project gets `off`, an update
+    # keeps the value it has
+    calibration: str | None = None
 
     def __post_init__(self) -> None:
         if not _SLUG.fullmatch(self.slug):
@@ -70,6 +73,8 @@ class Registration:
                 raise ValueError("a budget cannot be negative")
         if self.max_upload_bytes is not None and self.max_upload_bytes <= 0:
             raise ValueError("the upload limit must be positive")
+        if self.calibration not in (None, *models.CALIBRATION):
+            raise ValueError(f"calibration must be on or off: {self.calibration!r}")
 
     @property
     def workflow_path(self) -> str:
@@ -101,6 +106,8 @@ def register_project(session: Session, reg: Registration) -> tuple[models.Projec
     proj.budget_per_run_usd = reg.budget_per_run_usd
     proj.budget_per_month_usd = reg.budget_per_month_usd
     proj.max_upload_bytes = reg.max_upload_bytes
+    if reg.calibration is not None:
+        proj.calibration = reg.calibration
     session.add(proj)
     session.flush()
     return proj, found is None

@@ -33,6 +33,15 @@ def test_no_args_prints_help() -> None:
     assert main([]) == 0
 
 
+def test_add_project_calibration_is_on_or_off(capsys: pytest.CaptureFixture[str]) -> None:
+    args = ["db", "add-project", "p", "--repository", "o/r", "--repository-id", "1",
+            "--workflow", "notinspec.yml", "--calibration", "yes"]  # fmt: skip
+    with pytest.raises(SystemExit) as exc:  # argparse stops it before any database is opened
+        main(args)
+    assert exc.value.code == 2
+    assert "invalid choice: 'yes'" in capsys.readouterr().err
+
+
 def _run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str]:
     root = Path(__file__).parent / "chunking" / "fixtures" / "guide"
     code = main(["chunk", str(root), *args])

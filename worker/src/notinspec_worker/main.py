@@ -79,14 +79,9 @@ def queued_runs() -> None:
         log.exception("hosted worker could not process the queue")
 
 
-def nightly_runs() -> None:
-    log.info("nightly run: nothing to do yet")
-
-
 def build_scheduler() -> BlockingScheduler:
     # The timer is in memory; queued/running jobs themselves live in PostgreSQL.
     scheduler = BlockingScheduler(timezone="UTC")
-    scheduler.add_job(nightly_runs, "cron", hour=3, id="nightly_runs")
     scheduler.add_job(
         queued_runs, "interval", seconds=10, id="queued_runs", max_instances=1, coalesce=True
     )
