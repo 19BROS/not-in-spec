@@ -21,7 +21,7 @@ from notinspec.runner import (
     RequestTimeout,
     TransientError,
 )
-from notinspec.runner.openai_compat import SCHEMA_FAILED
+from notinspec.runner.openai_compat import SCHEMA_FAILED, response_cost
 from notinspec.runner.provider import MalformedResponse, PromptRejected
 from notinspec.verify import ANSWER_SCHEMA, parse_answer
 
@@ -459,3 +459,29 @@ def test_haiku_is_sent_without_a_temperature(request_: ChatRequest, body: dict[s
     for model in ("claude-haiku-5.5-fiit", "qwen3.8-flash-next"):
         fiit.complete(ChatRequest(model, request_.messages))
     assert "temperature" not in sent[0] and sent[1]["temperature"] == 0.0
+
+
+def test_answer_carries_what_it_cost(request_: ChatRequest, body: dict[str, Any]) -> None:
+    """The FIIT proxy says it in a header, OpenRouter in `usage.cost`, Groq not at all."""
+    priced = reply(200, body, {"x-litellm-response-cost": "0.00042"})
+    assert provider(priced).complete(request_).cost_usd == pytest.approx(0.00042)
+    in_body = {**body, "usage": {"prompt_tokens": 3, "cost": 0.0011}}
+    assert provider(reply(200, in_body)).complete(request_).cost_usd == pytest.approx(0.0011)
+    assert provider(reply(200, body)).complete(request_).cost_usd is None
+
+
+@pytest.mark.parametrize(
+    ("headers", "usage", "expected"),
+    [
+        ({"x-litellm-response-cost": "0.5"}, {"cost": 0.1}, 0.5),  # the header wins
+        ({"x-litellm-response-cost": "n/a"}, {"cost": 0.1}, 0.1),
+        ({}, {"cost": -1}, None),
+        ({}, {"cost": True}, None),
+        ({"x-litellm-response-cost": "nan"}, None, None),
+        ({}, None, None),
+    ],
+)
+def test_response_cost(
+    headers: dict[str, str], usage: dict[str, Any] | None, expected: float | None
+) -> None:
+    assert response_cost(headers, {"usage": usage} if usage else {}) == expected

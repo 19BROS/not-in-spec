@@ -639,3 +639,15 @@ def test_cancel_skips_asking_a_cut_off_batch_again(guide_chunks: list[Chunk]) ->
     )
     assert len(provider.requests) == 1  # not again chunk by chunk
     assert [f.cause for f in result.failures] == ["truncated"] * 4
+
+
+def test_calls_carry_what_the_provider_charged(guide_chunks: list[Chunk]) -> None:
+    """The FIIT proxy's price reaches `llm_call.cost_usd`, so the run's cost includes Luna."""
+
+    class Priced(Scripted):
+        def complete(self, request: ChatRequest) -> Completion:
+            return replace(super().complete(request), cost_usd=0.0004)
+
+    log = MemoryCallLog()
+    extract_claims(guide_chunks[:2], SPEC, _client(Priced()), "r", log)
+    assert log.calls and all(c.cost_usd == 0.0004 for c in log.calls)

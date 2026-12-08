@@ -57,6 +57,9 @@ class Completion:
     # an earlier run's answer to the same request (`db.stores.DbResponseCache`): this run sent
     # nothing and pays nothing for it
     reused: bool = field(default=False, compare=False)
+    # what the provider charged, when it says: the FIIT proxy's `x-litellm-response-cost` header,
+    # else the body's `usage.cost` (OpenRouter). None: unknown, which is not free
+    cost_usd: float | None = field(default=None, compare=False)
 
 
 class ProviderError(Exception):
