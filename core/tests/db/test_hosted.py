@@ -1021,7 +1021,10 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
     assert len(results) == 8 and {r.llm_call_id for r in results} == calls
     assert all(r.cost_usd == 0 and r.status == "evaluated" for r in results)
     # the baseline: the main run of the base commit, where nothing changed
-    assert second.baseline_run_id == first.id and second.verdict is None
+    assert second.baseline_run_id == first.id
+    # nothing changed: no touched item, no score, and the verdict passes (SCRUM-112)
+    assert second.verdict == "pass"
+    assert steps(service, pr["run_id"])["score"][:2] == ("done", "no score: no touched item")
     assert (
         f"No section changed since the [main run](https://example.org/#/runs/{main['run_id']}) "
         "of the base commit `ddddddd`" in second.comment_md
