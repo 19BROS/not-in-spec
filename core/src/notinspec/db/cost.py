@@ -32,6 +32,8 @@ _price = case(
     (func.jsonb_typeof(_usage_cost) == "number", cast(_usage_cost.astext, Numeric(12, 6))),
     else_=None,
 )
+# the call got an answer: a failed call's `None` is stored as JSON null, not SQL NULL
+_answered = func.jsonb_typeof(_call.response) != "null"
 
 
 def run_costs(session: Session, run_ids: Iterable[int]) -> dict[int, RunCost]:
@@ -47,7 +49,7 @@ def run_costs(session: Session, run_ids: Iterable[int]) -> dict[int, RunCost]:
             _call.role,
             func.count(),
             func.coalesce(func.sum(_price), 0),
-            func.count().filter(and_(_price.is_(None), _call.response.is_not(None))),
+            func.count().filter(and_(_price.is_(None), _answered)),
         )
         .where(_call.run_id.in_(ids))
         .group_by(_call.run_id, _call.role)
