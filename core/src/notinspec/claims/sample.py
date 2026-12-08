@@ -2,7 +2,7 @@
 
 Deterministic: the same chunks and limit give the same sample, on every machine. Chunks are
 ranked by the sha256 of their ID, which is the chunk's location and survives edits of its text
-(`Chunk.id`), so a nightly run on slightly changed docs keeps nearly the same sample. Ranking
+(`Chunk.id`), so a later run on slightly changed docs keeps nearly the same sample. Ranking
 by hash spreads the sample over the pages, so L2 gets questions from many sections; it costs
 batching (`claims.extract`), which packs only chunks of one page. Run 011 measured both.
 
