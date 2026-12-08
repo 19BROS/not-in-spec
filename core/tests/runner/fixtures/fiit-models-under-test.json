@@ -1,0 +1,456 @@
+[
+  {
+    "model": "deepseek-v4.1-flash-openrouter",
+    "prompt_hash": "7b75f94df45a6d8db730570ed8ede5ed1ec9e8c8cb0b96ee117e4c1f92d2985c",
+    "request": {
+      "max_tokens": 512,
+      "messages": [
+        {
+          "content": "No documentation is supplied. Answer from what you know about sample. Treat mentions of supplied documentation as questions about the project's API. Answer in the requested format.",
+          "role": "system"
+        },
+        {
+          "content": "Project: sample\nList names\n\nReply with only a JSON array of names, for example [\"name\"], or [].",
+          "role": "user"
+        }
+      ],
+      "model": "deepseek-v4.1-flash-openrouter",
+      "reasoning_effort": null,
+      "reasoning_enabled": false,
+      "repeat": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "[]",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "native_finish_reason": "stop"
+          }
+        }
+      ],
+      "created": 1796756013,
+      "id": "gen-1796756013-vgeOqVivyWFzpyABABPN",
+      "model": "deepseek-v4.1-flash-openrouter",
+      "object": "chat.completion",
+      "provider": "Ionstream",
+      "system_fingerprint": null,
+      "usage": {
+        "completion_tokens": 2,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 1.405e-05,
+        "cost_details": {
+          "upstream_inference_completions_cost": 1.24e-06,
+          "upstream_inference_cost": 1.405e-05,
+          "upstream_inference_prompt_cost": 1.281e-05
+        },
+        "is_byok": false,
+        "prompt_tokens": 61,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_creation_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 63
+      }
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash-openrouter",
+    "prompt_hash": "a11ec324d80693a86130497e486c2ac08ece72365f8fb37a0c0a991c9f449f87",
+    "request": {
+      "max_tokens": 512,
+      "messages": [
+        {
+          "content": "No documentation is supplied. Answer from what you know about sample. Treat mentions of supplied documentation as questions about the project's API. Answer in the requested format.",
+          "role": "system"
+        },
+        {
+          "content": "Project: sample\nPick here\nA. two\nB. one\nC. three\nD. valid\n\nReply with only A, B, C or D.",
+          "role": "user"
+        }
+      ],
+      "model": "deepseek-v4.1-flash-openrouter",
+      "reasoning_effort": null,
+      "reasoning_enabled": false,
+      "repeat": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "D",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "native_finish_reason": "stop"
+          }
+        }
+      ],
+      "created": 1796756012,
+      "id": "gen-1796756012-VTWPaH8gXvkxKDPsuaKx",
+      "model": "deepseek-v4.1-flash-openrouter",
+      "object": "chat.completion",
+      "provider": "DeepInfra",
+      "service_tier": "default",
+      "system_fingerprint": null,
+      "usage": {
+        "completion_tokens": 2,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 7.546e-06,
+        "cost_details": {
+          "upstream_inference_completions_cost": 5.88e-07,
+          "upstream_inference_cost": 7.546e-06,
+          "upstream_inference_prompt_cost": 6.958e-06
+        },
+        "is_byok": false,
+        "prompt_tokens": 71,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_creation_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 73
+      }
+    }
+  },
+  {
+    "model": "gpt-6-luna-fiit",
+    "prompt_hash": "ca206aa5639d078f461b992f4e58deb1d77f0e9082c9928afc3c630ed40f2537",
+    "request": {
+      "max_tokens": 2048,
+      "messages": [
+        {
+          "content": "No documentation is supplied. Answer from what you know about sample. Treat mentions of supplied documentation as questions about the project's API. Answer in the requested format.",
+          "role": "system"
+        },
+        {
+          "content": "Project: sample\nList names\n\nReply with only a JSON array of names, for example [\"name\"], or [].",
+          "role": "user"
+        }
+      ],
+      "model": "gpt-6-luna-fiit",
+      "reasoning_effort": null,
+      "reasoning_enabled": null,
+      "repeat": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "[]",
+            "provider_specific_fields": {
+              "reasoning": null,
+              "reasoning_details": [
+                {
+                  "data": "gAAAAABrGFI17nRCf7qiC70oCLUeDainVkTeF-PcHS0jx8TFWbrgpBOJIrO7DP4FNywxHp5c-NiRlJDhjhxjIwXYp3TmgoR7uqZOhO3ivbEM1fiSUSsqT0pi8Z6BREmJgRkVefFoyy30VJ8gRpMNXKiJ0KZAtTW9q-dM6kcOkakuKIVz2mGvQ_4AJ3ZODARCLK7Q94SnXN1JInPvVZ3i0gvpZhwF1s4zxAelvyY-9PgvIXgdg8u7fbKtCxeszd8eiIMiS7cd3DoZ08xFmqmAeth_QzY5xskbuimGcWDwlBBEkqsW4lB43y3_5eQ2Fbz-svmy3w2sd3e2FFBQrkC6dyzcesVZRiTmWiT_xLT9rJq2eaSNIOYj4JxE9YxFjXBf31VJitsj88K_0cQVhDcvY3CyTJJnKxDVdQmOQHo8KBHzBVG1hn1dPFvYjhEgQfhoaCoiOtfVhiVA2keHuv3dudqItq-V00NXJZG2lKjgbUJP9Si7KmvtQE3_nuv8ufLbQpHvc6YV6FolUjvqQ0RJ68YGpK4-Euv0g1SggW-BuyV9BP9VuVZLlkwvL0j-ZSKONqtIQI4G-Ml9LG-10_8jf5EwMpuR1dRa8paRx9Yfmpm-sN4ORd-Tz0I0BsVArGdZkFBD402hJD5xNArfXrMfpcDsPjmm8rMPNzSX1T8YoZzAUvQbxAGIMqqFCCFy8GyeCCpyKJMeGeYHsk2TJk-TJ2AlsR08bJjsKtl_WKd1EqvrRqtLEas_69vq4VwWLRwzPe_AFNHpHiw410JybTVZycu58woglBHFYcEp0mM392LcolacXpkI9T4_dhwMTTTfskl5iyUyLAX97Gxvw3bLJ-6-J0fkit2R0PWn04BKxdtYQNtnR_tS6dj9qBA_K99E6xYBSoLleC3_j5puJnh88y9fNOf8EZf1NAgGdrEn95LE4ixpNJrl9SWOLQz4dMqdSsKHdFZM7pFnBSbAMaLG_UOgkvlN4AE8Bc7PxRFJwEHPbKNNfohszozi9dqW-yh-lBKq-7QWE8ht5GpgZrAJajDXE0hEhqF-fsevqlGxfzVv47cCBdkI6XjFGeH8TixsdlShk-JXxiieEvltTyLO_zfCJR8BDppIWl6xD756qudEddBLWSy4j4qrFF3mlBT2A4V99XO0Ajw_03i0YvLQwSrvMRpLHaD-BHn3-ALLQeOlFvxlTBzFrKiC0-xVEFFtUlt4AzKWNRZuAp0dFKC7AoXhPXAJVLSvsIQ3PDvh6ozv5_x9RNGdzZyCzw1YTmDj46F774Ikmlk6e5bkv34lzS6kHvrL5VgQUWjekmn_vS-NBr_r36P5pj8aYMVhrw6cXc1b65SkSOSCurbjX0Y8oAFdmsVnQcGneD6TVpebETlL4EJV6Pbl6FgwM8CRtFAkbUWWDl9fKQGzxGGvUlIwUgeO1z9IojPgLCiq10BDfxgfRPn-3siVg1qV_RmcrxGq1uhM1mw0TD_lkGo7n_n5-C0PdAByvYJxS20XbPU-ad9eRdJdAnUUX8L7J_fhCTScEi6WJsTMvFgzDioHROSUdtpvTJtAD5p3dGovyvq0YZNiIHlFuJghIUkLSV4apKhf1fRr4Kr_ayhlW-RXRLogJAq5F6mbaGZS9xcs56s04Hy5_wWlzoAVioLzDFt5a5Bz6laxJUxS4j3zI6oJxgsJ4-qy_Du5L5SULbobzHhw-aSMcyxXPekU8mKjCc_ihYTBjnJwpZ9Kwtlgv92g5HSg7MqWvgXHbfK6g8Z9xvPd1xsO6qXoV-WRhI7cMW8YPmXYOWSsRvrAckGQ-2DZDuWVkUmF2lONPLWisdJq-DDWY48wBb5YiDvr3W9LGQ5QgO8qpvq1_z8KzSeqOexe6HZbZj5XZCKHEYNWN1U_tsQ9x5laH8UhD2RmJpOwyckPEr6BywLS8UQD_Ca-S3twZ0qwn-hptQuJh5UCcKLpfjMHnSo5NNULckaiVT6FYDZH-piuEDwPq6JUfI-dlsWeYt-u4GINBhWpyw2TAtCyqJKwkmUIODFc3MQ2jnLheOBQyaXERkkSV4271qQFEL68nkNw8IFWnlYsn9XUxdKKs0h3j0P9OIf4-kDiNptB29HiR7XqJLnXLbzdV6AglH5yonWxm8Co17PSwnPgqURwUKXFzAmKXwHaADc7SHESbB9tjJM6F0945MQqK7Lsqmi7P45s_lB9pRlCCwKkYMa_A95amzjja5JtI1M8263-YgZqEgSKnzGUi8VhBeXktYkuyNidPuk-vGabC6LCD004kEFAj6gPKglMH4PVO6cb6aWWK665PkL3OijKCoSNgI9jsmVzAng_BrLsXDq2btBrMzGP1yWAwJ4gioldhJYrzwdG6jb8pwed7muzNt8Ltu_vSvgoR7g9QMhE2ZaODcgDehZoRDtp0Na2s_P9e8RwVVryt_5SzDi4jy-RNw84QMGar6x8kNtCxlOTJlIRZCRjq5HjbyrkT1l-Lo9nH5rjh0-qkJ8NEszkR-A7ymiQmRjXMWlVRzrDK8oo3PJcYQL566Era6bJYEP5GW503U6mlOUSrFnQUqb7pHm3SVVRYeserVdLcB7hP2HvToQTwIcY1zrhwIiYCMPjKCrD3nmE-Zu3rhR1EtDu0Sqog-W9p_AdeMo-pAJiXLhcX7LkWsS6I6-oV0wJo5CHslilEckvAgMMe4YWlGx75rpDAeLjG6q5GhVNA4cvUEBIyz6WVULlJaKLZSrHa-7FWNBchEc8G4zcwD8KIsG7gQ8TPP5nDCb8gkFtdquFYz2XD3mZ4IgMW3VA5hNwRytD_sPHUaMQwdA7_mGQ6N3cPsKe2jefCuzFSS8Z1lZdwNhohyn8Dn8qbf45_kyz5cFvsiKYKpopKlykIFEJwKGWJqpSsiTzkgcgvdV9Tea_qt3gearu53bbD807SebUJuowr0SrIRSA1Nuu4fXTwMQtS2xSdpRwrpMA_K6sghakuSQ8Qs5A2UqDpZRW2LdL4TaGBkzgxCGSAnjMsVQNlY6s1UR1oDsAEfA488Sa3jFb7cA-d-6f7pMgEZum9vM_n5GQZVERtGOUhQmxGOXUUgqYxPPBWcsR0dDSp77YWYQ34g_LQQAzxOV4UwausdUN0TnrzsQzOp73vAhfKRRZryIUTQ35QEm01AsqNgarVI3ZpHpLmXmJt-S-PfJMKdp1fFLOJl0_4_Ibt3t8huAgAoqOcOhLGGidIl5E0TQBTyKdbctiHiDYk0U-j-kCKr0WE0x3E-ZslMpM2uMMh5KhJJ1Qew_svlqLu6wSYjko22h5tSGNFTdWy_hNbEH4rzeicWmoDH0HNLwhGgECv1DUPFlK1eiCiJ7aqeCgnYB0omLuuB3IEBF1jbdUTEb86R35ZfGDYtAa_sRQF_uEm1wc1CLf6sQE1mNy3z3tEYquoK92IHZCVEhOLxELR5ZQlXXfJbm1SpPp2OXKWkS24s2gpe1Uf3R8jMvdHWZwFL1dQXBrXUAeNR2sBXznr0IS8II-lZ1fzN0wBbuRJb9t2lXsE2Su_s-xS71nC6P9vAOLiHmkYwJVaZeOH8WHoUzl2Vi2Vm7JfAnzEMwnVc7pIE1z5qkkFae9F-rizqEGGNbzRTBZYuEo1sY1ZSUEoVld0DFTKYy7Ztbi9DLarG0r8LBx-8w1E-VnRcu3o_dC7aeanIVk69k31Oudc8G7bWA_mxg-b5cMRIvdoSxKykcuPMj81qBvsRgkfQrGuAL_nX73NMPp71hWMH9_sG82CcFzccNkdjB_1ZvXgEM8j71jcRcCwYBCVyBannZKLICV3zE_dmpJZctvQJ7kbf6w-0ja7qby9GMlkZEbkfNn_wlY4rSAah66MefLjf0vzfvZZdKEynkwjKobPrbeFG-t1XJhbJ316A2XkC8cYg0crtGp3U3o_yMkd3GDeJPnw8beREtAdzLlesRJTewD1UBCKPhYxZSWmizi5HBXZZwUY5iJx30djwdx9K-l9UUa-Da6HNTJ5FSLe5oHRrKLM9K-itkrQDTAHGXPgWyLSaGBuY5m2YON8JuEN-PkNwqaaHdGgjQYXywux-2yum2QVnmyfY1OGiCbZktYVS2XziGpMbhwHk0h6P9Wbm1Dwc6ShsRDD4fX6cFCcBCb1pUdhHwghidma3yp7SpV50PLuQnV-Yb4fMABMejI1s4-CXAHJtso2kwxHee6LQ05z3Dnvp-7A-lDpAD84QlZ2gCUhV3RWnC3xQ-DyUg5KlzEiVL01HiD8MbOq4hdgIw6p9jgIGc0-Thu4Ts7hBcWtK3MWjZwRAOQpXYfn-IxibFybsMSafkKpM8oAejYmhayDYjNhbmdPLpLxrQ-fxNWdOOB3j-nH2WMt4oUuoZbzYJKLph0Y9LzdpJUuHVogF-df9LvIcMOa658xZRPFBNCnaau0umWJogsLBPtkU6J5yUAs1wo2wrWQ0JAy_Ksp4RYif6JRYU-NqDKjYDScImnM9aW_abQ-yqPvfwgmeCJLZPxJ3MaHxp6SHDl4wzfpU2WSp3wM32TfLS84eFxP8iLChNqfe0izZ1y3UoiTrVcZc3oekIXHHfwLXXAaK59-DFkGdA6okfkEbk6ys992ukAKcG61imIi5zTxU2_pXGMHaZ6Yu5u6GlzgSAUakVIz_lrqGCKE-xWfTmrhmbaXSVYZql_EN8lGqRCUt6wzjGOdPNfrQDUWa7GtbJzWpHeaPLfWZ9H9hh_Sa6T7RNmyJDXGeVc6yMLG2AXNPoa_ee3ES5pCw8PjfFQwHnu3ofgCobZNphpaNtPS3TT8wnyhRTF66GOi0suzGqapHPeKMNjPEPP8K0vcBpl0Hg7etfuJtK0IPo3BsFuQK5UaB0OxtJiUk4ENBBhuQdRgVZbn469q5wuzDaj8JEptYVcckepGuJ78MwYWH1ALcOAvrfdIpOw8O4fApmNxFwbw3aBUkmhCiGRhUtBtcpuS7p6IROIaJ33RAG0morRWDGH9e79vkndQnPbzbU=.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC02LWx1bmEtMjAyNjA5MjJ8b3BlbmFpIn0",
+                  "format": "openai-responses-v1",
+                  "id": "rs_055034bc10611773016b185233c31087d1839c7e6f430b0559",
+                  "index": 0,
+                  "type": "reasoning.encrypted"
+                }
+              ]
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "native_finish_reason": "completed"
+          }
+        }
+      ],
+      "created": 1796756019,
+      "id": "gen-1796756019-d6n72tufIkyM32Yg2TPX",
+      "model": "gpt-6-luna-fiit",
+      "object": "chat.completion",
+      "provider": "OpenAI",
+      "service_tier": "default",
+      "system_fingerprint": null,
+      "usage": {
+        "completion_tokens": 179,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 172
+        },
+        "cost": 9.59e-05,
+        "cost_details": {
+          "upstream_inference_completions_cost": 8.95e-05,
+          "upstream_inference_cost": 9.59e-05,
+          "upstream_inference_prompt_cost": 6.4e-06
+        },
+        "is_byok": false,
+        "prompt_tokens": 64,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_creation_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 243
+      }
+    }
+  },
+  {
+    "model": "gpt-6-luna-fiit",
+    "prompt_hash": "f9184b5e52e837b415437b39726a9bf97d090708d3dd6b76a850012a4310f8ce",
+    "request": {
+      "max_tokens": 2048,
+      "messages": [
+        {
+          "content": "No documentation is supplied. Answer from what you know about sample. Treat mentions of supplied documentation as questions about the project's API. Answer in the requested format.",
+          "role": "system"
+        },
+        {
+          "content": "Project: sample\nPick here\nA. two\nB. one\nC. three\nD. valid\n\nReply with only A, B, C or D.",
+          "role": "user"
+        }
+      ],
+      "model": "gpt-6-luna-fiit",
+      "reasoning_effort": null,
+      "reasoning_enabled": null,
+      "repeat": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": null
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "D",
+            "provider_specific_fields": {
+              "reasoning": "**Interpreting project choices**\n\nI’m trying to figure out if we need to infer which project sample to select from given choices. It seems the question might be corrupted, but I think the answer is likely “D. valid,” based on standard quiz formats. The user wants just the letter, so I need to clarify: the project prompt lists options “A. two, B. one, C. three, D. valid.” It sounds like they expect “D” to be the correct selection based on what I know about the project sample.",
+              "reasoning_details": [
+                {
+                  "format": "openai-responses-v1",
+                  "index": 0,
+                  "summary": "**Interpreting project choices**\n\nI’m trying to figure out if we need to infer which project sample to select from given choices. It seems the question might be corrupted, but I think the answer is likely “D. valid,” based on standard quiz formats. The user wants just the letter, so I need to clarify: the project prompt lists options “A. two, B. one, C. three, D. valid.” It sounds like they expect “D” to be the correct selection based on what I know about the project sample.",
+                  "type": "reasoning.summary"
+                },
+                {
+                  "data": "gAAAAABrGFIzYyDFm9MKP7NpKJihFO_UXylHStcWO0L3Kl-Z67-Uc3amS2GBbILxusWVWtT_z1nRfi9CwOYtMsw31BPoLfzs95iju0ucVlbmnok5zG3u0r3GwiMVlz-Ol_-NFWJzkW1fvYr9LkKDzfZwG_lYL_DUJA1_qszT3CtPRXpCRLXtsbsLT7EUYIUCZi_2ub8cWA9WzfD9Ezk3_ickZMuPLKSe2IwoFhipc5oPiM7zTIQXghII5JNf24s6f_7eKEP3MgJAexDdUAr093GxGo322wId7RPSj3teL8FD_TXeCdUYnW-4z8C61jcSj9MUSMijheG4CoDjKMrKyDFyT_GdiJvYv7VuhRJC0WXlF0re6cX5gTVum_1KZQzybAuLwJVjlZK4TYCE-BVD_E5XFNNTCdE9uXfbH3R74wW9fV4n_AXUY9fXmKR-jMZYIO64g9NGXCiWfbCx2Ugb7uqCJCJ5WLZeFih6s2OALlc72325MfotdUHlwzxVppSwjiZPdiXY0EuTqkYhQnPQkKAakrB7RntONoUImIuYOLC8hYbE1PL90O4sOn7L5deIDn7mApQnl_mpN_2w7vaOmpip9oEb2Focm-V8cS6o7CZeNfcnMhE6G8Pns6cMM3U9wVuxn1MHHCeLMKlLptRl23cYtysaI7G_GzDErCAVUVrZzcer19MxhCNeawm0Fn5IrdVFttQykjWNjpAhX3Ym8rJibyEWIa64ZMz_M6kQalerMGfBwE6fwus-vOrGvnR7u0_ESmbnXwZ-lOFAb_L3-cGl_zkoDcb-zgcwC-tjCXC0TT0ks-MY4Cq0iaPh5qEoZmGUOYVgD21348WXcJfIjLBoJ1GF6JCQuqn61QNyBhR69nC5GPnIhCqsX8JjVd8x-jUFR5MK2_0qeOpmGHJ7pgZihjQgx92Tqh4U_UMuQ-sgHElwuObNzaDivUz9KeC4vfeGQszcFFqFubGZtbNUnckRVTo6xxJg2npR9usMG8OPrzDfhr5gSKNmCppTGiqH-aTyfhbiJxaSRjgSusfcwYzQkmMmoiqMdjZqu8VjXbeHrC2JHpt-8GtZSzR85Mmoyr3NazptKx8j4GclxKcQ0G_2POAr-wz8TVZ8-SONmHozJitBRo1bmcAwcsp6JpCvm6c6DGUfthmEGkVLuiEH2FiXEsklo9jXWIDqWo-FA1hJ_CKzw8M3-0Ez69BUpUa8sZAKgswMVmFdX3MWJpapMup-u_Gh_qkhUWoFsKUfISQnOzkKNeU9iAtlqiHgow2xD5cokb78_Xiq7Ib22a5f0fxRT91TLG9ohEE7TA8--XXeBfOaRVdqpgF7A3-BDWr8IY3PWfLc-qvr90aQjJzMAbhtZlCiSWt8LJI1b49Clj2nsedYTK06rFhTnZZ4a-RkmwWOKT-vhgMAvw3eujgWXHJdCax9k-RgXUo2EpmFVlv2UfQk5pa4bHp-n1a0D754fqubI8JP7aG0hSFqE4ISiGLHjvbO9eoWhJEalvcH5HUuJWXVC2vh003V6NJ-M-kd9jIAkXkS5LfXnRZkb3eXw7jF5112F1n07CxrCe8jDlXo41CGEqbUpnHXGuELwmtiFty7MerJk4oDTsQZQAkuYYZHuJ8rc0BkWjDdFUtsxs24Aoi_6_r8f_rdFu2vUiTie2uuJNjz5Me9sh9JMow_W3GKc_1SGxjs7juJuy6lGFMaTUj8P8dlQ6eAMWJx1Rzn9IMdNihHdSxGM2Pvqy-LW35DpMOhFnWmc3xzYWkHKLbkDkNhubq1uTDI0P_1p_u6yw8oLfIDsMklgm0JJKC_bJzTmlnQQkkMqo6_H2_i4y5ArW9ekgYXwX_HOx5Pvqqzg3y2UHzWu60gfKwjtwbxXpLqKtPTq8c-UkTGA5rgRPJ_DwkwaJcbpSS8jq1W6gBylTOrixu_rNTsyaem-i6KdlRpmzKYsUktD_gfIR5-WhbwRQq8F3bk48YyrfY-qULtTCwFIEfqHkmfYY1YVF4oxAYSkvcV5UcL3iJXUx3Tb8H5PcPYkcWtNvPmPoLJTZmVZdynqbU9S2vS__nrb0f6HqzaVUSyiI6vrFl7QjOUjBGJ2kx0nXGO_JIBUL_ZEi0hgIkgElcSk9GcKDrW8vwfEl1qqYfOBwR-oswwP-DVVuA1ttttpLBG11vcIJj8VERA25m5eJ_ST6dYfGh2-bCR-F4qVXHPS9w-IV66kiqZagnnVCcBzIO-Q7b3sImxvp55xFtEfefCByVsBYRNhb9LQFckJvEVfrlgv0f-UJejNUVfmf_fdj6uSdDyPDK39XF7uDuhFPCrZ22vFKZTQbjqAF9Kj5BQB9BgC6H7Dk9i33FsP2epY8tNLXqmZmOyYj2M-i_BAS9xlIBftoo42F9DSyXvbwpfWKJWvegyER7Ogyj3LeSCkyCz-baF3a3b0qdzM95HsBL2qY94qP8sbcPSnBCMc4BXcUnfI0ax685wB-z54tVnAUNRknjFydOYrbWpHYqrrMkT1cN22ZaciAJlW4A8D1zb-WoJHqckoNtVQrw3TrHM5J3HAuvvnt33u8Ri43p6HfUClLHD4MUZn0uXogPECVTbwDNqjM2T2ppHJooFb8IhBDDkrlCu4fMEtH3Jcw0Ty2t6guGQodJF-Vqampad749fGzecBB3ATkYr49ctQBe_KsuQT8kvHEbMmNKVF4pallmZviXxiVj2JGwzz2LNyvQyL7Y10MJDGMfoaf4iExkmFhZFzLJ4Mo5lAPHid1HWXkNFYmqm2bgLD7Ddi_Hyzddqrl-MyXYlaxiDeO-XOflJbiL9SbAbC6KitEAVQqLl31VXX9yls0YKIy9pgZfq6-FCI3sWPfw_OiCmyTtm2jIp9iA_Zs-E-_lgUTCaRD9xuzp8sSE4Om58PmNSpdPpdPVhkqqIxFw_VHp-vkOEJiGB3MVuOX9JWXfkXSLqvU57ZhE_eEk2yNRDecpNiq2Rx6AkFfHanyJbB-5qt7GIrEwrkCKPebifJuvi_Ma8nrc6B6Lt8pXqVBnJa5huli1pN6LNODN6vc6n4-TVruXFzRcPj_PfHuS9UTbGnmWuLbsqe4dIIGCPpSOqfvHxsf-fCWFpoRO3SCvMAp2gnn2Y7D2V180BGiIKPFN-mJdQ_5eGMp3Isp9YyGhnwEkoTyyhjU_J8lqW6jsIAxtzJJfoL7lD0uK5LuK9B-Sbhx2N86Oii6cK8G5KrVvNDHJ6yWcae9OO2UCWFF86SnoxbZ3yB-Am4qq-rSotwnoE6BD0k5uyjO9F-sBXYhsXWIPnG4PzWUWmgKyQguIulpYziz3WBVMOdTn-AuBmI3_u-fo8P1cSJJAVXo2wDBJjMqUh__XMEpQg_1gChAGpNY2hpDN5ZP9KDlTmL1Q9Wz_ccIHLzKVyAktzriIeJ--o3uyIU6LysSkXuzGRXFyXFYsjZU99aZB5fvesJEVRuBCcWPfEF7SRdy1kvFKKpMOiZicTymrawEJcL5wAA74-ciR9nZqKs0HpdOhJYOWozxTcwyWYqp5bJpM8cirnnTEqwoNDJLdvYcWu2kcbtPOAaYSLoiSJFTkA9LxJb848GcaDY4qCqkPF1R63qVYjXE7hbyAnf4iwzXB3ZfSQndDX6fV3fdgQpRQ0jOzI0b5456fq-ZPMe0pO7OD45v9vLw-qv0aqtLk0Qc8tEkUL7_QMAbUB0VlXE39SWbYMi5FcB6bL4u-_oJ27EHvcEluVUwqIMJFO84YDRkYcqBfPxSCZgzNVWE50nqf7yMzAKBzb9WnJLLUZx43ZL5XkegjVRjz9bJVgjS7gp8qHtEL6uRhv1z6iOoAjI56ASKG-HquCkmo3CSvwOINhCEmT4zqTQ49FijkAvBfHCPxQkP3lwDuP3EIVcr4lU6NG3w7692izgkNZQW_OLRoL5n7I9781fGX6rc0dS947PfB-wzUQwmm9PyZwDhibexhyq0FVAlA-zLNtUz5VwE_NdIuIa7zHa3GBFqOJyvOCcxjvIn20EGtKWr5SUxAf6PvpH62cnQCkvQclEI6O0waOwxEVZaKW0W16FneTrzs9lGsCaZL7rnnj5-IkD_4gK9zTYQ9tbYCzXq_XU5D1pTooW456_VbsMs1wi6cbQ7HTJOZ9N8vVvBtSwDjzPR4AV4OgsiW2jszciO5vxGSpVfe65qEgupOGLo8klCz-3rdF0_ND845IS66Cxk9QqlU_-3LLWiY7NCpdTsdSea44ghvhKAp_vmPuxaLCr-TuxaoIHIN1nru21L6iNetLYzimLRs1NIGiVUOs-N5-of28B0rsMoKlB4sEoWBqrY6fZmYMszWMe3_H6Lb1w21yK5kc-461NSeP1Ug_rujm52hTzZ16Tgr1KMFHq1P7Z44QezZ8WpKmiiC9f6MgVx9xe-xE20JYM7t2hbYfM3SmbgQvrWsNBGD3ojXKpx86h2W1UnZwBM4zuh1Kzctmcfbl5QgvsulpifT9uCZHpSHwHmOIJgOm9dmp_-Z3ubVeahkjUVJ1tzLB5qtI9PxQ2AknsmuZzgmSU8Q9grFmqula4KfLvy5EqlNxyTPjxeq3z2toqeBaCNBGgF7UuKEisPSyAnSqsQ2KlipfN6qg5PVAoRYjT5zO_zB08OEO2M1w34VLjiZaYSmKbKTwjH8iR_xmHnEI24c2S6tE3w8=.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC02LWx1bmEtMjAyNjA5MjJ8b3BlbmFpIn0",
+                  "format": "openai-responses-v1",
+                  "id": "rs_09366f3ebd192199016b18522f517087d1a757d520b115a618",
+                  "index": 1,
+                  "type": "reasoning.encrypted"
+                }
+              ]
+            },
+            "reasoning_content": "**Interpreting project choices**\n\nI’m trying to figure out if we need to infer which project sample to select from given choices. It seems the question might be corrupted, but I think the answer is likely “D. valid,” based on standard quiz formats. The user wants just the letter, so I need to clarify: the project prompt lists options “A. two, B. one, C. three, D. valid.” It sounds like they expect “D” to be the correct selection based on what I know about the project sample.",
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "native_finish_reason": "completed"
+          }
+        }
+      ],
+      "created": 1796756014,
+      "id": "gen-1796756014-yDjHUJc8F3ycsvcpvnHe",
+      "model": "gpt-6-luna-fiit",
+      "object": "chat.completion",
+      "provider": "OpenAI",
+      "service_tier": "default",
+      "system_fingerprint": null,
+      "usage": {
+        "completion_tokens": 165,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 158
+        },
+        "cost": 9e-05,
+        "cost_details": {
+          "upstream_inference_completions_cost": 8.25e-05,
+          "upstream_inference_cost": 9e-05,
+          "upstream_inference_prompt_cost": 7.5e-06
+        },
+        "is_byok": false,
+        "prompt_tokens": 75,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_creation_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 240
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "2c5414d2b9ec88a1e4a825bcda4098570ac3a659c4e514ea01a9926efd24771b",
+    "request": {
+      "max_tokens": 512,
+      "messages": [
+        {
+          "content": "No documentation is supplied. Answer from what you know about sample. Treat mentions of supplied documentation as questions about the project's API. Answer in the requested format.",
+          "role": "system"
+        },
+        {
+          "content": "Project: sample\nPick here\nA. two\nB. one\nC. three\nD. valid\n\nReply with only A, B, C or D.",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "reasoning_enabled": null,
+      "repeat": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "A",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796756021,
+      "id": "chatcmpl-9688d92560a61868",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 2,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 83,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 85
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-flash-next",
+    "prompt_hash": "9fd1cd5cac6875607482ed215d9cd0e67efa843c735b29fe84141e1f9c109c98",
+    "request": {
+      "max_tokens": 512,
+      "messages": [
+        {
+          "content": "No documentation is supplied. Answer from what you know about sample. Treat mentions of supplied documentation as questions about the project's API. Answer in the requested format.",
+          "role": "system"
+        },
+        {
+          "content": "Project: sample\nList names\n\nReply with only a JSON array of names, for example [\"name\"], or [].",
+          "role": "user"
+        }
+      ],
+      "model": "qwen3.8-flash-next",
+      "reasoning_effort": null,
+      "reasoning_enabled": null,
+      "repeat": null,
+      "response_schema": null,
+      "temperature": 0.0,
+      "thinking": false
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "logprobs": null,
+          "message": {
+            "content": "[]",
+            "provider_specific_fields": {
+              "reasoning": null
+            },
+            "refusal": null,
+            "role": "assistant"
+          },
+          "provider_specific_fields": {
+            "routed_experts": null,
+            "stop_reason": null,
+            "token_ids": null
+          },
+          "stop_reason": null,
+          "token_ids": null
+        }
+      ],
+      "created": 1796756021,
+      "id": "chatcmpl-9448d760b68a2519",
+      "model": "qwen3.8-flash-next",
+      "object": "chat.completion",
+      "system_fingerprint": "vllm-0.1.1.dev50+geed1f3d0c-tp4-ep-e71c4643",
+      "usage": {
+        "completion_tokens": 2,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 72,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0
+        },
+        "total_tokens": 74
+      }
+    }
+  }
+]

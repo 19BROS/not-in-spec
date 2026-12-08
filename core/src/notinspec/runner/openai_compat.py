@@ -138,9 +138,16 @@ FIIT = ProviderConfig(
     per_minute=20,
     per_day=5000,
     per_model_limits=True,
-    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both), Luna 2026-12-07
+    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both), Luna 2026-12-07,
+    # DeepSeek 2026-12-08 (`models --probe`: ok)
     structured_output_models=frozenset(
-        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"}
+        {
+            "qwen3.8-flash-next",
+            "gemma4-26b-a4b-hpc",
+            "claude-haiku-5.5-fiit",
+            "gpt-6-luna-fiit",
+            "deepseek-v4.1-flash-openrouter",
+        }
     ),
     timeout=900.0,
     allowed_models=frozenset(

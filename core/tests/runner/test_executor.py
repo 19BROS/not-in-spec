@@ -702,3 +702,33 @@ def test_parallel_models_answer_at_the_same_time_with_the_same_results() -> None
         alone.results, key=lambda r: r.key
     )
     assert len(calls.calls) == len(together.results) == 3 * 2 * 4
+
+
+def test_the_models_under_test_on_the_fiit_proxy_answer_as_recorded() -> None:
+    """Real answers of the three models (fixtures/fiit-models-under-test.json, recorded through
+    the proxy 2026-12-08 with `model_under_test`'s settings, no docs: `none`)."""
+    from notinspec.pipeline import model_under_test
+    from notinspec.runner import FakeProvider
+    from notinspec.runner.openai_compat import FIIT_MODELS_UNDER_TEST
+
+    fake = FakeProvider.load(Path(__file__).parent / "fixtures" / "fiit-models-under-test.json")
+    run = evaluate(
+        "replay", "sample", "2026-12-08T20:00:00+00:00", "0.0.0", _choice_and_list(),
+        tuple(model_under_test(m, "fiit") for m in FIIT_MODELS_UNDER_TEST),
+        clients={"fiit": ModelClient(fake)}, results=MemoryResultStore(), calls=MemoryCallLog(),
+        modes=("none",), parallel=True,
+    )  # fmt: skip
+    assert {m.model: m.state for m in run.models} == dict.fromkeys(FIIT_MODELS_UNDER_TEST, "done")
+    got = {(r.model, r.level): (r.status, r.category, r.answer) for r in run.results}
+    assert got == {
+        ("qwen3.8-flash-next", "L0"): ("evaluated", "wrong-answer", "A"),
+        ("qwen3.8-flash-next", "L1"): ("evaluated", "wrong-answer", "[]"),
+        ("gpt-6-luna-fiit", "L0"): ("evaluated", "success", "D"),
+        ("gpt-6-luna-fiit", "L1"): ("evaluated", "wrong-answer", "[]"),
+        ("deepseek-v4.1-flash-openrouter", "L0"): ("evaluated", "success", "D"),
+        ("deepseek-v4.1-flash-openrouter", "L1"): ("evaluated", "wrong-answer", "[]"),
+    }
+    # thinking off: two output tokens each; Luna reasons and pays for it
+    out = {(r.model, r.level): r.tokens_out for r in run.results}
+    assert {out[(m, lvl)] for m in FIIT_MODELS_UNDER_TEST[::2] for lvl in ("L0", "L1")} == {2}
+    assert all(out[("gpt-6-luna-fiit", lvl)] > 100 for lvl in ("L0", "L1"))
