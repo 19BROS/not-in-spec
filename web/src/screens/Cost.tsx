@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { getCost } from '../api'
-import { num, usd } from '../format'
+import { num } from '../format'
 import type { RunCost } from '../types'
 import { Card } from '../ui'
 
-// What a run cost (SCRUM-117), from GET /api/runs/<id>/cost: the LLM calls this run sent, by role,
-// and the answers it reused from earlier runs. A call without a price is not free (Groq's free
-// tier, the FIIT proxy say nothing), so it is never added to the sum as $0, only named next to it.
+// What a run cost (SCRUM-117), from GET /api/runs/<id>/cost: the LLM calls this run logged, by
+// role, and the answers it reused from earlier runs. The money texts come from the API
+// (notinspec.cost), so the web never formats money itself. A call without a price is not free,
+// so it is never added to the sum as $0, only named next to it ("unknown" when nothing has one).
 
 const ROLE_LABEL: Record<string, string> = {
   'model-under-test': 'Models under test',
@@ -15,18 +16,6 @@ const ROLE_LABEL: Record<string, string> = {
   'round-trip-solver': 'Round-trip solvers',
   judge: 'Judge',
   decision: 'jev (claim checks)',
-}
-
-function priced(cost: number, unpriced: number): string {
-  return unpriced > 0 ? `${usd(cost)} + ${num(unpriced)} without a price` : usd(cost)
-}
-
-/** The total in one line, as the PR comment's header: `$0.031 (120 answers reused)`. */
-function costHeadline(cost: RunCost): string {
-  let text = usd(cost.cost_usd)
-  if (cost.unpriced > 0) text += ` + ${num(cost.unpriced)} call${cost.unpriced === 1 ? '' : 's'} without a price`
-  if (cost.reused > 0) text += ` (${num(cost.reused)} answer${cost.reused === 1 ? '' : 's'} reused)`
-  return text
 }
 
 /** The run's cost by role. Shows nothing while it loads, or when the API has no cost for the run
@@ -59,8 +48,9 @@ export function CostCard(props: { runId: string }) {
       title="Cost of this run"
       sub={
         <>
-          {costHeadline(cost)}
-          {anyUnpriced && ". A call without a price is not free: the provider did not say what it cost (Groq's free tier, the FIIT proxy)."}
+          {cost.headline}.
+          {anyUnpriced && ' A call without a price is not free: the provider did not report a price.'}
+          {cost.reused > 0 && ' Reused answers come from earlier runs: this run sent nothing for them.'}
         </>
       }
       flush={!empty}
@@ -71,26 +61,30 @@ export function CostCard(props: { runId: string }) {
         <table className="table">
           <thead>
             <tr>
-              <th>Role</th>
-              <th className="num">Calls</th>
-              <th className="num">Cost</th>
+              <th scope="col">Role</th>
+              <th scope="col" className="num">
+                Calls logged
+              </th>
+              <th scope="col" className="num">
+                Cost
+              </th>
             </tr>
           </thead>
           <tbody>
             {cost.roles.map((r) => (
               <tr key={r.role}>
-                <td title={r.role}>{ROLE_LABEL[r.role] ?? r.role}</td>
+                <th scope="row">{ROLE_LABEL[r.role] ?? r.role}</th>
                 <td className="num">{num(r.calls)}</td>
-                <td className="num">{priced(r.cost_usd, r.unpriced)}</td>
+                <td className="num">{r.cost_text}</td>
               </tr>
             ))}
             {cost.reused > 0 && (
               <tr>
-                <td className="muted" title="Answers taken from earlier runs: this run sent nothing for them">
+                <th scope="row" className="muted">
                   Reused answers (saved)
-                </td>
+                </th>
                 <td className="num muted">{num(cost.reused)}</td>
-                <td className="num muted">{priced(cost.saved_usd, cost.reused_unpriced)}</td>
+                <td className="num muted">{cost.saved_text}</td>
               </tr>
             )}
           </tbody>
