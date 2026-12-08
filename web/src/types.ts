@@ -126,6 +126,27 @@ export interface RunSummary {
   results?: boolean
 }
 
+/** What a run cost (GET /api/runs/<id>/cost, notinspec.cost.RunCost): money in USD. A call
+ *  without a price is not free (Groq's free tier, the FIIT proxy), so it is counted apart. */
+export interface RoleCost {
+  role: string
+  calls: number
+  cost_usd: number
+  unpriced: number
+}
+
+export interface RunCost {
+  cost_usd: number
+  calls: number
+  unpriced: number
+  /** answers taken from earlier runs: this run sent nothing for them */
+  reused: number
+  /** what the reused answers cost when they were first asked */
+  saved_usd: number
+  reused_unpriced: number
+  roles: RoleCost[]
+}
+
 // Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
 // returns. Every number belongs to one level, model and mode; nothing is averaged across them.
 

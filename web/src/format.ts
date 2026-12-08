@@ -89,3 +89,10 @@ export function claimTotals(block: ClaimsBlock): number {
 export function pct(rate: number | null | undefined): string {
   return rate == null ? '–' : `${Math.round(rate * 100)} %`
 }
+
+/** `$0.031`: three decimals, more below a tenth of a cent, `$0` for none (as notinspec.cost). */
+export function usd(amount: number): string {
+  if (amount === 0) return '$0'
+  if (Math.abs(amount) < 0.001) return `$${String(Number(amount.toFixed(6)))}`
+  return `$${amount.toFixed(3)}`
+}

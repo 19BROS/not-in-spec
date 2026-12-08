@@ -12,6 +12,7 @@ import {
   type Tally,
 } from '../types'
 import { Bar, Card, Pill } from '../ui'
+import { CostCard } from './Cost'
 
 // Results of one run (design screen 3 "Dashboard" and 4 "Test item", docs/design/README.md).
 // Every number belongs to one level, one model and one mode: tiles, categories, sections and items
@@ -233,6 +234,13 @@ export function Results(props: {
             )}
           </div>
         </>
+      )}
+
+      {/* the checked-in sample is not in the database, so it has no cost */}
+      {!props.sample && (
+        <div className="stack-gap">
+          <CostCard runId={run.run_id} />
+        </div>
       )}
     </>
   )
