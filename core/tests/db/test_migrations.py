@@ -262,6 +262,8 @@ def _docs_score(engine: Engine) -> None:
                 capped_by=None,
                 hard=False,
                 fails=False,
+                threshold=5,
+                baseline_items=300,
                 models=[{"model": "qwen/qwen3.8-27b", "mode": "base", "version": "q"}],
                 scoring_version=1,
             )  # fmt: skip
@@ -288,11 +290,14 @@ def _docs_score(engine: Engine) -> None:
 def test_docs_score_tables_accept_rows(engine: Engine) -> None:
     _docs_score(engine)
     with engine.connect() as conn:
-        score = conn.execute(text("SELECT score, z, hard, fails, models FROM run_score")).one()
+        score = conn.execute(
+            text("SELECT score, z, hard, fails, models, threshold, baseline_items FROM run_score")
+        ).one()
         point = conn.execute(text("SELECT mode, count_a, per_level FROM score_point")).one()
         state = conn.execute(text("SELECT state, at IS NOT NULL FROM model_state")).one()
     assert tuple(score[:4]) == (12, -1.15, False, False)
     assert score.models[0]["mode"] == "base"
+    assert (score.threshold, score.baseline_items) == (5, 300)
     assert tuple(point) == ("base", 12, {"L3": -0.111})
     assert tuple(state) == ("calibrating", True)
 
@@ -329,10 +334,13 @@ def test_docs_score_rows_cannot_change(engine: Engine, statement: str) -> None:
         ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
          "count_removed) SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0 FROM run",
          "uq_score_point_run_id_model"),
-        ("INSERT INTO run_score (run_id, score, hard, fails, models, scoring_version) "
-         "SELECT id, 101, false, false, '[]', 1 FROM run", "ck_run_score_score"),
+        ("INSERT INTO run_score (run_id, score, hard, fails, threshold, models, "
+         "scoring_version) SELECT id, 101, false, false, 5, '[]', 1 FROM run",
+         "ck_run_score_score"),
+        ("INSERT INTO run_score (run_id, hard, fails, threshold, models, scoring_version) "
+         "SELECT id, false, false, 5, '[]', 1 FROM run", "uq_run_score_run_id"),
         ("INSERT INTO run_score (run_id, hard, fails, models, scoring_version) "
-         "SELECT id, false, false, '[]', 1 FROM run", "uq_run_score_run_id"),
+         "SELECT id, false, false, '[]', 1 FROM run", "threshold"),
         ("INSERT INTO model_state (project_id, model, state) "
          "SELECT id, 'm', 'active-ish' FROM project", "ck_model_state_state"),
     ],
