@@ -65,7 +65,7 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
 |---|---|---|---|
 | **UC1 · First audit** | P2, P3 | once, when adopting the tool | whole documentation, generates the golden set, larger review |
 | **UC2 · PR check** | P1, P2 | every PR changing code or docs | only changed chunks and their test items, small models, fast and cheap |
-| **UC3 · Model calibration** | P3 | a model under test is added or replaced | replay of the project's latest main runs with the new model, which counts in the docs score once calibrated ([§7.1](#71-docs-score)) |
+| **UC3 · Model calibration** | P3 | a model under test is added or replaced | replay of the project's latest main runs with the new model; until it is calibrated, the model counts in the docs score in base mode ([§7.1](#71-docs-score)) |
 | **UC4 · Model selection** | P3 | occasionally | same golden set on several models, comparison |
 
 ### 2.3 What the tool needs from the user
@@ -186,9 +186,9 @@ These exact terms are used in code, diagrams and text.
 | **Symbol profile** | – | which levels L0–L4 can be tested for a symbol, and the results |
 | **Finding** | `Finding` | a problem in the documentation, reported to the author. One shape for every cross-check: the check (K1–K7), the kind (`contradiction`, …), the subject (symbol path or section), the evidence (each compared side with its section, chunk, text and the docs text it quotes), the NLI scores behind it, the versions it depends on, a confidence and a key. The key is built from the check, the kind and the quoted docs text (not claim IDs or wording), so a PR can tell a new finding from one its baseline already has. `notinspec.findings` |
 | **PR effect** | – | how much a PR changed one model's success on the items it touched: paired change on stable items plus result against expectation on new items ([§7.1](#71-docs-score)) |
-| **Calibration** | – | a model's history of PR effects on one project (replayed main runs, then every merged PR), which says what a typical PR looks like for that model ([§7.1](#71-docs-score)) |
-| **Docs score** | – | one number 0–100 per PR: the percentile of its combined PR effect among this project's typical PRs, over every calibrated model ([§7.1](#71-docs-score)) |
-| **Docs index** | – | a chained index of the docs' success over time, 100 at the first calibrated main run; unaffected by changes of items or models ([§7.1](#71-docs-score)) |
+| **Calibration** | – | a model's history of PR effects on one project (replayed main runs, then every merged PR), which says what a typical PR looks like for that model. A switch per project; without it a model is scored in **base mode**, against the base alone ([§7.1](#71-docs-score)) |
+| **Docs score** | – | one number 0–100 per PR: the percentile of its combined PR effect among typical PRs, over the project's models, calibrated or in base mode ([§7.1](#71-docs-score)) |
+| **Docs index** | – | a chained index of the docs' success over time, 100 at the project's first scored main run; unaffected by changes of items or models ([§7.1](#71-docs-score)) |
 
 ## 5. Test levels
 
@@ -618,17 +618,20 @@ The report says what a result pattern means. It does not recommend a fix: findin
 
 ### 7.1 Docs score
 
-*Proposal of 2026-12-08, after the live demo; details, formulas and starting values in [SCORING_PLAN.md](SCORING_PLAN.md). The values are candidates, tuned by a backtest on past PRs.*
+*Proposal of 2026-12-08; details, formulas and starting values in [SCORING_PLAN.md](SCORING_PLAN.md). The values are candidates, tuned by a backtest on past PRs. Until the backtest is done, the score only warns.*
 
-- **Per model, a PR effect** on the items the PR touched: (A) stable items, after − before; (B) new and replacing items, result − expectation, where the expectation is the model's usual success at the same level and operator. Results are corrected for guessing (L0), and levels are weighted by how hard they are, from data, frozen per scoring version.
-- **Per model, a z-score:** the PR effect against the model's **calibration** (median and spread of its PR effects over the latest 30 main runs), widened by the PR's own uncertainty, so a PR touching 3 items cannot fail the build alone.
+- **Per model, a PR effect** on the items the PR touched: (A) stable items, after − before; (B) new and replacing items, result − expectation, where the expectation is the model's usual success at the same level and operator. Results are corrected for guessing (L0), and levels are weighted by how hard they are, from data, frozen per scoring version. Its uncertainty comes from the k answers of each item.
+- **Per model, a z-score**, in one of two modes:
+  - **base mode** (uncalibrated): needs only the PR run and its base. `z = e / SE`: a typical PR changes nothing, and the only noise is that of the answers themselves;
+  - **calibrated:** the PR effect against the model's **calibration** (median and spread of its PR effects over its latest 15–30 main runs), widened by the PR's own uncertainty.
+- **Calibration is a switch** per project (`calibration: on | off`, set by our team with the project's limits, `off` until the backtest; the live demo runs with `off`). With `off`, every model is scored in base mode. With `on`, a calibrated model uses its calibration and a model without enough history falls back to base mode, so a project with nothing but a base still gets a score. The PR comment says which mode each model was scored in.
 - **One docs score per PR:** the models' z-scores combined (corrected for their correlation), as a percentile among typical PRs: `100 · Φ(Z)`. 50 is a typical PR. The build fails below `thresholds.fail_below_score` (default 5).
-- **Single-model guard:** if any calibrated model has z < −3.5, the score is capped at 4, so a PR that breaks the docs for one model fails even when the others improve. The PR comment names the model.
-- **Models change over time.** A model added to `models.pr` is calibrated first (UC3, a replay of the latest main runs) and only shown until then; a model removed simply drops out. The score is relative to each model's own history, so a change of models does not shift it. A hard fail needs at least 2 calibrated models; with fewer the check only warns.
-- **Docs index:** a chained index of success over time per model and combined, 100 at the first calibrated main run. Each step compares only items and models present on both sides, so new items or a model swap never make it jump.
+- **Single-model guard:** if any model in the score has z < −3.5, the score is capped at 4, so a PR that breaks the docs for one model fails even when the others improve. The PR comment names the model.
+- **Models change over time.** A model added to `models.pr` is scored in base mode at once and calibrated in the background (UC3, a replay of the latest main runs); a model removed simply drops out. Each model is compared only with itself, so a change of models does not shift the score. A hard fail needs at least 2 models in the score; with fewer the check only warns.
+- **Docs index:** a chained index of success over time per model and combined, 100 at the project's first scored main run. Each step compares only items and models present on both sides, so new items or a model swap never make it jump. It needs no calibration.
 - **Slow drift:** a CUSUM on the combined z-scores warns (PR comment, Slack) when many small drops add up, which no single PR would show.
-- **Model drift at the provider:** every main run asks a fixed sample of untouched items again without reuse; a significant drop on unchanged docs means the model behind the name changed, and the model goes back to calibration.
-- Each score is stored with its run, the models and versions in it and the scoring version, and never recomputed when the calibration changes later.
+- **Model drift at the provider** (with `calibration: on`): every main run asks a fixed sample of untouched items again without reuse; a significant drop on unchanged docs means the model behind the name changed, and a Slack alert goes out.
+- Each score is stored with its run, the models, their modes and versions, and the scoring version, and never recomputed later.
 
 ## 8. Models
 
@@ -967,7 +970,7 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] Constraints not read yet ([§6.3](#63-inventory)): rules between parameters ("Exactly one of this and `min_degree` must be specified", "must not exceed `max_tip_amount`"), lengths ("1-4096 characters"), ranges with a dash ("0-`1500`") or a name as bound ("[0, n]"), enums of constants (`telegram.constants.StickerFormat.STATIC`), "should" rules and `format`. Needed if L3 adaptation lacks values on the demo projects
 - [ ] Signature names Sphinx cannot parse give no symbol ([§6.3](#63-inventory)), but some are real: 23 of Django's 25 are class attributes inside the class's `desc` (`kind = 'day'` in `TruncDay`), so the name before ` =` and the enclosing class give the path (`django.db.models.functions.TruncDay.kind`). The name alone is not enough: 8 classes' `kind` would become one top-level `kind`. Methods outside any `desc` (`has_perm(perm, obj=None):`) stay skipped. After the demo (#171)
 - [ ] Export format of the golden set and results for the published dataset
-- [ ] **Docs score** ([§7.1](#71-docs-score), [SCORING_PLAN.md](SCORING_PLAN.md#13-open-questions)): the fail threshold (5 or 2), the single-model guard (z < −3.5, fail or only warn at first), the shrinkage constant of the expectation (20), whether removing many items may affect the score, the minimum of calibrated models for a hard fail (2 or 3), the length of a calibration (30 or 15 main runs), an overlap when a model version is replaced, who may change `models.pr`, and whether model drift puts a model back to calibration on its own or only alerts. All are tuned by the backtest
+- [ ] **Docs score**, decided 2026-12-08 ([SCORING_PLAN.md](SCORING_PLAN.md#13-decisions-and-open-questions)): fail below 5; the single-model guard fails; shrinkage 20; removed items only warn; at least 2 models for a hard fail; a model is calibrated after 15 main runs, its window grows to 30; overlap of model versions optional; `models.pr` in the project's config within the project's allowed models. Still open: whether model drift puts a model back to calibration on its own or only alerts, and whether k = 3 answers per item fit Groq's limits and the PR budget
 - [ ] Canonical serialization of a reference for the identity key (key order, numbers, units)
 - [ ] Definition of "gold context" for multi-step tasks
 - [ ] NLI for non-English docs
