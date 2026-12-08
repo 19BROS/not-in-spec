@@ -44,10 +44,32 @@ def test_answers_once_per_run(request_: ChatRequest) -> None:
     models = client(provider, sleeps, cache=MemoryCache())
 
     assert models.ask("run-1", request_) is ANSWER
-    assert models.ask("run-1", request_) is ANSWER  # resumed run: cached, not asked again
+    assert models.ask("run-1", request_) == ANSWER  # resumed run: cached, not asked again
     assert provider.calls == 1
     models.ask("run-2", request_)  # next run asks again
     assert provider.calls == 2
+
+
+def test_a_cached_answer_costs_nothing(request_: ChatRequest) -> None:
+    """Only the request that got the answer pays: a caller logging every answer counts it once."""
+    provider = Scripted(replace(ANSWER, cost_usd=0.0002))
+    models = client(provider, [])
+    assert models.ask("run-1", request_).cost_usd == 0.0002
+    assert models.ask("run-1", request_).cost_usd == 0.0
+    assert provider.calls == 1
+
+
+class _Earlier(MemoryCache):
+    """An earlier run's priced answer, as `db.stores.DbResponseCache` gives it."""
+
+    def get(self, key: object) -> Completion | None:
+        return replace(ANSWER, reused=True, cost_usd=0.0003)
+
+
+def test_an_earlier_runs_answer_costs_nothing(request_: ChatRequest) -> None:
+    provider = Scripted()
+    found = client(provider, [], cache=_Earlier()).ask("run-2", request_)
+    assert (found.reused, found.cost_usd, provider.calls) == (True, 0.0, 0)
 
 
 def test_changed_prompt_is_not_cached(request_: ChatRequest) -> None:

@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import Engine, create_engine, text
 
 from notinspec.db import migrate, sqlalchemy_url
+from notinspec.runner import ProviderConfig
 
 
 @pytest.fixture(scope="session")
@@ -58,3 +59,20 @@ def engine(bare: Engine) -> Engine:
     with bare.begin() as conn:
         migrate.upgrade(migrate.alembic_config(connection=conn))
     return bare
+
+
+@pytest.fixture(autouse=True)
+def no_real_rate_limit_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The provider's rate limiters keep counting, but on a clock that a wait moves forward, so
+    a test never sleeps through Groq's real per-minute limit (it cost CI 3 min per test). A test
+    that patches `limiters` itself still wins: it passes its own clock and sleep."""
+    now = [1_800_000_000.0]
+    make = ProviderConfig.limiters
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    def limiters(config: ProviderConfig, **given: object) -> object:
+        return make(config, **({"clock": lambda: now[0], "sleep": sleep} | given))  # type: ignore[arg-type]
+
+    monkeypatch.setattr(ProviderConfig, "limiters", limiters)

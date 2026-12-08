@@ -1,5 +1,6 @@
 """OpenAI-compatible chat completions (Groq, OpenRouter), mapped onto the Provider contract."""
 
+import math
 import os
 import time
 from collections.abc import Callable, Mapping
@@ -193,12 +194,13 @@ class OpenAICompatProvider:
         payload = chat_payload(request)
         if request.model in self.config.no_temperature_models:
             del payload["temperature"]
-        body = self._send("POST", "/chat/completions", json=payload)
+        body, headers = self._exchange("POST", "/chat/completions", json=payload)
         try:
-            return parse_completion(body, request.model)
+            completion = parse_completion(body, request.model)
         except ProviderError as error:
             error.raw = body
             raise
+        return replace(completion, cost_usd=response_cost(headers, body))
 
     def list_models(self) -> list[ModelInfo]:
         """Active models. OpenRouter reports structured-output support; for Groq the config does."""
@@ -222,6 +224,12 @@ class OpenAICompatProvider:
         return sorted(models, key=lambda m: m.id)
 
     def _send(self, method: str, url: str, **kwargs: Any) -> dict[str, Any]:
+        return self._exchange(method, url, **kwargs)[0]
+
+    def _exchange(
+        self, method: str, url: str, **kwargs: Any
+    ) -> tuple[dict[str, Any], Mapping[str, str]]:
+        """The response body and its headers (lower-case names)."""
         try:
             response = self._http.request(method, url, **kwargs)
         except httpx2.ReadTimeout as e:
@@ -244,14 +252,38 @@ class OpenAICompatProvider:
             _raise_for(status if status >= 400 else 502, "response is not a JSON object", headers)
         error = body.get("error")
         if _schema_failed(error):
-            return body  # the model answered, just not in the schema: a result, not a failure
+            # the model answered, just not in the schema: a result, not a failure
+            return body, _lower(response.headers)
         if status >= 400 or error:
             try:
                 _raise_error(status, error, response.headers)
             except ProviderError as failure:
                 failure.raw = body
                 raise
-        return body
+        return body, _lower(response.headers)
+
+
+def _lower(headers: Mapping[str, str]) -> dict[str, str]:
+    return {k.lower(): v for k, v in headers.items()}
+
+
+def response_cost(headers: Mapping[str, str], body: Mapping[str, Any]) -> float | None:
+    """What one answer cost in USD: `x-litellm-response-cost` (the FIIT proxy), else the body's
+    `usage.cost` (OpenRouter); None when neither gives a finite, non-negative number."""
+    usage = body.get("usage")
+    for value in (
+        headers.get("x-litellm-response-cost"),
+        (usage or {}).get("cost") if isinstance(usage, dict) else None,
+    ):
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            cost = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(cost) and cost >= 0:
+            return cost
+    return None
 
 
 def chat_payload(request: ChatRequest) -> dict[str, Any]:
