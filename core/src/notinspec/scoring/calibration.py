@@ -13,14 +13,19 @@ main run that touched its items, each treated as a PR against the main run befor
 Every constant is a starting value of the plan (§11); a change bumps `SCORING_VERSION`.
 """
 
+import itertools
+import math
+import statistics
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from notinspec.scoring.model import ReferenceItem
+from notinspec.scoring.score import RHO
 
 CALIBRATED_FROM = 20  # §5.2: steps a model needs before its z is calibrated
 WINDOW = 30  # §5.2: the latest steps the calibration is computed from
 MAD_SCALE = 1.4826  # §5.2: s = 1.4826 · MAD, a standard deviation for normal noise
+SHARED_FROM = CALIBRATED_FROM  # §6.1: shared steps a pair of models needs for its correlation
 
 
 @dataclass(frozen=True)
@@ -50,7 +55,12 @@ def calibration_stats(steps: Sequence[CalibrationStep]) -> Calibration | None:
 
     `steps` are one model's steps, oldest first. No step gives None.
     """
-    raise NotImplementedError
+    window = [step.e for step in steps[-WINDOW:]]
+    if not window:
+        return None
+    m = statistics.median(window)
+    mad = statistics.median(abs(e - m) for e in window)
+    return Calibration(m=m, s=MAD_SCALE * mad, steps=len(window))
 
 
 def calibrated_z(e: float, se: float, steps: Sequence[CalibrationStep]) -> float | None:
@@ -61,9 +71,40 @@ def calibrated_z(e: float, se: float, steps: Sequence[CalibrationStep]) -> float
     ```
 
     `m` and `s` from `calibration_stats(steps)`. None with fewer than 20 steps: the model is
-    not calibrated yet and keeps its base-mode z.
+    not calibrated yet and keeps its base-mode z. Also None when `s` and `se` are both 0.
     """
-    raise NotImplementedError
+    if se < 0:
+        raise ValueError(f"se must not be negative, got {se}")
+    calibration = calibration_stats(steps)
+    if calibration is None or len(steps) < CALIBRATED_FROM:
+        return None
+    return _z(e, se, calibration)
+
+
+def _z(e: float, se: float, calibration: Calibration) -> float | None:
+    spread = math.sqrt(calibration.s**2 + se**2)
+    return (e - calibration.m) / spread if spread > 0 else None
+
+
+def _step_zs(steps: Sequence[CalibrationStep]) -> dict[int, float]:
+    """The z of each step of the window against the window's own calibration, by main run."""
+    window = steps[-WINDOW:]
+    calibration = calibration_stats(window)
+    if calibration is None:
+        return {}
+    zs = {step.run_id: _z(step.e, step.se, calibration) for step in window}
+    return {run_id: z for run_id, z in zs.items() if z is not None}
+
+
+def _correlation(a: Mapping[int, float], b: Mapping[int, float]) -> float | None:
+    """Pearson correlation over the shared steps, or None with too few or a constant side."""
+    shared = sorted(a.keys() & b.keys())
+    if len(shared) < SHARED_FROM:
+        return None
+    try:
+        return statistics.correlation([a[r] for r in shared], [b[r] for r in shared])
+    except statistics.StatisticsError:  # a model with the same z on every shared step
+        return None
 
 
 def rho(steps: Mapping[str, Sequence[CalibrationStep]]) -> float:
@@ -72,8 +113,17 @@ def rho(steps: Mapping[str, Sequence[CalibrationStep]]) -> float:
     `steps` are the steps of each model in the score, oldest first. A pair counts when the
     models share enough steps (matched by `run_id`); pairs without shared history are left
     out, so a new model gets the mean of the other pairs. With no such pair, 0.5.
+
+    Each step's z is against the model's own window: `(e_t − m) / sqrt(s² + SE_t²)`. A pair
+    needs 20 shared steps within both windows. The mean is kept within [0, 1]: below 0 would
+    count the models as more than independent witnesses.
     """
-    raise NotImplementedError
+    zs = [_step_zs(model_steps) for _, model_steps in sorted(steps.items())]
+    pairs = [_correlation(a, b) for a, b in itertools.combinations(zs, 2)]
+    found = [r for r in pairs if r is not None]
+    if not found:
+        return RHO
+    return min(max(statistics.fmean(found), 0.0), 1.0)
 
 
 def window_reference(runs: Sequence[Mapping[str, ReferenceItem]]) -> list[ReferenceItem]:
@@ -81,6 +131,20 @@ def window_reference(runs: Sequence[Mapping[str, ReferenceItem]]) -> list[Refere
 
     `runs` are the main runs of the model's calibration window, each its items in mode `gold`
     by item id. Each item becomes one reference item with its answers of all those runs, so an
-    item asked in many runs counts once in the expectation's cell, not once per run.
+    item asked in many runs counts once in the expectation's cell, not once per run. Its
+    level, operator and chance are those of the latest run that has it.
     """
-    raise NotImplementedError
+    pooled: dict[str, ReferenceItem] = {}
+    for run in runs:
+        for item_id, item in run.items():
+            before = pooled.get(item_id)
+            if before is not None:
+                item = ReferenceItem(
+                    item.level,
+                    item.operator,
+                    before.correct + item.correct,
+                    before.answers + item.answers,
+                    item.chance,
+                )
+            pooled[item_id] = item
+    return [pooled[item_id] for item_id in sorted(pooled)]
