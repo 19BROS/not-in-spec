@@ -903,12 +903,10 @@ class RunScore(Base):
     """The docs score of a run (SCORING_PLAN §6), stored once and never recomputed: it depends on
     the calibration at the time of the PR. Its breakdown is the run's `score_point` rows.
 
-    `score` is NULL when no model has a z (no touched item). A PR run without a baseline has no
-    row (SPEC §7: "no baseline"), and neither has a main run. `capped_by` names the model that
-    fired the single-model guard. As in `scoring.RunScore`: `hard` when at least 2 models have
-    a z (otherwise the score only warns), `fails` when the score is below `threshold` and
-    `hard`. Whether a failing score failed the run is `run.verdict`
-    (`notinspec.scoring_groups.WARN_ONLY`).
+    `score` is NULL when the run has no score (no baseline, no touched item). `capped_by` names
+    the model that fired the single-model guard. As in `scoring.RunScore`: `hard` when at least
+    2 models have a z (otherwise the score only warns), `fails` when the score is below the
+    project's threshold and `hard`.
     """
 
     __tablename__ = "run_score"
@@ -921,8 +919,7 @@ class RunScore(Base):
     capped_by: Mapped[str | None] = mapped_column(Text)
     hard: Mapped[bool] = mapped_column(Boolean)
     fails: Mapped[bool] = mapped_column(Boolean)
-    threshold: Mapped[int] = mapped_column(Integer)  # `fails` below it, from the run's config
-    models: Mapped[list[Any]] = mapped_column(JSONB)  # each model with its mode and provider
+    models: Mapped[list[Any]] = mapped_column(JSONB)  # each model with its mode and version
     scoring_version: Mapped[int] = mapped_column(Integer)  # the starting values, like generators
     created_at: Mapped[datetime] = _created()
 

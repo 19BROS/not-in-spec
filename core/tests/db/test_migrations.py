@@ -262,7 +262,6 @@ def _docs_score(engine: Engine) -> None:
                 capped_by=None,
                 hard=False,
                 fails=False,
-                threshold=5,
                 models=[{"model": "qwen/qwen3.8-27b", "mode": "base", "version": "q"}],
                 scoring_version=1,
             )  # fmt: skip
@@ -330,11 +329,10 @@ def test_docs_score_rows_cannot_change(engine: Engine, statement: str) -> None:
         ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
          "count_removed) SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0 FROM run",
          "uq_score_point_run_id_model"),
-        ("INSERT INTO run_score (run_id, score, hard, fails, threshold, models, "
-         "scoring_version) SELECT id, 101, false, false, 5, '[]', 1 FROM run",
-         "ck_run_score_score"),
-        ("INSERT INTO run_score (run_id, hard, fails, threshold, models, scoring_version) "
-         "SELECT id, false, false, 5, '[]', 1 FROM run", "uq_run_score_run_id"),
+        ("INSERT INTO run_score (run_id, score, hard, fails, models, scoring_version) "
+         "SELECT id, 101, false, false, '[]', 1 FROM run", "ck_run_score_score"),
+        ("INSERT INTO run_score (run_id, hard, fails, models, scoring_version) "
+         "SELECT id, false, false, '[]', 1 FROM run", "uq_run_score_run_id"),
         ("INSERT INTO model_state (project_id, model, state) "
          "SELECT id, 'm', 'active-ish' FROM project", "ck_model_state_state"),
     ],
@@ -388,36 +386,6 @@ def test_docs_score_upgrade_and_downgrade(bare: Engine) -> None:
         columns = {column["name"] for column in inspect(conn).get_columns("project")}
         assert "calibration" not in columns
         conn.execute(_NIGHTLY)  # allowed again
-
-
-def test_run_score_threshold_upgrade_and_downgrade(bare: Engine) -> None:
-    """0009 adds `run_score.threshold`; a row written before gets 5, a new one must give it."""
-    with bare.begin() as conn:
-        config = migrate.alembic_config(connection=conn)
-        migrate.upgrade(config, "0008")
-        conn.execute(text("INSERT INTO project (slug, name) VALUES ('p', 'p')"))
-        conn.execute(
-            text(
-                "INSERT INTO run (public_id, project_id, trigger, status, tool_version) "
-                "SELECT 'r', id, 'pull_request', 'done', '0' FROM project"
-            )
-        )
-        conn.execute(
-            text(
-                "INSERT INTO run_score (run_id, hard, fails, models, scoring_version) "
-                "SELECT id, false, false, '[]', 1 FROM run"
-            )
-        )
-        migrate.upgrade(config, "0009")
-        assert conn.execute(text("SELECT threshold FROM run_score")).scalar() == 5
-        default = next(
-            c["default"] for c in inspect(conn).get_columns("run_score") if c["name"] == "threshold"
-        )
-        assert default is None
-
-        migrate.downgrade(config, "0008")
-        columns = {column["name"] for column in inspect(conn).get_columns("run_score")}
-        assert "threshold" not in columns
 
 
 def test_docs_score_upgrade_refuses_existing_nightly_runs(bare: Engine) -> None:
