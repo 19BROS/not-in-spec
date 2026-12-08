@@ -174,6 +174,20 @@ def test_register_a_project_and_update_it(
             ["qwen/qwen3.8-27b"],
             "0.5000",
         )
+    assert project.calibration == "off"  # the default, never set
+    assert main([*args, "--calibration", "on"]) == 0
+    assert main(args) == 0  # omitted: kept
+    with Session(engine) as session:
+        assert session.scalars(select(models.Project)).one().calibration == "on"
+    assert main([*args, "--calibration", "off"]) == 0
+    with Session(engine) as session:
+        assert session.scalars(select(models.Project)).one().calibration == "off"
+    new = ["db", "add-project", "new", "--repository", "o/new", "--repository-id", "1",
+           "--workflow", "notinspec.yml", "--calibration", "on"]  # fmt: skip
+    assert main(new) == 0  # a new project, switched on at once
+    with Session(engine) as session:
+        found = session.scalars(select(models.Project).where(models.Project.slug == "new")).one()
+        assert found.calibration == "on"
     with Session(engine) as session, session.begin(), pytest.raises(ValueError, match="trio"):
         registration = save.Registration(
             "other", "x/y", 37415591, "main", "notinspec.yml"
