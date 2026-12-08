@@ -449,7 +449,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
         "read": ("done", "5 files · 24 chunks · 13 symbols", None, None),
         "claims": ("skipped", "Claims are off on this server", None, None),
         "tests": ("done", "L0 1 · L1 1 · L2 skipped · L3 no-items", None, None),
-        "models": ("running", None, 0, 4),  # 2 items × 1 model × 2 modes
+        "models": ("running", None, 0, 8),  # 2 items × 1 model × (1 in none + 3 in gold)
     }
 
     # New worker/client: the successful answer must come from PostgreSQL's append-only log.
@@ -461,24 +461,24 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
     assert "| L0 |" in comment and "<!-- notinspec:verdict -->" in comment
     assert f"/api/runs/{run_id}/report.html" in comment
     assert service.status(run_id)["verdict"] is None
-    assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
+    assert steps(service, run_id)["models"] == ("done", "8 answers · 0 reused · 8 new", 8, 8)
     assert evaluation_steps(service, run_id) == dict.fromkeys(
         ("tests", "models", "evaluate"), "done"
     )
-    assert len(provider.requests) == 4
+    assert len(provider.requests) == 8
     assert {request.model for request in provider.requests} == {model}
     if model == "openai/gpt-oss-20b":
         assert {request.reasoning_effort for request in provider.requests} == {"low"}
-    assert count(service.engine, models.LlmCall) == 4
-    assert count(service.engine, models.Result) == 4
+    assert count(service.engine, models.LlmCall) == 8
+    assert count(service.engine, models.Result) == 8
     with Session(service.engine) as session:
         assert all(row.llm_call_id is not None for row in session.scalars(select(models.Result)))
     results = DbResultStore(service.engine, run_id).load()
     assert [(cell.level, cell.mode, cell.tally.evaluated) for cell in results.cells] == [
         ("L0", "none", 1),
-        ("L0", "gold", 1),
+        ("L0", "gold", 3),
         ("L1", "none", 1),
-        ("L1", "gold", 1),
+        ("L1", "gold", 3),
     ]
     assert service.work_one(evaluation_runner=runner) is None
 
@@ -601,7 +601,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         now + timedelta(seconds=retry_after) if wait_for_quota else now + PROVIDER_RETRY_DELAY
     )
     detail = f"Paused, the worker retries at {retry_at:%Y-%m-%d %H:%M} UTC"
-    assert paused == ("running", detail, 0, 4)
+    assert paused == ("running", detail, 0, 8)
     by_id = {s["id"]: s for s in service.status(run_id)["steps"]}
     tests_finished = by_id["tests"]["finished_at"]
     assert by_id["models"]["retry_at"] == retry_at.isoformat()
@@ -632,13 +632,13 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         provider.recovered = True
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
-        assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
+        assert steps(service, run_id)["models"] == ("done", "8 answers · 0 reused · 8 new", 8, 8)
         models_step = service.status(run_id)["steps"][-1]
         # the resumed pass leaves the time tests ended in the first pass
         assert service.status(run_id)["steps"][-2]["finished_at"] == tests_finished
         assert (models_step["retry_at"], models_step["finished_at"]) == (None, now.isoformat())
         assert set(evaluation_steps(service, run_id).values()) == {"done"}
-        assert provider.called == 5
+        assert provider.called == 9
     else:
         for attempt in range(2, MAX_STALLED_PASSES + 1):
             now += PROVIDER_RETRY_DELAY
@@ -651,7 +651,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             None,
         )
         assert "without new results from the model provider" in status["comment_md"]
-        assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 4)
+        assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 8)
         assert evaluation_steps(service, run_id) == dict.fromkeys(
             ("tests", "models", "evaluate"), "failed"
         )
@@ -962,6 +962,7 @@ def run_row(engine, public_id):
 
 def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identity, sphinx_archive):
     from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
     from notinspec.runner.openai_compat import parse_completion
 
     class Replay:
@@ -982,17 +983,29 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
     data = sphinx_archive.read_bytes()
     main, _ = service.accept(main_identity(), data, META)
     assert service.work_one(evaluation_runner=runner) == main["run_id"]
-    assert steps(service, main["run_id"])["models"][1] == "4 answers · 0 reused · 4 new"
-    assert len(provider.requests) == 4
+    assert steps(service, main["run_id"])["models"][1] == "8 answers · 0 reused · 8 new"
+    assert len(provider.requests) == 8
+    # k = 3 answers per item in gold, one in none, each its own request (SCRUM-112)
+    first_results = DbResultStore(service.engine, main["run_id"]).load()
+    for info in first_results.items:
+        rows = [r for r in first_results.results if r.item_id == info.id]
+        assert sorted((r.mode, r.paraphrase, r.repeat) for r in rows) == [
+            ("gold", 0, 0), ("gold", 1, 0), ("gold", 2, 0), ("none", 0, 0),
+        ]  # fmt: skip
+        assert len({r.call for r in rows}) == 4
 
     meta = META | {"base_sha": MAIN_SHA}
     pr, _ = service.accept(pr_identity(identity, 901), data, meta)
     runner = HostedEvaluation(service.engine, provider, per_level=1)  # a restarted worker
     assert service.work_one(evaluation_runner=runner) == pr["run_id"]
-    assert len(provider.requests) == 4  # nothing asked again
-    assert count(service.engine, models.LlmCall) == 4  # nothing logged or copied
-    assert steps(service, pr["run_id"])["models"] == ("done", "4 answers · 4 reused · 0 new", 4, 4)
-    assert "4 reused · 0 new" in run_document_detail(service, pr["run_id"], "models")
+    assert len(provider.requests) == 8  # nothing asked again, no answer merged into another
+    assert count(service.engine, models.LlmCall) == 8  # nothing logged or copied
+    assert steps(service, pr["run_id"])["models"] == ("done", "8 answers · 8 reused · 0 new", 8, 8)
+    assert "8 reused · 0 new" in run_document_detail(service, pr["run_id"], "models")
+    again = DbResultStore(service.engine, pr["run_id"]).load()
+    assert {(r.key, r.call, r.option_order) for r in again.results} == {
+        (r.key, r.call, r.option_order) for r in first_results.results
+    }
     first, second = run_row(service.engine, main["run_id"]), run_row(service.engine, pr["run_id"])
     with Session(service.engine) as session:
         calls = set(
@@ -1001,7 +1014,7 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
         results = session.scalars(
             select(models.Result).where(models.Result.run_id == second.id)
         ).all()
-    assert len(results) == 4 and {r.llm_call_id for r in results} == calls
+    assert len(results) == 8 and {r.llm_call_id for r in results} == calls
     assert all(r.cost_usd == 0 and r.status == "evaluated" for r in results)
     # the baseline: the main run of the base commit, where nothing changed
     assert second.baseline_run_id == first.id and second.verdict is None

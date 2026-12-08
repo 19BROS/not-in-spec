@@ -26,6 +26,7 @@ from notinspec.db.results import DbResultStore
 from notinspec.db.stores import DbCallLog, DbResponseCache
 from notinspec.inventory import build_inventory
 from notinspec.pipeline import (
+    ANSWERS_PER_ITEM,
     GENERATORS,
     PRESENTERS,
     CrossChecks,
@@ -41,6 +42,7 @@ from notinspec.pipeline import (
     l2_presenter,
     model_under_test,
     plan_items,
+    scored_answers,
 )
 from notinspec.results import Level, ModelRun
 from notinspec.runner import (
@@ -59,7 +61,9 @@ MAX_QUOTA_DELAY = 24 * 60 * 60
 
 
 class HostedEvaluation:
-    """`l2`: None when claims are off; then L2 is `skipped` and says so."""
+    """`l2`: None when claims are off; then L2 is `skipped` and says so. `answers_per_item`: k,
+    the answers of each item in `gold` (its paraphrases first, docs/SCORING_PLAN.md §4.1);
+    `none` is asked once."""
 
     def __init__(
         self,
@@ -69,10 +73,14 @@ class HostedEvaluation:
         per_level: int | None = None,
         model: str | None = None,
         l2: HostedL2 | None = None,
+        answers_per_item: int = ANSWERS_PER_ITEM,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         if per_level is not None and per_level < 1:
             raise ValueError("evaluation item cap must be positive")
+        if answers_per_item < 1:
+            raise ValueError("an item needs at least one answer")
+        self.answers = scored_answers(answers_per_item)
         self.engine = engine
         self.progress = progress.Progress(engine, clock)
         self.per_level = per_level
@@ -135,8 +143,8 @@ class HostedEvaluation:
         nli = self.l2.nli_for(run_id, calls) if self.l2 is not None else None
         presenters: dict[Level, Presenter] = {**PRESENTERS, "L2": l2_presenter(nli)}
         items, levels = execution_items(plan, chunks, presenters=presenters)
-        # one answer per item × model × mode (no paraphrases here)
-        total = len(items) * len(model_runs) * len(modes)
+        # k answers per item × model in `gold`, one in `none`
+        total = len(items) * len(model_runs) * sum(self.answers.get(m, 1) for m in modes)
         self.progress.start(row_id, "models", total=total)
         stops: list[StopReason] = []
         results = evaluate(
@@ -151,6 +159,7 @@ class HostedEvaluation:
             calls=calls,
             levels=levels,
             modes=modes,
+            answers_per_item=self.answers,
             on_stop=stops.append,
         )
         delays = [
