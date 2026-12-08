@@ -173,9 +173,13 @@ def test_run_cost(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatc
         read.reads, "run_cost", lambda engine, run_id: by_run.get(run_id) if engine is db else None
     )
     assert client.get("/runs/r1/cost").json() == {
+        "headline": "$0.031 (120 answers reused)",
         "cost_usd": 0.031, "calls": 2, "unpriced": 0, "reused": 120, "saved_usd": 0.012,
-        "reused_unpriced": 3,
-        "roles": [{"role": "decision", "calls": 2, "cost_usd": 0.031, "unpriced": 0}],
+        "reused_unpriced": 3, "saved_text": "$0.012 + 3 without a price",
+        "roles": [
+            {"role": "decision", "calls": 2, "cost_usd": 0.031, "unpriced": 0,
+             "cost_text": "$0.031"}
+        ],
     }  # fmt: skip
     assert client.get("/runs/r2/cost").json()["roles"] == []  # sent nothing
     assert client.get("/runs/r3/cost").status_code == 404

@@ -56,6 +56,8 @@ def test_run_cost_by_role_with_unpriced_and_reused(engine: Engine) -> None:
                 _call(run, "decision", 6, response={"answers": []}, cost_usd=Decimal("0.0001")),
                 _call(run, "claim-extractor", 7, response=_answer()),  # the proxy says nothing
                 _call(run, "claim-extractor", 8, response=None, error="timeout"),
+                # a retried 429 keeps the provider's error body: still no answer
+                _call(run, "claim-extractor", 9, response={"error": {"code": 429}}, error="429"),
             ]
         )
         session.flush()
@@ -77,11 +79,11 @@ def test_run_cost_by_role_with_unpriced_and_reused(engine: Engine) -> None:
         costs = cost.run_costs(session, ids)
         found = costs[ids[1]]
         assert found.roles == (
-            cost.RoleCost("claim-extractor", 2, Decimal(0), 1),
+            cost.RoleCost("claim-extractor", 3, Decimal(0), 1),
             cost.RoleCost("decision", 2, Decimal("0.0002"), 0),
             cost.RoleCost("model-under-test", 2, Decimal("0.001"), 1),
         )
-        assert (found.calls, found.cost_usd, found.unpriced) == (6, Decimal("0.0012"), 2)
+        assert (found.calls, found.cost_usd, found.unpriced) == (7, Decimal("0.0012"), 2)
         # its own answer is not reused; the two of the earlier run are
         assert (found.reused, found.saved_usd, found.reused_unpriced) == (2, Decimal("0.002"), 1)
         assert costs[ids[2]] == cost.EMPTY
@@ -90,4 +92,5 @@ def test_run_cost_by_role_with_unpriced_and_reused(engine: Engine) -> None:
         assert cost.run_costs(session, []) == {}
         assert found.as_json()["roles"][1] == {
             "role": "decision", "calls": 2, "cost_usd": 0.0002, "unpriced": 0,
+            "cost_text": "$0.0002",
         }  # fmt: skip

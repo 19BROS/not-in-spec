@@ -794,8 +794,7 @@ def _reviewed(findings: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
 
 def _cost(cost: RunCost) -> list[str]:
     note = (
-        " A call without a price is not free: the provider did not say what it cost (Groq's free "
-        "tier, the FIIT proxy)."
+        " A call without a price is not free: the provider did not report a price."
         if cost.unpriced or cost.reused_unpriced
         else ""
     )
@@ -803,7 +802,7 @@ def _cost(cost: RunCost) -> list[str]:
     rows = role_rows(cost)
     if not rows:
         return [*out, "<p class=meta>This run sent no LLM calls.</p>"]
-    out.append("<table><tr><th>Role<th>Calls<th>Cost")
+    out.append("<table><tr><th>Role<th>Calls logged<th>Cost")
     out += [f"<tr><td>{_e(role)}<td class=num>{n}<td class=num>{_e(usd)}" for role, n, usd in rows]
     out.append("</table>")
     return out
