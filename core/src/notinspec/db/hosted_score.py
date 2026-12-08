@@ -1,15 +1,24 @@
-"""The docs score step of a hosted PR run (SPEC §7.1, docs/SCORING_PLAN.md §12 point 4).
+"""The docs score step of a hosted run (SPEC §7.1, docs/SCORING_PLAN.md §12 points 4 and 6).
 
-After the evaluation: the run's item groups against its baseline (`run_score_groups`), the
-base-mode score of each model and of the PR (`scoring_groups.run_score`), stored once per run
-as one `run_score` and a `score_point` per model, all append-only. A model gets a
-`calibrating` state the first time it is scored on a project (SCORING_PLAN §9: with
-calibration off every model stays there, and calibration is not built yet).
+**A PR run** (`store_score`): the run's item groups against its baseline (`run_score_groups`),
+the score of each model and of the PR (`scoring_groups.run_score`), stored once per run as one
+`run_score` and a `score_point` per model, all append-only. With `calibration: off` every
+model is in base mode. With `on`, a model with at least 20 calibration steps is calibrated
+(SCORING_PLAN §5.2): its z is against the median and spread of its latest 30 steps, the
+expectation of its new items comes from the items of those steps' runs, and `ρ̄` comes from
+the models' shared steps (§6.1).
 
-A PR run without a baseline stores nothing; `notinspec.db.reads.run_score` says "no baseline".
-Main runs have no score. The worker calls `store_score` and never lets it fail the run.
+**A main run** (`store_step`): the run against the project's previous main run with the same
+groups; when it touched at least one item, a `score_point` per model in base mode is a
+calibration step (§5.2), and the docs index (§7) reads it. Main runs get no `run_score` and
+no verdict.
+
+Both append the models' state changes (`calibration.update_states`, §9). A PR run without a
+baseline stores nothing; `notinspec.db.reads.run_score` says "no baseline". The worker calls
+both and never lets them fail the run.
 """
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -17,12 +26,25 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from notinspec.db import models
-from notinspec.db.score_groups import run_score_groups
-from notinspec.scoring import SCORING_VERSION
-from notinspec.scoring_groups import run_score
+from notinspec.db.baseline import MAIN_TRIGGERS
+from notinspec.db.calibration import steps, update_states
+from notinspec.db.score_groups import run_references, run_score_groups, score_groups_between
+from notinspec.scoring import (
+    SCORING_VERSION,
+    WINDOW,
+    CalibrationStep,
+    ModelScore,
+    ReferenceItem,
+    calibration_stats,
+    level_weights,
+    mean_value,
+    rho,
+    score_model,
+    window_reference,
+)
+from notinspec.scoring.score import RHO
+from notinspec.scoring_groups import ModelGroups, ScoreGroups, calibrated, run_score
 from notinspec.scoring_groups import verdict as score_verdict
-
-CALIBRATING = "calibrating"
 
 
 @dataclass(frozen=True)
@@ -68,7 +90,17 @@ def store_score(session: Session, run: models.Run, threshold: int) -> StoredScor
     groups = run_score_groups(session, run)
     if groups is None:
         return StoredScore(None, 0)
-    scored = run_score(groups, threshold)
+    project = session.get_one(models.Project, run.project_id)
+    history: dict[str, list[CalibrationStep]] = {}
+    if project.calibration == "on":
+        history = steps(session, project.id, [m.model for m in groups.models])
+    scored = run_score(
+        groups,
+        threshold,
+        history=history,
+        window_references=_window_references(session, groups, history),
+        rho=rho(history) if history else RHO,
+    )
     found = session.execute(
         select(models.RunModel.model, models.RunModel.provider).where(
             models.RunModel.run_id == run.id
@@ -91,25 +123,152 @@ def store_score(session: Session, run: models.Run, threshold: int) -> StoredScor
         scoring_version=SCORING_VERSION,
     )
     session.add(row)
-    session.add_all(
-        models.ScorePoint(
-            run_id=run.id,
-            model=m.model,
-            mode=m.mode,
-            e=m.e,
-            se=m.se,
-            z=m.z,
-            per_level=dict(m.per_level),
-            count_a=m.count_a,
-            count_b=m.count_b,
-            count_removed=groups.removed,  # per run, the same for every model (decided)
-            scoring_version=SCORING_VERSION,
-        )
-        for m in scored.models
-    )
-    _calibrating(session, run.project_id, [m.model for m in scored.models])
+    _add_points(session, run, run.baseline_run_id, groups, scored.models, history)
+    update_states(session, project, [m.model for m in scored.models])
     session.flush()
     return StoredScore(row, sum(m.z is not None for m in scored.models))
+
+
+def _window_references(
+    session: Session, groups: ScoreGroups, history: Mapping[str, Sequence[CalibrationStep]]
+) -> dict[str, list[ReferenceItem]]:
+    """The reference set of each calibrated model with a new item (§4.2): the model's items in
+    the runs of its calibration window. Read only when needed: it is up to 30 runs."""
+    wanted = {
+        m.model: [step.run_id for step in history[m.model][-WINDOW:]]
+        for m in groups.models
+        if m.part_b > 0 and calibrated(history.get(m.model, ()))
+    }
+    if not wanted:
+        return {}
+    by_run = run_references(session, {run_id for ids in wanted.values() for run_id in ids})
+    return {
+        model: window_reference([by_run[run_id].get(model, {}) for run_id in ids])
+        for model, ids in wanted.items()
+    }
+
+
+def _add_points(
+    session: Session,
+    run: models.Run,
+    previous_run_id: int | None,
+    groups: ScoreGroups,
+    scores: Sequence[ModelScore],
+    history: Mapping[str, Sequence[CalibrationStep]],
+) -> None:
+    """A `score_point` per model, with what the docs index and the calibration need."""
+    weights = level_weights({m.model: m.references for m in groups.models})
+    by_model = {m.model: m for m in groups.models}
+    for score in scores:
+        found = by_model[score.model]
+        found_steps = history.get(score.model, ())
+        stats = calibration_stats(found_steps) if score.mode == "calibrated" else None
+        session.add(
+            models.ScorePoint(
+                run_id=run.id,
+                model=score.model,
+                mode=score.mode,
+                e=score.e,
+                se=score.se,
+                z=score.z,
+                per_level=dict(score.per_level),
+                count_a=score.count_a,
+                count_b=score.count_b,
+                count_removed=groups.removed,  # per run, the same for every model (decided)
+                scoring_version=SCORING_VERSION,
+                previous_run_id=previous_run_id,
+                items=_answered(found),
+                # None: the model was not in the compared run (the index starts it there)
+                mean_before=mean_value(found.references, weights) if found.references else None,
+                m=stats.m if stats is not None else None,
+                s=stats.s if stats is not None else None,
+                steps=len(found_steps) if stats is not None else None,
+            )
+        )
+
+
+def _answered(groups: ModelGroups) -> int:
+    """The model's items with a counted answer in the run: the denominator of the docs index's
+    share of touched items (§7)."""
+    return groups.untouched + len(groups.outcomes) + groups.unpaired + groups.request_changed
+
+
+# --- a main run: a calibration step ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StoredStep:
+    """What the step of a main run stored or found."""
+
+    previous: models.Run | None  # None: the project's first main run
+    points: tuple[models.ScorePoint, ...]  # empty: no step
+
+    @property
+    def detail(self) -> str:
+        """The `score` step's detail on a main run."""
+        if self.previous is None:
+            return "no calibration step: first main run"
+        stepped = [p for p in self.points if p.e is not None]
+        if not stepped:
+            return f"no calibration step: no item touched since {self.previous.public_id}"
+        touched = sum(p.count_a + p.count_b for p in stepped)
+        plural = "s" if len(stepped) != 1 else ""
+        return (
+            f"calibration step · {len(stepped)} model{plural} · {touched} touched items "
+            f"since {self.previous.public_id}"
+        )
+
+
+def previous_main_run(session: Session, run: models.Run) -> models.Run | None:
+    """The project's latest main run before `run` on the same ref that finished `done` with
+    its inputs read."""
+    r = models.Run
+    query = select(r).where(
+        r.project_id == run.project_id,
+        r.id < run.id,
+        r.trigger.in_(MAIN_TRIGGERS),
+        r.status == "done",
+        r.ingestion_id.is_not(None),
+    )
+    if run.ref is not None:
+        query = query.where(r.ref == run.ref)
+    return session.scalar(query.order_by(r.id.desc()).limit(1))
+
+
+def store_step(session: Session, run: models.Run) -> StoredStep:
+    """A main run's calibration step, computed and stored once (SCORING_PLAN §5.2).
+
+    Against the project's previous main run, with the PR's groups: when no model has a touched
+    item, nothing is stored (not a step). Otherwise a base-mode `score_point` per model; a model
+    without a touched item gets one with `e` NULL, which is not a step for it. The run's models
+    are the project's models now, so any other model is `retired` (§9). The caller holds the run
+    (lock) and commits.
+    """
+    previous = previous_main_run(session, run)
+    p = models.ScorePoint
+    stored = session.scalars(
+        select(p).where(p.run_id == run.id, p.scoring_version == SCORING_VERSION).order_by(p.model)
+    ).all()
+    if stored:
+        return StoredStep(previous, tuple(stored))
+    project = session.get_one(models.Project, run.project_id)
+    present = list(
+        session.scalars(select(models.RunModel.model).where(models.RunModel.run_id == run.id))
+    )
+    if previous is None:
+        update_states(session, project, present, retire_others=True)
+        return StoredStep(None, ())
+    groups = score_groups_between(session, previous, run)
+    weights = level_weights({m.model: m.references for m in groups.models})
+    scores = [score_model(m.model, m.outcomes, m.references, weights) for m in groups.models]
+    if any(score.e is not None for score in scores):
+        _add_points(session, run, previous.id, groups, scores, {})
+    update_states(session, project, present, retire_others=True)
+    session.flush()
+    points = session.scalars(
+        select(p).where(p.run_id == run.id, p.scoring_version == SCORING_VERSION).order_by(p.model)
+    ).all()
+    return StoredStep(previous, tuple(points))
 
 
 def _scored_models(session: Session, score: models.RunScore) -> int:
@@ -121,17 +280,3 @@ def _scored_models(session: Session, score: models.RunScore) -> int:
         p.z.is_not(None),
     )
     return len(session.scalars(found).all())
-
-
-def _calibrating(session: Session, project_id: int, names: list[str]) -> None:
-    """A `calibrating` row for each model whose latest state is another one, or none yet."""
-    s = models.ModelState
-    for name in names:
-        latest = session.scalar(
-            select(s.state)
-            .where(s.project_id == project_id, s.model == name)
-            .order_by(s.at.desc(), s.id.desc())
-            .limit(1)
-        )
-        if latest != CALIBRATING:
-            session.add(models.ModelState(project_id=project_id, model=name, state=CALIBRATING))

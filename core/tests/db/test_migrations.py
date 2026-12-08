@@ -430,3 +430,34 @@ def test_docs_score_upgrade_refuses_existing_nightly_runs(bare: Engine) -> None:
     with bare.connect() as conn:  # still at 0007, the run unchanged
         assert MigrationContext.configure(conn).get_current_heads() == ("0007",)
         assert conn.execute(text("SELECT trigger FROM run")).scalar() == "nightly"
+
+
+def test_score_calibration_upgrade_keeps_old_points_and_downgrades(bare: Engine) -> None:
+    """0009 adds nullable columns to `score_point`: an older row keeps NULL and stays
+    append-only; the downgrade drops them."""
+    added = {"previous_run_id", "items", "mean_before", "m", "s", "steps"}
+    with bare.begin() as conn:
+        config = migrate.alembic_config(connection=conn)
+        migrate.upgrade(config, "0008")
+        conn.execute(text("INSERT INTO project (slug, name) VALUES ('p', 'p')"))
+        conn.execute(
+            text(
+                "INSERT INTO run (public_id, project_id, trigger, status, tool_version) "
+                "SELECT 'r', id, 'push', 'done', '0' FROM project"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+                "count_removed, scoring_version) SELECT id, 'm', 'base', '{}', 0, 0, 0, 1 FROM run"
+            )
+        )
+        migrate.upgrade(config, "0009")
+        columns = {column["name"] for column in inspect(conn).get_columns("score_point")}
+        assert added <= columns
+        assert conn.execute(text("SELECT items, m FROM score_point")).one() == (None, None)
+        migrate.downgrade(config, "0008")
+        columns = {column["name"] for column in inspect(conn).get_columns("score_point")}
+        assert not added & columns
+    with pytest.raises(DBAPIError, match="append-only"), bare.begin() as conn:
+        conn.execute(text("UPDATE score_point SET model = 'x'"))

@@ -1,8 +1,11 @@
-"""The item groups of a PR run against its baseline, read from the database (SCRUM-112).
+"""The item groups of a run against an earlier run, read from the database (SCRUM-112).
 
-Reads what both runs asked (`run_test_item`, and any item with a `result` row) and their scored
-result rows, maps each item's gold-context chunks to sections through the two ingestions, and
-calls `notinspec.scoring_groups.score_groups`. The grouping rules are documented there.
+A PR run against its baseline (`run_score_groups`), and a main run against the project's
+previous main run (`score_groups_between`, a calibration step, SCORING_PLAN §5.2): the same
+groups either way. Reads what both runs asked (`run_test_item`, and any item with a `result`
+row) and their scored result rows, maps each item's gold-context chunks to sections through
+the two ingestions, and calls `notinspec.scoring_groups.score_groups`. The grouping rules
+are documented there.
 """
 
 from collections.abc import Collection
@@ -13,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from notinspec.db import models
 from notinspec.db.baseline import chunk_states
-from notinspec.scoring import Level
+from notinspec.scoring import Level, ReferenceItem
 from notinspec.scoring_groups import (
     SCORED_MODES,
     Answer,
@@ -21,6 +24,7 @@ from notinspec.scoring_groups import (
     RunAnswers,
     ScoreGroups,
     chance,
+    reference_items,
     score_groups,
 )
 from notinspec.section_diff import changed_sections
@@ -30,7 +34,12 @@ def run_score_groups(session: Session, run: models.Run) -> ScoreGroups | None:
     """The groups of `run` against `run.baseline_run_id`; None without a baseline."""
     if run.baseline_run_id is None:
         return None
-    baseline = session.get_one(models.Run, run.baseline_run_id)
+    return score_groups_between(session, session.get_one(models.Run, run.baseline_run_id), run)
+
+
+def score_groups_between(session: Session, baseline: models.Run, run: models.Run) -> ScoreGroups:
+    """The groups of `run` against an earlier run `baseline`: a PR's baseline, or the previous
+    main run of a main run."""
     ingestions = [i for i in (baseline.ingestion_id, run.ingestion_id) if i is not None]
     changed: set[str] | None = None
     if baseline.ingestion_id is not None and run.ingestion_id is not None:
@@ -46,6 +55,17 @@ def run_score_groups(session: Session, run: models.Run) -> ScoreGroups | None:
         _run_answers(session, run.id, ingestions),
         changed_sections=changed,
     )
+
+
+def run_references(
+    session: Session, run_ids: Collection[int]
+) -> dict[int, dict[str, dict[str, ReferenceItem]]]:
+    """Run → model → item ID → its counted gold item in the run: the runs of a calibration
+    window, for `scoring.window_reference` (SCORING_PLAN §4.2)."""
+    return {
+        run_id: reference_items(_run_answers(session, run_id, ()))
+        for run_id in sorted(set(run_ids))
+    }
 
 
 def _run_answers(session: Session, run_id: int, ingestions: Collection[int]) -> RunAnswers:

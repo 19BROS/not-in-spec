@@ -26,7 +26,7 @@ from notinspec.adapters.canonical import canonical_json
 from notinspec.config import FAIL_BELOW_SCORE, ConfigError, load_config
 from notinspec.db import golden, models, progress, reads, save
 from notinspec.db.baseline import pr_baseline
-from notinspec.db.hosted_score import store_score
+from notinspec.db.hosted_score import store_score, store_step
 from notinspec.db.importer import _artifacts
 from notinspec.demo import reuse_detail, with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
@@ -493,11 +493,12 @@ class HostedService:
         self, run_id: int, public_id: str, folder: Path, *, pr: bool
     ) -> Literal["pass", "fail"] | None:
         """The `score` step: the docs score of a PR run, stored once (`hosted_score`); the run's
-        verdict. A failure fails only the step, never the run (like the results comment)."""
-        if not pr:
-            self.progress.finish(run_id, "score", "Main runs have no score", status="skipped")
-            return None
+        verdict. On a main run, its calibration step instead (no score, no verdict). A failure
+        fails only the step, never the run (like the results comment)."""
         self.progress.start(run_id, "score")
+        if not pr:
+            self._step(run_id, public_id)
+            return None
         try:
             threshold = _fail_below_score(folder)
             with Session(self.engine) as session, session.begin():
@@ -511,6 +512,21 @@ class HostedService:
             return None
         self.progress.finish(run_id, "score", detail)
         return verdict
+
+    def _step(self, run_id: int, public_id: str) -> None:
+        """The `score` step of a main run: its calibration step (SCORING_PLAN §5.2)."""
+        try:
+            with Session(self.engine) as session, session.begin():
+                run = session.get_one(models.Run, run_id, with_for_update=True)
+                stored = store_step(session, run)
+                detail = stored.detail
+        except Exception:
+            log.exception("the calibration step of run %s failed", public_id)
+            message = f"The calibration step failed because of an internal error (run {public_id})"
+            self.progress.finish(run_id, "score", message, status="failed")
+            return
+        status: Literal["done", "skipped"] = "done" if stored.previous is not None else "skipped"
+        self.progress.finish(run_id, "score", detail, status=status)
 
     def _results_comment(self, public_id: str, results: RunResults) -> str:
         """The comment's results block; a plain line when it cannot be made, so the run still

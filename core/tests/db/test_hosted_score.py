@@ -5,6 +5,7 @@ A main run, then PR runs of the Sphinx fixture through the worker, with a fake m
 `host` becomes `hostname`, so its items are touched (part A), new (part B) or removed.
 """
 
+import math
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -20,7 +21,7 @@ from notinspec.db.hosted_evaluation import HostedEvaluation
 from notinspec.oidc import WorkflowIdentity
 from notinspec.pack import pack_inputs
 from notinspec.runner.openai_compat import parse_completion
-from notinspec.scoring import SCORING_VERSION
+from notinspec.scoring import SCORING_VERSION, IndexStep, model_index_step
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain"
 MAIN_SHA = "d" * 40
@@ -125,7 +126,7 @@ def count(engine, table):
 def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
     model = Model()
     main = work(service, model, archive(tmp_path, "main"), identity("push", 900))
-    assert step(service, main) == ("skipped", "Main runs have no score")
+    assert step(service, main) == ("skipped", "no calibration step: first main run")
     assert rows(service.engine, main)[1:] == (None, [])
     assert reads.run_score(service.engine, main)["state"] == "not-a-pr"
     assert service.status(main)["score"] is None  # main runs only
@@ -200,7 +201,9 @@ def test_the_threshold_comes_from_the_config_and_a_failing_score_only_warns(
     real = scoring.score_run
     monkeypatch.setattr(
         "notinspec.scoring_groups.score_run",
-        lambda models, threshold: replace(real(models, threshold), hard=True, fails=True),
+        lambda models, threshold, **kw: replace(
+            real(models, threshold, **kw), hard=True, fails=True
+        ),
     )
     config = "thresholds: {fail_below_score: 60}\n"
     pr = work(
@@ -280,3 +283,319 @@ def test_a_broken_score_step_does_not_fail_the_run(service, tmp_path, monkeypatc
     assert "| L0 |" in run.comment_md  # the results comment is still there
     view = reads.run_score(service.engine, pr)
     assert view is not None and view["state"] == "failed"
+
+
+# --- calibration (SCORING_PLAN §5.2, §6.1, §7, §8.1, §9; SCRUM-120 part A) ------------------
+
+QWEN = "qwen/qwen3.8-27b"
+
+
+def step_points(engine, public_id):
+    with Session(engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == public_id)).one()
+        found = session.scalars(
+            select(models.ScorePoint).where(models.ScorePoint.run_id == run.id)
+        ).all()
+        session.expunge_all()
+    return run, found
+
+
+def states(engine):
+    with Session(engine) as session:
+        found = session.execute(
+            select(models.ModelState.model, models.ModelState.state).order_by(models.ModelState.id)
+        )
+        return [tuple(row) for row in found]
+
+
+def test_a_main_run_that_touched_items_is_a_calibration_step(service, tmp_path):
+    model = Model()
+    first = work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    assert step(service, first) == ("skipped", "no calibration step: first main run")
+    assert step_points(service.engine, first)[1] == []
+    assert states(service.engine) == [(QWEN, "calibrating")]
+
+    second = work(service, model, archive(tmp_path, "main2", edit=True), identity("push", 901))
+    run, (point,) = step_points(service.engine, second)
+    previous, _ = step_points(service.engine, first)
+    assert (run.verdict, rows(service.engine, second)[1]) == (None, None)  # no run_score
+    assert (point.model, point.mode, point.previous_run_id) == (QWEN, "base", previous.id)
+    assert point.e is not None and point.e < 0 and point.z == pytest.approx(point.e / point.se)
+    assert point.count_a > 0 and point.count_b > 0
+    assert point.items is not None and point.items >= point.count_a + point.count_b
+    assert point.mean_before is not None  # the first main run had the model
+    assert (point.m, point.s, point.steps) == (None, None, None)
+    touched = point.count_a + point.count_b
+    assert step(service, second) == (
+        "done",
+        f"calibration step · 1 model · {touched} touched items since {first}",
+    )
+    assert reads.run_score(service.engine, second)["state"] == "not-a-pr"
+
+    # the same docs again: nothing touched, no step
+    third = work(service, model, archive(tmp_path, "main3", edit=True), identity("push", 902))
+    assert step_points(service.engine, third)[1] == []
+    assert step(service, third) == ("done", f"no calibration step: no item touched since {second}")
+    assert states(service.engine) == [(QWEN, "calibrating")]  # calibration is off
+
+    history = reads.score_history(service.engine, "test")
+    assert history is not None
+    assert (history["project"], history["calibration"]) == ("test", "off")
+    assert history["models"] == [
+        {"model": QWEN, "state": "calibrating", "steps": 1, "m": None, "s": None}
+    ]
+    (only,) = history["points"]
+    assert (only["run_id"], only["kind"], only["trigger"]) == (second, "main-step", "push")
+    assert (only["commit_sha"], only["z"], only["score"]) == (MAIN_SHA, None, None)
+    expected = model_index_step(
+        100.0, IndexStep(QWEN, touched / point.items, point.e, point.mean_before)
+    )
+    assert only["index"] == {QWEN: pytest.approx(expected)}
+    assert only["index_combined"] == pytest.approx(expected)  # one model: its own index
+    assert (only["cusum"], only["cusum_alert"]) == (None, False)
+    assert reads.score_history(service.engine, "unknown") is None
+
+
+def test_a_broken_calibration_step_fails_only_the_step(service, tmp_path, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr("notinspec.db.hosted.store_step", broken)
+    main = work(service, Model(), archive(tmp_path, "main"), identity("push", 900))
+    status, detail = step(service, main)
+    assert status == "failed" and detail.startswith("The calibration step failed")
+    assert rows(service.engine, main)[0].status == "done"
+
+
+def _history(engine, first_main: str, values: list[float]) -> None:
+    """Steps for QWEN: the real first main run, then fake main runs (no inputs read, so never a
+    previous main run or a baseline), one `score_point` each."""
+    with Session(engine) as session, session.begin():
+        project = session.scalars(select(models.Project)).one()
+        real = session.scalars(select(models.Run).where(models.Run.public_id == first_main)).one()
+        run_ids = [real.id]
+        for i in range(len(values) - 1):
+            fake = models.Run(
+                public_id=f"fake-{i}", project_id=project.id, trigger="push", status="done",
+                tool_version="0", commit_sha=f"{i:040x}", ref="refs/heads/main",
+            )  # fmt: skip
+            session.add(fake)
+            session.flush()
+            run_ids.append(fake.id)
+        session.add_all(
+            models.ScorePoint(
+                run_id=run_id,
+                model=QWEN,
+                mode="base",
+                e=e,
+                se=0.1,
+                z=e / 0.1,
+                per_level={},
+                count_a=1,
+                count_b=0,
+                count_removed=0,
+                scoring_version=SCORING_VERSION,
+            )  # fmt: skip
+            for run_id, e in zip(run_ids, values, strict=True)
+        )
+
+
+def _set_calibration(engine, value: str) -> None:
+    with Session(engine) as session, session.begin():
+        session.scalars(select(models.Project)).one().calibration = value
+
+
+def test_with_calibration_on_and_20_steps_a_pr_is_calibrated(service, tmp_path):
+    from notinspec.scoring import CalibrationStep, calibrated_z, calibration_stats
+
+    model = Model()
+    main = work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    values = [0.0] * 10 + [-0.1] * 10
+    _history(service.engine, main, values)
+    with Session(service.engine) as session:
+        ids = session.scalars(
+            select(models.ScorePoint.run_id)
+            .where(models.ScorePoint.e.is_not(None))
+            .order_by(models.ScorePoint.run_id)
+        ).all()[:20]
+    found = [CalibrationStep(run_id, e, 0.1) for run_id, e in zip(ids, values, strict=True)]
+
+    # off: base mode, as without any history
+    off = work(service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901))
+    _, off_score, (off_point,) = rows(service.engine, off)
+    assert off_point.mode == "base" and off_point.z == pytest.approx(off_point.e / off_point.se)
+    assert (off_point.m, off_point.s, off_point.steps) == (None, None, None)
+    assert off_score.models[0]["mode"] == "base"
+    assert states(service.engine) == [(QWEN, "calibrating")]
+
+    _set_calibration(service.engine, "on")
+    on = work(service, model, archive(tmp_path, "pr2", edit=True), identity("pull_request", 902))
+    _, on_score, (on_point,) = rows(service.engine, on)
+    stats = calibration_stats(found)
+    assert stats is not None
+    m, s = stats.m, stats.s
+    assert on_point.mode == "calibrated" and on_score.models[0]["mode"] == "calibrated"
+    assert (on_point.m, on_point.s, on_point.steps) == (pytest.approx(m), pytest.approx(s), 20)
+    assert on_point.se == pytest.approx(off_point.se)  # SE is the same in both modes
+    assert on_point.z == pytest.approx(calibrated_z(on_point.e, on_point.se, found))
+    assert on_point.count_b > 0  # its new items were expected from the window
+    assert states(service.engine) == [(QWEN, "calibrating"), (QWEN, "active")]
+    view = reads.run_score(service.engine, on)
+    assert view is not None and view["models"][0]["mode"] == "calibrated"
+
+    history = reads.score_history(service.engine, "test")
+    assert history is not None and history["calibration"] == "on"
+    (qwen,) = history["models"]
+    assert (qwen["state"], qwen["steps"]) == ("active", 20)
+    assert (qwen["m"], qwen["s"]) == (pytest.approx(m), pytest.approx(s))
+    prs = [p for p in history["points"] if p["kind"] == "pr"]
+    assert [p["run_id"] for p in prs] == [off, on]
+    # the same PR twice: only its latest run counts in the CUSUM
+    assert prs[0]["cusum"] is None and prs[1]["cusum"] == min(0.0, on_score.z + 0.5)
+    assert len([p for p in history["points"] if p["kind"] == "main-step"]) == 20
+    assert len(reads.score_history(service.engine, "test", limit=3)["points"]) == 3
+
+
+def test_19_steps_keep_a_pr_in_base_mode(service, tmp_path):
+    model = Model()
+    main = work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    _history(service.engine, main, [0.0] * 10 + [-0.1] * 9)
+    _set_calibration(service.engine, "on")
+    pr = work(service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901))
+    _, _, (point,) = rows(service.engine, pr)
+    assert point.mode == "base" and point.z == pytest.approx(point.e / point.se)
+    assert states(service.engine) == [(QWEN, "calibrating")]
+
+
+def test_model_states_follow_the_switch_and_the_models(engine):
+    from notinspec.db.calibration import latest_states, update_states
+
+    with Session(engine) as session, session.begin():
+        project = models.Project(slug="p", name="P", calibration="on")
+        session.add(project)
+        session.flush()
+        runs = []
+        for i in range(20):
+            run = models.Run(
+                public_id=f"r{i}", project_id=project.id, trigger="push", status="done",
+                tool_version="0",
+            )  # fmt: skip
+            session.add(run)
+            session.flush()
+            runs.append(run.id)
+        session.add_all(
+            models.ScorePoint(
+                run_id=run_id,
+                model="a",
+                mode="base",
+                e=0.0,
+                se=0.1,
+                z=0.0,
+                per_level={},
+                count_a=1,
+                count_b=0,
+                count_removed=0,
+                scoring_version=SCORING_VERSION,
+            )  # fmt: skip
+            for run_id in runs
+        )
+        update_states(session, project, ["a", "b"])
+        assert latest_states(session, project.id) == {"a": "active", "b": "calibrating"}
+        update_states(session, project, ["a", "b"])  # nothing changed: no new row
+        project.calibration = "off"
+        update_states(session, project, ["a", "b"])
+        assert latest_states(session, project.id) == {"a": "calibrating", "b": "calibrating"}
+        # a main run without `b`: it is retired; a PR run never retires anything
+        update_states(session, project, ["a"])
+        assert latest_states(session, project.id)["b"] == "calibrating"
+        update_states(session, project, ["a"], retire_others=True)
+        assert latest_states(session, project.id) == {"a": "calibrating", "b": "retired"}
+        update_states(session, project, ["a", "b"])  # back in the models: calibrating again
+        assert latest_states(session, project.id)["b"] == "calibrating"
+        found = session.scalars(
+            select(models.ModelState.state)
+            .where(models.ModelState.model == "b")
+            .order_by(models.ModelState.id)
+        ).all()
+    assert found == ["calibrating", "retired", "calibrating"]
+
+
+def test_the_history_chains_the_index_and_runs_the_cusum(engine):
+    with Session(engine) as session, session.begin():
+        project = models.Project(slug="p", name="P")
+        session.add(project)
+        session.flush()
+
+        def run(public_id, trigger="push", pr=None):
+            row = models.Run(
+                public_id=public_id, project_id=project.id, trigger=trigger, status="done",
+                tool_version="0", pr_number=pr,
+            )  # fmt: skip
+            session.add(row)
+            session.flush()
+            return row.id
+
+        def point(run_id, model, e, items=10, mean_before=0.5):
+            session.add(
+                models.ScorePoint(
+                    run_id=run_id,
+                    model=model,
+                    mode="base",
+                    e=e,
+                    se=0.1,
+                    z=None if e is None else e / 0.1,
+                    per_level={},
+                    count_a=2,
+                    count_b=0,
+                    count_removed=0,
+                    scoring_version=SCORING_VERSION,
+                    items=items,
+                    mean_before=mean_before,
+                )  # fmt: skip
+            )
+
+        def scored(run_id, z):
+            session.add(
+                models.RunScore(
+                    run_id=run_id,
+                    z=z,
+                    score=50,
+                    hard=True,
+                    fails=False,
+                    threshold=5,
+                    models=[],
+                    scoring_version=SCORING_VERSION,
+                )  # fmt: skip
+            )
+
+        first = run("m1")
+        point(first, "a", -0.25)  # r = 0.2 · −0.25 / 0.5 = −0.1
+        point(first, "b", 0.25, mean_before=None)  # b was not in the run before
+        run("m-no-step")  # no point: not on the timeline
+        second = run("m2")
+        point(second, "a", 0.5)  # r = +0.2
+        point(second, "b", -0.5)  # r = −0.2
+        scored(run("pr1", "pull_request", 1), -3.0)
+        scored(run("pr2a", "pull_request", 2), -1.0)
+        scored(run("pr2b", "pull_request", 2), -4.0)  # PR 2's latest run
+        scored(run("pr3", "pull_request", 3), -9.0)  # closed without merging
+        session.add(models.PrClosed(project_id=project.id, pr_number=3, github_run_id=1, claims={}))
+    history = reads.score_history(engine, "p")
+    assert history is not None
+    points = {p["run_id"]: p for p in history["points"]}
+    assert list(points) == ["m1", "m2", "pr1", "pr2a", "pr2b", "pr3"]
+    assert points["m1"]["index"] == {"a": pytest.approx(90.0), "b": 100.0}  # b starts here
+    assert points["m1"]["index_combined"] == pytest.approx(90.0)  # only a was there before
+    assert points["m2"]["index"] == {"a": pytest.approx(108.0), "b": pytest.approx(80.0)}
+    combined = 90.0 * math.sqrt(1.2 * 0.8)
+    assert points["m2"]["index_combined"] == pytest.approx(combined)
+    # CUSUM: −3 + 0.5 = −2.5; −2.5 − 4 + 0.5 = −6 < −5 → alert, back to 0
+    assert (points["pr1"]["cusum"], points["pr1"]["cusum_alert"]) == (-2.5, False)
+    assert points["pr2a"]["cusum"] is None
+    assert (points["pr2b"]["cusum"], points["pr2b"]["cusum_alert"]) == (0.0, True)
+    assert (points["pr3"]["cusum"], points["pr3"]["z"]) == (None, -9.0)
+    assert all(p["kind"] == "pr" for k, p in points.items() if k.startswith("pr"))
+    assert history["models"] == [
+        {"model": "a", "state": "calibrating", "steps": 2, "m": None, "s": None},
+        {"model": "b", "state": "calibrating", "steps": 2, "m": None, "s": None},
+    ]

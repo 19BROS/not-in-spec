@@ -3,9 +3,9 @@
 Each function opens its own read-only session. The API only calls these.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
 from sqlalchemy import Engine, case, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
@@ -13,6 +13,18 @@ from sqlalchemy.orm import Session
 
 from notinspec.cost import RunCost
 from notinspec.db import cost, models
+from notinspec.db.baseline import MAIN_TRIGGERS
+from notinspec.db.calibration import CALIBRATING, latest_states, steps
+from notinspec.scoring import (
+    CALIBRATED_FROM,
+    INDEX_START,
+    SCORING_VERSION,
+    IndexStep,
+    calibration_stats,
+    cusum_step,
+    docs_index_step,
+    model_index_step,
+)
 from notinspec.scoring_groups import REMOVED_WARNING
 from notinspec.scoring_groups import verdict as score_verdict
 
@@ -314,3 +326,169 @@ def _no_score(state: str) -> RunScoreView:
         "scoring_version": None,
         "models": [],
     }
+
+
+# --- the docs score over time (SCORING_PLAN §5.2, §7, §8.1, §9) ------------------------------
+
+
+class ModelHistory(TypedDict):
+    """One model of a project: its state (§9), its calibration steps and, from 20 steps on,
+    its calibration (`m`, `s` of the latest 30, §5.2), whether or not the switch is on."""
+
+    model: str
+    state: Literal["calibrating", "active", "retired"]
+    steps: int
+    m: float | None
+    s: float | None
+
+
+class HistoryPoint(TypedDict):
+    """A run on the project's docs score timeline.
+
+    `main-step`: a main run's calibration step, with the docs index (§7) per model and
+    combined, 100 at the project's first main run. `pr`: a scored PR run, with its combined
+    `z`, `score`, and the CUSUM over the Z of merged PRs (§8.1): set on the latest scored run of
+    each PR that was not closed without merging, None on the others.
+    """
+
+    run_id: str  # the public ID
+    commit_sha: str | None
+    at: str  # ISO 8601, UTC: when the run was created
+    trigger: str
+    kind: Literal["main-step", "pr"]
+    index: dict[str, float]
+    index_combined: float | None
+    z: float | None
+    score: int | None
+    cusum: float | None
+    cusum_alert: bool  # the CUSUM fell below −5 here (it only warns)
+
+
+class ScoreHistory(TypedDict):
+    project: str
+    calibration: Literal["on", "off"]
+    models: list[ModelHistory]
+    points: list[HistoryPoint]  # oldest first, the latest `limit`
+
+
+def score_history(
+    engine: Engine, project_slug: str, *, limit: int = MAX_RUNS
+) -> ScoreHistory | None:
+    """The project's models and its docs score timeline; None for an unknown project.
+
+    The index and the CUSUM are computed over the whole history (both are chained), and only
+    the latest `limit` points are returned.
+    """
+    with Session(engine) as session:
+        project = session.scalar(select(models.Project).where(models.Project.slug == project_slug))
+        if project is None:
+            return None
+        r, p, rs = models.Run, models.ScorePoint, models.RunScore
+        runs_found = session.scalars(
+            select(r)
+            .where(
+                r.project_id == project.id,
+                or_(
+                    exists().where(rs.run_id == r.id),
+                    r.id.in_(
+                        select(p.run_id).where(
+                            p.scoring_version == SCORING_VERSION, p.e.is_not(None)
+                        )
+                    )
+                    & r.trigger.in_(MAIN_TRIGGERS),
+                ),
+            )
+            .order_by(r.id)
+        ).all()
+        ids = [run.id for run in runs_found]
+        points_by_run: dict[int, list[models.ScorePoint]] = {}
+        for point in session.scalars(
+            select(p).where(p.run_id.in_(ids), p.scoring_version == SCORING_VERSION)
+        ):
+            points_by_run.setdefault(point.run_id, []).append(point)
+        scores = {row.run_id: row for row in session.scalars(select(rs).where(rs.run_id.in_(ids)))}
+        closed = set(
+            session.scalars(
+                select(models.PrClosed.pr_number).where(models.PrClosed.project_id == project.id)
+            )
+        )
+        states = latest_states(session, project.id)
+        found_steps = steps(session, project.id)
+        timeline = _timeline(runs_found, points_by_run, scores, closed)
+        names = sorted(states.keys() | found_steps.keys())
+        model_rows: list[ModelHistory] = []
+        for name in names:
+            values = found_steps.get(name, [])
+            stats = calibration_stats(values) if len(values) >= CALIBRATED_FROM else None
+            model_rows.append(
+                {
+                    "model": name,
+                    "state": states.get(name, CALIBRATING),  # type: ignore[typeddict-item]
+                    "steps": len(values),
+                    "m": stats.m if stats is not None else None,
+                    "s": stats.s if stats is not None else None,
+                }
+            )
+        return {
+            "project": project.slug,
+            "calibration": "on" if project.calibration == "on" else "off",
+            "models": model_rows,
+            "points": timeline[-limit:] if limit > 0 else [],
+        }
+
+
+def _timeline(
+    runs_found: Sequence[models.Run],
+    points_by_run: dict[int, list[models.ScorePoint]],
+    scores: dict[int, models.RunScore],
+    closed: set[int],
+) -> list[HistoryPoint]:
+    """Every main-run step with the docs index and every scored PR run with the CUSUM."""
+    merged: dict[int, int] = {}  # PR number → its latest scored run with a Z
+    for run in runs_found:
+        row = scores.get(run.id)
+        if row is not None and row.z is not None and run.pr_number is not None:
+            if run.pr_number not in closed:
+                merged[run.pr_number] = run.id
+    counted = set(merged.values())
+    by_model: dict[str, float] = {}
+    combined = INDEX_START
+    cusum = 0.0
+    out: list[HistoryPoint] = []
+    for run in runs_found:
+        point: HistoryPoint = {
+            "run_id": run.public_id,
+            "commit_sha": run.commit_sha,
+            "at": _utc(run.created_at),
+            "trigger": run.trigger,
+            "kind": "pr",
+            "index": {},
+            "index_combined": None,
+            "z": None,
+            "score": None,
+            "cusum": None,
+            "cusum_alert": False,
+        }
+        row = scores.get(run.id)
+        if row is not None:
+            point["z"], point["score"] = row.z, row.score
+            if run.id in counted and row.z is not None:
+                cusum, alert = cusum_step(cusum, row.z)
+                point["cusum"], point["cusum_alert"] = cusum, alert
+            out.append(point)
+            continue
+        found = points_by_run.get(run.id, [])
+        index_steps = [
+            IndexStep(p.model, (p.count_a + p.count_b) / p.items, p.e, p.mean_before)
+            for p in found
+            if p.e is not None and p.items and p.mean_before is not None
+        ]
+        before = {p.model for p in found if p.mean_before is not None}
+        for step in index_steps:
+            by_model[step.model] = model_index_step(by_model.get(step.model, INDEX_START), step)
+        combined = docs_index_step(combined, index_steps, before)
+        point["kind"] = "main-step"
+        point["index"] = {p.model: by_model.setdefault(p.model, INDEX_START) for p in found}
+        point["index_combined"] = combined
+        out.append(point)
+    return out

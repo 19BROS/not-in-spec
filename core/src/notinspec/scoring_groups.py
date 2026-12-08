@@ -49,20 +49,25 @@ the item's operator for L3 and its question kind for L0–L2.
 """
 
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from notinspec.config import FAIL_BELOW_SCORE
 from notinspec.scoring import (
+    CALIBRATED_FROM,
+    CalibrationStep,
     ItemOutcome,
     Level,
+    ModelScore,
     ReferenceItem,
     RunScore,
+    calibrated_z,
     level_weights,
     score_model,
     score_run,
 )
+from notinspec.scoring.score import RHO
 
 SCORED_MODES = ("gold",)  # SCORING_PLAN §3.1: `retrieved` joins once the worker runs it
 REMOVED_WARNING = 0.2  # share of the baseline's items (SCORING_PLAN §3.2, §11)
@@ -243,14 +248,35 @@ def _model_groups(
             outcomes.append(_outcome(item, "B", after))
         else:
             unpaired += 1
-    references = tuple(
-        ReferenceItem(item.level, item.operator, tally.correct, tally.answers, item.chance)
-        for key, item in sorted(baseline.items())
-        if (tally := old.get((key, model))) is not None and tally.answers > 0
-    )
+    references = _references(model, baseline, old)
     return ModelGroups(
         model, tuple(outcomes), references, untouched, unpaired, unanswered, request_changed
     )
+
+
+def _references(
+    model: str, items: dict[str, GroupItem], tallies: dict[tuple[str, str], _Tally]
+) -> tuple[ReferenceItem, ...]:
+    return tuple(
+        ReferenceItem(item.level, item.operator, tally.correct, tally.answers, item.chance)
+        for key, item in sorted(items.items())
+        if (tally := tallies.get((key, model))) is not None and tally.answers > 0
+    )
+
+
+def reference_items(run: RunAnswers) -> dict[str, dict[str, ReferenceItem]]:
+    """Every counted gold item of a run per model, by item ID: one run of a calibration
+    window, for `scoring.window_reference` (SCORING_PLAN §4.2)."""
+    tallies = _tallies(run)
+    items = _unique(run.items)
+    out: dict[str, dict[str, ReferenceItem]] = {}
+    for (key, model), tally in sorted(tallies.items()):
+        item = items.get(key)
+        if item is not None and tally.answers > 0:
+            out.setdefault(model, {})[key] = ReferenceItem(
+                item.level, item.operator, tally.correct, tally.answers, item.chance
+            )
+    return out
 
 
 def _outcome(
@@ -284,16 +310,51 @@ def _unique(items: Iterable[GroupItem]) -> dict[str, GroupItem]:
 WARN_ONLY = True
 
 
-def run_score(groups: ScoreGroups, threshold: int = FAIL_BELOW_SCORE) -> RunScore:
-    """The base-mode docs score of a PR run from its groups (SCORING_PLAN §4–§6).
+def run_score(
+    groups: ScoreGroups,
+    threshold: int = FAIL_BELOW_SCORE,
+    *,
+    history: Mapping[str, Sequence[CalibrationStep]] | None = None,
+    window_references: Mapping[str, Sequence[ReferenceItem]] | None = None,
+    rho: float = RHO,
+) -> RunScore:
+    """The docs score of a PR run from its groups (SCORING_PLAN §4–§6).
 
     The level weights come from the reference items of the run's models (its base run, §4.3:
     until the first scoring version freezes them); each model is scored against its own
-    reference set, and the models are combined into one score with `threshold`.
+    reference set, and the models are combined into one score with `threshold` and `rho`.
+
+    With `calibration: on` the caller gives `history`: each model's steps, oldest first. A
+    model with at least 20 steps is calibrated (§5.2): its z is `scoring.calibrated_z`, and
+    the expectation of its new items comes from its `window_references`
+    (`scoring.window_reference` over its calibration window, §4.2) when it has any. Without
+    `history`, every model is in base mode, as with `calibration: off`.
     """
     weights = level_weights({m.model: m.references for m in groups.models})
-    scores = tuple(score_model(m.model, m.outcomes, m.references, weights) for m in groups.models)
-    return score_run(scores, threshold)
+    scores = []
+    for m in groups.models:
+        steps = (history or {}).get(m.model, ())
+        reference: Sequence[ReferenceItem] = m.references
+        if calibrated(steps):
+            reference = (window_references or {}).get(m.model) or m.references
+        scores.append(_calibrate(score_model(m.model, m.outcomes, reference, weights), steps))
+    return score_run(scores, threshold, rho=rho)
+
+
+def calibrated(steps: Sequence[CalibrationStep]) -> bool:
+    """A model is scored against its calibration from 20 steps on (SCORING_PLAN §5.2)."""
+    return len(steps) >= CALIBRATED_FROM
+
+
+def _calibrate(score: ModelScore, steps: Sequence[CalibrationStep]) -> ModelScore:
+    """A base-mode score turned calibrated when the model has enough steps; a calibrated model
+    without a touched item stays without a z."""
+    if not calibrated(steps):
+        return score
+    z = None
+    if score.e is not None and score.se is not None:
+        z = calibrated_z(score.e, score.se, steps)
+    return replace(score, mode="calibrated", z=z)
 
 
 def verdict(fails: bool, *, warn_only: bool | None = None) -> Literal["pass", "fail"]:
