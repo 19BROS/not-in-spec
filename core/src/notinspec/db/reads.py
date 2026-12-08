@@ -11,7 +11,8 @@ from sqlalchemy import Engine, case, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
-from notinspec.db import models
+from notinspec.cost import RunCost
+from notinspec.db import cost, models
 
 RUN_DOCUMENT = "run.json"  # the dashboard's document, stored as a run artifact
 MAX_RUNS = 200
@@ -97,6 +98,13 @@ def runs(engine: Engine, *, limit: int = MAX_RUNS) -> list[RunSummary]:
             }
             for run, slug, found, document, results in session.execute(query)
         ]
+
+
+def run_cost(engine: Engine, public_id: str) -> RunCost | None:
+    """What the run cost (`notinspec.db.cost`); None for an unknown run."""
+    with Session(engine) as session:
+        run_id = session.scalar(select(models.Run.id).where(models.Run.public_id == public_id))
+        return None if run_id is None else cost.run_cost(session, run_id)
 
 
 def run_document(engine: Engine, public_id: str) -> bytes | None:
