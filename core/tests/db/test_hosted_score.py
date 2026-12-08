@@ -167,6 +167,8 @@ def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
         "scored", score.score, 5, False,
     )  # fmt: skip
     assert view["removed"] == point.count_removed
+    assert score.baseline_items == view["baseline_items"] and score.baseline_items > 0
+    assert view["removed_warning"] == (point.count_removed > 0.2 * score.baseline_items)
     assert [(m["model"], m["count_a"], m["count_b"]) for m in view["models"]] == [
         (point.model, point.count_a, point.count_b)
     ]
@@ -236,6 +238,7 @@ def test_a_pr_run_without_a_baseline_has_no_score(service, tmp_path):
     assert view is not None and (view["state"], view["score"], view["models"]) == (
         "no-baseline", None, [],
     )  # fmt: skip
+    assert (view["baseline_items"], view["removed_warning"]) == (None, False)
     assert count(service.engine, models.ModelState) == 0
     assert reads.run_score(service.engine, "unknown") is None
 

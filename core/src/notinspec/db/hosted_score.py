@@ -83,6 +83,7 @@ def store_score(session: Session, run: models.Run, threshold: int) -> StoredScor
         hard=scored.hard,
         fails=scored.fails,
         threshold=threshold,
+        baseline_items=groups.baseline_items,
         models=[
             {"model": m.model, "mode": m.mode, "provider": providers.get(m.model)}
             for m in scored.models

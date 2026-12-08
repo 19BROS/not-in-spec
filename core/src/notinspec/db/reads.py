@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from notinspec.db import models
+from notinspec.scoring_groups import REMOVED_WARNING
 
 RUN_DOCUMENT = "run.json"  # the dashboard's document, stored as a run artifact
 MAX_RUNS = 200
@@ -72,7 +73,8 @@ class RunScoreView(TypedDict):
     `no-baseline` (a PR run done without a main run of its base commit: "no score: no
     baseline"), `failed` (the score step failed), `skipped` (evaluation off or no model ran),
     `pending` (not scored yet) or `not-a-pr` (main and CLI runs have no score). The numbers are
-    None / empty unless a score row exists. `warning`: the score fails but the run passed,
+    None / empty unless a score row exists; `removed_warning` compares `removed` with the
+    baseline's stored item count. `warning`: the score fails but the run passed,
     because every score only warns
     for now (`scoring_groups.WARN_ONLY`).
     """
@@ -86,6 +88,8 @@ class RunScoreView(TypedDict):
     fails: bool | None
     warning: bool
     removed: int | None  # baseline items gone with their docs, listed, never scored
+    baseline_items: int | None  # items of the baseline
+    removed_warning: bool  # removed > 20 % of the baseline's items (SCORING_PLAN §3.2)
     scoring_version: int | None
     models: list[ModelScoreView]
 
@@ -235,6 +239,7 @@ def run_score(engine: Engine, public_id: str) -> RunScoreView | None:
         p = models.ScorePoint
         points = session.scalars(select(p).where(p.run_id == run.id).order_by(p.model)).all()
         providers = {m["model"]: m.get("provider") for m in row.models}
+        removed = points[0].count_removed if points else 0
         return {
             "state": "scored" if row.score is not None else "no-touched-item",
             "score": row.score,
@@ -244,7 +249,10 @@ def run_score(engine: Engine, public_id: str) -> RunScoreView | None:
             "hard": row.hard,
             "fails": row.fails,
             "warning": row.fails and run.verdict != "fail",
-            "removed": points[0].count_removed if points else 0,
+            "removed": removed,
+            "baseline_items": row.baseline_items,
+            "removed_warning": row.baseline_items is not None
+            and removed > REMOVED_WARNING * row.baseline_items,
             "scoring_version": row.scoring_version,
             "models": [
                 {
@@ -287,6 +295,8 @@ def _no_score(state: str) -> RunScoreView:
         "fails": None,
         "warning": False,
         "removed": None,
+        "baseline_items": None,
+        "removed_warning": False,
         "scoring_version": None,
         "models": [],
     }
