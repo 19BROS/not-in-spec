@@ -287,4 +287,4 @@ All logic in `core` ([AGENTS.md](../AGENTS.md)). Base mode first, so it works wi
 **Still open:**
 
 - Model drift: does a model go back to base mode on its own, or only a Slack alert and a person decides? It depends on how often the sentinel items alarm falsely, which we do not know yet.
-- Do k = 3 answers per item on every PR fit Groq's limits and the PR budget? To be measured on the pilot.
+- Do k = 3 answers per item with the three models under test on the FIIT proxy fit its limits and the PR budget? To be measured on the pilot.
