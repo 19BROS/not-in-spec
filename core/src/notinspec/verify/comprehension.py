@@ -47,11 +47,13 @@ def comprehension_prompt(
 
 
 def evaluate_comprehension(
-    item: TestItem, nli: NliModel, completion: Completion, option_order: tuple[str, ...] | None
+    item: TestItem,
+    nli: NliModel,
+    completion: Completion,
+    option_order: tuple[str, ...] | None,
+    paraphrase: int = 0,
 ) -> Evaluation:
-    """One answer: one NLI call, or with jev a grade and, for `correct`, its confirmation. The
-    executor does not say which wording it sent, so the question is always the main one; the
-    paraphrases ask the same thing."""
+    """Grade the wording actually sent to the model, with NLI or jev-grade plus confirmation."""
     if item.level != "L2":
         raise ValueError(f"not an L2 item: {item.id}")
     evaluator = JEV_EVALUATOR if uses_jev_grade(nli) else EVALUATOR
@@ -62,8 +64,11 @@ def evaluate_comprehension(
     answer = (completion.content or "").strip()
     if not answer:
         return _invalid(evaluator, "empty answer")
+    prompt = item.model_prompt(
+        paraphrase=paraphrase - 1 if paraphrase else None, option_order=option_order
+    )
     try:
-        (result,) = evaluate_l2([L2Answer(item, item.wording.text, answer)], nli)
+        (result,) = evaluate_l2([L2Answer(item, prompt.text, answer)], nli)
     except CostCapReached:
         raise
     except JevError as error:

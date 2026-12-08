@@ -134,6 +134,47 @@ def test_frozen_items_need_no_writer(urllib3: Ingestion, claims: tuple[GroundedC
     assert writer.calls == 0
 
 
+def test_gold_l2_grades_the_question_sent_for_each_paraphrase(
+    urllib3: Ingestion, claims: tuple[GroundedClaim, ...]
+) -> None:
+    nli = Nli()
+    plan = plan_items(
+        given(urllib3),
+        Profile(levels=("L2",)),
+        generators={"L2": l2_generator(claims, Writer(), nli, cap=1)},
+    )
+    items, levels = execution_items(plan, urllib3.chunks, presenters={"L2": l2_presenter(nli)})
+    asked = []
+
+    class RecordingModel(Model):
+        def complete(self, request: ChatRequest) -> Completion:
+            asked.append(request.messages[1].content)
+            return super().complete(request)
+
+    done = evaluate(
+        "gold-paraphrases",
+        "urllib3",
+        "2026-12-01T10:00:00+00:00",
+        "0.0.0",
+        items,
+        (ModelRun("sample/qwen", "groq", {}),),
+        clients={"groq": ModelClient(RecordingModel())},
+        results=MemoryResultStore(),
+        calls=MemoryCallLog(),
+        levels=levels,
+        modes=("gold",),
+        answers_per_item={"gold": 3},
+    )
+
+    questions = ("Which fact is it?", "Name the fact.", "What is it?")
+    assert len(asked) == len(questions)
+    grades = {result.paraphrase: result.detail["premise"] for result in done.results}
+    assert set(grades) == {0, 1, 2}
+    for paraphrase, (prompt, question) in enumerate(zip(asked, questions, strict=True)):
+        assert question in prompt
+        assert grades[paraphrase] == f"Q: {question} A: as the docs say"
+
+
 def test_run_without_claims_says_so(urllib3: Ingestion) -> None:
     writer = Writer()
     plan = plan_items(
