@@ -1,0 +1,15 @@
+docs: note that get_plugins skips blocked names
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 6fa6293..caabbea 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -405,7 +405,7 @@ class PluginManager:
+         )
+ 
+     def get_plugins(self) -> set[Any]:
+-        """Return a set of all registered plugin objects."""
++        """Return a set of all registered plugin objects; blocked names are skipped."""
+         return {x for x in self._name2plugin.values() if x is not None}
+ 
+     def is_registered(self, plugin: _Plugin) -> bool:

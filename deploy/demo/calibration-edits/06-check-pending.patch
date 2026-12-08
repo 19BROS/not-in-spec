@@ -1,0 +1,15 @@
+docs: reword check_pending
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 6433696..d30a438 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -490,7 +490,7 @@ class PluginManager:
+             )
+ 
+     def check_pending(self) -> None:
+-        """Verify that all hooks which have not been verified against a
++        """Verify that all hooks which have not been validated against a
+         hook specification are optional, otherwise raise
+         :exc:`PluginValidationError`."""
+         for name in self.hook.__dict__:

@@ -1,0 +1,82 @@
+docs: update the registration and hook calling docs
+
+diff --git a/docs/index.rst b/docs/index.rst
+index 9fd9078..bbb1964 100644
+--- a/docs/index.rst
++++ b/docs/index.rst
+@@ -227,30 +227,6 @@ which has been appropriately marked.
+ 
+ A *hookimpl* must be hashable.
+ 
+-.. code-block:: python
+-
+-    import sys
+-    from pluggy import PluginManager, HookimplMarker
+-
+-    hookimpl = HookimplMarker("myproject")
+-
+-
+-    @hookimpl
+-    def setup_project(config, args):
+-        """This hook is used to process the initial config
+-        and possibly input arguments.
+-        """
+-        if args:
+-            config.process_args(args)
+-
+-        return config
+-
+-
+-    pm = PluginManager("myproject")
+-
+-    # load all hookimpls from the local module's namespace
+-    plugin_name = pm.register(sys.modules[__name__])
+-
+ .. _optionalhook:
+ 
+ Optional validation
+@@ -1012,8 +988,8 @@ is registered.
+ Calling with extras
+ -------------------
+ You can call a hook with temporarily participating *implementation* functions
+-(that aren't in the registry) using the
+-:py:meth:`pluggy.HookCaller.call_extra()` method.
++using the :py:meth:`pluggy.HookCaller.call_historic()` method. The extra
++functions stay registered after the call.
+ 
+ 
+ Calling with a subset of registered plugins
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index e0d5437..f30a5dd 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -183,15 +183,15 @@ class PluginManager:
+     def register(self, plugin: _Plugin, name: str | None = None) -> str | None:
+         """Register a plugin and return its name.
+ 
+-        :param name:
+-            The name under which to register the plugin. If not specified, a
+-            name is generated using :func:`get_canonical_name`.
++        :param plugin_name:
++            The name under which to register the plugin. If not specified, the
++            plugin is registered under the name ``"default"``.
+ 
+         :returns:
+             The plugin name. If the name is blocked from registering, returns
+-            ``None``.
++            an empty string.
+ 
+-        If the plugin is already registered, raises a :exc:`ValueError`.
++        If the plugin is already registered, it is replaced.
+         """
+         if plugin is None:
+             # Registering a `None` plugin causes problems (#731). However, some
+@@ -656,7 +656,7 @@ class PluginManager:
+         self, name: str, remove_plugins: Iterable[_Plugin]
+     ) -> HookCaller:
+         """Return a proxy :class:`~pluggy.HookCaller` for the named hook which
+-        calls all registered plugins except the ones from remove_plugins."""
++        calls only the plugins listed in ``keep_plugins``."""
+         orig: HookCaller = getattr(self.hook, name)
+         plugins_to_remove = set(remove_plugins)
+         # Optimization: discard plugins to remove which don't actually implement

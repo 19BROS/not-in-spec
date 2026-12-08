@@ -1,0 +1,18 @@
+docs: note blocked names in list_name_plugin
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 9e9873b..ff92a70 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -567,7 +567,10 @@ class PluginManager:
+         ]
+ 
+     def list_name_plugin(self) -> list[tuple[str, _Plugin]]:
+-        """Return a list of (name, plugin) pairs for all registered plugins."""
++        """Return a list of (name, plugin) pairs for all registered plugins.
++
++        A blocked name is listed with ``None`` as its plugin.
++        """
+         return list(self._name2plugin.items())
+ 
+     def get_hookcallers(self, plugin: _Plugin) -> list[HookCaller] | None:

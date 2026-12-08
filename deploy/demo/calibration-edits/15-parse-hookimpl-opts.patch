@@ -1,0 +1,15 @@
+docs: fix a typo in parse_hookimpl_opts
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 4e48bc2..491edd7 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -267,7 +267,7 @@ class PluginManager:
+             The parsed hookimpl options, or None to skip the given item.
+ 
+         This method can be overridden by ``PluginManager`` subclasses to
+-        customize how hook implementation are picked up. By default, returns the
++        customize how hook implementations are picked up. By default, returns the
+         options for items decorated with :class:`HookimplMarker`.
+ 
+         Discovery uses :func:`inspect.getattr_static` so properties and other

@@ -1,0 +1,18 @@
+docs: reword set_blocked
+
+diff --git a/src/pluggy/_manager.py b/src/pluggy/_manager.py
+index 0cbae73..a4593a5 100644
+--- a/src/pluggy/_manager.py
++++ b/src/pluggy/_manager.py
+@@ -334,7 +334,10 @@ class PluginManager:
+         return plugin
+ 
+     def set_blocked(self, name: str) -> None:
+-        """Block registrations of the given name, unregister if already registered."""
++        """Block registrations of the given name.
++
++        A plugin already registered under it is unregistered.
++        """
+         self.unregister(name=name)
+         self._name2plugin[name] = None
+ 

@@ -1,0 +1,15 @@
+docs: reword the subset section
+
+diff --git a/docs/index.rst b/docs/index.rst
+index 43eef58..9fd9078 100644
+--- a/docs/index.rst
++++ b/docs/index.rst
+@@ -1023,7 +1023,7 @@ You can make a call using a subset of plugins by asking the
+ :py:class:`~pluggy.HookCaller` with those plugins removed
+ using the :py:meth:`pluggy.PluginManager.subset_hook_caller()` method.
+ 
+-You then can use that :py:class:`~pluggy.HookCaller`
++You can then use that :py:class:`~pluggy.HookCaller`
+ to make normal, :py:meth:`~pluggy.HookCaller.call_historic`, or
+ :py:meth:`~pluggy.HookCaller.call_extra` calls as necessary.
+ 

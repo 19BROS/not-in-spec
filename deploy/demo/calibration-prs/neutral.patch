@@ -1,0 +1,26 @@
+docs: reword the Result docstrings
+
+diff --git a/src/pluggy/_result.py b/src/pluggy/_result.py
+index d9d5dbe..b1d8a66 100644
+--- a/src/pluggy/_result.py
++++ b/src/pluggy/_result.py
+@@ -80,7 +80,7 @@ class Result(Generic[ResultType]):
+     def force_exception(self, exception: BaseException) -> None:
+         """Force the result to fail with ``exception``.
+ 
+-        This overrides any previous result or exception.
++        Any previous result or exception is replaced.
+ 
+         .. versionadded:: 1.1.0
+         """
+@@ -91,8 +91,8 @@ class Result(Generic[ResultType]):
+     def get_result(self) -> ResultType:
+         """Get the result(s) for this hook call.
+ 
+-        If the hook was marked as a ``firstresult`` only a single value
+-        will be returned, otherwise a list of results.
++        If the hook was marked as ``firstresult``, a single value is
++        returned; otherwise a list of results.
+         """
+         __tracebackhide__ = True
+         exc = self._exception
