@@ -10,7 +10,7 @@ Source of requirements: [assignment.md](assignment.md). Design source: team prop
 We test **usage, not just comprehension**. Studies show a large gap between the two: models score >90 % on comprehension questions about a library, yet none reaches 50 % on tasks that use it in code ([arXiv:2605.31478](https://arxiv.org/html/2605.31478)); models know about an API change ~75 % of the time but produce working code only ~43 % of the time ([arXiv:2604.09515](https://arxiv.org/html/2604.09515)); code examples matter most (67 % success with examples only vs. 3 % with descriptions only, [arXiv:2606.03657](https://arxiv.org/html/2606.03657)). So:
 
 - the **target metric is usage** (level L3, for OpenAPI also L4, see [§5](#5-test-levels));
-- comprehension levels (L0–L2) are **diagnostics** that explain *why* usage fails;
+- comprehension levels (L0–L2) are **diagnostics** that explain *why* usage fails; they also enter a PR's docs score, weighted by how hard each level is ([§7.1](#71-docs-score));
 - a validation track ([§14](#14-validation-outside-ci)) checks that the levels really relate to usage.
 
 Given software documentation (a Sphinx project, Markdown docs, a formal spec such as OpenAPI, a changelog, llms.txt; other documentation generators come in later phases, see [§6.1](#61-reading-and-chunking)), the system:
@@ -22,13 +22,13 @@ Given software documentation (a Sphinx project, Markdown docs, a formal spec suc
 5. freezes the approved test items as a **golden set**, versioned in our database;
 6. runs the golden set against several models in **three modes** (no context, retrieved context, gold context);
 7. evaluates answers by code: parses the model's code/request into a normalized **call record** and compares it with the reference; for OpenAPI operations also **sends the request to a Prism mock** generated from the spec;
-8. reports results **per level, model and mode**, failing documentation sections, failure categories and findings, and how all of it changes over time. It does not recommend fixes: the docs author fixes the docs. **Never a single score.**
+8. reports results **per level, model and mode**, failing documentation sections, failure categories and findings, and how all of it changes over time. Every PR also gets **one docs score 0–100** ([§7.1](#71-docs-score)), always shown with the breakdown it comes from. It does not recommend fixes: the docs author fixes the docs.
 
 It ships as:
 
 - a **web service + web UI**: in the MVP **every run happens on our service** and all data is stored there ([§3](#3-architecture));
 - a **GitHub Action** (the CI tool), a thin client of the service: it uploads the inputs, comments on PRs and fails the build when a documentation change significantly lowers usage success ([§11](#11-github-action));
-- a **scheduled worker** that runs the queued and the nightly / pre-release runs;
+- a **scheduled worker** that runs the queued runs and calibrates newly added models ([§7.1](#71-docs-score));
 - a **CLI** for development and local runs.
 
 ### 1.1 What we are *not* building
@@ -40,7 +40,7 @@ It ships as:
   - If automatic builds of connected projects are ever needed, they run on GitHub-hosted runners, never on the VM.
   - The XML is **untrusted input**: parsed with `defusedxml` (or lxml with `resolve_entities=False`, no network) against XXE and entity bombs.
 - **Docs vs. reality is out of scope.** The truth is what the documentation says. Prism validates against the spec, not against a real backend.
-- **No single overall score.** Levels L0–L4 are never averaged together.
+- **No score without its breakdown.** The docs score of a PR ([§7.1](#71-docs-score)) is always shown with its parts per model and level, and raw success rates of different models are never averaged: each model is compared only with its own history.
 - **No LLM decides the correct answer.** References are computed deterministically from the inventory and examples.
 - **No user accounts** in the MVP. The web UI is read-only. Golden-set review in the MVP is done by our team with the CLI ([§2.5](#25-golden-set-review)), not in the web UI.
 - **Public repos only** in the MVP. The web UI is public and has no accounts, so the docs, answers and results of a private repo would be world-readable ([§11](#11-github-action)). Private repos are [future development](#163-future-development).
@@ -55,7 +55,7 @@ The tool is for a team that **owns a software product's documentation** (library
 |---|---|---|---|---|
 | **P1 · Maintainer** | developer / maintainer, owns the repo and CI | a change must not make the software harder for LLMs to use; fast, cheap runs | CI status check, PR comment | pass / fail, L3 (L4) drop vs. `main`, new findings in changed sections |
 | **P2 · Docs author** | technical writer, DevRel, developer writing docs | to know **which section fails and why** | PR comment, HTML report / web UI, golden-set review ([future](#25-golden-set-review)) | worst sections first, findings, sample wrong model answers, diagnosis |
-| **P3 · Team lead / product** | tech lead, product owner, platform team | quality over time and before releases; which models the docs are good enough for | nightly / release report, web UI | results per level and model, trend across versions, model comparison |
+| **P3 · Team lead / product** | tech lead, product owner, platform team | quality over time and before releases; which models the docs are good enough for | web UI | docs scores of PRs, docs index across versions ([§7.1](#71-docs-score)), results per level and model, model comparison |
 
 Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web UI** with results (P2, P3).
 
@@ -65,7 +65,7 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
 |---|---|---|---|
 | **UC1 · First audit** | P2, P3 | once, when adopting the tool | whole documentation, generates the golden set, larger review |
 | **UC2 · PR check** | P1, P2 | every PR changing code or docs | only changed chunks and their test items, small models, fast and cheap |
-| **UC3 · Nightly / pre-release** | P1, P3 | nightly or before a release | full golden set, also large models, full report |
+| **UC3 · Model calibration** | P3 | a model under test is added or replaced | replay of the project's latest main runs with the new model, which counts in the docs score once calibrated ([§7.1](#71-docs-score)) |
 | **UC4 · Model selection** | P3 | occasionally | same golden set on several models, comparison |
 
 ### 2.3 What the tool needs from the user
@@ -81,14 +81,12 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
      version: "2.0"
    formats: [python, curl]            # answer formats for L3
    models:
-     pr: [small-model]                # UC2
-     nightly: [small-model, large-model]   # UC3
+     pr: [small-model, other-model]   # UC2; the models of the docs score (§7.1), may change at any time
    budget:
      max_cost_per_pr_eur: 0.5
    thresholds:
-     fail_on_l3_drop: significant     # statistically significant drop
+     fail_below_score: 5              # docs score 0–100 of the PR (§7.1)
      fail_on_new_findings: [K1, K4, K7]
-     candidates_min_success: 0.6      # absolute floor for PR candidates (§7); warn-only in the MVP
    ```
    The config is uploaded with the inputs. In the MVP our service ignores `models` and runs only its default model under test ([§8](#8-models)); a malformed `models` is still an input error. It caps `budget` by the project's limits ([§11](#11-github-action)). The CLI takes the model from `--model`, then `models.pr`, then the provider's default.
 2. For Sphinx docs: a **CI job that builds the XML** without secrets (`sphinx-build -b xml`) with **Sphinx 9.x** (the only version the MVP reads), and records its build environment in **`build-env.txt`** in the XML folder. The file is **required**: its first line is the output of `sphinx-build --version` (`sphinx-build 9.1.0`), followed by `python --version` and `pip freeze`. A missing file or another Sphinx major version is an error (exit 2). `action/README.md` has the example workflow.
@@ -100,15 +98,18 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
 | Output | For | Format |
 |---|---|---|
 | CI status check | P1 | pass / fail + reason |
-| PR comment | P1, P2 | short summary: score change, new findings, links to sections |
-| HTML report / web UI | P2, P3 | worst sections first, symbol profile, sample answers, diagnosis, trend |
+| PR comment | P1, P2 | short summary: docs score with its breakdown, new findings, links to sections |
+| HTML report / web UI | P2, P3 | worst sections first, symbol profile, sample answers, diagnosis, docs index over time |
 | JSON results | integrations | machine-readable results and findings, from our API |
 | golden set | P2 | in our database, shown in the web UI, exportable as files ([§10](#10-data)) |
 
 Example PR comment (UC2):
 ```text
 NOT-IN-SPEC · 3 changed sections · 2 models · 0.18 €
-✗ L3 docs/client.md > Connecting > connect()   91 % → 64 % (p = 0.01)
+✗ Docs score 2 / 100: worse than 98 % of this project's PRs (fails below 5)
+  model-a  z = −2.8   L3 −0.45 · L2 −0.10 · L1 0.00 · L0 0.00
+  model-b  z = −1.9   L3 −0.30 · L2 0.00 · L1 0.00 · L0 0.00
+✗ L3 docs/client.md > Connecting > connect()   91 % → 64 %
   most common error: wrong arguments – timeout given in ms
 ✗ new finding K4: example in docs/retry.md uses removed parameter retries
 ✓ L3 docs/orders.md, L4 POST /orders unchanged
@@ -184,6 +185,10 @@ These exact terms are used in code, diagrams and text.
 | **Golden set** | – | approved and frozen set of test items, versioned in our database ([§10](#10-data)) |
 | **Symbol profile** | – | which levels L0–L4 can be tested for a symbol, and the results |
 | **Finding** | `Finding` | a problem in the documentation, reported to the author. One shape for every cross-check: the check (K1–K7), the kind (`contradiction`, …), the subject (symbol path or section), the evidence (each compared side with its section, chunk, text and the docs text it quotes), the NLI scores behind it, the versions it depends on, a confidence and a key. The key is built from the check, the kind and the quoted docs text (not claim IDs or wording), so a PR can tell a new finding from one its baseline already has. `notinspec.findings` |
+| **PR effect** | – | how much a PR changed one model's success on the items it touched: paired change on stable items plus result against expectation on new items ([§7.1](#71-docs-score)) |
+| **Calibration** | – | a model's history of PR effects on one project (replayed main runs, then every merged PR), which says what a typical PR looks like for that model ([§7.1](#71-docs-score)) |
+| **Docs score** | – | one number 0–100 per PR: the percentile of its combined PR effect among this project's typical PRs, over every calibrated model ([§7.1](#71-docs-score)) |
+| **Docs index** | – | a chained index of the docs' success over time, 100 at the first calibrated main run; unaffected by changes of items or models ([§7.1](#71-docs-score)) |
 
 ## 5. Test levels
 
@@ -195,7 +200,7 @@ These exact terms are used in code, diagrams and text.
 | **L3 Usage** | can it write the call / code that reaches the goal? | `CallRecord`, `Signature`, `Parameter`, `Constraint`, `ReturnType`, `Change` | task → code / request | call-record comparison + error category |
 | **L4 Execution** *(OpenAPI only)* | the request is valid per the spec | L3 tasks for OpenAPI operations | task → HTTP request | Prism mock validates the request |
 
-The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/2605.31478). **The CI gate is L3 (and L4 for OpenAPI).**
+The level framework is inspired by [arXiv:2605.31478](https://arxiv.org/html/2605.31478). **The CI gate is the PR's docs score** ([§7.1](#71-docs-score)), computed from all levels with weights from data. L3 (and L4 for OpenAPI) stays the target metric ([§1](#1-what-we-are-building)).
 
 ## 6. Pipeline
 
@@ -594,24 +599,36 @@ The report says what a result pattern means. It does not recommend a fix: findin
 
 ## 7. CI behaviour and repeated runs
 
-- Non-determinism is handled by paraphrases and repeated runs.
-- **Paired comparison with the `main` baseline** (bootstrap or McNemar); the build fails only on a **statistically significant drop**.
+- Non-determinism is handled by **repeated answers**: every item is asked k times (paraphrases first), so an item's result is a share, not 0 / 1, and each model's noise is measured ([§7.1](#71-docs-score)).
+- **The build fails when the PR's docs score falls below `thresholds.fail_below_score`** ([§7.1](#71-docs-score)), or on a new finding from selected cross-checks. The score compares the PR with this project's typical PRs per model, so noise does not fail a build.
 - **Main runs:** the workflow also runs on every push to the default branch ([§11](#11-github-action)) with the PR (small) models. These *main runs* are the baseline for PRs and the source of truth for the golden set ([§10](#10-data)).
 - **Baseline of a PR** = the main run of the **first parent of the PR's merge commit**. The merge commit is what is tested (the OIDC `sha`), and its first parent is exactly what the PR was merged onto, so the difference between them is only the PR. `pull_request.base.sha` from the event does not guarantee this: GitHub recomputes the merge ref outside of events, so the two can drift apart. The client sends the first parent for lookup only, never as proof ([§11](#11-github-action)).
   - Pairs need the same golden-set version, model and mode. The worker fills in missing (item, model) pairs from the stored inputs of that main run.
   - No main run for that commit → the nearest main run with the same golden-set version, and the PR comment says so.
-  - **Built (SCRUM-105):** the worker sets `run.baseline_run_id` to the latest main run (`push` or `workflow_dispatch`) of the base commit that read its inputs, a `done` one first (`notinspec.db.baseline`). It compares the chunks' content hashes of the two ingestions per section (added, changed, removed) and the PR comment lists the changed sections with this run's claims and item results in them, per level (`notinspec.section_diff`). Every chunk of a changed section gets claims, also outside the hosted run's claims sample ([§6.4](#64-prose-and-changelog--claim)). Without one it says "No main run of the base commit … yet: the whole documentation was checked." The nearest other main run, the paired comparison, stable / superseded roles and the verdict come after the demo (SCRUM-89); `verdict` stays `null`.
-  - No baseline at all → "no baseline", and only absolute floors apply. When a project is registered, its first main run is started with `workflow_dispatch`.
-  - Nightly runs with large models are a separate series and never a PR baseline.
+  - **Built (SCRUM-105):** the worker sets `run.baseline_run_id` to the latest main run (`push` or `workflow_dispatch`) of the base commit that read its inputs, a `done` one first (`notinspec.db.baseline`). It compares the chunks' content hashes of the two ingestions per section (added, changed, removed) and the PR comment lists the changed sections with this run's claims and item results in them, per level (`notinspec.section_diff`). Every chunk of a changed section gets claims, also outside the hosted run's claims sample ([§6.4](#64-prose-and-changelog--claim)). Without one it says "No main run of the base commit … yet: the whole documentation was checked." The nearest other main run, the docs score ([§7.1](#71-docs-score)), stable / superseded roles and the verdict come after the demo (SCRUM-89); `verdict` stays `null`.
+  - No baseline at all → "no baseline": the PR gets no docs score and the check only warns. When a project is registered, its first main run is started with `workflow_dispatch`.
 - **Items in changed chunks:** the worker recomputes the reference of every existing item against the PR's inventory (by code, no LLM):
-  - reference unchanged → **stable**: paired with the baseline, can fail the build;
-  - reference changed, or the symbol is gone → **superseded** in this PR: left out of the paired comparison, and its candidate replacement is evaluated instead. Example: a PR renames `retries` to `retry_policy` in code and docs; the old reference would turn correct answers into a false drop.
-- **Candidates** ([§10](#10-data)) have no paired baseline, so they are checked against an absolute floor (`thresholds.candidates_min_success`). In the MVP the floor only **warns** and never fails the build: low-confidence candidates are not reviewed yet and can be wrong.
-- Fail conditions (configurable): L3 (and L4) drop on stable items in changed sections; a new finding from selected cross-checks.
+  - reference unchanged → **stable**: paired with the baseline (part A of the PR effect, [§7.1](#71-docs-score));
+  - reference changed, or the symbol is gone → **superseded** in this PR: left out of the pairs, and its candidate replacement counts as a new item instead. Example: a PR renames `retries` to `retry_policy` in code and docs; the old reference would turn correct answers into a false drop.
+- **Candidates** ([§10](#10-data)) have no paired baseline, so each is compared with what the model usually achieves on such items (part B of the PR effect, [§7.1](#71-docs-score)).
+- Items of chunks the PR did not touch are left out of the PR effect: their answers are reused, so they would only dilute it. Removed items are listed, never scored.
 - Thresholds live in the config file in the repo.
-- **Cost:** small models on every PR, large models nightly or before a release, only items affected by the diff, reuse of frozen items ([§10](#10-data)), response cache. Every run reuses what did not change since any earlier run: claims per chunk ([§6.4](#64-prose-and-changelog--claim)), NLI scores per pair (§6.4) and answers of the models under test per request. An answer is reused when the requested model, the provider and the prompt hash match; the hash covers the whole request (messages with the gold context, temperature, max tokens, other parameters). The provider (`llm_call.provider`) is in the key because one model ID can be on several providers (`qwen/qwen3.8-27b` on Groq and OpenRouter); a call logged without one (before migration 0007, or an imported CLI run that did not record it) is never reused by another run. Only answers without an error count, the run's own first (a resumed run), then the latest of any run from the same provider. Nothing is copied: the new run's result links the original `llm_call` and costs the run 0. A rerun of unchanged docs asks no model.
-- **Repeated runs:** the worker runs the full golden set of every registered project **nightly**, on the inputs of its latest main run, stores every raw response, diffs against the previous nightly run and sends a **Slack alert** on a significant drop.
+- **Cost:** the project's models on every PR, only items affected by the diff, reuse of frozen items ([§10](#10-data)), response cache. Every run reuses what did not change since any earlier run: claims per chunk ([§6.4](#64-prose-and-changelog--claim)), NLI scores per pair (§6.4) and answers of the models under test per request. An answer is reused when the requested model, the provider and the prompt hash match; the hash covers the whole request (messages with the gold context, temperature, max tokens, other parameters). The provider (`llm_call.provider`) is in the key because one model ID can be on several providers (`qwen/qwen3.8-27b` on Groq and OpenRouter); a call logged without one (before migration 0007, or an imported CLI run that did not record it) is never reused by another run. Only answers without an error count, the run's own first (a resumed run), then the latest of any run from the same provider. Nothing is copied: the new run's result links the original `llm_call` and costs the run 0. A rerun of unchanged docs asks no model. The k repeated answers of an item are k different requests (paraphrase or repeat index in the prompt hash), so reuse never turns them into one answer.
 - Runs are **resumable**: if rate limits stop a run, the worker continues it later.
+
+### 7.1 Docs score
+
+*Proposal of 2026-12-08, after the live demo; details, formulas and starting values in [SCORING_PLAN.md](SCORING_PLAN.md). The values are candidates, tuned by a backtest on past PRs.*
+
+- **Per model, a PR effect** on the items the PR touched: (A) stable items, after − before; (B) new and replacing items, result − expectation, where the expectation is the model's usual success at the same level and operator. Results are corrected for guessing (L0), and levels are weighted by how hard they are, from data, frozen per scoring version.
+- **Per model, a z-score:** the PR effect against the model's **calibration** (median and spread of its PR effects over the latest 30 main runs), widened by the PR's own uncertainty, so a PR touching 3 items cannot fail the build alone.
+- **One docs score per PR:** the models' z-scores combined (corrected for their correlation), as a percentile among typical PRs: `100 · Φ(Z)`. 50 is a typical PR. The build fails below `thresholds.fail_below_score` (default 5).
+- **Single-model guard:** if any calibrated model has z < −3.5, the score is capped at 4, so a PR that breaks the docs for one model fails even when the others improve. The PR comment names the model.
+- **Models change over time.** A model added to `models.pr` is calibrated first (UC3, a replay of the latest main runs) and only shown until then; a model removed simply drops out. The score is relative to each model's own history, so a change of models does not shift it. A hard fail needs at least 2 calibrated models; with fewer the check only warns.
+- **Docs index:** a chained index of success over time per model and combined, 100 at the first calibrated main run. Each step compares only items and models present on both sides, so new items or a model swap never make it jump.
+- **Slow drift:** a CUSUM on the combined z-scores warns (PR comment, Slack) when many small drops add up, which no single PR would show.
+- **Model drift at the provider:** every main run asks a fixed sample of untouched items again without reuse; a significant drop on unchanged docs means the model behind the name changed, and the model goes back to calibration.
+- Each score is stored with its run, the models and versions in it and the scoring version, and never recomputed when the calibration changes later.
 
 ## 8. Models
 
@@ -625,7 +642,7 @@ The report says what a result pattern means. It does not recommend a fix: findin
 - **Structured output:** the answer schema is sent as `response_format` `json_schema` in best-effort mode, not `strict` (strict needs every property required, and the answer has optional ones). Groq's docs list it for `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `openai/gpt-oss-safeguard-20b`, and the previews `qwen/qwen3.8-27b` and `meta-models/muse-spark-open` (Enterprise only, not offered to our organization). **Checked live on `qwen/qwen3.8-27b`:** it accepts our answer schema as it is and kept to it even when the prompt told it not to. Without `response_format` it put the JSON in a Markdown fence and sent no `<think>` block, although qwen3 is a reasoning model. All three answers are recorded in `core/tests/runner/fixtures/groq-qwen.json`. Other chat models (e.g. `allam-2-7b`) get the schema in the prompt only. If a best-effort answer fails the schema, Groq returns HTTP 400 `json_validate_failed`. The client treats that as the model's `malformed-output` (parsed from `failed_generation`), not a provider error. `notinspec models --probe` checks the other models live.
 - Groq runs temperature 0 as `1e-8`; we record the 0 we sent.
 - In the MVP the key exists **only on our VM**: users do not bring a key, and every LLM call of every project runs in our worker within the project's limits ([§11](#11-github-action)). Users bringing their own key belongs to the self-contained Action ([§16.3](#163-future-development)).
-- Roles of LLM calls: models under test (small for PRs, large for nightly), 2 claim extractors (`qwen3.8-flash-next` and `gpt-6-luna-fiit` on the FIIT proxy, see above; `claude-haiku-5.5-fiit` until 2026-12-07, `gemma4-26b-a4b-hpc` until 2026-12-03; until 2026-11-21 `qwen/qwen3.8-27b` and `openai/gpt-oss-20b` on Groq, still available as `GROQ_EXTRACTORS` with `--provider groq`. Groq's free tier allows qwen 1 000 output tokens per minute and rejects a request it expects to answer with more, so qwen there runs at Groq's default limit of 2048 and long chunks are cut off. gpt-oss is a reasoning model and needs a completion limit of 8192, otherwise Groq often rejected its answer with `json_validate_failed`, recorded in `core/tests/claims/fixtures/`. It runs at reasoning effort `low`: at the default it used ~3.5k tokens per chunk instead of ~1.7k, see `experiments/nli/runs/008-core-pipeline-urllib3-demo`), task-text writer, 2 strong round-trip solvers, LLM judge for borderline L2 answers, and the decision model `jev` (grounding, K2, K5a, L2 self-check and evaluation, the unsupported check).
+- Roles of LLM calls: models under test (the project's `models.pr`, [§7.1](#71-docs-score)), 2 claim extractors (`qwen3.8-flash-next` and `gpt-6-luna-fiit` on the FIIT proxy, see above; `claude-haiku-5.5-fiit` until 2026-12-07, `gemma4-26b-a4b-hpc` until 2026-12-03; until 2026-11-21 `qwen/qwen3.8-27b` and `openai/gpt-oss-20b` on Groq, still available as `GROQ_EXTRACTORS` with `--provider groq`. Groq's free tier allows qwen 1 000 output tokens per minute and rejects a request it expects to answer with more, so qwen there runs at Groq's default limit of 2048 and long chunks are cut off. gpt-oss is a reasoning model and needs a completion limit of 8192, otherwise Groq often rejected its answer with `json_validate_failed`, recorded in `core/tests/claims/fixtures/`. It runs at reasoning effort `low`: at the default it used ~3.5k tokens per chunk instead of ~1.7k, see `experiments/nli/runs/008-core-pipeline-urllib3-demo`), task-text writer, 2 strong round-trip solvers, LLM judge for borderline L2 answers, and the decision model `jev` (grounding, K2, K5a, L2 self-check and evaluation, the unsupported check).
 - **Local CPU models:** the NLI cross-encoder (the fallback for jev) and embeddings run locally (no GPU on the VM). Models under test are not run locally.
 - Every call is recorded with exact model ID, temperature (0) and all parameters, plus token usage and cost.
 - The client is rate-limit aware (queue, backoff on 429) and caches responses by (run ID, model, prompt hash) so a resumed run never re-asks. The cache never crosses runs, otherwise change over time could not be measured. This applies to **models under test**. Generation reuses frozen test items by their identity key ([§10](#10-data)); that is not a response cache.
@@ -643,12 +660,12 @@ The report says what a result pattern means. It does not recommend a fix: findin
 | Spec tooling | OpenAPI 3.x + JSON Schema, **Prism** (mock server, L4 and K7), **Schemathesis** (tests our own API) |
 | NLI / embeddings | `jev-openrouter` on the FIIT proxy (`/v1/systemone`, our client on `httpx2`) for grounding, K2, K5 and L2; fallback `transformers` sequence classification with `DeBERTa-v3-large-mnli-fever-anli-ling-wanli`, fp32, pinned revision; optional extra `notinspec[nli]` (torch CPU wheels), in-process in the worker, not installed in CI; mDeBERTa XNLI, `all-MiniLM-L6-v2` (*candidates*); CPU only |
 | LLM access | FIIT LiteLLM proxy (claim extractors) and Groq free tier (models under test) through their OpenAI-compatible APIs, our own client on `httpx2` (no vendor SDK); recorded fake provider in tests and CI |
-| Evaluation / statistics | scikit-learn, bootstrap, McNemar test |
+| Evaluation / statistics | scikit-learn; the docs score in `notinspec.scoring` (robust median / MAD, normal CDF, CUSUM; [§7.1](#71-docs-score)) |
 | Database | PostgreSQL, SQLAlchemy 2, Alembic |
 | Scheduler | APScheduler in a dedicated `worker` container, job state and the run queue in Postgres (no Redis/Celery) |
 | Auth | GitHub Actions OIDC tokens checked against GitHub's JWKS (PyJWT, *candidate*); no user accounts in the MVP |
 | Web UI | React + Vite + TypeScript SPA, ECharts or Recharts, served by nginx; screens in [docs/design/](design/README.md); runs and results read through `GET /api/runs`, `GET /api/runs/{run_id}/run.json`, `GET /api/runs/{run_id}/results` and `GET /api/runs/{run_id}/findings` ([§11.1](#111-upload-api)) |
-| Alerts | Slack incoming webhook |
+| Alerts | Slack incoming webhook (slow drift and model drift, [§7.1](#71-docs-score)) |
 | Agent formats | `AGENTS.md` in our repo, our own `llms.txt`; MCP server (stretch) |
 
 ## 10. Data
@@ -661,9 +678,10 @@ The report says what a result pattern means. It does not recommend a fix: findin
   - docs and inventory: `chunk`, `example`, `example_calls`, `symbol`, `signature`, `parameter`, `change`;
   - claims and LLM calls: `claim` (with its grounding, dropped claims too), `extraction_issue`, `claim_answer` (the claim store), `nli_score` (NLI scores reused across runs, [§6.4](#64-prose-and-changelog--claim)), `llm_call` (every role of [§8](#8-models));
   - golden set and results: `test_item`, `golden_set_version`, `golden_set_commit`, `golden_set_item`, `review_decision`, `run_test_item` (stable / superseded / candidate per run, [§7](#7-ci-behaviour-and-repeated-runs)), `result`, `finding`.
+  - docs score (*planned*, [SCORING_PLAN.md](SCORING_PLAN.md)): `model_state` (calibrating / active / retired per project and model, append-only), `score_point` (per run and model: PR effect, uncertainty, z; append-only), `run_score` (per run: combined Z, docs score, guard, models and scoring version; append-only).
   - The pipeline's stable IDs (chunk, example, finding key, item identity key) are unique columns next to `bigint` keys. Closed value sets are `text` with a CHECK.
   - **Append-only** in the database: `upload`, `pr_closed`, `llm_call`, `claim_answer`, `nli_score`, `test_item`, the three golden-set tables, `review_decision`, `run_test_item` and `result`. A trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` for every role, and the application role `notinspec_app` gets only `SELECT` and `INSERT` on them. `notinspec db upgrade` grants its privileges after every migration, computed from the models, once deploy has created the role.
-  - **Derived, never stored:** an item's review state (its latest decision), whether a finding is open (its key is in the latest main run), stale candidates. No fix recommendations ([§6.11](#611-diagnosis)), no averaged level, no overall score.
+  - **Derived, never stored:** an item's review state (its latest decision), whether a finding is open (its key is in the latest main run), stale candidates, a model's calibration (from its `score_point` rows). No fix recommendations ([§6.11](#611-diagnosis)). The docs score is stored, not derived, because it depends on the calibration at the time of the PR ([§7.1](#71-docs-score)).
 - Every result row records: input snapshot hash, commit, docs version, generator version, test item ID, golden-set version, mode, model ID + params, raw response (a reused answer links the earlier run's call, [§7](#7-ci-behaviour-and-repeated-runs)), evaluation result, error category, cost, timestamps.
 - The **golden set** lives in our database and is as frozen as files in git would be:
   - a `TestItem` is **never updated or deleted**; a change is a new item.
@@ -799,7 +817,7 @@ The steps are what the web shows while a run is going (run progress, docs/design
   - one Prism at a time: a new spec replaces the old one, and `/serve` calls are handled one after another. Each Prism gets a new port, so a run whose spec was replaced gets "connection refused" and never answers checked against another spec. The worker then calls `/serve` again. So the worker checks **one spec at a time** (all L4 tasks of a run in a row, runs with different specs one after another): two specs at once would keep replacing each other's Prism.
   - Prism validates every request against the spec, and the status alone does not say whether it passed. When the operation defines a `4xx` response, Prism answers with it and lists the violations in the `sl-violations` header (JSON, e.g. `[{"location": ["request", "path", "petId"], "code": "type", …}]`). Otherwise it generates `422` `application/problem+json` with the violations in `validation`. So a request is forbidden when either list is non-empty.
   - The container also runs as a non-root user with a read-only filesystem, no capabilities and 512 MB of memory, so a hostile spec cannot take the worker's memory.
-- The **worker** takes queued runs from Postgres (PR runs and main runs uploaded by the Action, UC1 audits) and starts the nightly runs (UC3).
+- The **worker** takes queued runs from Postgres (PR runs and main runs uploaded by the Action, UC1 audits) and the calibration of a newly added model (UC3, [§7.1](#71-docs-score)).
 - **CI (GitHub Actions):** lint (ruff, mypy, oxlint), unit tests, Compose integration tests, build images, push to **GHCR**.
 - **CD:** SSH to the faculty VM is open only from the STU network / VPN (ports 80 and 443 are public, see [DEPLOY.md](DEPLOY.md)), so a **self-hosted GitHub runner on the VM** pulls images from GHCR and runs `docker compose up -d`. The repo is public, so the runner is used **only by the deploy job on pushes to `main`** (dedicated runner label + protected `production` environment). Fork PRs never run on the VM. PR checks of other repos never use the runner either: their inputs reach the worker only as uploads ([§11](#11-github-action)).
 - Public GitHub repository under a team organization, **MIT license**.
@@ -822,6 +840,7 @@ The steps are what the web shows while a run is going (run progress, docs/design
 - **Uploads:** an archive with `..`, an absolute path, a link or over the limits is rejected; an OpenAPI spec with a non-local `$ref` is rejected.
 - **Reuse and baselines:** a typo fix in a chunk or an example reuses its items (no call to the fake provider); a changed reference yields a superseded item and a candidate; an operator version bump yields new items; a PR is paired with the main run of its merge commit's first parent.
 - **Append-only:** tests that the application's DB role cannot update or delete raw LLM responses, test items or review decisions.
+- **Docs score:** `notinspec.scoring` is pure functions over numbers (PR effect, z-score, combination, guard, docs index, CUSUM), tested on fixed inputs with known results, no LLM.
 - Our own API: OpenAPI validated in CI + Schemathesis.
 - Web: Playwright smoke tests.
 - Coverage gate on `core/` only.
@@ -864,12 +883,12 @@ Candidate data: [NovelAPIBench](https://arxiv.org/html/2606.03657), [CodeUpdateA
 4. L0 (also from `Change`), L1, L2 from grounded claims, L3 tasks (copy, adaptation, variation). For the live demo, L3 tasks are explicit only ([§6.7](#67-tasks-and-operators)) and the L0, L1 and L3 task text comes from code templates; semantic L3 tasks, the LLM task-text writer for L0, L1 and L3, and leave-one-out come after it. "Not in the documentation" L2 questions (perturbation) after the live demo.
 5. 2 small models + 1 large model, 3 modes.
 6. Output: PR comment and status check (UC2) with findings and diagnosis through the thin Action; web UI with results; an HTML report of each run ([§11.1](#111-upload-api)).
-7. CI/CD to the faculty VM, nightly runs of the pilot.
+7. CI/CD to the faculty VM.
 8. Hosted-only: every run on our service, everything in Postgres, the golden set versioned there and reviewed by our team ([§2.5](#25-golden-set-review), [§10](#10-data)).
 
 ### 16.2 Next iteration
 
-**OpenAPI** (moved out of the MVP): a pilot OpenAPI spec with guides, the spec parser (component A) and its `description` texts as chunks, the curl adapter, K7, L4 via Prism and hypothesis H1. Further: cross-checks K3, K5b, K6, composition, statistics in CI, readers for other documentation generators (*candidates:* MkDocs, Docusaurus, TypeDoc).
+**OpenAPI** (moved out of the MVP): a pilot OpenAPI spec with guides, the spec parser (component A) and its `description` texts as chunks, the curl adapter, K7, L4 via Prism and hypothesis H1. Further: cross-checks K3, K5b, K6, composition, the docs score in CI ([§7.1](#71-docs-score), [SCORING_PLAN.md](SCORING_PLAN.md)), readers for other documentation generators (*candidates:* MkDocs, Docusaurus, TypeDoc).
 
 ### 16.3 Future development
 
@@ -892,13 +911,13 @@ A role says who builds a part and who reviews it, not who may touch it: anyone m
 
 | # | Role | Who | For the live demo | Then, until the MVP | Reviews |
 |---|---|---|---|---|---|
-| 1 | DevOps & Action | Damián Parigal (`damianecek`) | building the Sphinx XML of any public project on a GitHub-hosted runner ([§1.1](#11-what-we-are-not-building)); the way its inputs reach our service; a stable deploy for the demo day | the Action on the real upload API with PR comment and status check, dogfooded on our demo repo ([§11](#11-github-action)); Compose integration test, Schemathesis and Playwright in CI ([§13](#13-testing)); backups and monitoring ([§12](#12-devops)); nightly runs, their diff and the Slack alert ([§7](#7-ci-behaviour-and-repeated-runs)); enforcing project limits | `deploy/`, `.github/`, `action/`, Dockerfiles, `worker/`; the server side of uploads (OIDC, archive handling, the hosted parts of `api/` and `notinspec.db`) |
+| 1 | DevOps & Action | Damián Parigal (`damianecek`) | building the Sphinx XML of any public project on a GitHub-hosted runner ([§1.1](#11-what-we-are-not-building)); the way its inputs reach our service; a stable deploy for the demo day | the Action on the real upload API with PR comment and status check, dogfooded on our demo repo ([§11](#11-github-action)); Compose integration test, Schemathesis and Playwright in CI ([§13](#13-testing)); backups and monitoring ([§12](#12-devops)); the calibration job of a new model and the Slack alerts ([§7.1](#71-docs-score)); enforcing project limits | `deploy/`, `.github/`, `action/`, Dockerfiles, `worker/`; the server side of uploads (OIDC, archive handling, the hosted parts of `api/` and `notinspec.db`) |
 | 2 | Architecture lead | Jakub Mitický (`jmiticky4130`) | `notinspec.pipeline`, which chains the stages from the XML to the results, and the worker running it; the result contract; rehearsals on unseen Sphinx projects | this spec and its open items ([§18](#18-open-items)); the contracts between stages; canonical serialization of a reference and the item identity key ([§10](#10-data)) | this spec, `AGENTS.md`, `docs/plans/`, the contract files, CLI and config. Not every `core` PR |
-| 3 | Frontend & data | Jana Puchein (`JanaPuchein`) | results in the web UI: per level, model and mode, failing sections, sample answers; never one score | Postgres schema and migrations, golden-set and result storage, derived states (review state, open findings, stale candidates, [§10](#10-data)); the read API for the web; the other screens ([docs/design/](design/README.md)) on real data and the HTML report; golden-set export; the review CLI ([§2.5](#25-golden-set-review)); `pr-closed` | `web/`, `docs/design/`, `notinspec.db`, `api/` except uploads |
+| 3 | Frontend & data | Jana Puchein (`JanaPuchein`) | results in the web UI: per level, model and mode, failing sections, sample answers | Postgres schema and migrations, golden-set and result storage, derived states (review state, open findings, stale candidates, [§10](#10-data)); the read API for the web; the other screens ([docs/design/](design/README.md)) on real data and the HTML report; the docs score with its breakdown and the docs index chart ([§7.1](#71-docs-score)); golden-set export; the review CLI ([§2.5](#25-golden-set-review)); `pr-closed` | `web/`, `docs/design/`, `notinspec.db`, `api/` except uploads |
 | 4 | Inputs: docs & claims | Erik Dusík (`Hinzun`) | the reader, inventory and examples on unseen Sphinx projects (other domains, unknown nodes, docs without an API reference); claims of a whole project within the demo's time; the Python adapter for model answers (L3) | component detector, `Constraint` extraction, K1 and K4; keeps up the Sphinx reader, inventory, claims, NLI grounding, K2 and K5a | `sphinx/`, `chunking/`, `inventory/`, `adapters/python/`, `examples/`, `claims/`, `grounding/`, `nli/`, `crosscheck/` |
 | 5 | L2 & changes | Radoslav Muntág (`RadoslavMuntag`) | L2 end to end: questions from grounded claims and their evaluation ([§6.10](#610-evaluation)) | "not in the documentation" questions (perturbation, [§6.7](#67-tasks-and-operators)) and the LLM judge; changelog → `Change` ([§6.3](#63-inventory)) and the L3 migration operator; the Markdown and llms.txt reader | L2, `Change` from the changelog, the Markdown reader, `adapters/openapi/` (dormant) |
 | 6 | Test generation | Samuel Maliarik (`ryzovy-nakyp`) | L3 items: copy, adaptation and variation, explicit only ([§6.7](#67-tasks-and-operators)); symbol profile ([§6.6](#66-per-symbol-decisions)); L0 and L1 on unseen projects | the task-text writer and semantic L3 tasks; leave-one-out; quality control ([§6.8](#68-quality-control)) with round-trip; auto-approval ([§2.5](#25-golden-set-review)); stable, superseded and candidate items ([§7](#7-ci-behaviour-and-repeated-runs)) | `tasks/` |
-| 7 | Runs, evaluation & CI gate | Richard Sič (`figaro112`) | the run executor (items × models × modes) with the `none` and `gold` contexts; evaluation of L0, L1 and L3 and error categories ([§6.10](#610-evaluation)); a time and token budget that fits the demo; a second model under test ([§8](#8-models)) | resumable runs and budgets; BM25 retrieval for the `retrieved` mode ([§6.9](#69-modes)); diagnosis ([§6.11](#611-diagnosis)); main runs, baseline lookup, the paired test, fail conditions, verdict and the PR comment text ([§7](#7-ci-behaviour-and-repeated-runs)) | `runner/`, `verify/`, retrieval, the CI gate |
+| 7 | Runs, evaluation & CI gate | Richard Sič (`figaro112`) | the run executor (items × models × modes) with the `none` and `gold` contexts; evaluation of L0, L1 and L3 and error categories ([§6.10](#610-evaluation)); a time and token budget that fits the demo; a second model under test ([§8](#8-models)) | resumable runs and budgets; BM25 retrieval for the `retrieved` mode ([§6.9](#69-modes)); diagnosis ([§6.11](#611-diagnosis)); main runs, baseline lookup, the docs score (`notinspec.scoring`, [§7.1](#71-docs-score)), fail conditions, verdict and the PR comment text ([§7](#7-ci-behaviour-and-repeated-runs)) | `runner/`, `verify/`, retrieval, the CI gate |
 
 OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iteration ([§16.2](#162-next-iteration)). `docs/input-adapters/` describes that OpenAPI design and numbers roles by an earlier table; role 5 rewrites it when OpenAPI returns.
 
@@ -908,7 +927,7 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] FIIT proxy: a response names the alias (`qwen3.8-flash-next`), not the checkpoint behind it, and the faculty may swap that checkpoint (its docs say so for `decision-local`). Stored claims are reused by alias, so a swap would mix answers of two models unnoticed. The raw response keeps `system_fingerprint`, but that is the server build (vLLM / llama.cpp), not the checkpoint, and the proxy's backend name for qwen is just `Qwen`. So nothing in a response identifies the checkpoint. For now: after the faculty changes a model, extract again with `--no-reuse`. Matters more once models under test run on the proxy (leaderboard)
 - [ ] FIIT proxy: its rate limits, concurrency and request timeout are not published (the limiter guesses 20/min, 5 000/day per model). Paid models other than Luna and Haiku 5.5 are blocked in code because they share the team's budget: when, and which, may we allow? ([§8](#8-models))
 - [x] Groq limits of our organization: 1 000 requests/day and 8 000 tokens/min per model, from the response headers ([§8](#8-models))
-- [ ] Is 8 000 tokens/min and 200 000 tokens/day per model enough for a nightly run of the pilot? The client-side limiter counts requests only. A token budget per model (from `usage` or the `x-ratelimit-remaining-tokens` header), output tokens per minute included, would avoid running into 429s
+- [ ] Is 8 000 tokens/min and 200 000 tokens/day per model enough to calibrate a model (a replay of ~30 main runs, k answers per item, [§7.1](#71-docs-score))? The client-side limiter counts requests only. A token budget per model (from `usage` or the `x-ratelimit-remaining-tokens` header), output tokens per minute included, would avoid running into 429s
 - [x] Groq structured output: confirmed live on `qwen/qwen3.8-27b` and `openai/gpt-oss-20b` (the claim extractors, [§8](#8-models)). The `json_validate_failed` error with `failed_generation` is not in Groq's docs. gpt-oss-20b without a completion limit produced real ones (`core/tests/claims/fixtures/groq-fixturelib-guide.json`), and the claim parser is tested on them. Before adding another model, run `notinspec models --probe`
 - [ ] Faculty checkpoint dates: the live demo is on 2026-12-09 ([§16](#16-milestones)), the others TBD
 - [x] Pilot Python library: **urllib3 v2**, first; trio and hydra-zen after it if that is not time-consuming ([§16.1](#161-mvp)). Reasons: Sphinx + autodoc API reference, example-heavy user guide, parameters with units and ranges (`Timeout`, `Retry`), a v1 → v2 migration guide, and a changelog with renames and removals (e.g. `Retry(method_whitelist=…)`, deprecated in 1.26 in favour of `allowed_methods` and removed in 2.0) that exercise `Change`, migration, K4 and `deprecated-api`. Its docs are built with Sphinx 9.1 and stored in `core/examples/sphinx/urllib3/`
@@ -948,7 +967,7 @@ OpenAPI, curl, K7, L4 and H1 have no owner until they return in the next iterati
 - [ ] Constraints not read yet ([§6.3](#63-inventory)): rules between parameters ("Exactly one of this and `min_degree` must be specified", "must not exceed `max_tip_amount`"), lengths ("1-4096 characters"), ranges with a dash ("0-`1500`") or a name as bound ("[0, n]"), enums of constants (`telegram.constants.StickerFormat.STATIC`), "should" rules and `format`. Needed if L3 adaptation lacks values on the demo projects
 - [ ] Signature names Sphinx cannot parse give no symbol ([§6.3](#63-inventory)), but some are real: 23 of Django's 25 are class attributes inside the class's `desc` (`kind = 'day'` in `TruncDay`), so the name before ` =` and the enclosing class give the path (`django.db.models.functions.TruncDay.kind`). The name alone is not enough: 8 classes' `kind` would become one top-level `kind`. Methods outside any `desc` (`has_perm(perm, obj=None):`) stay skipped. After the demo (#171)
 - [ ] Export format of the golden set and results for the published dataset
-- [ ] Candidates' absolute floor: its default value, and whether it may fail the build after the MVP ([§7](#7-ci-behaviour-and-repeated-runs))
+- [ ] **Docs score** ([§7.1](#71-docs-score), [SCORING_PLAN.md](SCORING_PLAN.md#13-open-questions)): the fail threshold (5 or 2), the single-model guard (z < −3.5, fail or only warn at first), the shrinkage constant of the expectation (20), whether removing many items may affect the score, the minimum of calibrated models for a hard fail (2 or 3), the length of a calibration (30 or 15 main runs), an overlap when a model version is replaced, who may change `models.pr`, and whether model drift puts a model back to calibration on its own or only alerts. All are tuned by the backtest
 - [ ] Canonical serialization of a reference for the identity key (key order, numbers, units)
 - [ ] Definition of "gold context" for multi-step tasks
 - [ ] NLI for non-English docs

@@ -54,7 +54,7 @@ Add a dependency to a package: `uv add --package notinspec-api <dep>` (never pip
 - **FIIT proxy: the free local models** (`qwen3.8-flash-next`, `gemma4-26b-a4b-hpc`), **GPT-6 Luna** (`gpt-6-luna-fiit`, ~$0.125 / $0.50 per million tokens, team decision 2026-12-07, the second claim extractor) **and Haiku 5.5** (`claude-haiku-5.5-fiit`, team decision 2026-12-03; no credit on the proxy since 2026-12-06). The team shares one key and budget, and the other paid models draw from it, so the client refuses every other model (SPEC §8). Don't widen `FIIT.allowed_models` without a team decision. The one exception outside `FIIT.allowed_models` is the decision model `jev-openrouter` (paid), only through `notinspec.jev` on `/v1/systemone`, with its own allowlist and a cost cap per run (SPEC §8, [docs/JEV_MIGRATION.md](docs/JEV_MIGRATION.md)).
 - **Raw LLM responses are append-only**, for every LLM call. Never UPDATE or DELETE them.
 - **References are computed by code.** Same input + generator version ⇒ same references. An LLM only writes task text and extracts claims; both are frozen in the golden set.
-- **Never average levels** (L0–L4) and never produce a single overall score.
+- **The docs score never comes without its breakdown** per model and level, and raw success rates of different models are never averaged: each model is compared only with its own history (SPEC §7.1, [docs/SCORING_PLAN.md](docs/SCORING_PLAN.md)).
 - Secrets only via env (`deploy/.env`, GitHub secrets). Never commit them.
 
 ## Git workflow
