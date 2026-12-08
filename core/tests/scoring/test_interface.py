@@ -1,18 +1,10 @@
-"""The scoring interface imports and its shapes are frozen (SCRUM-109 fills in the functions)."""
+"""The scoring shapes are frozen."""
 
 import dataclasses
 
 import pytest
 
-from notinspec.scoring import (
-    ItemOutcome,
-    ModelScore,
-    ReferenceItem,
-    RunScore,
-    level_weights,
-    score_model,
-    score_run,
-)
+from notinspec.scoring import ItemOutcome, ModelScore, ReferenceItem, RunScore
 
 
 def test_shapes_are_frozen() -> None:
@@ -23,13 +15,3 @@ def test_shapes_are_frozen() -> None:
     model = ModelScore("m", "base", None, None, None, {}, 0, 0)
     run = RunScore((model,), None, None, None, False, False)
     assert (ref.chance, run.models[0].model) == (0.5, "m")
-
-
-def test_functions_exist() -> None:
-    for call in (
-        lambda: level_weights({}),
-        lambda: score_model("m", [], [], {}),
-        lambda: score_run([]),
-    ):
-        with pytest.raises(NotImplementedError):
-            call()
