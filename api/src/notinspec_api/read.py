@@ -22,6 +22,8 @@ from notinspec_api.database import engine
 router = APIRouter()
 
 _RUN_ID = re.compile(r"[A-Za-z0-9_.-]{1,200}")
+# a project's slug is its `project:` (one line, no '>', notinspec.config)
+_SLUG = re.compile(r"[^\x00-\x1f\x7f>]{1,200}")
 
 # The report shows text of the uploaded docs on our own origin. It is escaped; this also keeps a
 # missed escape from running a script. The report needs only its inline style.
@@ -186,3 +188,25 @@ def run_report(
         media_type="text/html",
         headers=REPORT_HEADERS,
     )
+
+
+@router.get(
+    "/projects/{slug}/score-history",
+    responses={
+        404: {"description": "Unknown project"},
+        422: {"description": "Malformed project slug"},
+        **_DOWN,
+    },
+)
+def score_history(slug: str, db: Annotated[Engine, Depends(engine)]) -> Any:
+    """The project's docs index over time and its PR scores with the CUSUM, and each model's
+    state (`notinspec.db.reads.score_history`, SCORING_PLAN §7–§9), for the History screen."""
+    if not _SLUG.fullmatch(slug):
+        raise HTTPException(422, "bad project slug")
+    try:
+        found = reads.score_history(db, slug)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    if found is None:
+        raise HTTPException(404, "project not found")
+    return found
