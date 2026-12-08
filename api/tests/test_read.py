@@ -182,10 +182,13 @@ def test_run_report(client: TestClient, db: object, monkeypatch: pytest.MonkeyPa
     sample = results.loads(SAMPLE.read_bytes())
     serve(lambda run_id: sample if run_id == sample.run_id else _missing(run_id))
     monkeypatch.setattr(read.reads, "findings", lambda engine, run_id: [])
+    no_baseline = {"state": "no-baseline"}
+    monkeypatch.setattr(read.reads, "run_score", lambda engine, run_id: no_baseline)
     response = client.get(f"/runs/{sample.run_id}/report.html")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert f"<h1>{sample.project} results</h1>" in response.text
+    assert "No docs score: no main run of the base commit" in response.text
     # text of any docs on our origin: no script may run
     policy = response.headers["content-security-policy"]
     assert "default-src 'none'" in policy and "script-src" not in policy

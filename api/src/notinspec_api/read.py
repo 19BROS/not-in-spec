@@ -150,6 +150,7 @@ def run_report(
     try:
         found = load(run_id)
         findings = reads.findings(db, run_id) or []
+        score = reads.run_score(db, run_id)
     except RunNotStarted as error:
         raise HTTPException(404, "the run has no results yet") from error
     except LookupError as error:
@@ -157,5 +158,7 @@ def run_report(
     except DATABASE_DOWN as error:
         raise _unavailable() from error
     return Response(
-        render_results_report(found, findings), media_type="text/html", headers=REPORT_HEADERS
+        render_results_report(found, findings, score=score),
+        media_type="text/html",
+        headers=REPORT_HEADERS,
     )

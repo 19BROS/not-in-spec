@@ -89,6 +89,13 @@ def upload_meta(value: str) -> dict[str, Any]:
     return doc
 
 
+def _score_field(score: reads.RunScoreView | None) -> reads.RunScoreView | None:
+    """The `score` of `GET /api/runs/{run_id}`: the stored docs score, None without one."""
+    if score is None or score["state"] not in ("scored", "no-touched-item"):
+        return None
+    return score
+
+
 class HostedService:
     def __init__(
         self,
@@ -249,6 +256,7 @@ class HostedService:
                 "started_at": _utc(run.started_at),
                 "finished_at": _utc(run.finished_at),
                 "steps": progress.steps(session, run.id),
+                "score": _score_field(reads.run_score(self.engine, public_id)),
             }
 
     def work_one(
@@ -511,6 +519,7 @@ class HostedService:
                 results,
                 f"{self.public_url}/#/runs/{public_id}",
                 reads.findings(self.engine, public_id) or (),
+                reads.run_score(self.engine, public_id),
             )
         except Exception:
             log.exception("could not write the results comment of run %s", public_id)
