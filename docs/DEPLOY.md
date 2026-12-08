@@ -126,6 +126,10 @@ Three switches in `/opt/notinspec/.env`, all off by default. Change one, then *R
 
 The models under test of a hosted run are on the FIIT proxy (SPEC §8): `qwen3.8-flash-next`, `gpt-6-luna-fiit` and `deepseek-v4.1-flash-openrouter`. Luna and DeepSeek are paid from the team's key. `NOTINSPEC_EVALUATION_MODELS` (comma-separated) picks some of them for new runs, for example `qwen3.8-flash-next` alone to spend nothing; empty means all three. A model outside `FIIT.allowed_models` is left out with an error in the worker's log; if none is left, hosted evaluation is off (uploads, ingestion and claims go on). `NOTINSPEC_EVALUATION_COST_CAP_USD` caps what one run spends on the paid models, in dollars; empty means 1 $ (a 40-item run costs ~0.10–0.20 $ per paid model). Past the cap Luna and DeepSeek are `unavailable` with the reason, qwen (free) answers the rest, and the run ends normally; a resumed run counts what it spent before. A project whose `allowed_models` is configured runs only the models it lists; `deploy/demo-project.sh` lists all three. A paused run resumes with the models it started with; one paused on Groq before the move (the old `NOTINSPEC_EVALUATION_MODEL`, now gone) is not resumed and ends without models. The models answer at the same time, one thread each. With jev the answers are graded in parallel too; with the local NLI model one at a time. There is no fallback provider: when the proxy is down, the models stop like on any provider error. Groq stays for the CLI (`--provider groq`).
 
+`NOTINSPEC_SLACK_WEBHOOK_URL` is a Slack incoming webhook (`https://hooks.slack.com/…`) for the docs score's alerts ([SCORING_PLAN.md](SCORING_PLAN.md) §8): model drift (a model's sentinel items dropped, z < −3, only with `calibration: on`) and slow docs drift (the CUSUM over merged PRs). Empty means off: the worker only logs the alert. An alert only warns, and a failed send never fails a run. It replaces the unused `SLACK_WEBHOOK_URL`: rename it in `/opt/notinspec/.env` if it was set.
+
+With `calibration: on` (`notinspec db add-project … --calibration on`) the worker also replays a new model over the project's latest main runs (at most 100, until it has 30 steps), a few main runs per minute on its own timer, from the stored run folders (`NOTINSPEC_RUNS_DIR`; no Sphinx build). Each step costs the model's answers to the items that changed; paid models count against `NOTINSPEC_EVALUATION_COST_CAP_USD` per replayed run. A replay that stops waits 15 minutes; one that fails 5 times stays `failed` in `calibration_replay` with the error. Switching calibration on queues a replay for every current model of the project.
+
 `NLI_PROVIDER` picks the NLI for hosted claims: `jev` (default, FIIT proxy) or `local` (DeBERTa on the CPU; the model must be on the `hf-models` volume, see [NLI model](#nli-model-spec-64-12)). `NOTINSPEC_JEV_COST_CAP_USD` caps what one run spends on jev, in dollars; empty means 1 $. Change them like the switches above.
 
 ## Demo runs (docs/plans/demo-cli-web.md)
@@ -270,7 +274,7 @@ Only if the instance is lost. Then restore the database from your off-machine du
    SITE_ADDRESS=147-175-151-17.sslip.io
    FIIT_API_KEY=
    GROQ_API_KEY=
-   SLACK_WEBHOOK_URL=
+   NOTINSPEC_SLACK_WEBHOOK_URL=
    INGEST_TOKEN=$(openssl rand -hex 24)
    EOF
    sudo chown -R deploy:deploy /opt/notinspec && sudo chmod 600 /opt/notinspec/.env

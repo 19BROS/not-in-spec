@@ -84,7 +84,7 @@ services:
       NOTINSPEC_JEV_COST_CAP_USD: ${NOTINSPEC_JEV_COST_CAP_USD:-} # per run; empty = 1 $
       GROQ_API_KEY: ${GROQ_API_KEY:-} # only the CLI here (`--provider groq`), SPEC §8
       NOTINSPEC_MOCK_URL: http://mock:4011 # POST /serve {"spec": "<sha256>.yaml"}, deploy/mock
-      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      NOTINSPEC_SLACK_WEBHOOK_URL: ${NOTINSPEC_SLACK_WEBHOOK_URL:-} # docs score alerts; empty = off
       OMP_NUM_THREADS: "3" # torch ignores the cpus limit and would start 4 threads
     # NLI peaks at ~3.1 GB on all cores (SPEC §6.4); 1 vCPU stays for postgres, api, proxy
     mem_limit: 6g

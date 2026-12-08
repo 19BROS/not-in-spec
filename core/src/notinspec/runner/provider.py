@@ -42,6 +42,10 @@ class ChatRequest:
     # wordings (docs/SCORING_PLAN.md §4.1). Only in the prompt hash, so reuse across runs keeps
     # the repeats apart; never sent (`openai_compat.chat_payload`). None for the first answer
     repeat: int | None = None
+    # a sentinel item asked again on a main run (docs/SCORING_PLAN.md §8.2): the run's key, so
+    # the answer is never reused from another run. Like `repeat`, only in the prompt hash and
+    # never sent; None for every other request, so their hashes stay as they were
+    sentinel: str | None = None
 
     def prompt_hash(self) -> str:
         """sha256 over the whole request, so any change to prompt or parameters is a new prompt.

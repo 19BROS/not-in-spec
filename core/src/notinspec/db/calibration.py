@@ -10,6 +10,7 @@ stored (`notinspec.scoring.calibration` does the math). States are append-only r
 from collections.abc import Collection
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from notinspec.db import models
@@ -65,7 +66,8 @@ def update_states(
 ) -> None:
     """Append the state rows the models' history calls for (SCORING_PLAN §9).
 
-    - a model in `present` without a state, or `retired`, starts `calibrating`;
+    - a model in `present` without a state, or `retired`, starts `calibrating`; with
+      `calibration: on` its replay job is asked for (`request_replay`);
     - with `calibration: on`, a model with at least 20 steps becomes `active`; with `off`
       (or fewer steps, which only happens after a new scoring version) it goes back to
       `calibrating`;
@@ -83,7 +85,38 @@ def update_states(
             target = ACTIVE
         if state != target:
             session.add(models.ModelState(project_id=project.id, model=model, state=target))
+            if project.calibration == "on" and state in (None, RETIRED):
+                request_replay(session, project.id, model)  # new on the project, or back
     if retire_others:
         for model, state in sorted(current.items()):
             if model not in present and state != RETIRED:
                 session.add(models.ModelState(project_id=project.id, model=model, state=RETIRED))
+
+
+def request_replay(session: Session, project_id: int, model: str) -> None:
+    """Ask the worker to replay the project's main runs with `model` (SCORING_PLAN §5.2): a new
+    job, or the model's job `pending` again from the start of its backoff. The job itself
+    stops when the model has its 30 steps."""
+    values = {
+        "status": "pending",
+        "attempts": 0,
+        "next_at": None,
+        "detail": None,
+        "finished_at": None,
+    }
+    session.execute(
+        insert(models.CalibrationReplay)
+        .values(project_id=project_id, model=model, **values)
+        .on_conflict_do_update(index_elements=["project_id", "model"], set_=values)
+    )
+
+
+def request_replays(session: Session, project: models.Project) -> list[str]:
+    """Calibration switched on: a replay for every model of the project that is not
+    `retired`. Returns the models."""
+    names = [
+        m for m, state in sorted(latest_states(session, project.id).items()) if state != RETIRED
+    ]
+    for name in names:
+        request_replay(session, project.id, name)
+    return names

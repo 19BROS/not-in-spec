@@ -40,6 +40,7 @@ def evaluation_models(value: str | None, allowed: frozenset[str] | None) -> tupl
 
 @lru_cache
 def hosted_worker():
+    from notinspec.alerts import Alerts
     from notinspec.db import database_url, make_engine
     from notinspec.db.hosted import HostedService
     from notinspec.db.hosted_claims import HostedClaims
@@ -58,6 +59,7 @@ def hosted_worker():
         Path(os.environ.get("NOTINSPEC_UPLOADS_DIR", "tmp/uploads")),
         Path(os.environ.get("NOTINSPEC_RUNS_DIR", "tmp/runs")),
         os.environ.get("NOTINSPEC_PUBLIC_URL", "https://147-175-151-17.sslip.io"),
+        alerts=Alerts.from_env(),  # NOTINSPEC_SLACK_WEBHOOK_URL; empty: only logged
     )
     claims = l2 = None
     if os.environ.get("NOTINSPEC_HOSTED_CLAIMS") == "1":
@@ -103,11 +105,43 @@ def queued_runs() -> None:
         log.exception("hosted worker could not process the queue")
 
 
+def calibration_replays() -> None:
+    """One pass of the next due replay job of a new model (docs/SCORING_PLAN.md §5.2). Its own
+    timer, so it never holds up the queue of runs; an error is only logged."""
+    if os.environ.get("NOTINSPEC_UPLOADS_ENABLED") != "1":
+        return
+    try:
+        service, _, evaluation = hosted_worker()
+        if evaluation is None:
+            return
+        from notinspec.db.calibration_replay import CalibrationReplay
+
+        done = CalibrationReplay(service.engine, evaluation, service.runs_dir).run_one()
+        if done is not None:
+            log.info(
+                "calibration replay of %s on %s: %s (%s)",
+                done.model,
+                done.project,
+                done.detail,
+                done.status,
+            )
+    except Exception:
+        log.exception("the calibration replay could not run")
+
+
 def build_scheduler() -> BlockingScheduler:
     # The timer is in memory; queued/running jobs themselves live in PostgreSQL.
     scheduler = BlockingScheduler(timezone="UTC")
     scheduler.add_job(
         queued_runs, "interval", seconds=10, id="queued_runs", max_instances=1, coalesce=True
+    )
+    scheduler.add_job(
+        calibration_replays,
+        "interval",
+        seconds=60,
+        id="calibration_replays",
+        max_instances=1,
+        coalesce=True,
     )
     return scheduler
 
