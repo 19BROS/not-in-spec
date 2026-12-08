@@ -97,9 +97,12 @@ def test_no_spread_at_all_gives_no_z() -> None:
     assert calibrated_z(-0.2, 0.1, steps([0.0] * CALIBRATED_FROM)) == pytest.approx(-2.0)
 
 
-def test_negative_se_is_refused() -> None:
+@pytest.mark.parametrize(("e", "se"), [(0.0, -0.1), (math.nan, 0.1), (0.0, math.inf)])
+def test_bad_effect_is_refused(e: float, se: float) -> None:
     with pytest.raises(ValueError):
-        calibrated_z(0.0, -0.1, steps(spread(CALIBRATED_FROM)))
+        calibrated_z(e, se, steps(spread(CALIBRATED_FROM)))
+    with pytest.raises(ValueError):
+        CalibrationStep(1, e, se)
 
 
 # §6.1 ρ̄

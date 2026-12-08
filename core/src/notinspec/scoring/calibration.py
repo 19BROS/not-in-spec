@@ -40,6 +40,17 @@ class CalibrationStep:
     e: float
     se: float
 
+    def __post_init__(self) -> None:
+        _check_effect(self.e, self.se)
+
+
+def _check_effect(e: float, se: float) -> None:
+    """A NaN or infinite effect would turn every z it reaches into NaN, so it is refused."""
+    if not math.isfinite(e) or not math.isfinite(se):
+        raise ValueError(f"e and se must be finite, got e={e}, se={se}")
+    if se < 0:
+        raise ValueError(f"se must not be negative, got {se}")
+
 
 @dataclass(frozen=True)
 class Calibration:
@@ -73,8 +84,7 @@ def calibrated_z(e: float, se: float, steps: Sequence[CalibrationStep]) -> float
     `m` and `s` from `calibration_stats(steps)`. None with fewer than 20 steps: the model is
     not calibrated yet and keeps its base-mode z. Also None when `s` and `se` are both 0.
     """
-    if se < 0:
-        raise ValueError(f"se must not be negative, got {se}")
+    _check_effect(e, se)
     calibration = calibration_stats(steps)
     if calibration is None or len(steps) < CALIBRATED_FROM:
         return None
