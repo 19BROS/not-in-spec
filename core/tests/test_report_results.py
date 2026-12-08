@@ -1,10 +1,12 @@
 """The PR comment block and the HTML report of an evaluated run (SCRUM-42)."""
 
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from notinspec import results
+from notinspec.cost import EMPTY, RoleCost, RunCost
 from notinspec.report import (
     VERDICT_SLOT,
     render_results_comment,
@@ -189,3 +191,24 @@ def test_report_has_the_score_table() -> None:
     assert "<tr><td><code>model-a</code><td class=num>−1.2<td class=num>−0.45" in page
     assert "removed: 2 items" in page
     assert "Docs score" not in render_results_report(sample())
+
+
+def test_report_shows_the_cost_by_role() -> None:
+    cost = RunCost(
+        (
+            RoleCost("decision", 2, Decimal("0.031"), 0),
+            RoleCost("model-under-test", 5, Decimal(0), 5),
+        ),
+        reused=120,
+        saved_usd=Decimal("0.012"),
+        reused_unpriced=0,
+    )
+    page = render_results_report(sample(), cost=cost)
+    assert "Cost of this run" in page
+    assert "$0.031 + 5 calls without a price (120 answers reused)" in page
+    assert "<td>model-under-test<td class=num>5<td class=num>unknown (5 without a price)" in page
+    assert "<td>reused answers (saved)<td class=num>120<td class=num>$0.012" in page
+    assert "Cost of this run" not in render_results_report(sample())
+    assert "without a price is not free" in page
+    empty = render_results_report(sample(), cost=EMPTY)
+    assert "sent no LLM calls" in empty and "not free" not in empty

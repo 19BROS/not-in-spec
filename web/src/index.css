@@ -364,7 +364,19 @@ h3 {
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
-.table tbody tr:last-child td {
+/* a row header (scope="row") reads like the other cells */
+.table tbody th {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  padding: 9px 16px;
+  background: none;
+  vertical-align: top;
+}
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
   border-bottom: none;
 }
 .table .num {

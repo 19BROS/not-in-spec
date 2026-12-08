@@ -64,7 +64,7 @@ def store_score(session: Session, run: models.Run, threshold: int) -> StoredScor
     """
     stored = session.scalar(select(models.RunScore).where(models.RunScore.run_id == run.id))
     if stored is not None:
-        return StoredScore(stored, _scored_models(session, run.id))
+        return StoredScore(stored, _scored_models(session, stored))
     groups = run_score_groups(session, run)
     if groups is None:
         return StoredScore(None, 0)
@@ -103,6 +103,7 @@ def store_score(session: Session, run: models.Run, threshold: int) -> StoredScor
             count_a=m.count_a,
             count_b=m.count_b,
             count_removed=groups.removed,  # per run, the same for every model (decided)
+            scoring_version=SCORING_VERSION,
         )
         for m in scored.models
     )
@@ -111,9 +112,15 @@ def store_score(session: Session, run: models.Run, threshold: int) -> StoredScor
     return StoredScore(row, sum(m.z is not None for m in scored.models))
 
 
-def _scored_models(session: Session, run_id: int) -> int:
+def _scored_models(session: Session, score: models.RunScore) -> int:
+    """Models with a z among the score's points (its scoring version)."""
     p = models.ScorePoint
-    return len(session.scalars(select(p.id).where(p.run_id == run_id, p.z.is_not(None))).all())
+    found = select(p.id).where(
+        p.run_id == score.run_id,
+        p.scoring_version == score.scoring_version,
+        p.z.is_not(None),
+    )
+    return len(session.scalars(found).all())
 
 
 def _calibrating(session: Session, project_id: int, names: list[str]) -> None:

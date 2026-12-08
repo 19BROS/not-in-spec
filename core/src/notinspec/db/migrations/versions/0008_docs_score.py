@@ -92,6 +92,7 @@ def upgrade() -> None:
         sa.Column("count_a", sa.Integer(), nullable=False),
         sa.Column("count_b", sa.Integer(), nullable=False),
         sa.Column("count_removed", sa.Integer(), nullable=False),
+        sa.Column("scoring_version", sa.Integer(), nullable=False),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -101,7 +102,12 @@ def upgrade() -> None:
         sa.CheckConstraint("mode IN ('base', 'calibrated')", name=op.f("ck_score_point_mode")),
         sa.ForeignKeyConstraint(["run_id"], ["run.id"], name=op.f("fk_score_point_run_id_run")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_score_point")),
-        sa.UniqueConstraint("run_id", "model", name=op.f("uq_score_point_run_id_model")),
+        sa.UniqueConstraint(
+            "run_id",
+            "model",
+            "scoring_version",
+            name=op.f("uq_score_point_run_id_model_scoring_version"),
+        ),
     )
     op.create_table(
         "model_state",

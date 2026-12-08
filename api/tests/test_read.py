@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from notinspec import results
+from notinspec.cost import EMPTY, RoleCost, RunCost
 from notinspec.db.results import RunNotStarted
 from notinspec_api import database, read
 from notinspec_api.main import app
@@ -164,6 +166,26 @@ def test_run_findings(client: TestClient, db: object, monkeypatch: pytest.Monkey
     assert client.get("/runs/a b/findings").status_code == 422
 
 
+def test_run_cost(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    found = RunCost((RoleCost("decision", 2, Decimal("0.031"), 0),), 120, Decimal("0.012"), 3)
+    by_run = {"r1": found, "r2": EMPTY}
+    monkeypatch.setattr(
+        read.reads, "run_cost", lambda engine, run_id: by_run.get(run_id) if engine is db else None
+    )
+    assert client.get("/runs/r1/cost").json() == {
+        "headline": "$0.031 (120 answers reused)",
+        "cost_usd": 0.031, "calls": 2, "unpriced": 0, "reused": 120, "saved_usd": 0.012,
+        "reused_unpriced": 3, "saved_text": "$0.012 + 3 without a price",
+        "roles": [
+            {"role": "decision", "calls": 2, "cost_usd": 0.031, "unpriced": 0,
+             "cost_text": "$0.031"}
+        ],
+    }  # fmt: skip
+    assert client.get("/runs/r2/cost").json()["roles"] == []  # sent nothing
+    assert client.get("/runs/r3/cost").status_code == 404
+    assert client.get("/runs/a b/cost").status_code == 422
+
+
 def test_reads_with_the_database_down(
     client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -173,7 +195,9 @@ def test_reads_with_the_database_down(
     monkeypatch.setattr(read.reads, "runs", down)
     monkeypatch.setattr(read.reads, "run_document", down)
     monkeypatch.setattr(read.reads, "findings", down)
+    monkeypatch.setattr(read.reads, "run_cost", down)
     assert client.get("/runs").status_code == 503
+    assert client.get("/runs/r1/cost").status_code == 503
     assert client.get("/runs/r1/findings").status_code == 503
     assert client.get("/runs/r1/run.json").status_code == 503
 
@@ -184,8 +208,10 @@ def test_run_report(client: TestClient, db: object, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(read.reads, "findings", lambda engine, run_id: [])
     no_baseline = {"state": "no-baseline"}
     monkeypatch.setattr(read.reads, "run_score", lambda engine, run_id: no_baseline)
+    monkeypatch.setattr(read.reads, "run_cost", lambda engine, run_id: EMPTY)
     response = client.get(f"/runs/{sample.run_id}/report.html")
     assert response.status_code == 200
+    assert "Cost of this run" in response.text
     assert response.headers["content-type"].startswith("text/html")
     assert f"<h1>{sample.project} results</h1>" in response.text
     assert "No docs score: no main run of the base commit" in response.text

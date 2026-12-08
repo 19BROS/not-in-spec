@@ -47,11 +47,15 @@ def comprehension_prompt(
 
 
 def evaluate_comprehension(
-    item: TestItem, nli: NliModel, completion: Completion, option_order: tuple[str, ...] | None
+    item: TestItem,
+    nli: NliModel,
+    completion: Completion,
+    option_order: tuple[str, ...] | None,
+    paraphrase: int = 0,
 ) -> Evaluation:
     """One answer: one NLI call, or with jev a grade and, for `correct`, its confirmation. The
-    executor does not say which wording it sent, so the question is always the main one; the
-    paraphrases ask the same thing."""
+    question is the wording the model was asked: the task text (`paraphrase` 0) or paraphrase
+    `paraphrase - 1`, so the grade and the premise match what the model read."""
     if item.level != "L2":
         raise ValueError(f"not an L2 item: {item.id}")
     evaluator = JEV_EVALUATOR if uses_jev_grade(nli) else EVALUATOR
@@ -63,7 +67,7 @@ def evaluate_comprehension(
     if not answer:
         return _invalid(evaluator, "empty answer")
     try:
-        (result,) = evaluate_l2([L2Answer(item, item.wording.text, answer)], nli)
+        (result,) = evaluate_l2([L2Answer(item, _asked(item, paraphrase), answer)], nli)
     except CostCapReached:
         raise
     except JevError as error:
@@ -82,6 +86,10 @@ def evaluate_comprehension(
         detail["grade"] = asdict(result.grade)
     score = 1.0 if category == "success" else 0.0
     return Evaluation(evaluator, result.eval_version, score, category, detail)
+
+
+def _asked(item: TestItem, paraphrase: int) -> str:
+    return item.wording.paraphrases[paraphrase - 1] if paraphrase else item.wording.text
 
 
 def _invalid(evaluator: str, reason: str) -> Evaluation:

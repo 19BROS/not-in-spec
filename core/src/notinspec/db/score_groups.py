@@ -59,7 +59,7 @@ def _run_answers(session: Session, run_id: int, ingestions: Collection[int]) -> 
     items = [
         GroupItem(
             row.identity_key,
-            cast(Level, row.level),  # a hosted run has no L4 items
+            cast(Level, row.level),
             row.operator or row.question_kind or row.level,
             chance(row.question_kind),
             _item_sections(row.chunk_keys or [row.chunk_key], sections),

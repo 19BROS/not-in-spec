@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from notinspec.db import models
 from notinspec.db.score_groups import run_score_groups
-from notinspec.scoring_groups import ItemOutcome, ModelGroups, ReferenceItem, ScoreGroups
+from notinspec.scoring import ItemOutcome, ReferenceItem
+from notinspec.scoring_groups import ModelGroups, ScoreGroups
 
 MODEL = "test/model"
 
@@ -149,6 +150,7 @@ def test_a_pr_runs_items_are_grouped_against_its_baseline(engine: Engine) -> Non
                 untouched=1,
                 unpaired=1,  # capped-in: section A did not change
                 unanswered=0,
+                request_changed=0,
             ),
         ),
         baseline_items=4,

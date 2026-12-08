@@ -122,6 +122,8 @@ Three switches in `/opt/notinspec/.env`, all off by default. Change one, then *R
 
 `NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL` caps the items per level in hosted evaluation; empty means all. Keep it small on the Groq free tier (SPEC §8).
 
+`NOTINSPEC_ANSWERS_PER_ITEM` is k, the answers of each item in `gold` (its paraphrases first, [SCORING_PLAN.md](SCORING_PLAN.md) §4.1); `none` is asked once. Empty means 3, so an item takes 4 Groq requests per model. Set `1` to ask each item once per mode (2 requests, as before k), for example when Groq returns 429 too often: change `deploy/.env` and re-run Deploy. A value that is not an integer ≥ 1 stops hosted evaluation with an error naming the variable.
+
 `NOTINSPEC_EVALUATION_MODEL` selects the Groq model for new hosted runs. The default is `qwen/qwen3.8-27b`. To switch to GPT-OSS 20B, set `NOTINSPEC_EVALUATION_MODEL=openai/gpt-oss-20b` and include it in the project's `allowed_models` if that list is configured. A paused run resumes with the model it started with. GPT-OSS 20B uses the published [Groq Free Plan](https://console.groq.com/docs/rate-limits) token budgets of 8,000 per minute and 200,000 per day. Probe the alternative using `uv run notinspec models --model openai/gpt-oss-20b --probe` before using it. For the CLI demo, set `pr: [openai/gpt-oss-20b]` under `models` in the project YAML, or pass `--model openai/gpt-oss-20b`.
 
 `NLI_PROVIDER` picks the NLI for hosted claims: `jev` (default, FIIT proxy) or `local` (DeBERTa on the CPU; the model must be on the `hf-models` volume, see [NLI model](#nli-model-spec-64-12)). `NOTINSPEC_JEV_COST_CAP_USD` caps what one run spends on jev, in dollars; empty means 1 $. Change them like the switches above.

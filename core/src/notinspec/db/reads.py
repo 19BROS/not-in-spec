@@ -11,7 +11,8 @@ from sqlalchemy import Engine, case, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
-from notinspec.db import models
+from notinspec.cost import RunCost
+from notinspec.db import cost, models
 from notinspec.scoring_groups import REMOVED_WARNING
 
 RUN_DOCUMENT = "run.json"  # the dashboard's document, stored as a run artifact
@@ -142,6 +143,13 @@ def runs(engine: Engine, *, limit: int = MAX_RUNS) -> list[RunSummary]:
         ]
 
 
+def run_cost(engine: Engine, public_id: str) -> RunCost | None:
+    """What the run cost (`notinspec.db.cost`); None for an unknown run."""
+    with Session(engine) as session:
+        run_id = session.scalar(select(models.Run.id).where(models.Run.public_id == public_id))
+        return None if run_id is None else cost.run_cost(session, run_id)
+
+
 def run_document(engine: Engine, public_id: str) -> bytes | None:
     """The run's run.json as the pipeline wrote it; None for an unknown run or one without it."""
     r, a = models.Run, models.RunArtifact
@@ -237,7 +245,11 @@ def run_score(engine: Engine, public_id: str) -> RunScoreView | None:
         if row is None:
             return _no_score(_unscored_state(session, run))
         p = models.ScorePoint
-        points = session.scalars(select(p).where(p.run_id == run.id).order_by(p.model)).all()
+        points = session.scalars(
+            select(p)
+            .where(p.run_id == run.id, p.scoring_version == row.scoring_version)
+            .order_by(p.model)
+        ).all()
         providers = {m["model"]: m.get("provider") for m in row.models}
         removed = points[0].count_removed if points else 0
         return {
