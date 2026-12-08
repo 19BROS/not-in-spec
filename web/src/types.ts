@@ -126,6 +126,34 @@ export interface RunSummary {
   results?: boolean
 }
 
+/** What a run cost (GET /api/runs/<id>/cost, notinspec.cost.RunCost): money in USD. A call
+ *  without a price from the provider is not free, so it is counted apart. `headline` and the
+ *  `*_text` fields are core's texts: the web shows them as they are. */
+export interface RoleCost {
+  role: string
+  /** calls logged: a request answered from the cache is logged at $0 */
+  calls: number
+  cost_usd: number
+  unpriced: number
+  /** "$0.031", "$0.031 + 4 without a price" or "unknown (4 without a price)" */
+  cost_text: string
+}
+
+export interface RunCost {
+  /** "$0.031 (120 answers reused)", as the PR comment's header */
+  headline: string
+  cost_usd: number
+  calls: number
+  unpriced: number
+  /** answers taken from earlier runs: this run sent nothing for them */
+  reused: number
+  /** what the reused answers cost when they were first asked */
+  saved_usd: number
+  reused_unpriced: number
+  saved_text: string
+  roles: RoleCost[]
+}
+
 // Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
 // returns. Every number belongs to one level, model and mode; nothing is averaged across them.
 
@@ -248,7 +276,7 @@ export interface RunResults {
 export type ProgressStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
 
 export interface ProgressStep {
-  id: 'read' | 'claims' | 'tests' | 'models'
+  id: 'read' | 'claims' | 'tests' | 'models' | 'score'
   label: string
   status: ProgressStatus
   detail: string | null
@@ -271,6 +299,56 @@ export interface RunProgress {
   finished_at: string | null
   /** [] until a worker picks the run up */
   steps: ProgressStep[]
+  /** the PR's docs score; null for main runs, absent from an API older than the score */
+  score?: RunScore | null
+}
+
+/** Why a PR run has its docs score or none (notinspec.db.reads.run_score). */
+export type ScoreState = 'scored' | 'no-touched-item' | 'no-baseline' | 'pending' | 'failed' | 'skipped'
+
+/** One model's part of a PR's docs score (score_point). */
+export interface ModelScore {
+  model: string
+  /** base: uncalibrated (SCORING_PLAN §5.1); calibrated: against its own history (§5.2) */
+  mode: 'base' | 'calibrated'
+  provider: string | null
+  e: number | null
+  se: number | null
+  /** null: the PR touched none of this model's items */
+  z: number | null
+  /** the effect per level, e.g. { L3: -0.45, L2: -0.1 } */
+  per_level: Record<string, number>
+  /** stable items whose request the PR changed (group A) */
+  count_a: number
+  /** new and replacing items (group B) */
+  count_b: number
+}
+
+/** The `score` of GET /api/runs/<id> (SPEC §11.1): the stored docs score with its breakdown and the
+ *  PR comment's sentences (notinspec.report.score_texts), so the web formats no score text itself. */
+export interface RunScore {
+  state: ScoreState
+  score: number | null
+  z: number | null
+  threshold: number | null
+  /** the model whose z fell below the single-model guard, so the score is capped */
+  capped_by: string | null
+  /** at least 2 models have a z */
+  hard: boolean | null
+  fails: boolean | null
+  /** fails, but every score only warns for now */
+  warning: boolean
+  removed: number | null
+  baseline_items: number | null
+  removed_warning: boolean
+  scoring_version: number | null
+  models: ModelScore[]
+  /** the first line: the score and its percentile, or why there is none */
+  headline: string
+  /** removed items, fewer than 2 models */
+  notes: string[]
+  /** what a score below the threshold means now; null without a score */
+  gate: string | null
 }
 
 /** One side of a finding's comparison (notinspec.findings.Evidence). */
@@ -313,4 +391,42 @@ export interface Finding {
   evidence: FindingEvidence[]
   nli: FindingNli[]
   versions: Record<string, string>
+}
+
+/** A model's state on a project (SCORING_PLAN §9). */
+export interface ModelHistory {
+  model: string
+  state: 'calibrating' | 'active' | 'retired'
+  /** calibration steps: main runs that touched its items */
+  steps: number
+  /** median and spread of its PR effects in the window; null while it is not calibrated */
+  m: number | null
+  s: number | null
+}
+
+/** One point of a project's history: a main run that touched items, or a scored PR. */
+export interface HistoryPoint {
+  run_id: string
+  commit_sha: string | null
+  at: string
+  trigger: string
+  kind: 'main-step' | 'pr'
+  /** docs index per model on a main step, 100 at the project's first scored main run (SCORING_PLAN §7) */
+  index: Record<string, number>
+  index_combined: number | null
+  /** a PR's combined z and docs score */
+  z: number | null
+  score: number | null
+  /** the CUSUM of the merged PRs' Z (SCORING_PLAN §8.1), on the latest scored run of each PR not
+   *  closed unmerged (null on the others), and whether it alerted here */
+  cusum: number | null
+  cusum_alert: boolean
+}
+
+/** GET /api/projects/<slug>/score-history (notinspec.db.reads.score_history). */
+export interface ScoreHistory {
+  project: string
+  calibration: 'on' | 'off'
+  models: ModelHistory[]
+  points: HistoryPoint[]
 }

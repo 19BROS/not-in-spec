@@ -34,6 +34,18 @@ class ChatRequest:
     # {"enable_thinking": false} (vLLM, llama.cpp; the FIIT proxy passes it on). None = the
     # model's default, and nothing is sent
     thinking: bool | None = None
+    # False turns reasoning off on a model the FIIT proxy serves through OpenRouter, sent as
+    # `reasoning` {"enabled": false} (`deepseek-v4.1-flash-openrouter`). None = the model's
+    # default, and nothing is sent
+    reasoning_enabled: bool | None = None
+    # the n-th repeat of the same messages, when an item is asked more times than it has
+    # wordings (docs/SCORING_PLAN.md §4.1). Only in the prompt hash, so reuse across runs keeps
+    # the repeats apart; never sent (`openai_compat.chat_payload`). None for the first answer
+    repeat: int | None = None
+    # a sentinel item asked again on a main run (docs/SCORING_PLAN.md §8.2): the run's key, so
+    # the answer is never reused from another run. Like `repeat`, only in the prompt hash and
+    # never sent; None for every other request, so their hashes stay as they were
+    sentinel: str | None = None
 
     def prompt_hash(self) -> str:
         """sha256 over the whole request, so any change to prompt or parameters is a new prompt.
@@ -57,6 +69,10 @@ class Completion:
     # an earlier run's answer to the same request (`db.stores.DbResponseCache`): this run sent
     # nothing and pays nothing for it
     reused: bool = field(default=False, compare=False)
+    # what the provider charged, when it says: the FIIT proxy's `x-litellm-response-cost` header,
+    # else the body's `usage.cost` (OpenRouter). None: unknown, which is not free. 0 for a cached
+    # answer (`ModelClient`): it sent nothing
+    cost_usd: float | None = field(default=None, compare=False)
 
 
 class ProviderError(Exception):

@@ -3,7 +3,7 @@
 import math
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from notinspec.runner.provider import (
@@ -52,7 +52,8 @@ class ModelClient:
 
     A resumed run reuses cached answers. The cache key includes the run ID: `MemoryCache` keeps
     one run's answers, `db.stores.DbResponseCache` also gives an earlier run's answer to the same
-    request (SPEC §7). A hit sends nothing, logs nothing and takes no rate limit. Only failures
+    request (SPEC §7). A hit sends nothing, logs nothing, takes no rate limit and costs nothing:
+    its `cost_usd` is 0, so a caller that logs it does not count the price twice. Only failures
     that produced no answer are retried; a wrong or malformed answer is a result. A rate limit
     asking to wait longer than `max_wait` pauses the run instead of sleeping.
     """
@@ -92,7 +93,8 @@ class ModelClient:
         """`provider`: who serves the model, part of the cache key (`CacheKey.provider`)."""
         key = CacheKey(run_id, request.model, request.prompt_hash(), provider)
         if (cached := self._cache.get(key)) is not None:
-            return cached
+            # the request that got this answer keeps its price; this hit sent nothing
+            return replace(cached, cost_usd=0.0)
         if (paused := self._paused.get(request.model)) is not None:
             deadline, reason = paused
             remaining = deadline - self._clock()

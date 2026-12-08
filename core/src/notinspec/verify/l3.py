@@ -33,6 +33,7 @@ def evaluate_usage(
     changes: Sequence[Change],
     completion: Completion,
     _option_order: tuple[str, ...] | None,
+    _paraphrase: int = 0,
 ) -> Evaluation:
     reference = item.reference
     if not isinstance(reference, CallsReference):

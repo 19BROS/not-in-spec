@@ -364,7 +364,19 @@ h3 {
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
-.table tbody tr:last-child td {
+/* a row header (scope="row") reads like the other cells */
+.table tbody th {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  padding: 9px 16px;
+  background: none;
+  vertical-align: top;
+}
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
   border-bottom: none;
 }
 .table .num {
@@ -862,4 +874,114 @@ input:focus {
 }
 .nowrap {
   white-space: nowrap;
+}
+
+/* docs score (design screen 3) */
+.table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 16px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.score-headline {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.score-line {
+  margin: 0 0 4px;
+}
+.score-models {
+  margin: 14px -16px 0;
+}
+.score-pill {
+  margin-left: 8px;
+}
+.score-notes {
+  margin: 12px 0 0;
+}
+
+/* history charts (design screen 6) */
+.chart {
+  position: relative;
+}
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-line {
+  display: inline-block;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+}
+.legend-line.wide {
+  height: 3px;
+}
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart-zero {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.chart-cross {
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+.chart-tick {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chart-label {
+  font-size: 11px;
+  fill: var(--fg);
+}
+.chart-tip {
+  position: absolute;
+  top: 28px;
+  min-width: 160px;
+  padding: 8px 10px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  font-size: 12px;
+  pointer-events: none;
+}
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tip-row .grow {
+  flex: 1;
+}
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.tip-row .swatch {
+  margin-right: 0;
 }

@@ -11,7 +11,8 @@ Conventions:
 - no state that changes on an append-only record: an item's review state is its latest
   `review_decision`, a finding is open while its key is in the latest main run, a candidate is
   stale when no main run picked it up and no `pr_closed` came (all derived, SPEC §10);
-- no fix recommendations (SPEC §6.11), no averaged level and no overall score (AGENTS.md);
+- no fix recommendations (SPEC §6.11), no averaged level; the docs score is stored only with
+  its breakdown per model and level (`run_score`, `score_point`, AGENTS.md);
 - no secrets: keys and webhooks stay in env (AGENTS.md).
 """
 
@@ -64,10 +65,14 @@ APPEND_ONLY = (
     "review_decision",
     "run_test_item",
     "result",
+    "run_score",
+    "score_point",
+    "model_state",
+    "sentinel_point",
 )
 
 # closed value sets, shared with the CHECKs below and the tests
-TRIGGERS = ("cli", "pull_request", "push", "workflow_dispatch", "nightly")
+TRIGGERS = ("cli", "pull_request", "push", "workflow_dispatch")
 UPLOAD_EVENTS = ("pull_request", "push", "workflow_dispatch")  # SPEC §11: everything else 403
 RUN_STATUSES = ("queued", "running", "done", "error")  # SPEC §11.1
 STEP_STATUSES = ("pending", "running", "done", "failed", "skipped", "not_implemented")
@@ -128,6 +133,10 @@ AVAILABILITIES = (  # notinspec.results.AVAILABILITIES: why a level of a run has
 MODEL_STATES = ("done", "stopped", "unavailable")  # SPEC §8: a model that disappears is a state
 CHECKS = ("K1", "K2", "K3", "K4", "K5a", "K5b", "K6", "K7")
 CONFIDENCES = ("high", "medium", "low")
+CALIBRATION = ("on", "off")  # the project's switch (docs/SCORING_PLAN.md §5.3)
+SCORE_MODES = ("base", "calibrated")  # how a model's z was computed (SCORING_PLAN §5)
+CALIBRATION_STATES = ("calibrating", "active", "retired")  # a model on a project (SCORING_PLAN §9)
+REPLAY_STATUSES = ("pending", "done", "failed")  # a calibration replay job (SCORING_PLAN §5.2)
 
 
 def one_of(column: str, values: tuple[str, ...], *, nullable: bool = False) -> CheckConstraint:
@@ -172,6 +181,7 @@ class Project(Base):
     """
 
     __tablename__ = "project"
+    __table_args__ = (one_of("calibration", CALIBRATION),)
 
     id: Mapped[int] = _id()
     slug: Mapped[str] = mapped_column(Text, unique=True)  # `project` of notinspec.yaml
@@ -186,6 +196,9 @@ class Project(Base):
     budget_per_run_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
     budget_per_month_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
     max_upload_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    # docs score (SPEC §7.1): `on` scores a model with enough history against its calibration,
+    # `off` scores every model in base mode. Our team sets it, like the limits
+    calibration: Mapped[str] = mapped_column(Text, server_default=text("'off'"))
     created_at: Mapped[datetime] = _created()
 
 
@@ -250,7 +263,7 @@ class Ingestion(Base):
 
 
 class Run(Base):
-    """One run: an upload from the Action, a nightly run or a run started with the CLI."""
+    """One run: an upload from the Action or a run started with the CLI."""
 
     __tablename__ = "run"
     __table_args__ = (
@@ -882,4 +895,142 @@ class Finding(Base):
     evidence: Mapped[list[Any]] = mapped_column(JSONB)
     nli: Mapped[list[Any]] = _json()
     versions: Mapped[dict[str, Any]] = _json("'{}'::jsonb")
+    created_at: Mapped[datetime] = _created()
+
+
+# --- docs score (SPEC §7.1, docs/SCORING_PLAN.md) --------------------------------------------
+
+
+class RunScore(Base):
+    """The docs score of a run (SCORING_PLAN §6), stored once and never recomputed: it depends on
+    the calibration at the time of the PR. Its breakdown is the run's `score_point` rows.
+
+    `score` is NULL when no model has a z (no touched item). A PR run without a baseline has
+    no row (SPEC §7: "no baseline"), and neither has a main run. `capped_by` names
+    the model that fired the single-model guard. As in `scoring.RunScore`: `hard` when at least
+    2 models have a z (otherwise the score only warns), `fails` when the score is below
+    `threshold` (the config's `thresholds.fail_below_score` at the time) and `hard`.
+    """
+
+    __tablename__ = "run_score"
+    __table_args__ = (CheckConstraint("score IS NULL OR score BETWEEN 0 AND 100", name="score"),)
+
+    id: Mapped[int] = _id()
+    run_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("run.id"), unique=True)
+    z: Mapped[float | None] = mapped_column(Double)  # the models' combined Z; NULL: no score
+    score: Mapped[int | None] = mapped_column(Integer)  # round(100 · Φ(Z)), after the guard
+    capped_by: Mapped[str | None] = mapped_column(Text)
+    hard: Mapped[bool] = mapped_column(Boolean)
+    fails: Mapped[bool] = mapped_column(Boolean)
+    threshold: Mapped[int] = mapped_column(Integer)  # `fails` below it, from the run's config
+    # items of the baseline, for the warning on removed items (SCORING_PLAN §3.2); NULL: none
+    baseline_items: Mapped[int | None] = mapped_column(Integer)
+    models: Mapped[list[Any]] = mapped_column(JSONB)  # each model with its mode and version
+    scoring_version: Mapped[int] = mapped_column(Integer)  # the starting values, like generators
+    created_at: Mapped[datetime] = _created()
+
+
+class ScorePoint(Base):
+    """One model's part of a run's docs score (SCORING_PLAN §4, §5): its PR effect `e`, the
+    effect's uncertainty `se` and its z-score, in base mode or calibrated.
+
+    `e`, `se` and `z` are NULL when the PR touched none of the model's items. A model's
+    calibration is derived from these rows, never stored.
+
+    A main run's rows are **calibration steps** (§5.2): the main run against the project's
+    previous main run (`previous_run_id`), in base mode, without a `run_score`. A step counts
+    for a model when its `e` is set. `items` and `mean_before` feed the docs index (§7); `m`,
+    `s` and `steps` are the calibration a calibrated PR point was scored against. Rows from
+    before migration 0009 have them NULL.
+    """
+
+    __tablename__ = "score_point"
+    __table_args__ = (
+        UniqueConstraint("run_id", "model", "scoring_version"),
+        one_of("mode", SCORE_MODES),
+    )
+
+    id: Mapped[int] = _id()
+    run_id: Mapped[int] = _fk("run.id", index=False)
+    model: Mapped[str] = mapped_column(Text)
+    mode: Mapped[str] = mapped_column(Text)
+    e: Mapped[float | None] = mapped_column(Double)
+    se: Mapped[float | None] = mapped_column(Double)
+    z: Mapped[float | None] = mapped_column(Double)
+    per_level: Mapped[dict[str, Any]] = mapped_column(JSONB)  # the effect per level
+    count_a: Mapped[int] = mapped_column(Integer)  # stable touched items (part A)
+    count_b: Mapped[int] = mapped_column(Integer)  # new and replacing items (part B)
+    count_removed: Mapped[int] = mapped_column(Integer)  # listed, never scored
+    scoring_version: Mapped[int] = mapped_column(Integer)  # as in `run_score`
+    # the run compared with: a PR's baseline, a main run's previous main run
+    previous_run_id: Mapped[int | None] = _fk("run.id", nullable=True, index=False)
+    items: Mapped[int | None] = mapped_column(Integer)  # the model's answered items in the run
+    mean_before: Mapped[float | None] = mapped_column(Double)  # p̄ of the compared run (§7)
+    m: Mapped[float | None] = mapped_column(Double)  # calibrated: the median of the window
+    s: Mapped[float | None] = mapped_column(Double)  # calibrated: 1.4826 · MAD of the window
+    steps: Mapped[int | None] = mapped_column(Integer)  # calibrated: the model's steps then
+    created_at: Mapped[datetime] = _created()
+
+
+class ModelState(Base):
+    """A model's state on a project (SCORING_PLAN §9); its current state is its latest row."""
+
+    __tablename__ = "model_state"
+    __table_args__ = (
+        one_of("state", CALIBRATION_STATES),
+        Index("ix_model_state_project_id_model", "project_id", "model"),
+    )
+
+    id: Mapped[int] = _id()
+    project_id: Mapped[int] = _fk("project.id", index=False)
+    model: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = _created()
+
+
+class CalibrationReplay(Base):
+    """The worker's replay job of one model on one project (SCORING_PLAN §5.2): its main runs,
+    newest first, each against the one before, until the model has 30 steps or 100 main runs
+    were looked at. Mutable: the job's progress, attempts and next try.
+
+    One row per project and model; asking again (the model came back, calibration was switched
+    on again) sets it `pending` again.
+    """
+
+    __tablename__ = "calibration_replay"
+    __table_args__ = (
+        UniqueConstraint("project_id", "model"),
+        one_of("status", REPLAY_STATUSES),
+    )
+
+    id: Mapped[int] = _id()
+    project_id: Mapped[int] = _fk("project.id", index=False)
+    model: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    runs: Mapped[int] = mapped_column(Integer, server_default=text("0"))  # main runs looked at
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))  # failed passes
+    # $ the job's replays spent; it stops at NOTINSPEC_REPLAY_COST_CAP_USD
+    spent_usd: Mapped[float] = mapped_column(Double, server_default=text("0"))
+    next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # NULL: now
+    detail: Mapped[str | None] = mapped_column(Text)  # why it ended, or the last error
+    created_at: Mapped[datetime] = _created()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SentinelPoint(Base):
+    """One model's sentinel items at one main run (SCORING_PLAN §8.2): 20 fixed untouched items
+    asked again without reuse. `share` is their mean score; `z` is against the model's earlier
+    sentinel points (NULL without enough of them), `alert` when it is below −3."""
+
+    __tablename__ = "sentinel_point"
+    __table_args__ = (UniqueConstraint("run_id", "model"),)
+
+    id: Mapped[int] = _id()
+    run_id: Mapped[int] = _fk("run.id", index=False)
+    model: Mapped[str] = mapped_column(Text)
+    items: Mapped[int] = mapped_column(Integer)  # items with a counted answer
+    correct: Mapped[float] = mapped_column(Double)  # the sum of their scores
+    share: Mapped[float] = mapped_column(Double)
+    z: Mapped[float | None] = mapped_column(Double)
+    alert: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = _created()

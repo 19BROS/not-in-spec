@@ -1,5 +1,6 @@
 """OpenAI-compatible chat completions (Groq, OpenRouter), mapped onto the Provider contract."""
 
+import math
 import os
 import time
 from collections.abc import Callable, Mapping
@@ -123,11 +124,13 @@ OPENROUTER = ProviderConfig(
 # The faculty's LiteLLM proxy (fiit-ba.github.io/docs/litellm-quickstart, read 2026-11-21). One key
 # for the whole team, with a budget the paid models (Claude, GPT, OpenRouter) draw from;
 # `openrouter-free` may log prompts. The local models did not change the key's spend, so they are
-# allowed, and of the paid ones only `gpt-6-luna-fiit` (the second claim extractor, ~$0.125 /
-# $0.50 per million tokens, team decision 2026-12-07) and `claude-haiku-5.5-fiit` (team decision
-# 2026-12-03; the proxy's Anthropic account has had no credit since 2026-12-06; SPEC §8). The
-# proxy publishes no rate limits: the limiter is a guess. A request waited up to 85 s in the
-# queue of the shared server, and a long reasoning answer ran past 10 minutes.
+# allowed, and of the paid ones only `gpt-6-luna-fiit` (the second claim extractor and a model
+# under test, ~$0.125 / $0.50 per million tokens, team decision 2026-12-07),
+# `deepseek-v4.1-flash-openrouter` (a model under test, decision 2026-12-08) and
+# `claude-haiku-5.5-fiit` (team decision 2026-12-03; the proxy's Anthropic account has had no
+# credit since 2026-12-06; SPEC §8). The proxy publishes no rate limits: the limiter is a guess. A
+# request waited up to 85 s in the queue of the shared server, and a long reasoning answer ran
+# past 10 minutes.
 FIIT = ProviderConfig(
     name="fiit",
     base_url="https://litellm.blockfinlab.xyz/v1",
@@ -135,17 +138,34 @@ FIIT = ProviderConfig(
     per_minute=20,
     per_day=5000,
     per_model_limits=True,
-    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both), Luna 2026-12-07
+    # the local ones confirmed live 2026-11-21 (`Retry`, valid JSON from both), Luna 2026-12-07,
+    # DeepSeek 2026-12-08 (`models --probe`: ok)
     structured_output_models=frozenset(
-        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"}
+        {
+            "qwen3.8-flash-next",
+            "gemma4-26b-a4b-hpc",
+            "claude-haiku-5.5-fiit",
+            "gpt-6-luna-fiit",
+            "deepseek-v4.1-flash-openrouter",
+        }
     ),
     timeout=900.0,
     allowed_models=frozenset(
-        {"qwen3.8-flash-next", "gemma4-26b-a4b-hpc", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"}
+        {
+            "qwen3.8-flash-next",
+            "gemma4-26b-a4b-hpc",
+            "claude-haiku-5.5-fiit",
+            "gpt-6-luna-fiit",
+            "deepseek-v4.1-flash-openrouter",
+        }
     ),
     # checked live 2026-12-03: HTTP 400 "anthropic does not support parameters: ['temperature']"
     no_temperature_models=frozenset({"claude-haiku-5.5-fiit"}),
 )
+
+# the models under test of every hosted run (SPEC §8, decision 2026-12-08); their request
+# settings are in `pipeline.model_under_test`
+FIIT_MODELS_UNDER_TEST = ("qwen3.8-flash-next", "gpt-6-luna-fiit", "deepseek-v4.1-flash-openrouter")
 
 PROVIDERS = {c.name: c for c in (GROQ, OPENROUTER, FIIT)}
 
@@ -193,12 +213,13 @@ class OpenAICompatProvider:
         payload = chat_payload(request)
         if request.model in self.config.no_temperature_models:
             del payload["temperature"]
-        body = self._send("POST", "/chat/completions", json=payload)
+        body, headers = self._exchange("POST", "/chat/completions", json=payload)
         try:
-            return parse_completion(body, request.model)
+            completion = parse_completion(body, request.model)
         except ProviderError as error:
             error.raw = body
             raise
+        return replace(completion, cost_usd=response_cost(headers, body))
 
     def list_models(self) -> list[ModelInfo]:
         """Active models. OpenRouter reports structured-output support; for Groq the config does."""
@@ -222,6 +243,12 @@ class OpenAICompatProvider:
         return sorted(models, key=lambda m: m.id)
 
     def _send(self, method: str, url: str, **kwargs: Any) -> dict[str, Any]:
+        return self._exchange(method, url, **kwargs)[0]
+
+    def _exchange(
+        self, method: str, url: str, **kwargs: Any
+    ) -> tuple[dict[str, Any], Mapping[str, str]]:
+        """The response body and its headers (lower-case names)."""
         try:
             response = self._http.request(method, url, **kwargs)
         except httpx2.ReadTimeout as e:
@@ -244,14 +271,38 @@ class OpenAICompatProvider:
             _raise_for(status if status >= 400 else 502, "response is not a JSON object", headers)
         error = body.get("error")
         if _schema_failed(error):
-            return body  # the model answered, just not in the schema: a result, not a failure
+            # the model answered, just not in the schema: a result, not a failure
+            return body, _lower(response.headers)
         if status >= 400 or error:
             try:
                 _raise_error(status, error, response.headers)
             except ProviderError as failure:
                 failure.raw = body
                 raise
-        return body
+        return body, _lower(response.headers)
+
+
+def _lower(headers: Mapping[str, str]) -> dict[str, str]:
+    return {k.lower(): v for k, v in headers.items()}
+
+
+def response_cost(headers: Mapping[str, str], body: Mapping[str, Any]) -> float | None:
+    """What one answer cost in USD: `x-litellm-response-cost` (the FIIT proxy), else the body's
+    `usage.cost` (OpenRouter); None when neither gives a finite, non-negative number."""
+    usage = body.get("usage")
+    for value in (
+        headers.get("x-litellm-response-cost"),
+        (usage or {}).get("cost") if isinstance(usage, dict) else None,
+    ):
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            cost = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(cost) and cost >= 0:
+            return cost
+    return None
 
 
 def chat_payload(request: ChatRequest) -> dict[str, Any]:
@@ -266,6 +317,8 @@ def chat_payload(request: ChatRequest) -> dict[str, Any]:
         payload["reasoning_effort"] = request.reasoning_effort
     if request.thinking is not None:
         payload["chat_template_kwargs"] = {"enable_thinking": request.thinking}
+    if request.reasoning_enabled is not None:
+        payload["reasoning"] = {"enabled": request.reasoning_enabled}
     if request.response_schema is not None:
         # best effort, not strict: strict needs every property required, and the answer's aren't
         payload["response_format"] = {

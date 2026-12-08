@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import Engine, func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,17 +23,20 @@ from sqlalchemy.orm import Session
 
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
-from notinspec.config import ConfigError, load_config
+from notinspec.alerts import Alerts
+from notinspec.config import FAIL_BELOW_SCORE, ConfigError, load_config
 from notinspec.db import golden, models, progress, reads, save
 from notinspec.db.baseline import pr_baseline
+from notinspec.db.hosted_score import store_score, store_step
 from notinspec.db.importer import _artifacts
+from notinspec.db.sentinels import SentinelAsker, store_sentinels
 from notinspec.demo import reuse_detail, with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
-from notinspec.report import NOT_EVALUATED, render_results_comment
+from notinspec.report import NOT_EVALUATED, ScoreTexts, render_results_comment, score_texts
 from notinspec.results import RunResults
 from notinspec.section_diff import render_changes
-from notinspec.upload import ClaimsFailed, extract_archive, process_upload
+from notinspec.upload import CONFIG_NAME, ClaimsFailed, extract_archive, process_upload
 
 log = logging.getLogger(__name__)
 
@@ -88,6 +91,19 @@ def upload_meta(value: str) -> dict[str, Any]:
     return doc
 
 
+class ScoreField(reads.RunScoreView, ScoreTexts):
+    """The `score` of `GET /api/runs/{run_id}`: `reads.run_score` with the sentences the PR
+    comment shows (`report.score_texts`), so the web writes none itself."""
+
+
+def _score_field(score: reads.RunScoreView | None) -> ScoreField | None:
+    """The `score` of `GET /api/runs/{run_id}`: the docs score of a PR run, or its `state` when
+    there is none (no baseline, failed, skipped, pending); None for main runs."""
+    if score is None or score["state"] == "not-a-pr":
+        return None
+    return {**score, **score_texts(score)}
+
+
 class HostedService:
     def __init__(
         self,
@@ -97,8 +113,11 @@ class HostedService:
         public_url: str,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        alerts: Alerts | None = None,
     ) -> None:
         self._clock = clock
+        # Slack alerts of the docs score (model drift, CUSUM); None: only logged
+        self.alerts = alerts
         self.engine = engine
         self.progress = progress.Progress(engine, clock)
         self.uploads_dir = uploads_dir
@@ -248,15 +267,13 @@ class HostedService:
                 "started_at": _utc(run.started_at),
                 "finished_at": _utc(run.finished_at),
                 "steps": progress.steps(session, run.id),
+                "score": _score_field(reads.run_score(self.engine, public_id)),
             }
 
-    def work_one(
-        self,
-        claims_runner: ClaimsRunner | None = None,
-        evaluation_runner: EvaluationRunner | None = None,
-    ) -> str | None:
+    def _due_runs(self, limit: int) -> list[int]:
+        """Uploaded runs waiting for `work_one` (queued, or running and due), oldest first."""
         with Session(self.engine) as session:
-            candidates = list(
+            return list(
                 session.scalars(
                     select(models.Run.id)
                     .where(
@@ -268,10 +285,20 @@ class HostedService:
                         ),
                     )
                     .order_by(models.Run.id)
-                    .limit(100)
+                    .limit(limit)
                 )
             )
-        for run_id in candidates:
+
+    def has_due_runs(self) -> bool:
+        """A run waits for the worker: the calibration replay lets it go first."""
+        return bool(self._due_runs(1))
+
+    def work_one(
+        self,
+        claims_runner: ClaimsRunner | None = None,
+        evaluation_runner: EvaluationRunner | None = None,
+    ) -> str | None:
+        for run_id in self._due_runs(100):
             # A session lock is released on process death, unlike a permanent running flag.
             with self.engine.connect() as connection:
                 key = (0x4E49 << 48) + run_id
@@ -451,14 +478,16 @@ class HostedService:
             return public_id
         enabled = evaluation_runner is not None
         if outcome is None and enabled:
-            for step in ("tests", "models"):
+            for step in ("tests", "models", "score"):
                 self.progress.finish(run_id, step, "No model under test ran", status="skipped")
+        verdict: Literal["pass", "fail"] | None = None
         if outcome is not None:
             comment = with_baseline(read, outcome.results)
             if any(model.state == "stopped" for model in outcome.results.models):
                 finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
                 self._paused_step(run_id)
                 return finished
+            verdict = self._score(run_id, public_id, folder, pr=pr, runner=evaluation_runner)
             comment = comment.replace(
                 NOT_EVALUATED, self._results_comment(public_id, outcome.results)
             )
@@ -472,10 +501,99 @@ class HostedService:
             run.evaluation_retry_at = None
             run.evaluation_stalled_passes = 0
             run.status, run.finished_at = "done", self._clock()
-            # The regression gate is separate from evaluating the answers.
-            run.verdict = None
+            # the gate: the docs score of a PR run (only warns for now), None without one
+            run.verdict = verdict
         self.progress.close(run_id)
         return public_id
+
+    def _score(
+        self,
+        run_id: int,
+        public_id: str,
+        folder: Path,
+        *,
+        pr: bool,
+        runner: EvaluationRunner | None = None,
+    ) -> Literal["pass", "fail"] | None:
+        """The `score` step: the docs score of a PR run, stored once (`hosted_score`); the run's
+        verdict. On a main run, its calibration step instead (no score, no verdict). A failure
+        fails only the step, never the run (like the results comment)."""
+        self.progress.start(run_id, "score")
+        if not pr:
+            self._step(run_id, public_id, folder, runner)
+            return None
+        try:
+            threshold = _fail_below_score(folder)
+            with Session(self.engine) as session, session.begin():
+                run = session.get_one(models.Run, run_id, with_for_update=True)
+                stored = store_score(session, run, threshold)
+                detail, verdict = stored.detail, stored.verdict
+        except Exception:
+            log.exception("the docs score of run %s failed", public_id)
+            message = f"The docs score failed because of an internal error (run {public_id})"
+            self.progress.finish(run_id, "score", message, status="failed")
+            return None
+        self.progress.finish(run_id, "score", detail)
+        self._cusum_alert(public_id)
+        return verdict
+
+    def _cusum_alert(self, public_id: str) -> None:
+        """A Slack alert when this PR run's Z made the CUSUM over merged PRs alert
+        (SCORING_PLAN §8.1). Only a warning: an error is logged."""
+        if self.alerts is None or not self.alerts.enabled:
+            return
+        try:
+            with Session(self.engine) as session:
+                slug = session.scalar(
+                    select(models.Project.slug)
+                    .join(models.Run, models.Run.project_id == models.Project.id)
+                    .where(models.Run.public_id == public_id)
+                )
+            history = reads.score_history(self.engine, slug) if slug else None
+            point = next(
+                (p for p in (history or {"points": []})["points"] if p["run_id"] == public_id),
+                None,
+            )
+            if point is not None and point["cusum_alert"]:
+                self.alerts.send(
+                    f"Slow docs drift on {slug}: the CUSUM over merged PRs fell below "
+                    f"−5 at run {public_id} (Z = {point['z']:.2f}). No single PR failed, "
+                    "but many small drops added up."
+                )
+        except Exception:
+            log.exception("the CUSUM alert of run %s failed", public_id)
+
+    def _step(
+        self, run_id: int, public_id: str, folder: Path, runner: EvaluationRunner | None
+    ) -> None:
+        """The `score` step of a main run: its calibration step (SCORING_PLAN §5.2), then, with
+        `calibration: on`, its sentinel items (§8.2)."""
+        try:
+            with Session(self.engine) as session, session.begin():
+                run = session.get_one(models.Run, run_id, with_for_update=True)
+                stored = store_step(session, run)
+                detail = stored.detail
+                previous_id = stored.previous.id if stored.previous is not None else None
+                calibration = session.get_one(models.Project, run.project_id).calibration
+        except Exception:
+            log.exception("the calibration step of run %s failed", public_id)
+            message = f"The calibration step failed because of an internal error (run {public_id})"
+            self.progress.finish(run_id, "score", message, status="failed")
+            return
+        if calibration == "on" and isinstance(runner, SentinelAsker):
+            try:
+                with Session(self.engine) as session:
+                    previous = session.get_one(models.Run, previous_id) if previous_id else None
+                    if previous is not None:
+                        session.expunge(previous)
+                detail += " · " + store_sentinels(
+                    self.engine, run_id, folder, runner, previous, self.alerts
+                )
+            except Exception:
+                log.exception("the sentinel items of run %s failed", public_id)
+                detail += " · sentinel items failed"
+        status: Literal["done", "skipped"] = "done" if previous_id is not None else "skipped"
+        self.progress.finish(run_id, "score", detail, status=status)
 
     def _results_comment(self, public_id: str, results: RunResults) -> str:
         """The comment's results block; a plain line when it cannot be made, so the run still
@@ -485,6 +603,7 @@ class HostedService:
                 results,
                 f"{self.public_url}/#/runs/{public_id}",
                 reads.findings(self.engine, public_id) or (),
+                reads.run_score(self.engine, public_id),
             )
         except Exception:
             log.exception("could not write the results comment of run %s", public_id)
@@ -620,8 +739,16 @@ def _skipped(
     if claims is None:
         skipped["claims"] = "Claims are off on this server"
     if evaluation is None:
-        skipped["tests"] = skipped["models"] = "Evaluation is off on this server"
+        for step in ("tests", "models", "score"):
+            skipped[step] = "Evaluation is off on this server"
     return skipped
+
+
+def _fail_below_score(folder: Path) -> int:
+    """`thresholds.fail_below_score` of the config the run read; the default for a run folder
+    written before the config was kept there."""
+    path = folder / CONFIG_NAME
+    return load_config(path).fail_below_score if path.is_file() else FAIL_BELOW_SCORE
 
 
 def _read_detail(ingestion: Ingestion) -> str:

@@ -37,7 +37,10 @@ def recall_prompt(item: TestItem, paraphrase: int, option_order: tuple[str, ...]
 
 
 def evaluate_recall(
-    item: TestItem, completion: Completion, option_order: tuple[str, ...] | None
+    item: TestItem,
+    completion: Completion,
+    option_order: tuple[str, ...] | None,
+    _paraphrase: int = 0,
 ) -> Evaluation:
     evaluator = "l0-exact" if item.level == "L0" else "l1-recall"
     raw = completion.content

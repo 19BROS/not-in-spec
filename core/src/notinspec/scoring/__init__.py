@@ -1,0 +1,73 @@
+"""Docs score of a PR (SPEC §7.1, docs/SCORING_PLAN.md): pure functions over numbers."""
+
+from notinspec.scoring.calibration import (
+    CALIBRATED_FROM,
+    WINDOW,
+    Calibration,
+    CalibrationStep,
+    calibrated_z,
+    calibration_stats,
+    rho,
+    window_reference,
+)
+from notinspec.scoring.index import (
+    INDEX_START,
+    IndexStep,
+    cusum_step,
+    docs_index_step,
+    index_return,
+    mean_value,
+    model_index_step,
+)
+from notinspec.scoring.model import (
+    ItemOutcome,
+    Level,
+    ModelScore,
+    Part,
+    ReferenceItem,
+    RunScore,
+    ScoreMode,
+)
+from notinspec.scoring.score import (
+    SCORING_VERSION,
+    Expectation,
+    corrected,
+    expectation,
+    item_variance,
+    level_weights,
+    score_model,
+    score_run,
+)
+
+__all__ = [
+    "CALIBRATED_FROM",
+    "INDEX_START",
+    "SCORING_VERSION",
+    "WINDOW",
+    "Calibration",
+    "CalibrationStep",
+    "Expectation",
+    "IndexStep",
+    "ItemOutcome",
+    "Level",
+    "ModelScore",
+    "Part",
+    "ReferenceItem",
+    "RunScore",
+    "ScoreMode",
+    "calibrated_z",
+    "calibration_stats",
+    "corrected",
+    "cusum_step",
+    "docs_index_step",
+    "expectation",
+    "index_return",
+    "item_variance",
+    "level_weights",
+    "mean_value",
+    "model_index_step",
+    "rho",
+    "score_model",
+    "score_run",
+    "window_reference",
+]

@@ -21,6 +21,8 @@ from notinspec_api import hosted
 from notinspec_api.main import app
 
 META = {"schema_version": 0, "head_sha": "b" * 40, "base_sha": None}
+# one model under test, so the counts below are per model; the default three have their own test
+ONE = ("qwen3.8-flash-next",)
 
 
 @pytest.fixture
@@ -136,6 +138,7 @@ def test_api_worker_roundtrip(service, identity, archive):
                 ("claims", "skipped", "Claims are off on this server"),
                 ("tests", "skipped", "Evaluation is off on this server"),
                 ("models", "skipped", "Evaluation is off on this server"),
+                ("score", "skipped", "Evaluation is off on this server"),
             ]
             read = result["steps"][0]
             assert read["started_at"] <= read["finished_at"] <= result["finished_at"]
@@ -401,7 +404,7 @@ def test_invalid_metadata(text):
         upload_meta(text)
 
 
-@pytest.mark.parametrize("model", ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
+@pytest.mark.parametrize("model", ["qwen3.8-flash-next", "deepseek-v4.1-flash-openrouter"])
 def test_hosted_evaluation_resumes_result_write_after_response_commit(
     service, identity, sphinx_archive, monkeypatch, model
 ):
@@ -429,7 +432,7 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
             )
 
     provider = Replay()
-    runner = HostedEvaluation(service.engine, provider, per_level=1, model=model)
+    runner = HostedEvaluation(service.engine, provider, per_level=1, models=(model,))
     original = DbResultStore.add
 
     def interrupt(self, results):
@@ -449,36 +452,41 @@ def test_hosted_evaluation_resumes_result_write_after_response_commit(
         "read": ("done", "5 files · 24 chunks · 13 symbols", None, None),
         "claims": ("skipped", "Claims are off on this server", None, None),
         "tests": ("done", "L0 1 · L1 1 · L2 skipped · L3 no-items", None, None),
-        "models": ("running", None, 0, 4),  # 2 items × 1 model × 2 modes
+        "models": ("running", None, 0, 8),  # 2 items × 1 model × (1 in none + 3 in gold)
+        "score": ("pending", None, None, None),
     }
 
     # New worker/client: the successful answer must come from PostgreSQL's append-only log.
-    different = "qwen/qwen3.8-27b" if model == "openai/gpt-oss-20b" else "openai/gpt-oss-20b"
-    runner = HostedEvaluation(service.engine, provider, per_level=1, model=different)
+    different = "gpt-6-luna-fiit"
+    runner = HostedEvaluation(service.engine, provider, per_level=1, models=(different,))
     assert service.work_one(evaluation_runner=runner) == run_id
     assert service.status(run_id)["status"] == "done"
     comment = service.status(run_id)["comment_md"]
     assert "| L0 |" in comment and "<!-- notinspec:verdict -->" in comment
     assert f"/api/runs/{run_id}/report.html" in comment
     assert service.status(run_id)["verdict"] is None
-    assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
+    assert steps(service, run_id)["models"] == ("done", "8 answers · 0 reused · 8 new", 8, 8)
+    # a PR run without a main run of its base commit: no score, no verdict (only warns)
+    assert steps(service, run_id)["score"] == ("done", "no score: no baseline", None, None)
     assert evaluation_steps(service, run_id) == dict.fromkeys(
         ("tests", "models", "evaluate"), "done"
     )
-    assert len(provider.requests) == 4
+    assert len(provider.requests) == 8
     assert {request.model for request in provider.requests} == {model}
-    if model == "openai/gpt-oss-20b":
-        assert {request.reasoning_effort for request in provider.requests} == {"low"}
-    assert count(service.engine, models.LlmCall) == 4
-    assert count(service.engine, models.Result) == 4
+    if model == "deepseek-v4.1-flash-openrouter":
+        assert {request.reasoning_enabled for request in provider.requests} == {False}
+    else:
+        assert {request.thinking for request in provider.requests} == {False}
+    assert count(service.engine, models.LlmCall) == 8
+    assert count(service.engine, models.Result) == 8
     with Session(service.engine) as session:
         assert all(row.llm_call_id is not None for row in session.scalars(select(models.Result)))
     results = DbResultStore(service.engine, run_id).load()
     assert [(cell.level, cell.mode, cell.tally.evaluated) for cell in results.cells] == [
         ("L0", "none", 1),
-        ("L0", "gold", 1),
+        ("L0", "gold", 3),
         ("L1", "none", 1),
-        ("L1", "gold", 1),
+        ("L1", "gold", 3),
     ]
     assert service.work_one(evaluation_runner=runner) is None
 
@@ -592,7 +600,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             raise ProviderError("HTTP 401: rejected")
 
     provider = Provider()
-    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
+    runner = HostedEvaluation(service.engine, provider, models=ONE, per_level=1, clock=lambda: now)
     assert service.work_one(evaluation_runner=runner) is None
     assert provider.called == 1
     assert service.status(run_id)["status"] == "running"
@@ -601,7 +609,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         now + timedelta(seconds=retry_after) if wait_for_quota else now + PROVIDER_RETRY_DELAY
     )
     detail = f"Paused, the worker retries at {retry_at:%Y-%m-%d %H:%M} UTC"
-    assert paused == ("running", detail, 0, 4)
+    assert paused == ("running", detail, 0, 8)
     by_id = {s["id"]: s for s in service.status(run_id)["steps"]}
     tests_finished = by_id["tests"]["finished_at"]
     assert by_id["models"]["retry_at"] == retry_at.isoformat()
@@ -625,20 +633,20 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
         service.public_url,
         clock=lambda: now,
     )
-    runner = HostedEvaluation(service.engine, provider, per_level=1, clock=lambda: now)
+    runner = HostedEvaluation(service.engine, provider, models=ONE, per_level=1, clock=lambda: now)
     if wait_for_quota:
         assert "paused for quota" in service.status(run_id)["comment_md"]
         now += timedelta(seconds=retry_after - 10)
         provider.recovered = True
         assert service.work_one(evaluation_runner=runner) == run_id
         assert service.status(run_id)["status"] == "done"
-        assert steps(service, run_id)["models"] == ("done", "4 answers · 0 reused · 4 new", 4, 4)
-        models_step = service.status(run_id)["steps"][-1]
+        assert steps(service, run_id)["models"] == ("done", "8 answers · 0 reused · 8 new", 8, 8)
+        models_step = service.status(run_id)["steps"][-2]
         # the resumed pass leaves the time tests ended in the first pass
-        assert service.status(run_id)["steps"][-2]["finished_at"] == tests_finished
+        assert service.status(run_id)["steps"][-3]["finished_at"] == tests_finished
         assert (models_step["retry_at"], models_step["finished_at"]) == (None, now.isoformat())
         assert set(evaluation_steps(service, run_id).values()) == {"done"}
-        assert provider.called == 5
+        assert provider.called == 9
     else:
         for attempt in range(2, MAX_STALLED_PASSES + 1):
             now += PROVIDER_RETRY_DELAY
@@ -651,7 +659,7 @@ def test_worker_persists_retry_schedule_and_limits_stalled_passes(
             None,
         )
         assert "without new results from the model provider" in status["comment_md"]
-        assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 4)
+        assert steps(service, run_id)["models"] == ("failed", status["error"], 0, 8)
         assert evaluation_steps(service, run_id) == dict.fromkeys(
             ("tests", "models", "evaluate"), "failed"
         )
@@ -851,7 +859,7 @@ def test_hosted_l2_generates_outside_a_transaction_and_resumes(
 
     def worker(with_l2=True):
         l2 = HostedL2(ModelClient(fiit), LocalNliSource(Nli())) if with_l2 else None
-        return HostedEvaluation(service.engine, Groq(), per_level=1, l2=l2)
+        return HostedEvaluation(service.engine, Groq(), models=ONE, per_level=1, l2=l2)
 
     original = DbResultStore.add
 
@@ -911,7 +919,8 @@ def test_hosted_l2_is_skipped_with_a_reason_when_claims_are_off(service, identit
 
     accepted, _ = service.accept(identity, archive, META)
     run_id = accepted["run_id"]
-    assert service.work_one(evaluation_runner=HostedEvaluation(service.engine, Unused())) == run_id
+    runner = HostedEvaluation(service.engine, Unused(), models=ONE)
+    assert service.work_one(evaluation_runner=runner) == run_id
     states = {s.level: s for s in DbResultStore(service.engine, run_id).load().levels}
     assert (states["L2"].availability, states["L2"].reason) == (
         "skipped",
@@ -962,6 +971,7 @@ def run_row(engine, public_id):
 
 def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identity, sphinx_archive):
     from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
     from notinspec.runner.openai_compat import parse_completion
 
     class Replay:
@@ -978,21 +988,35 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
             return parse_completion(raw, request.model)
 
     provider = Replay()
-    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    runner = HostedEvaluation(service.engine, provider, models=ONE, per_level=1)
     data = sphinx_archive.read_bytes()
     main, _ = service.accept(main_identity(), data, META)
     assert service.work_one(evaluation_runner=runner) == main["run_id"]
-    assert steps(service, main["run_id"])["models"][1] == "4 answers · 0 reused · 4 new"
-    assert len(provider.requests) == 4
+    assert steps(service, main["run_id"])["models"][1] == "8 answers · 0 reused · 8 new"
+    assert len(provider.requests) == 8
+    # k = 3 answers per item in gold, one in none, each its own request (SCRUM-112)
+    first_results = DbResultStore(service.engine, main["run_id"]).load()
+    for info in first_results.items:
+        rows = [r for r in first_results.results if r.item_id == info.id]
+        assert sorted((r.mode, r.paraphrase, r.repeat) for r in rows) == [
+            ("gold", 0, 0), ("gold", 1, 0), ("gold", 2, 0), ("none", 0, 0),
+        ]  # fmt: skip
+        assert len({r.call for r in rows}) == 4
 
     meta = META | {"base_sha": MAIN_SHA}
     pr, _ = service.accept(pr_identity(identity, 901), data, meta)
-    runner = HostedEvaluation(service.engine, provider, per_level=1)  # a restarted worker
+    runner = HostedEvaluation(
+        service.engine, provider, models=ONE, per_level=1
+    )  # a restarted worker
     assert service.work_one(evaluation_runner=runner) == pr["run_id"]
-    assert len(provider.requests) == 4  # nothing asked again
-    assert count(service.engine, models.LlmCall) == 4  # nothing logged or copied
-    assert steps(service, pr["run_id"])["models"] == ("done", "4 answers · 4 reused · 0 new", 4, 4)
-    assert "4 reused · 0 new" in run_document_detail(service, pr["run_id"], "models")
+    assert len(provider.requests) == 8  # nothing asked again, no answer merged into another
+    assert count(service.engine, models.LlmCall) == 8  # nothing logged or copied
+    assert steps(service, pr["run_id"])["models"] == ("done", "8 answers · 8 reused · 0 new", 8, 8)
+    assert "8 reused · 0 new" in run_document_detail(service, pr["run_id"], "models")
+    again = DbResultStore(service.engine, pr["run_id"]).load()
+    assert {(r.key, r.call, r.option_order) for r in again.results} == {
+        (r.key, r.call, r.option_order) for r in first_results.results
+    }
     first, second = run_row(service.engine, main["run_id"]), run_row(service.engine, pr["run_id"])
     with Session(service.engine) as session:
         calls = set(
@@ -1001,10 +1025,13 @@ def test_a_rerun_reuses_the_answers_and_links_the_original_calls(service, identi
         results = session.scalars(
             select(models.Result).where(models.Result.run_id == second.id)
         ).all()
-    assert len(results) == 4 and {r.llm_call_id for r in results} == calls
+    assert len(results) == 8 and {r.llm_call_id for r in results} == calls
     assert all(r.cost_usd == 0 and r.status == "evaluated" for r in results)
     # the baseline: the main run of the base commit, where nothing changed
-    assert second.baseline_run_id == first.id and second.verdict is None
+    assert second.baseline_run_id == first.id
+    # nothing changed: no touched item, no score, and the verdict passes (SCRUM-112)
+    assert second.verdict == "pass"
+    assert steps(service, pr["run_id"])["score"][:2] == ("done", "no score: no touched item")
     assert (
         f"No section changed since the [main run](https://example.org/#/runs/{main['run_id']}) "
         "of the base commit `ddddddd`" in second.comment_md
@@ -1033,7 +1060,7 @@ def test_a_results_comment_that_fails_does_not_stop_the_run(
     monkeypatch.setattr(f"notinspec.db.hosted.{broken}", fail)
     meta = META | {"base_sha": "e" * 40}
     run, _ = service.accept(pr_identity(identity, 901), sphinx_archive.read_bytes(), meta)
-    runner = HostedEvaluation(service.engine, Groq(), per_level=1)
+    runner = HostedEvaluation(service.engine, Groq(), models=ONE, per_level=1)
     assert service.work_one(evaluation_runner=runner) == run["run_id"]
     status = service.status(run["run_id"])
     assert status["status"] == "done"
@@ -1250,7 +1277,7 @@ class FindingsRun:
                 return Completion(content, None, "stop", request.model, raw)
 
         l2 = HostedL2(ModelClient(Fiit()), LocalNliSource(Nli()))
-        return HostedEvaluation(self.service.engine, Groq(), per_level=1, l2=l2)
+        return HostedEvaluation(self.service.engine, Groq(), models=ONE, per_level=1, l2=l2)
 
     def work(self):
         return self.service.work_one(self.claims, self.worker())
@@ -1336,3 +1363,151 @@ def test_a_failing_cross_check_does_not_fail_the_run(
     else:
         assert "could not store the findings" in caplog.text
         assert run.writer_calls == 0  # K5a's result still reaches L2
+
+
+class _Answers:
+    """Answers `yes` to every request, as any model would."""
+
+    def __init__(self, fail: bool = False):
+        self.requests = []
+        self.fail = fail
+
+    def complete(self, request):
+        from notinspec.runner import ProviderError
+        from notinspec.runner.openai_compat import parse_completion
+
+        self.requests.append(request)
+        if self.fail:
+            raise ProviderError("HTTP 503: the proxy is down")
+        raw = {
+            "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+            "model": request.model,
+            "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+        }
+        return parse_completion(raw, request.model)
+
+
+def _allow(service, *names):
+    with Session(service.engine) as session, session.begin():
+        session.scalars(select(models.Project)).one().allowed_models = list(names)
+
+
+def test_a_hosted_run_asks_the_three_models_on_the_fiit_proxy(service, identity, sphinx_archive):
+    """SPEC §8 (decision 2026-12-08): qwen and DeepSeek with thinking off, Luna at its default."""
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+    from notinspec.runner.openai_compat import FIIT_MODELS_UNDER_TEST
+
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+    provider = _Answers()
+    assert (
+        service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider, per_level=1))
+        == run_id
+    )
+    # 2 items × 3 models × (1 in none + 3 in gold)
+    assert steps(service, run_id)["models"] == ("done", "24 answers · 0 reused · 24 new", 24, 24)
+    sent = {(r.model, r.thinking, r.reasoning_enabled, r.max_tokens) for r in provider.requests}
+    assert sent == {
+        ("qwen3.8-flash-next", False, None, 512),
+        ("gpt-6-luna-fiit", None, None, 2048),
+        ("deepseek-v4.1-flash-openrouter", None, False, 512),
+    }
+    ran = DbResultStore(service.engine, run_id).load().models
+    assert {(m.model, m.provider, m.state) for m in ran} == {
+        (model, "fiit", "done") for model in FIIT_MODELS_UNDER_TEST
+    }
+
+
+def test_a_project_runs_only_the_models_under_test_it_allows(service, identity, sphinx_archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    _allow(service, "gpt-6-luna-fiit", "qwen/qwen3.8-27b")
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    provider = _Answers()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    assert service.work_one(evaluation_runner=runner) == accepted["run_id"]
+    assert {r.model for r in provider.requests} == {"gpt-6-luna-fiit"}
+    assert steps(service, accepted["run_id"])["models"][:2] == (
+        "done",
+        "8 answers · 0 reused · 8 new",
+    )
+
+    _allow(service, "qwen/qwen3.8-27b")  # none of the three
+    second, _ = service.accept(main_identity(), sphinx_archive.read_bytes(), META)
+    provider = _Answers()
+    runner = HostedEvaluation(service.engine, provider, per_level=1)
+    assert service.work_one(evaluation_runner=runner) == second["run_id"]
+    assert provider.requests == []
+    assert steps(service, second["run_id"])["models"][:2] == ("skipped", "No model under test ran")
+
+
+def test_a_run_paused_on_groq_is_not_resumed_on_the_proxy(service, identity, sphinx_archive):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+    down = _Answers(fail=True)
+    assert (
+        service.work_one(
+            evaluation_runner=HostedEvaluation(service.engine, down, models=ONE, per_level=1)
+        )
+        is None
+    )
+    assert service.status(run_id)["status"] == "running"  # paused
+    # as a run paused before the move to the FIIT proxy left it
+    with Session(service.engine) as session, session.begin():
+        run = session.scalars(select(models.Run).where(models.Run.public_id == run_id)).one()
+        (model,) = session.scalars(select(models.RunModel).where(models.RunModel.run_id == run.id))
+        model.model, model.provider = "qwen/qwen3.8-27b", "groq"
+        run.evaluation_retry_at = None
+    provider = _Answers()
+    assert (
+        service.work_one(evaluation_runner=HostedEvaluation(service.engine, provider, per_level=1))
+        == run_id
+    )
+    assert provider.requests == []
+    assert service.status(run_id)["status"] == "done"
+    assert steps(service, run_id)["models"][:2] == ("skipped", "No model under test ran")
+
+
+def test_hosted_evaluation_refuses_a_model_the_proxy_does_not_allow(engine):
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+
+    with pytest.raises(ValueError, match="not allowed on the FIIT proxy"):
+        HostedEvaluation(engine, _Answers(), models=("qwen/qwen3.8-27b",))
+    with pytest.raises(ValueError, match="at least one model"):
+        HostedEvaluation(engine, _Answers(), models=())
+
+
+def test_the_paid_models_stop_at_the_runs_cost_cap(service, identity, sphinx_archive):
+    """Luna and DeepSeek draw from the team's key (SPEC §8): past the cap they are `unavailable`,
+    qwen (free) answers everything, and the run ends done."""
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+    from notinspec.runner import Completion
+
+    class Priced:
+        def complete(self, request):
+            raw = {
+                "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+            }
+            cost = None if request.model == "qwen3.8-flash-next" else 0.01
+            return Completion("yes", None, "stop", request.model, raw, cost_usd=cost)
+
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+    runner = HostedEvaluation(service.engine, Priced(), per_level=1, cost_cap_usd=0.015)
+    assert service.work_one(evaluation_runner=runner) == run_id
+    assert service.status(run_id)["status"] == "done"
+    results = DbResultStore(service.engine, run_id).load()
+    states = {m.model: (m.state, m.reason) for m in results.models}
+    assert states["qwen3.8-flash-next"] == ("done", None)
+    for paid in ("gpt-6-luna-fiit", "deepseek-v4.1-flash-openrouter"):
+        state, reason = states[paid]
+        assert state == "unavailable" and "cost cap of 0.015 $" in reason
+    answered = {r.model for r in results.results if r.status == "evaluated"}
+    assert sum(r.model == "qwen3.8-flash-next" for r in results.results) == 8
+    assert sum(r.model != "qwen3.8-flash-next" for r in results.results) <= 3
+    assert "qwen3.8-flash-next" in answered

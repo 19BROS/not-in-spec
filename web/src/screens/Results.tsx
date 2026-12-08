@@ -12,6 +12,8 @@ import {
   type Tally,
 } from '../types'
 import { Bar, Card, Pill } from '../ui'
+import { CostCard } from './Cost'
+import { ScoreCard } from './Score'
 
 // Results of one run (design screen 3 "Dashboard" and 4 "Test item", docs/design/README.md).
 // Every number belongs to one level, one model and one mode: tiles, categories, sections and items
@@ -148,6 +150,9 @@ export function Results(props: {
         </p>
       </div>
 
+      {/* a PR run's docs score first, as in the PR comment; the sample is not in the database */}
+      {!props.sample && <ScoreCard runId={run.run_id} />}
+
       {blocked.map((m) => (
         <div key={m.model} className="banner warn">
           <span className="mono">{m.model}</span> {m.state === 'stopped' ? 'stopped' : 'unavailable'}
@@ -233,6 +238,13 @@ export function Results(props: {
             )}
           </div>
         </>
+      )}
+
+      {/* the checked-in sample is not in the database, so it has no cost */}
+      {!props.sample && (
+        <div className="stack-gap">
+          <CostCard runId={run.run_id} />
+        </div>
       )}
     </>
   )

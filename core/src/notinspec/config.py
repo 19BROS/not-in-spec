@@ -1,7 +1,8 @@
 """The supported ingestion subset of notinspec.yaml (SPEC section 2.3).
 
 Paths are relative to the config, not the terminal's working directory. Other top-level
-settings (models, budget, thresholds) are left for later pipeline stages.
+settings (budget, the other thresholds) are left for later pipeline stages; `models.pr` and
+`thresholds.fail_below_score` are read.
 """
 
 import hashlib
@@ -37,6 +38,8 @@ class _ConfigLoader(yaml.SafeLoader):
         return result
 
 
+FAIL_BELOW_SCORE = 5  # `thresholds.fail_below_score` when the config has none (SPEC §7.1)
+
 _DOC_FIELDS = frozenset({"paths", "openapi", "changelog", "sphinx_xml", "version"})
 
 
@@ -50,6 +53,7 @@ class IngestConfig:
     changelog: str | None
     sphinx_xml: str | None = None  # folder with `sphinx-build -b xml` output + build-env.txt
     pr_models: tuple[str, ...] = ()
+    fail_below_score: int = FAIL_BELOW_SCORE  # a PR's docs score below it fails (SPEC §7.1)
 
 
 def load_config(path: Path) -> IngestConfig:
@@ -91,6 +95,7 @@ def load_config(path: Path) -> IngestConfig:
         changelog=changelog,
         sphinx_xml=sphinx_xml,
         pr_models=_pr_models(config.get("models")),
+        fail_below_score=_fail_below_score(config.get("thresholds")),
     )
 
 
@@ -134,3 +139,15 @@ def _pr_models(models: object) -> tuple[str, ...]:
     ):
         raise ConfigError("models.pr must be a list of non-empty model IDs")
     return tuple(dict.fromkeys(value.strip() for value in values))
+
+
+def _fail_below_score(thresholds: object) -> int:
+    """`thresholds.fail_below_score`: a whole number 0–100; the other thresholds are not read."""
+    if thresholds is None:
+        return FAIL_BELOW_SCORE
+    if not isinstance(thresholds, dict):
+        raise ConfigError("thresholds must be a mapping")
+    value = thresholds.get("fail_below_score", FAIL_BELOW_SCORE)
+    if type(value) is not int or not 0 <= value <= 100:
+        raise ConfigError("thresholds.fail_below_score must be a whole number from 0 to 100")
+    return value

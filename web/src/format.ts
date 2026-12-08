@@ -72,6 +72,10 @@ export function runHref(runId: string, page = ''): string {
   return `#/runs/${encodeURIComponent(runId)}${page ? `/${page}` : ''}`
 }
 
+export function historyHref(project: string): string {
+  return `#/projects/${encodeURIComponent(project)}/history`
+}
+
 export function claimsHref(runId: string, filters: Record<string, string> = {}): string {
   const q = new URLSearchParams(filters).toString()
   return `${runHref(runId, 'claims')}${q ? `?${q}` : ''}`
@@ -88,4 +92,10 @@ export function claimTotals(block: ClaimsBlock): number {
 /** A rate in [0, 1] as a whole percent; "–" when nothing was evaluated. */
 export function pct(rate: number | null | undefined): string {
   return rate == null ? '–' : `${Math.round(rate * 100)} %`
+}
+
+/** A number with a real minus sign and no "−0.00", as the PR comment writes it (report._num). */
+export function signed(x: number, digits: number): string {
+  const text = Math.abs(x).toFixed(digits)
+  return x < 0 && Number(text) !== 0 ? `−${text}` : text
 }

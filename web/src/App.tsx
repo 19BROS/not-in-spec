@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NotFoundError, getFindings, getResults, getRun, listRuns, sampleResultsId, type Loaded } from './api'
-import { runHref } from './format'
+import { historyHref, runHref } from './format'
 import { Claims } from './screens/Claims'
 import { Findings } from './screens/Findings'
+import { History } from './screens/History'
 import { Progress } from './screens/Progress'
 import { Results } from './screens/Results'
 import { RunDashboard } from './screens/RunDashboard'
@@ -19,11 +20,13 @@ import { Layout, Message, type NavItem } from './ui'
 //   #/runs/<id>/results    results (per level, model and mode)
 //   #/runs/<id>/progress   progress of a hosted run, polled while it goes
 //   #/runs/<id>/findings   findings of the cross-checks (+ ?finding=<key>)
+//   #/projects/<slug>/history   a project's docs index, PR scores, CUSUM and model states
 
 type RunPage = 'run' | 'claims' | 'symbols' | 'results' | 'progress' | 'findings'
 type Route =
   | { page: 'runs' }
   | { page: RunPage; id: string; query: URLSearchParams; qs: string }
+  | { page: 'history'; project: string }
   | { page: 'notfound' }
 
 function parseHash(hash: string): Route {
@@ -33,6 +36,13 @@ function parseHash(hash: string): Route {
   const qs = at < 0 ? '' : raw.slice(at + 1)
   const parts = path.split('/').filter(Boolean)
   if (parts.length === 0) return { page: 'runs' }
+  if (parts[0] === 'projects' && parts.length === 3 && parts[2] === 'history') {
+    try {
+      return { page: 'history', project: decodeURIComponent(parts[1]) }
+    } catch {
+      return { page: 'notfound' }
+    }
+  }
   if (parts[0] === 'runs' && parts.length >= 2 && parts.length <= 3) {
     let id: string
     try {
@@ -169,6 +179,12 @@ function App() {
   }, [loaded])
 
   const nav: NavItem[] = [{ label: 'Runs', href: '#/', active: onRuns }]
+  if (route.page === 'history') {
+    nav.push(
+      { label: route.project, href: '', active: false },
+      { label: 'History', href: historyHref(route.project), active: true },
+    )
+  }
   if (runId) {
     nav.push(
       { label: loaded?.project ?? 'Run', href: '', active: false },
@@ -179,6 +195,9 @@ function App() {
       { label: 'Claims', href: runHref(runId, 'claims'), active: route.page === 'claims' },
       { label: 'Symbols', href: runHref(runId, 'symbols'), active: route.page === 'symbols' },
     )
+    // the sample data is not in the database, so its project has no history
+    if (loaded && !(current?.data?.sample ?? currentResults?.data?.sample))
+      nav.push({ label: 'History', href: historyHref(loaded.project), active: false })
   }
 
   const pageName =
@@ -202,6 +221,14 @@ function App() {
           {pageName ? <a href={runHref(runId)}>{loaded?.project ?? runId}</a> : <span>{loaded?.project ?? runId}</span>}
         </>
       )}
+      {route.page === 'history' && (
+        <>
+          <span className="sep">/</span>
+          <span>{route.project}</span>
+          <span className="sep">/</span>
+          <span>History</span>
+        </>
+      )}
       {pageName && (
         <>
           <span className="sep">/</span>
@@ -219,6 +246,8 @@ function App() {
         <a href="#/">Back to runs</a>
       </Message>
     )
+  } else if (route.page === 'history') {
+    body = <History key={route.project} project={route.project} />
   } else if (route.page === 'runs') {
     if (!runs) body = <p className="muted">Loading runs…</p>
     else if (runs.error || !runs.data) body = <Message title="Could not load runs">{errorText(runs.error)}</Message>

@@ -22,6 +22,8 @@ from notinspec_api.database import engine
 router = APIRouter()
 
 _RUN_ID = re.compile(r"[A-Za-z0-9_.-]{1,200}")
+# a project's slug is its `project:` (one line, no '>', notinspec.config)
+_SLUG = re.compile(r"[^\x00-\x1f\x7f>]{1,200}")
 
 # The report shows text of the uploaded docs on our own origin. It is escaped; this also keeps a
 # missed escape from running a script. The report needs only its inline style.
@@ -112,6 +114,28 @@ def run_findings(run_id: str, db: Annotated[Engine, Depends(engine)]) -> list[re
 
 
 @router.get(
+    "/runs/{run_id}/cost",
+    responses={
+        404: {"description": "Unknown run"},
+        422: {"description": "Malformed run ID"},
+        **_DOWN,
+    },
+)
+def run_cost(run_id: str, db: Annotated[Engine, Depends(engine)]) -> dict[str, Any]:
+    """What the run cost (`notinspec.db.cost`): its new LLM calls by role, the unpriced ones
+    apart, and the answers it reused with what they cost before. Computed on read."""
+    if not _RUN_ID.fullmatch(run_id):
+        raise HTTPException(422, "bad run id")
+    try:
+        found = reads.run_cost(db, run_id)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    if found is None:
+        raise HTTPException(404, "run not found")
+    return found.as_json()
+
+
+@router.get(
     "/runs/{run_id}/results",
     responses={200: {"description": "notinspec-run-results v1", **_JSON}, **_ERRORS},
 )
@@ -144,12 +168,15 @@ def run_report(
     db: Annotated[Engine, Depends(engine)],
 ) -> Response:
     """The run's HTML report (`notinspec.report.render_results_report`): results per level,
-    worst sections, failed answers and findings. Built on read, so it is always current."""
+    worst sections, failed answers, findings and the run's cost by role. Built on read, so it
+    is always current."""
     if not _RUN_ID.fullmatch(run_id):
         raise HTTPException(422, "bad run id")
     try:
         found = load(run_id)
         findings = reads.findings(db, run_id) or []
+        score = reads.run_score(db, run_id)
+        cost = reads.run_cost(db, run_id)
     except RunNotStarted as error:
         raise HTTPException(404, "the run has no results yet") from error
     except LookupError as error:
@@ -157,5 +184,29 @@ def run_report(
     except DATABASE_DOWN as error:
         raise _unavailable() from error
     return Response(
-        render_results_report(found, findings), media_type="text/html", headers=REPORT_HEADERS
+        render_results_report(found, findings, cost=cost, score=score),
+        media_type="text/html",
+        headers=REPORT_HEADERS,
     )
+
+
+@router.get(
+    "/projects/{slug}/score-history",
+    responses={
+        404: {"description": "Unknown project"},
+        422: {"description": "Malformed project slug"},
+        **_DOWN,
+    },
+)
+def score_history(slug: str, db: Annotated[Engine, Depends(engine)]) -> Any:
+    """The project's docs index over time and its PR scores with the CUSUM, and each model's
+    state (`notinspec.db.reads.score_history`, SCORING_PLAN §7–§9), for the History screen."""
+    if not _SLUG.fullmatch(slug):
+        raise HTTPException(422, "bad project slug")
+    try:
+        found = reads.score_history(db, slug)
+    except DATABASE_DOWN as error:
+        raise _unavailable() from error
+    if found is None:
+        raise HTTPException(404, "project not found")
+    return found
