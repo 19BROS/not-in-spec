@@ -390,7 +390,7 @@ def _run_yes(items, results, asked):  # type: ignore[no-untyped-def]
 def test_evaluator_error_is_one_result_not_the_run(caplog: pytest.LogCaptureFixture) -> None:
     chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
 
-    def broken(completion, order):  # type: ignore[no-untyped-def]
+    def broken(completion, order, paraphrase):  # type: ignore[no-untyped-def]
         raise MemoryError("/srv/private/model.bin does not fit")
 
     items = _one_item_each(chunks, [broken, None])
@@ -409,7 +409,7 @@ def test_evaluator_error_is_one_result_not_the_run(caplog: pytest.LogCaptureFixt
 def test_unavailable_evaluator_stops_the_model_and_a_later_pass_goes_on() -> None:
     chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
 
-    def off(completion, order):  # type: ignore[no-untyped-def]
+    def off(completion, order, paraphrase):  # type: ignore[no-untyped-def]
         raise EvaluatorUnavailable("NLI is off")
 
     results, asked = MemoryResultStore(), []

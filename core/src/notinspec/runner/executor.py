@@ -45,7 +45,8 @@ class Evaluation:
 
 
 type Prompt = Callable[[int, tuple[str, ...] | None], str]
-type Evaluate = Callable[[Completion, tuple[str, ...] | None], Evaluation]
+# completion, option order, paraphrase (0: the task text; n: paraphrase n - 1, the wording asked)
+type Evaluate = Callable[[Completion, tuple[str, ...] | None, int], Evaluation]
 
 
 class EvaluatorUnavailable(Exception):
@@ -282,7 +283,7 @@ def _answer(
         return answered
     try:
         with measure(timings, "evaluation"):
-            grade = item.evaluate(completion, result.option_order)
+            grade = item.evaluate(completion, result.option_order, result.paraphrase)
     except EvaluatorUnavailable:
         raise
     except CostCapReached:
