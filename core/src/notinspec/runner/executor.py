@@ -45,7 +45,8 @@ class Evaluation:
 
 
 type Prompt = Callable[[int, tuple[str, ...] | None], str]
-type Evaluate = Callable[[Completion, tuple[str, ...] | None], Evaluation]
+# completion, option order, paraphrase (0: the task text; n: paraphrase n - 1, the wording asked)
+type Evaluate = Callable[[Completion, tuple[str, ...] | None, int], Evaluation]
 
 
 class EvaluatorUnavailable(Exception):
@@ -257,6 +258,7 @@ def _answer(
                 error=str(attempt) if isinstance(attempt, ProviderError) else None,
                 time=datetime.now(UTC).isoformat(),
                 provider=provider,
+                cost_usd=None if isinstance(attempt, ProviderError) else attempt.cost_usd,
             )
         )
 
@@ -275,14 +277,17 @@ def _answer(
         reason="no evaluator for this item",
         tokens_in=tokens_in,
         tokens_out=tokens_out,
-        # an earlier run's answer: this run sent nothing; the original call keeps its cost
-        cost_usd=0.0 if completion.reused else _cost(completion),
+        # an earlier run's answer: this run sent nothing; the original call keeps its cost. A
+        # same-run cache hit has cost 0 (`ModelClient`); else the provider's price, else the body's
+        cost_usd=0.0
+        if completion.reused
+        else (completion.cost_usd if completion.cost_usd is not None else _cost(completion)),
     )
     if item.evaluate is None:
         return answered
     try:
         with measure(timings, "evaluation"):
-            grade = item.evaluate(completion, result.option_order)
+            grade = item.evaluate(completion, result.option_order, result.paraphrase)
     except EvaluatorUnavailable:
         raise
     except CostCapReached:

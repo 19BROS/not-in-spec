@@ -280,6 +280,7 @@ def _docs_score(engine: Engine) -> None:
                 count_a=12,
                 count_b=0,
                 count_removed=0,
+                scoring_version=1,
             )  # fmt: skip
         )
         session.add(
@@ -293,12 +294,14 @@ def test_docs_score_tables_accept_rows(engine: Engine) -> None:
         score = conn.execute(
             text("SELECT score, z, hard, fails, models, threshold, baseline_items FROM run_score")
         ).one()
-        point = conn.execute(text("SELECT mode, count_a, per_level FROM score_point")).one()
+        point = conn.execute(
+            text("SELECT mode, count_a, per_level, scoring_version FROM score_point")
+        ).one()
         state = conn.execute(text("SELECT state, at IS NOT NULL FROM model_state")).one()
     assert tuple(score[:4]) == (12, -1.15, False, False)
     assert score.models[0]["mode"] == "base"
     assert (score.threshold, score.baseline_items) == (5, 300)
-    assert tuple(point) == ("base", 12, {"L3": -0.111})
+    assert tuple(point) == ("base", 12, {"L3": -0.111}, 1)
     assert tuple(state) == ("calibrating", True)
 
 
@@ -330,10 +333,14 @@ def test_docs_score_rows_cannot_change(engine: Engine, statement: str) -> None:
     ("statement", "constraint"),
     [
         ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
-         "count_removed) SELECT id, 'm', 'gold', '{}', 0, 0, 0 FROM run", "ck_score_point_mode"),
+         "count_removed, scoring_version) SELECT id, 'm', 'gold', '{}', 0, 0, 0, 1 FROM run",
+         "ck_score_point_mode"),
         ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
-         "count_removed) SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0 FROM run",
-         "uq_score_point_run_id_model"),
+         "count_removed, scoring_version) "
+         "SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0, 1 FROM run",
+         "uq_score_point_run_id_model_scoring_version"),
+        ("INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+         "count_removed) SELECT id, 'm', 'base', '{}', 0, 0, 0 FROM run", "scoring_version"),
         ("INSERT INTO run_score (run_id, score, hard, fails, threshold, models, "
          "scoring_version) SELECT id, 101, false, false, 5, '[]', 1 FROM run",
          "ck_run_score_score"),
@@ -349,6 +356,22 @@ def test_docs_score_checks(engine: Engine, statement: str, constraint: str) -> N
     _docs_score(engine)
     with pytest.raises(DBAPIError, match=constraint), engine.begin() as conn:
         conn.execute(text(statement))
+
+
+def test_score_point_keeps_one_row_per_scoring_version(engine: Engine) -> None:
+    _docs_score(engine)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO score_point (run_id, model, mode, per_level, count_a, count_b, "
+                "count_removed, scoring_version) "
+                "SELECT id, 'qwen/qwen3.8-27b', 'base', '{}', 0, 0, 0, 2 FROM run"
+            )
+        )
+        versions = conn.execute(
+            text("SELECT scoring_version FROM score_point ORDER BY scoring_version")
+        ).scalars()
+        assert list(versions) == [1, 2]
 
 
 def test_project_calibration_is_off_unless_set_on(engine: Engine) -> None:

@@ -27,6 +27,7 @@ from notinspec.claims import (
     ExtractionResult,
     GroundedClaim,
 )
+from notinspec.cost import RunCost, headline, role_rows
 from notinspec.ingestion import Ingestion
 from notinspec.inventory import Source, Symbol
 from notinspec.results import LEVELS, Mode, Result, RunResults, SectionCell, Tally
@@ -658,10 +659,15 @@ def _report_url(web_url: str) -> str:
 
 
 def render_results_report(
-    results: RunResults, findings: Sequence[Mapping[str, Any]] = (), *, web_url: str = ""
+    results: RunResults,
+    findings: Sequence[Mapping[str, Any]] = (),
+    *,
+    web_url: str = "",
+    cost: RunCost | None = None,
 ) -> str:
-    """The HTML report of an evaluated run: results per level, worst sections, failed items and
-    findings. Like `render_report`: no scripts, no external files, every input string escaped.
+    """The HTML report of an evaluated run: results per level, worst sections, failed items,
+    findings and, when given, what the run cost by role. Like `render_report`: no scripts, no
+    external files, every input string escaped.
 
     `web_url`: the run's page, for the links to sections; "" leaves them relative to the site.
     """
@@ -736,6 +742,8 @@ def render_results_report(
 
     out += _failed_items(results, web)
     out += _findings(findings)
+    if cost is not None:
+        out += _cost(cost)
     out.append("</html>")
     return "\n".join(out) + "\n"
 
@@ -782,6 +790,22 @@ def _failed_items(results: RunResults, web: str) -> list[str]:
 def _reviewed(findings: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
     """Without `low` findings: the docs author sees those only after our review (SPEC §6.5)."""
     return [f for f in findings if f["confidence"] != "low"]
+
+
+def _cost(cost: RunCost) -> list[str]:
+    note = (
+        " A call without a price is not free: the provider did not report a price."
+        if cost.unpriced or cost.reused_unpriced
+        else ""
+    )
+    out = ["<h2>Cost of this run</h2>", f"<p>{_e(headline(cost))}.{note}</p>"]
+    rows = role_rows(cost)
+    if not rows:
+        return [*out, "<p class=meta>This run sent no LLM calls.</p>"]
+    out.append("<table><tr><th>Role<th>Calls logged<th>Cost")
+    out += [f"<tr><td>{_e(role)}<td class=num>{n}<td class=num>{_e(usd)}" for role, n, usd in rows]
+    out.append("</table>")
+    return out
 
 
 def _findings(findings: Sequence[Mapping[str, Any]]) -> list[str]:

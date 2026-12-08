@@ -390,7 +390,7 @@ def _run_yes(items, results, asked):  # type: ignore[no-untyped-def]
 def test_evaluator_error_is_one_result_not_the_run(caplog: pytest.LogCaptureFixture) -> None:
     chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
 
-    def broken(completion, order):  # type: ignore[no-untyped-def]
+    def broken(completion, order, paraphrase):  # type: ignore[no-untyped-def]
         raise MemoryError("/srv/private/model.bin does not fit")
 
     items = _one_item_each(chunks, [broken, None])
@@ -409,7 +409,7 @@ def test_evaluator_error_is_one_result_not_the_run(caplog: pytest.LogCaptureFixt
 def test_unavailable_evaluator_stops_the_model_and_a_later_pass_goes_on() -> None:
     chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
 
-    def off(completion, order):  # type: ignore[no-untyped-def]
+    def off(completion, order, paraphrase):  # type: ignore[no-untyped-def]
         raise EvaluatorUnavailable("NLI is off")
 
     results, asked = MemoryResultStore(), []
@@ -639,3 +639,22 @@ def test_recorded_pluggy_answers_keep_their_hashes_with_k_answers() -> None:
     }
     assert firsts == expected
     assert len(result.results) == len(items) * (1 + ANSWERS_PER_ITEM)
+
+
+def test_answers_store_what_the_provider_charged() -> None:
+    """The FIIT proxy's price header (`Completion.cost_usd`) reaches the call and the result."""
+    chunks = chunk_document(Document("api.md", "# API\n\nReference"), project="sample")
+    (only,) = _one_item_each(chunks, [None])
+
+    class Priced:
+        def complete(self, request: ChatRequest) -> Completion:
+            return Completion("yes", None, "stop", request.model, {"content": "yes"}, cost_usd=3e-4)
+
+    calls = MemoryCallLog()
+    run = evaluate(
+        "priced", "sample", "2026-12-01T10:00:00+00:00", "0.0.0", (only,),
+        (ModelRun("sample/qwen", "groq", {}),), clients={"groq": ModelClient(Priced())},
+        results=MemoryResultStore(), calls=calls, modes=("none",),
+    )  # fmt: skip
+    assert [c.cost_usd for c in calls.calls] == [3e-4]
+    assert [r.cost_usd for r in run.results] == [3e-4]

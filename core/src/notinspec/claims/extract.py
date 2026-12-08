@@ -319,7 +319,10 @@ def _ask(
         return {c.id: _Outcome(cause=cause, detail=str(e)[:300]) for c in batch}
     with state.lock:
         state.timeouts_in_a_row = state.errors_in_a_row = 0
-    calls.append(_call(run_id, spec, batch, request, completion.raw, None, clock))
+    # a cached answer (same request asked before) has cost 0: only the request that got it pays
+    calls.append(
+        _call(run_id, spec, batch, request, completion.raw, None, clock, completion.cost_usd)
+    )
     ids = section_ids(len(batch))
     parsed = parse_answer(
         completion.content, ids, refusal=completion.refusal, finish_reason=completion.finish_reason
@@ -373,6 +376,7 @@ def _call(
     response: dict[str, object] | None,
     error: str | None,
     clock: Callable[[], str],
+    cost_usd: float | None = None,
 ) -> LlmCall:
     return LlmCall(
         run_id=run_id,
@@ -386,4 +390,5 @@ def _call(
         error=error,
         time=clock(),
         chunk_ids=tuple(c.id for c in batch),
+        cost_usd=cost_usd,
     )

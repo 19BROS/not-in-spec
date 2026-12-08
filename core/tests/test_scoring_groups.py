@@ -2,11 +2,10 @@
 
 import pytest
 
+from notinspec.scoring import ItemOutcome, Level, ReferenceItem
 from notinspec.scoring_groups import (
     Answer,
     GroupItem,
-    ItemOutcome,
-    ReferenceItem,
     RunAnswers,
     chance,
     score_groups,
@@ -15,7 +14,7 @@ from notinspec.scoring_groups import (
 M, N = "test/model-a", "test/model-b"
 
 
-def item(key: str, level: str = "L3", operator: str = "copy", *sections: str) -> GroupItem:
+def item(key: str, level: Level = "L3", operator: str = "copy", *sections: str) -> GroupItem:
     return GroupItem(key, level, operator, 0.0, frozenset(sections or (f"s-{key}",)))
 
 
@@ -208,6 +207,19 @@ def test_the_cap_does_not_make_unchanged_items_removed_or_new() -> None:
     unknown = score_groups(before, after)
     assert [o.item_id for o in unknown.models[0].outcomes] == ["edited", "in"]
     assert (unknown.removed, unknown.dropped, unknown.removed_warning) == (1, 0, True)
+
+
+def test_a_changed_request_without_changed_docs_is_not_part_a() -> None:
+    """A deploy between the two runs changed the prompt template or a parameter: every hash
+    differs, but the PR changed no section. That is our change, not the PR's effect."""
+    items = [item(f"i{n}") for n in range(5)]
+    before = RunAnswers(items, [a for i in items for a in rows(i.item_id, [1])])
+    after = RunAnswers(items, [a for i in items for a in rows(i.item_id, [0], hash_="h2")])
+    (model,) = score_groups(before, after, changed_sections=[]).models
+    assert (model.part_a, model.untouched, model.request_changed) == (0, 0, 5)
+    # an unknown diff keeps them in part A
+    (unknown,) = score_groups(before, after).models
+    assert (unknown.part_a, unknown.request_changed) == (5, 0)
 
 
 def test_an_item_with_an_unknown_chunk_counts_as_changed() -> None:

@@ -8,7 +8,11 @@ docs/SCORING_PLAN.md §3.2 defines the groups; per model, over the `gold` answer
 
 - **untouched**: the same request as in the baseline. Left out of the score, counted.
 - **part A** (stable, touched): the item (its identity key) is in the baseline with counted
-  answers for this model, and its request changed. `before_*` come from the baseline.
+  answers for this model, its request changed, and its docs changed (one of its sections was
+  added, changed or removed). `before_*` come from the baseline.
+- **request changed**: as part A, but none of the item's sections changed, so the request
+  changed for another reason (a deploy changed the prompt template or a parameter). Our own
+  change is not the PR's effect: left out of the score, counted.
 - **part B** (new or replacement): the baseline has no counted answer for the item and model,
   and the item's docs changed (one of its sections was added, changed or removed).
 - **removed**: an item of the baseline that this run does not ask. Only a count, never scored;
@@ -34,7 +38,14 @@ With `changed_sections` given, an item whose sections all stayed the same is nev
 new: a baseline item this run does not ask is `dropped`, and an item without a counted
 baseline answer is `unpaired`. Both are counted and left out of the score. An operator version
 bump (every item of an operator gets a new identity key) ends there too. Without
-`changed_sections` (unknown), every such item is removed or new, as the plan says.
+`changed_sections` (unknown), every such item is removed or new, as the plan says, and every
+item with a changed request is part A.
+
+**Mode.** Only `gold` is scored, where an item's context is its own sections. `retrieved`
+will need another rule for part A (its context is not the item's sections).
+
+`ItemOutcome` and `ReferenceItem` are the contract of `notinspec.scoring`. Their `operator` is
+the item's operator for L3 and its question kind for L0–L2.
 """
 
 from collections import defaultdict
@@ -46,7 +57,6 @@ from notinspec.config import FAIL_BELOW_SCORE
 from notinspec.scoring import (
     ItemOutcome,
     Level,
-    Part,
     ReferenceItem,
     RunScore,
     level_weights,
@@ -119,6 +129,7 @@ class ModelGroups:
     untouched: int
     unpaired: int  # no counted baseline answer, docs unchanged: out of the score
     unanswered: int  # no counted answer in this run
+    request_changed: int  # request changed, docs unchanged (our own change): out of the score
 
     @property
     def part_a(self) -> int:
@@ -213,7 +224,7 @@ def _model_groups(
     changed: frozenset[str] | None,
 ) -> ModelGroups:
     outcomes: list[ItemOutcome] = []
-    untouched = unpaired = unanswered = 0
+    untouched = unpaired = unanswered = request_changed = 0
     for key in sorted(items):
         item = items[key]
         before, after = old.get((key, model)), new.get((key, model))
@@ -224,7 +235,10 @@ def _model_groups(
             unanswered += 1
             continue
         if before is not None and before.answers > 0:
-            outcomes.append(_outcome(item, "A", after, before))
+            if _changed(item, changed):
+                outcomes.append(_outcome(item, "A", after, before))
+            else:
+                request_changed += 1
         elif _changed(item, changed):
             outcomes.append(_outcome(item, "B", after))
         else:
@@ -234,11 +248,13 @@ def _model_groups(
         for key, item in sorted(baseline.items())
         if (tally := old.get((key, model))) is not None and tally.answers > 0
     )
-    return ModelGroups(model, tuple(outcomes), references, untouched, unpaired, unanswered)
+    return ModelGroups(
+        model, tuple(outcomes), references, untouched, unpaired, unanswered, request_changed
+    )
 
 
 def _outcome(
-    item: GroupItem, part: Part, after: _Tally, before: _Tally | None = None
+    item: GroupItem, part: Literal["A", "B"], after: _Tally, before: _Tally | None = None
 ) -> ItemOutcome:
     return ItemOutcome(
         item.item_id,
