@@ -169,6 +169,7 @@ def test_registration_gives_the_oidc_workflow_path() -> None:
         ({"slug": "a b"}, "project must match"),
         ({"budget_per_run_usd": Decimal("-1")}, "negative"),
         ({"max_upload_bytes": 0}, "positive"),
+        ({"calibration": "yes"}, "on or off"),
     ],
 )
 def test_registration_rejects_bad_values(changes: dict[str, Any], message: str) -> None:

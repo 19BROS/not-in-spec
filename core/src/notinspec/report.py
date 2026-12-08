@@ -576,16 +576,136 @@ def _md(text: str) -> str:
     return html.escape(" ".join(text.split()).replace("|", "\\|"), quote=False)
 
 
+_NO_SCORE = {
+    "no-baseline": "no main run of the base commit",
+    "no-touched-item": "no item to score",
+    "failed": "the score step failed",
+    "skipped": "the score step was skipped",
+}
+
+
+def _num(x: float, digits: int) -> str:
+    """A number with a real minus sign, and no "−0.00"."""
+    text = f"{abs(x):.{digits}f}"
+    return f"\u2212{text}" if round(x, digits) < 0 and float(text) != 0 else text
+
+
+def _percentile(score: int) -> str:
+    """The score as one sentence (SCORING_PLAN §6.2): a percentile among typical PRs."""
+    if score <= 0:
+        return "worse than more than 99 % of typical PRs"
+    if score >= 100:
+        return "better than more than 99 % of typical PRs"
+    if score < 50:
+        return f"worse than {100 - score} % of typical PRs"
+    if score > 50:
+        return f"better than {score} % of typical PRs"
+    return "a typical PR"
+
+
+def _calibration(models: Sequence[Mapping[str, Any]]) -> str:
+    calibrated = sum(m["mode"] == "calibrated" for m in models)
+    return f"{calibrated} of {len(models)} models calibrated" if calibrated else "uncalibrated"
+
+
+def _mode(model: Mapping[str, Any]) -> str:
+    return "calibrated" if model["mode"] == "calibrated" else "uncalibrated"
+
+
+def _levels(per_level: Mapping[str, float]) -> str:
+    return " · ".join(f"{lv} {_num(per_level[lv], 2)}" for lv in sorted(per_level, reverse=True))
+
+
+def score_headline(score: Mapping[str, Any]) -> str | None:
+    """The docs score's first line (SCORING_PLAN §6.3); None when the run has no score to show
+    (main runs, not scored yet). `score`: `notinspec.db.reads.run_score`."""
+    state = score["state"]
+    if state != "scored":
+        reason = _NO_SCORE.get(state)
+        return f"No docs score: {reason}" if reason else None
+    models = score["models"]
+    by_name = {m["model"]: m for m in models}
+    if score["capped_by"]:
+        capped = by_name.get(score["capped_by"], {})
+        z = f" (z = {_num(capped['z'], 1)})" if capped.get("z") is not None else ""
+        text = f"Docs score {score['score']} / 100: capped, {score['capped_by']} dropped{z}"
+    else:
+        text = f"Docs score {score['score']} / 100: {_percentile(score['score'])}"
+    if score["threshold"] is not None:
+        text += f" (fails below {score['threshold']})"
+    text += f" · {_calibration(models)}"
+    if score["fails"]:
+        text = "\u2717 " + text
+        if score["warning"]:
+            text += " · warn only until the backtest"
+    return text
+
+
+def score_notes(score: Mapping[str, Any]) -> list[str]:
+    """The lines below the model rows: removed items and when the score only warns. Without a
+    touched item only the removed items (a PR that only deletes docs)."""
+    notes = []
+    removed = score.get("removed") or 0
+    if removed:
+        word = "item" if removed == 1 else "items"
+        note = f"removed: {removed} {word} (gone with their docs, not scored)"
+        if score.get("removed_warning"):
+            note += (
+                f"; warning: over 20 % of the baseline's {score['baseline_items']} items, "
+                "so the score covers much less of the docs"
+            )
+        notes.append(note)
+    if score["state"] == "scored" and score["hard"] is False:
+        notes.append("Fewer than 2 models have a z, so the score only warns.")
+    return notes
+
+
+def render_score_comment(score: Mapping[str, Any] | None) -> list[str]:
+    """The docs score block at the top of the PR comment's results (SCORING_PLAN §6.3); []
+    when there is nothing to show. `score`: `notinspec.db.reads.run_score`."""
+    if score is None or (headline := score_headline(score)) is None:
+        return []
+    if score["state"] != "scored":
+        notes = score_notes(score) if score["state"] == "no-touched-item" else []
+        return [f"**{_md(headline)}**", *(["", *(_md(n) for n in notes)] if notes else [])]
+    rows = []
+    width = max(len(m["model"]) for m in score["models"]) if score["models"] else 0
+    for m in score["models"]:
+        name = m["model"].replace("`", "'").ljust(width)
+        if m["z"] is None:
+            rows.append(f"{name}  no touched item")
+            continue
+        rows.append(
+            f"{name}  z = {_num(m['z'], 1):>5}   {_levels(m['per_level'])}   "
+            f"(A: {m['count_a']} items, B: {m['count_b']})  {_mode(m)}"
+        )
+    out = [f"**{_md(headline)}**", ""]
+    if rows:
+        out += ["```text", *rows, "```"]
+    notes = score_notes(score)
+    if notes:
+        out += ["", *(_md(n) for n in notes)]
+    return out
+
+
 def render_results_comment(
-    results: RunResults, web_url: str, findings: Sequence[Mapping[str, Any]] = ()
+    results: RunResults,
+    web_url: str,
+    findings: Sequence[Mapping[str, Any]] = (),
+    score: Mapping[str, Any] | None = None,
 ) -> str:
     """The PR comment's block for an evaluated run, in place of `NOT_EVALUATED`.
 
     `web_url`: the run's page, "https://…/#/runs/<id>". `findings`: the run's stored findings
     (`notinspec.db.reads.findings`); only those our team does not have to review first (not
-    `low`) are counted, SPEC §6.5.
+    `low`) are counted, SPEC §6.5. `score`: the run's docs score (`notinspec.db.reads.run_score`),
+    shown first; None or a main run shows none.
     """
-    lines = ["Evaluation completed.", "", VERDICT_SLOT, ""]
+    lines = ["Evaluation completed.", ""]
+    block = render_score_comment(score)
+    if block:
+        lines += [*block, ""]
+    lines += [VERDICT_SLOT, ""]
     columns = _columns(results)
     cells = {(c.level, c.model, c.mode): c.tally for c in results.cells}
     available = [lv for lv in results.levels if lv.availability == "available"]
@@ -663,6 +783,7 @@ def render_results_report(
     findings: Sequence[Mapping[str, Any]] = (),
     *,
     web_url: str = "",
+    score: Mapping[str, Any] | None = None,
     cost: RunCost | None = None,
 ) -> str:
     """The HTML report of an evaluated run: results per level, worst sections, failed items,
@@ -670,6 +791,7 @@ def render_results_report(
     external files, every input string escaped.
 
     `web_url`: the run's page, for the links to sections; "" leaves them relative to the site.
+    `score`: the run's docs score (`notinspec.db.reads.run_score`), as in the PR comment.
     """
     web = web_url or f"/#/runs/{quote(results.run_id)}"
     columns = _columns(results)
@@ -682,8 +804,10 @@ def render_results_report(
         f"<p class=meta>run {_e(results.run_id)} · {_e(results.created_at)} · "
         f"notinspec {_e(results.tool_version)} · "
         f"<a href='{_e(web)}/results'>open in not-in-spec</a></p>",
-        "<p>Every number is passed of evaluated answers for one level, one model and one mode. "
-        "Levels, models and modes are never averaged, and there is no overall score.</p>",
+        "<p>Every rate is passed of evaluated answers for one level, one model and one mode. "
+        "Levels, models and modes are never averaged; the docs score compares each model only "
+        "with its own base.</p>",
+        *_score_html(score),
     ]
     for m in results.models:
         if m.state != "done":
@@ -746,6 +870,38 @@ def render_results_report(
         out += _cost(cost)
     out.append("</html>")
     return "\n".join(out) + "\n"
+
+
+def _score_html(score: Mapping[str, Any] | None) -> list[str]:
+    """The docs score section of the report: the PR comment's block as a table."""
+    if score is None or (headline := score_headline(score)) is None:
+        return []
+    out = ["<h2>Docs score</h2>", f"<p><strong>{_e(headline)}</strong></p>"]
+    if score["state"] == "no-touched-item":
+        return out + [f"<p class=meta>{_e(n)}</p>" for n in score_notes(score)]
+    if score["state"] != "scored":
+        return out
+    levels = sorted({lv for m in score["models"] for lv in m["per_level"]}, reverse=True)
+    head = "".join(f"<th>{lv}" for lv in levels)
+    out.append(f"<table><tr><th>Model<th>z{head}<th>A items<th>B items<th>Mode")
+    for m in score["models"]:
+        if m["z"] is None:
+            out.append(
+                f"<tr><td><code>{_e(m['model'])}</code>"
+                f"<td colspan={len(levels) + 4} class=meta>no touched item"
+            )
+            continue
+        cells = "".join(
+            f"<td class=num>{_num(m['per_level'][lv], 2) if lv in m['per_level'] else '–'}"
+            for lv in levels
+        )
+        out.append(
+            f"<tr><td><code>{_e(m['model'])}</code><td class=num>{_num(m['z'], 1)}{cells}"
+            f"<td class=num>{m['count_a']}<td class=num>{m['count_b']}<td>{_mode(m)}"
+        )
+    out.append("</table>")
+    out += [f"<p class=meta>{_e(n)}</p>" for n in score_notes(score)]
+    return out
 
 
 def _extra(t: Tally) -> str:

@@ -1,0 +1,282 @@
+"""The `score` step of a hosted PR run (SCRUM-112 part 4): rows, no-baseline, once per run.
+
+A main run, then PR runs of the Sphinx fixture through the worker, with a fake model under test
+(AGENTS.md: never a real LLM). The PR edits `connect()`: its text changes and its parameter
+`host` becomes `hostname`, so its items are touched (part A), new (part B) or removed.
+"""
+
+import re
+from dataclasses import replace
+from pathlib import Path
+from shutil import copytree
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from notinspec.db import models, reads
+from notinspec.db.hosted import HostedService
+from notinspec.db.hosted_evaluation import HostedEvaluation
+from notinspec.oidc import WorkflowIdentity
+from notinspec.pack import pack_inputs
+from notinspec.runner.openai_compat import parse_completion
+from notinspec.scoring import SCORING_VERSION
+
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "sphinx" / "xml-plain"
+MAIN_SHA = "d" * 40
+META = {"schema_version": 0, "head_sha": "b" * 40, "base_sha": MAIN_SHA}
+WORKFLOW = "team/repo/.github/workflows/check.yml"
+EDIT = "Edited in this PR."
+
+
+def identity(event: str, github_run_id: int, attempt: int = 1) -> WorkflowIdentity:
+    pr = event == "pull_request"
+    ref = "refs/pull/7/merge" if pr else "refs/heads/main"
+    return WorkflowIdentity(
+        123, github_run_id, attempt, event, ref, "a" * 40 if pr else MAIN_SHA,
+        f"{WORKFLOW}@{ref}", 7 if pr else None, {"repository_visibility": "public"},
+    )  # fmt: skip
+
+
+@pytest.fixture
+def service(engine, tmp_path):
+    with Session(engine) as session, session.begin():
+        session.add(
+            models.Project(
+                slug="test",
+                name="Test",
+                repository="team/repo",
+                repository_id=123,
+                default_branch="main",
+                workflow_path=WORKFLOW,
+            )  # fmt: skip
+        )
+    return HostedService(engine, tmp_path / "uploads", tmp_path / "runs", "https://example.org")
+
+
+def archive(tmp_path: Path, name: str, *, edit: bool = False, config: str = "") -> bytes:
+    root = tmp_path / name
+    copytree(FIXTURE, root / "xml")
+    if edit:
+        api = root / "xml" / "api.xml"
+        text = api.read_text(encoding="utf-8")
+        start = text.index("<desc ", text.index("'fixturelib.connect'"))
+        end = text.index("</desc>", start)
+        block = text[start:end].replace(
+            "Open a connection (reST fields).", f"Open a connection (reST fields). {EDIT}"
+        )
+        block = re.sub(r">host<", ">hostname<", block)
+        api.write_text(text[:start] + block + text[end:], encoding="utf-8")
+    (root / "notinspec.yaml").write_text(
+        f'project: test\ndocs: {{sphinx_xml: "xml/"}}\n{config}', encoding="utf-8"
+    )
+    target = tmp_path / f"{name}.tar.gz"
+    pack_inputs(root / "notinspec.yaml", target)
+    return target.read_bytes()
+
+
+class Model:
+    """Answers `yes`, and something unusable to a prompt with the PR's edit: the edited docs
+    are worse for it."""
+
+    def __init__(self):
+        self.requests = []
+
+    def complete(self, request):
+        self.requests.append(request)
+        edited = any(EDIT in str(message) for message in request.messages)
+        content = "it depends" if edited else "yes"
+        raw = {
+            "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
+            "model": request.model,
+            "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+        }
+        return parse_completion(raw, request.model)
+
+
+def work(service, model, data: bytes, who: WorkflowIdentity, meta=META) -> str:
+    accepted, _ = service.accept(who, data, meta)
+    runner = HostedEvaluation(service.engine, model, per_level=None)
+    assert service.work_one(evaluation_runner=runner) == accepted["run_id"]
+    return accepted["run_id"]
+
+
+def rows(engine, public_id):
+    with Session(engine) as session:
+        run = session.scalars(select(models.Run).where(models.Run.public_id == public_id)).one()
+        score = session.scalar(select(models.RunScore).where(models.RunScore.run_id == run.id))
+        points = session.scalars(
+            select(models.ScorePoint).where(models.ScorePoint.run_id == run.id)
+        ).all()
+        session.expunge_all()
+    return run, score, points
+
+
+def step(service, public_id):
+    found = {s["id"]: s for s in service.status(public_id)["steps"]}["score"]
+    return found["status"], found["detail"]
+
+
+def count(engine, table):
+    with Session(engine) as session:
+        return session.scalar(select(func.count()).select_from(table))
+
+
+def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
+    model = Model()
+    main = work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    assert step(service, main) == ("skipped", "Main runs have no score")
+    assert rows(service.engine, main)[1:] == (None, [])
+    assert reads.run_score(service.engine, main)["state"] == "not-a-pr"
+    assert service.status(main)["score"] is None  # main runs only
+
+    asked = len(model.requests)
+    pr = work(service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901))
+    new_calls = len(model.requests) - asked
+    run, score, points = rows(service.engine, pr)
+    assert run.status == "done" and run.baseline_run_id is not None
+
+    (point,) = points
+    assert point.model == "qwen/qwen3.8-27b" and point.mode == "base"
+    assert point.count_a > 0 and point.count_b > 0 and point.count_removed > 0
+    # only the touched items were asked again, k = 3 each in gold (none asks no docs: its
+    # requests are the same, except for the new items)
+    assert new_calls < asked
+    assert point.e is not None and point.e < 0  # the edit made answers unusable
+    assert point.se is not None and point.se > 0 and point.z == pytest.approx(point.e / point.se)
+    assert set(point.per_level) <= {"L0", "L1"} and point.per_level["L0"] < 0
+
+    assert score is not None
+    assert (score.z, score.hard, score.fails) == (point.z, False, False)  # 1 model: warns only
+    assert score.score is not None and 0 <= score.score < 5
+    assert (score.threshold, score.scoring_version) == (5, SCORING_VERSION)
+    assert score.models == [{"model": point.model, "mode": "base", "provider": "groq"}]
+    assert run.verdict == "pass"
+    # a clear drop, below the threshold, but with one model the score only warns
+    assert step(service, pr) == (
+        "done",
+        f"score {score.score} / 100 · 1 model · below 5 (warns only)",
+    )
+
+    with Session(service.engine) as session:
+        states = session.execute(select(models.ModelState.model, models.ModelState.state)).all()
+    assert [tuple(s) for s in states] == [("qwen/qwen3.8-27b", "calibrating")]
+
+    view = reads.run_score(service.engine, pr)
+    assert view is not None
+    assert (view["state"], view["score"], view["threshold"], view["warning"]) == (
+        "scored", score.score, 5, False,
+    )  # fmt: skip
+    assert view["removed"] == point.count_removed
+    assert score.baseline_items == view["baseline_items"] and score.baseline_items > 0
+    assert view["removed_warning"] == (point.count_removed > 0.2 * score.baseline_items)
+    assert [(m["model"], m["count_a"], m["count_b"]) for m in view["models"]] == [
+        (point.model, point.count_a, point.count_b)
+    ]
+
+    # a rerun of the same PR commit asks no model and gets a score of its own
+    asked = len(model.requests)
+    again = work(
+        service, model, archive(tmp_path, "pr2", edit=True), identity("pull_request", 901, 2)
+    )
+    assert len(model.requests) == asked
+    _, second, second_points = rows(service.engine, again)
+    assert second is not None and second.id != score.id and second.run_id != score.run_id
+    assert (second.score, second.z) == (score.score, score.z)
+    assert [(p.count_a, p.count_b, p.count_removed) for p in second_points] == [
+        (point.count_a, point.count_b, point.count_removed)
+    ]
+    assert count(service.engine, models.ModelState) == 1  # still calibrating: no new row
+
+
+def test_the_threshold_comes_from_the_config_and_a_failing_score_only_warns(
+    service, tmp_path, monkeypatch
+):
+    from notinspec import scoring
+
+    model = Model()
+    work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    # a hard fail needs 2 models: pretend this run's one model is two
+    real = scoring.score_run
+    monkeypatch.setattr(
+        "notinspec.scoring_groups.score_run",
+        lambda models, threshold: replace(real(models, threshold), hard=True, fails=True),
+    )
+    config = "thresholds: {fail_below_score: 60}\n"
+    pr = work(
+        service, model, archive(tmp_path, "pr", edit=True, config=config),
+        identity("pull_request", 901),
+    )  # fmt: skip
+    run, score, _ = rows(service.engine, pr)
+    assert score is not None and score.threshold == 60 and score.fails
+    assert run.verdict == "pass"  # WARN_ONLY
+    assert step(service, pr)[1].endswith(" · below 60 (warns only)")
+    view = reads.run_score(service.engine, pr)
+    assert view is not None and view["warning"] and view["fails"]
+
+    # once scores may fail, the same score fails the run
+    monkeypatch.setattr("notinspec.scoring_groups.WARN_ONLY", False)
+    again = work(
+        service, model, archive(tmp_path, "pr2", edit=True, config=config),
+        identity("pull_request", 902),
+    )  # fmt: skip
+    assert rows(service.engine, again)[0].verdict == "fail"
+    assert step(service, again)[1].endswith(" · below 60 (fails)")
+    view = reads.run_score(service.engine, again)
+    assert view is not None and view["fails"] and not view["warning"]
+    # the comment is written before the verdict is stored: it must not say "warn only"
+    comment = rows(service.engine, again)[0].comment_md
+    assert "Docs score" in comment and "warn only" not in comment
+
+
+def test_a_pr_run_without_a_baseline_has_no_score(service, tmp_path):
+    model = Model()
+    meta = META | {"base_sha": "e" * 40}  # no main run of that commit
+    pr = work(
+        service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901), meta
+    )
+    run, score, points = rows(service.engine, pr)
+    assert (run.status, run.verdict, score, points) == ("done", None, None, [])
+    assert step(service, pr) == ("done", "no score: no baseline")
+    view = reads.run_score(service.engine, pr)
+    assert view is not None and (view["state"], view["score"], view["models"]) == (
+        "no-baseline", None, [],
+    )  # fmt: skip
+    assert (view["baseline_items"], view["removed_warning"]) == (None, False)
+    field = service.status(pr)["score"]  # the API says why there is no score
+    assert field is not None and (field["state"], field["score"]) == ("no-baseline", None)
+    assert count(service.engine, models.ModelState) == 0
+    assert reads.run_score(service.engine, "unknown") is None
+
+
+def test_a_repeated_pass_does_not_store_the_score_twice(service, tmp_path):
+    from notinspec.db.hosted_score import store_score
+
+    model = Model()
+    work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    pr = work(service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901))
+    before = (count(service.engine, models.RunScore), count(service.engine, models.ScorePoint))
+    with Session(service.engine) as session, session.begin():
+        run = session.scalars(select(models.Run).where(models.Run.public_id == pr)).one()
+        stored = store_score(session, run, 5)  # a pass that ran the step again
+        assert stored.score is not None and stored.models == 1
+        assert stored.detail.startswith(f"score {stored.score.score} / 100")
+    after = (count(service.engine, models.RunScore), count(service.engine, models.ScorePoint))
+    assert before == after == (1, 1)
+
+
+def test_a_broken_score_step_does_not_fail_the_run(service, tmp_path, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("broken")
+
+    model = Model()
+    work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    monkeypatch.setattr("notinspec.db.hosted.store_score", broken)
+    pr = work(service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901))
+    run, score, _ = rows(service.engine, pr)
+    assert (run.status, run.verdict, run.error, score) == ("done", None, None, None)
+    status, detail = step(service, pr)
+    assert status == "failed" and detail.startswith("The docs score failed")
+    assert "| L0 |" in run.comment_md  # the results comment is still there
+    view = reads.run_score(service.engine, pr)
+    assert view is not None and view["state"] == "failed"

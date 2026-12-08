@@ -276,7 +276,7 @@ export interface RunResults {
 export type ProgressStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
 
 export interface ProgressStep {
-  id: 'read' | 'claims' | 'tests' | 'models'
+  id: 'read' | 'claims' | 'tests' | 'models' | 'score'
   label: string
   status: ProgressStatus
   detail: string | null

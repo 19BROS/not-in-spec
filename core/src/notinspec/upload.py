@@ -279,6 +279,8 @@ def _run(
     extract_archive(archive, root)
     config = load_config(root / CONFIG_NAME)
     ingestion = ingest(config, output=out)
+    # the config the run read: the worker takes the docs score's threshold from it
+    shutil.copyfile(root / CONFIG_NAME, out / CONFIG_NAME)
     # the folder above the inputs: without a commit, git must never read a .git from the archive
     results = build_results(ingestion, root.parent, commit=commit)
     write_artifacts(out, ingestion, results)

@@ -1,6 +1,9 @@
 """Item groups of a PR run against its baseline, for the docs score (SPEC §7.1, SCRUM-112).
 
-Pure: no DB, no LLM. `notinspec.db.score_groups` reads both runs and calls `score_groups`.
+Pure: no DB, no LLM. `notinspec.db.score_groups` reads both runs and calls `score_groups`;
+the outcomes and reference items are `notinspec.scoring`'s, and `run_score` turns the groups
+into the PR's base-mode docs score (`notinspec.db.hosted_score` stores it), `verdict` into the
+run's verdict.
 docs/SCORING_PLAN.md §3.2 defines the groups; per model, over the `gold` answers only (§3.1):
 
 - **untouched**: the same request as in the baseline. Left out of the score, counted.
@@ -50,7 +53,16 @@ from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from notinspec.scoring import ItemOutcome, Level, ReferenceItem
+from notinspec.config import FAIL_BELOW_SCORE
+from notinspec.scoring import (
+    ItemOutcome,
+    Level,
+    ReferenceItem,
+    RunScore,
+    level_weights,
+    score_model,
+    score_run,
+)
 
 SCORED_MODES = ("gold",)  # SCORING_PLAN §3.1: `retrieved` joins once the worker runs it
 REMOVED_WARNING = 0.2  # share of the baseline's items (SCORING_PLAN §3.2, §11)
@@ -263,3 +275,31 @@ def _unique(items: Iterable[GroupItem]) -> dict[str, GroupItem]:
         if out.setdefault(item.item_id, item) != item:
             raise ValueError(f"two different items with the identity key {item.item_id}")
     return out
+
+
+# --- the docs score of a PR run ------------------------------------------------------------
+
+# SCORING_PLAN §6.2, §10: until the backtest every score only warns, so a failing score gives
+# the verdict `pass` with a warning. Turning hard fails on is this one change.
+WARN_ONLY = True
+
+
+def run_score(groups: ScoreGroups, threshold: int = FAIL_BELOW_SCORE) -> RunScore:
+    """The base-mode docs score of a PR run from its groups (SCORING_PLAN §4–§6).
+
+    The level weights come from the reference items of the run's models (its base run, §4.3:
+    until the first scoring version freezes them); each model is scored against its own
+    reference set, and the models are combined into one score with `threshold`.
+    """
+    weights = level_weights({m.model: m.references for m in groups.models})
+    scores = tuple(score_model(m.model, m.outcomes, m.references, weights) for m in groups.models)
+    return score_run(scores, threshold)
+
+
+def verdict(fails: bool, *, warn_only: bool | None = None) -> Literal["pass", "fail"]:
+    """The verdict of a scored PR run from its score's `fails` (below the threshold, with enough
+    models): `fail` only when scores may fail (`WARN_ONLY`, unless `warn_only` is given). A
+    failing score that only warns is `pass`, and the comment shows the warning."""
+    if warn_only is None:
+        warn_only = WARN_ONLY
+    return "fail" if fails and not warn_only else "pass"

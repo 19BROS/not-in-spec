@@ -3,8 +3,8 @@
 Target screens for the web UI (`web/`). Follow them where they agree with [SPEC](../SPEC.md); where a screen differs from it, the SPEC wins. Screen 1 is not MVP. The numbers and names in the screens are sample data.
 
 Rules for every screen:
-- Every number belongs to one **level, model and mode** (SPEC §1, item 8). A screen that shows one number per level says which model and mode it is, or follows a model and mode selector. Levels, models and modes are never averaged, and there is never a single overall score.
-- Pass / fail comes from the run's stored `verdict` (SPEC §11.1), never from comparing percentages in the browser.
+- Every number belongs to one **level, model and mode** (SPEC §1, item 8). A screen that shows one number per level says which model and mode it is, or follows a model and mode selector. Levels, models and modes are never averaged. The only single number is a PR's docs score, always shown with its breakdown per model and level (SPEC §7.1).
+- The docs score, its breakdown and pass / fail come from what the run stored (SPEC §7.1, §11.1), never from comparing percentages in the browser. A level that went down never fails a PR by itself; only the score does.
 - No fix recommendations ([SPEC §6.11](../SPEC.md#611-diagnosis)).
 
 ## 1. Test your docs
@@ -28,7 +28,13 @@ A running analysis. It shows the pipeline steps (read & chunk, inventory, cross-
 Results of one run compared with its baseline (SPEC §7).
 - **Level tiles:** L0, L1, L3 and, for OpenAPI docs, L4 (SPEC §16.1), each shown separately. They show **one model and one mode**, chosen with a selector above them (default: the first model of the run, `gold`).
 - **L3 by model × context mode** (none, retrieved, gold) and **failure categories** of the selected model and mode.
-- **Banner:** only on PR runs. It shows the run's stored verdict. When the check fails, it names the level, the change and its p-value, as the PR comment does (SPEC §2.4): "L3 · 91 % → 64 % (p = 0.01) on stable items in changed sections: the PR check fails." The build fails only on a statistically significant L3 / L4 drop on stable items in changed sections (SPEC §7), so the banner never appears just because a percentage went down. Nightly and main runs have no banner.
+- **Docs score:** only on PR runs; main runs have none (their trend is the docs index on History, screen 6). The image shows the old pass / fail banner with a p-value: use it for the placement only. The panel shows what the PR comment shows ([SCORING_PLAN §6.3](../SCORING_PLAN.md#63-what-the-pr-comment-shows)):
+  - **The score 0–100 and its one-sentence reading**, a percentile among typical PRs ([SCORING_PLAN §6.2](../SCORING_PLAN.md#62-score)): "Docs score 2 / 100: worse than 98 % of typical PRs (fails below 5)". 50 is a typical PR; for an uncalibrated model, typical means "changes nothing".
+  - **The fail line:** below `thresholds.fail_below_score` (default 5). Until the backtest is done (SCORING_PLAN §10) every score only warns, so the panel says that a score below the line is a warning, not a failed check. With fewer than 2 models in the score it also only warns.
+  - **Single-model guard:** when a model's z is below −3.5, the score is capped at 4 and the panel names that model: "Docs score 4 / 100: capped, model-a dropped (z = −5.0), others +1.0".
+  - **A row per model in the score:** its z, its change per level (L3, L2, L1, L0), how many items it was scored on in group A (stable items whose request the PR changed) and group B (new and replacing items) (SCORING_PLAN §3.2), and `uncalibrated` when it was scored in base mode (SCORING_PLAN §5.3). With `calibration: off`, as in the live demo, every model is `uncalibrated` and the header says so instead of "2 of 3 models calibrated". The models' z-scores are combined, never their success rates. A `retired` model (SCORING_PLAN §9) is not in the score and has no row.
+  - **Removed items:** their count, listed and never scored, so deleting a hard section cannot raise the score; a warning when a PR removes over 20 % of the project's items.
+  - **No score** when the PR has no baseline (no main run to compare with, SPEC §7): the panel says "no baseline: no docs score" and the check only warns.
 - **Worst sections first:** sorted by L3 success of the selected model and mode, lowest first, with the change against the baseline and the most common error.
 
 ## 4. Test item detail
@@ -47,4 +53,4 @@ Problems found in the docs by the automatic cross-checks (K1, K4 and K7 in the M
 
 ![History](06-history.jpg)
 
-Nightly runs over time. A bar chart shows the L3 success rate per night of **one model and mode** (the same selector as on the dashboard) and marks the nights after a docs change. Each nightly run is compared with the previous nightly run, never with `main` (SPEC §7). A banner on a significant drop names the docs changes merged between the two nights, not a single commit: several main runs, or a model swapped behind a provider alias (SPEC §18), can fall between them. A table lists the runs with trigger, docs version and status.
+The project over time, from its main runs. Use the image for the layout only: a chart over time with a model selector, and a table of runs. Its data is the **docs index** (SPEC §7.1, [SCORING_PLAN §7](../SCORING_PLAN.md#7-docs-index-over-time)): one line per model and one combined, 100 at the project's first scored main run, with the main runs that changed docs marked. Next to it, each model's state (calibrating, active, retired; SCORING_PLAN §9). The SPEC has no scheduled runs, so there are no per-night bars and no comparison between nights; a model swapped behind a provider alias is caught by sentinel items on main runs (SCORING_PLAN §8.2). The table lists the runs with trigger, docs version, status and, for PR runs, the docs score.

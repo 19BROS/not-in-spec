@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import Engine, func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,9 +23,10 @@ from sqlalchemy.orm import Session
 
 from notinspec import __version__
 from notinspec.adapters.canonical import canonical_json
-from notinspec.config import ConfigError, load_config
+from notinspec.config import FAIL_BELOW_SCORE, ConfigError, load_config
 from notinspec.db import golden, models, progress, reads, save
 from notinspec.db.baseline import pr_baseline
+from notinspec.db.hosted_score import store_score
 from notinspec.db.importer import _artifacts
 from notinspec.demo import reuse_detail, with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
@@ -33,7 +34,7 @@ from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
 from notinspec.report import NOT_EVALUATED, render_results_comment
 from notinspec.results import RunResults
 from notinspec.section_diff import render_changes
-from notinspec.upload import ClaimsFailed, extract_archive, process_upload
+from notinspec.upload import CONFIG_NAME, ClaimsFailed, extract_archive, process_upload
 
 log = logging.getLogger(__name__)
 
@@ -86,6 +87,14 @@ def upload_meta(value: str) -> dict[str, Any]:
         ):
             raise ConfigError(f"meta {name} must be null or a 40-character lowercase SHA")
     return doc
+
+
+def _score_field(score: reads.RunScoreView | None) -> reads.RunScoreView | None:
+    """The `score` of `GET /api/runs/{run_id}`: the docs score of a PR run, or its `state` when
+    there is none (no baseline, failed, skipped, pending); None for main runs."""
+    if score is None or score["state"] == "not-a-pr":
+        return None
+    return score
 
 
 class HostedService:
@@ -248,6 +257,7 @@ class HostedService:
                 "started_at": _utc(run.started_at),
                 "finished_at": _utc(run.finished_at),
                 "steps": progress.steps(session, run.id),
+                "score": _score_field(reads.run_score(self.engine, public_id)),
             }
 
     def work_one(
@@ -451,14 +461,16 @@ class HostedService:
             return public_id
         enabled = evaluation_runner is not None
         if outcome is None and enabled:
-            for step in ("tests", "models"):
+            for step in ("tests", "models", "score"):
                 self.progress.finish(run_id, step, "No model under test ran", status="skipped")
+        verdict: Literal["pass", "fail"] | None = None
         if outcome is not None:
             comment = with_baseline(read, outcome.results)
             if any(model.state == "stopped" for model in outcome.results.models):
                 finished = self._pause_evaluation(run_id, public_id, comment, before, outcome)
                 self._paused_step(run_id)
                 return finished
+            verdict = self._score(run_id, public_id, folder, pr=pr)
             comment = comment.replace(
                 NOT_EVALUATED, self._results_comment(public_id, outcome.results)
             )
@@ -472,10 +484,33 @@ class HostedService:
             run.evaluation_retry_at = None
             run.evaluation_stalled_passes = 0
             run.status, run.finished_at = "done", self._clock()
-            # The regression gate is separate from evaluating the answers.
-            run.verdict = None
+            # the gate: the docs score of a PR run (only warns for now), None without one
+            run.verdict = verdict
         self.progress.close(run_id)
         return public_id
+
+    def _score(
+        self, run_id: int, public_id: str, folder: Path, *, pr: bool
+    ) -> Literal["pass", "fail"] | None:
+        """The `score` step: the docs score of a PR run, stored once (`hosted_score`); the run's
+        verdict. A failure fails only the step, never the run (like the results comment)."""
+        if not pr:
+            self.progress.finish(run_id, "score", "Main runs have no score", status="skipped")
+            return None
+        self.progress.start(run_id, "score")
+        try:
+            threshold = _fail_below_score(folder)
+            with Session(self.engine) as session, session.begin():
+                run = session.get_one(models.Run, run_id, with_for_update=True)
+                stored = store_score(session, run, threshold)
+                detail, verdict = stored.detail, stored.verdict
+        except Exception:
+            log.exception("the docs score of run %s failed", public_id)
+            message = f"The docs score failed because of an internal error (run {public_id})"
+            self.progress.finish(run_id, "score", message, status="failed")
+            return None
+        self.progress.finish(run_id, "score", detail)
+        return verdict
 
     def _results_comment(self, public_id: str, results: RunResults) -> str:
         """The comment's results block; a plain line when it cannot be made, so the run still
@@ -485,6 +520,7 @@ class HostedService:
                 results,
                 f"{self.public_url}/#/runs/{public_id}",
                 reads.findings(self.engine, public_id) or (),
+                reads.run_score(self.engine, public_id),
             )
         except Exception:
             log.exception("could not write the results comment of run %s", public_id)
@@ -620,8 +656,16 @@ def _skipped(
     if claims is None:
         skipped["claims"] = "Claims are off on this server"
     if evaluation is None:
-        skipped["tests"] = skipped["models"] = "Evaluation is off on this server"
+        for step in ("tests", "models", "score"):
+            skipped[step] = "Evaluation is off on this server"
     return skipped
+
+
+def _fail_below_score(folder: Path) -> int:
+    """`thresholds.fail_below_score` of the config the run read; the default for a run folder
+    written before the config was kept there."""
+    path = folder / CONFIG_NAME
+    return load_config(path).fail_below_score if path.is_file() else FAIL_BELOW_SCORE
 
 
 def _read_detail(ingestion: Ingestion) -> str:

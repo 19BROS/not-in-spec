@@ -100,7 +100,7 @@ def run(
         clients={"stub": ModelClient(YesModel())},
         results=MemoryResultStore(),
         calls=MemoryCallLog(),
-        answers_per_item=scored_answers(),  # k answers per item in gold (#210)
+        answers_per_item=scored_answers(),  # k answers per item
         levels=levels,
     )
     return chunks, plan.items, results

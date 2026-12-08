@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from notinspec.db import models
 
-type StepId = Literal["read", "claims", "tests", "models"]
+type StepId = Literal["read", "claims", "tests", "models", "score"]
 
 # ids as in run.json where the step is the same (web/src/types.ts StepId)
 STEPS: tuple[tuple[StepId, str], ...] = (
@@ -24,6 +24,7 @@ STEPS: tuple[tuple[StepId, str], ...] = (
     ("claims", "Extract & ground claims"),
     ("tests", "Generate tests"),
     ("models", "Run models & evaluate"),
+    ("score", "Docs score"),  # PR runs only (SPEC §7.1); not in run.json
 )
 _POSITION = {step: position for position, (step, _) in enumerate(STEPS)}
 _LABEL = dict(STEPS)
