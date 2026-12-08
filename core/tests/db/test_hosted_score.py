@@ -185,6 +185,9 @@ def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
     assert [(m["model"], m["count_a"], m["count_b"]) for m in view["models"]] == [
         (point.model, point.count_a, point.count_b)
     ]
+    field = service.status(pr)["score"]  # with the comment's sentences for the web
+    assert field["headline"].startswith(f"Docs score {score.score} / 100")
+    assert field["gate"].startswith("A score below 5 is a warning")
 
     # a rerun of the same PR commit asks no model and gets a score of its own
     asked = len(model.requests)
@@ -259,6 +262,9 @@ def test_a_pr_run_without_a_baseline_has_no_score(service, tmp_path):
     assert (view["baseline_items"], view["removed_warning"]) == (None, False)
     field = service.status(pr)["score"]  # the API says why there is no score
     assert field is not None and (field["state"], field["score"]) == ("no-baseline", None)
+    assert (field["headline"], field["notes"], field["gate"]) == (
+        "No docs score: no main run of the base commit", [], None,
+    )  # fmt: skip
     assert count(service.engine, models.ModelState) == 0
     assert reads.run_score(service.engine, "unknown") is None
 

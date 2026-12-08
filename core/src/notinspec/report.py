@@ -14,10 +14,10 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 from urllib.parse import quote, urlencode
 
-from notinspec import __version__
+from notinspec import __version__, scoring_groups
 from notinspec.adapters.canonical import canonical_json
 from notinspec.chunking import Chunk
 from notinspec.claims import (
@@ -658,6 +658,43 @@ def score_notes(score: Mapping[str, Any]) -> list[str]:
     if score["state"] == "scored" and score["hard"] is False:
         notes.append("Fewer than 2 models have a z, so the score only warns.")
     return notes
+
+
+_NOT_SCORED_YET = "No docs score yet: the run is not scored yet"
+
+
+def score_gate(score: Mapping[str, Any]) -> str | None:
+    """What the fail line means for this score now (SCORING_PLAN §6.2): until the backtest a
+    score below it only warns. None without a score or a threshold."""
+    threshold = score.get("threshold")
+    if score["state"] != "scored" or threshold is None:
+        return None
+    if scoring_groups.WARN_ONLY:
+        return (
+            f"A score below {threshold} is a warning, not a failed check, until the backtest "
+            "of the score is done."
+        )
+    if score.get("hard") is False:
+        return f"A score below {threshold} only warns: fewer than 2 models have a z."
+    return f"A score below {threshold} fails the check."
+
+
+class ScoreTexts(TypedDict):
+    headline: str
+    notes: list[str]
+    gate: str | None
+
+
+def score_texts(score: Mapping[str, Any]) -> ScoreTexts:
+    """The docs score's sentences for the web, the same as the PR comment's (SCORING_PLAN §6.3),
+    so the browser writes no score text itself: `headline` (also why there is no score, or that
+    it is not scored yet), `notes` below the model rows and `gate` (`score_gate`). `score`:
+    `notinspec.db.reads.run_score` of a PR run."""
+    return {
+        "headline": score_headline(score) or _NOT_SCORED_YET,
+        "notes": score_notes(score) if score["state"] in ("scored", "no-touched-item") else [],
+        "gate": score_gate(score),
+    }
 
 
 def render_score_comment(score: Mapping[str, Any] | None) -> list[str]:

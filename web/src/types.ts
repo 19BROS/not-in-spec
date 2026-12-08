@@ -299,6 +299,56 @@ export interface RunProgress {
   finished_at: string | null
   /** [] until a worker picks the run up */
   steps: ProgressStep[]
+  /** the PR's docs score; null for main runs, absent from an API older than the score */
+  score?: RunScore | null
+}
+
+/** Why a PR run has its docs score or none (notinspec.db.reads.run_score). */
+export type ScoreState = 'scored' | 'no-touched-item' | 'no-baseline' | 'pending' | 'failed' | 'skipped'
+
+/** One model's part of a PR's docs score (score_point). */
+export interface ModelScore {
+  model: string
+  /** base: uncalibrated (SCORING_PLAN §5.1); calibrated: against its own history (§5.2) */
+  mode: 'base' | 'calibrated'
+  provider: string | null
+  e: number | null
+  se: number | null
+  /** null: the PR touched none of this model's items */
+  z: number | null
+  /** the effect per level, e.g. { L3: -0.45, L2: -0.1 } */
+  per_level: Record<string, number>
+  /** stable items whose request the PR changed (group A) */
+  count_a: number
+  /** new and replacing items (group B) */
+  count_b: number
+}
+
+/** The `score` of GET /api/runs/<id> (SPEC §11.1): the stored docs score with its breakdown and the
+ *  PR comment's sentences (notinspec.report.score_texts), so the web formats no score text itself. */
+export interface RunScore {
+  state: ScoreState
+  score: number | null
+  z: number | null
+  threshold: number | null
+  /** the model whose z fell below the single-model guard, so the score is capped */
+  capped_by: string | null
+  /** at least 2 models have a z */
+  hard: boolean | null
+  fails: boolean | null
+  /** fails, but every score only warns for now */
+  warning: boolean
+  removed: number | null
+  baseline_items: number | null
+  removed_warning: boolean
+  scoring_version: number | null
+  models: ModelScore[]
+  /** the first line: the score and its percentile, or why there is none */
+  headline: string
+  /** removed items, fewer than 2 models */
+  notes: string[]
+  /** what a score below the threshold means now; null without a score */
+  gate: string | null
 }
 
 /** One side of a finding's comparison (notinspec.findings.Evidence). */

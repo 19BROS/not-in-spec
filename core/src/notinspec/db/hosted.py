@@ -33,7 +33,7 @@ from notinspec.db.sentinels import SentinelAsker, store_sentinels
 from notinspec.demo import reuse_detail, with_evaluation
 from notinspec.ingestion import Ingestion, plan_ingestion
 from notinspec.oidc import ForbiddenUpload, WorkflowIdentity, authorize
-from notinspec.report import NOT_EVALUATED, render_results_comment
+from notinspec.report import NOT_EVALUATED, ScoreTexts, render_results_comment, score_texts
 from notinspec.results import RunResults
 from notinspec.section_diff import render_changes
 from notinspec.upload import CONFIG_NAME, ClaimsFailed, extract_archive, process_upload
@@ -91,12 +91,17 @@ def upload_meta(value: str) -> dict[str, Any]:
     return doc
 
 
-def _score_field(score: reads.RunScoreView | None) -> reads.RunScoreView | None:
+class ScoreField(reads.RunScoreView, ScoreTexts):
+    """The `score` of `GET /api/runs/{run_id}`: `reads.run_score` with the sentences the PR
+    comment shows (`report.score_texts`), so the web writes none itself."""
+
+
+def _score_field(score: reads.RunScoreView | None) -> ScoreField | None:
     """The `score` of `GET /api/runs/{run_id}`: the docs score of a PR run, or its `state` when
     there is none (no baseline, failed, skipped, pending); None for main runs."""
     if score is None or score["state"] == "not-a-pr":
         return None
-    return score
+    return {**score, **score_texts(score)}
 
 
 class HostedService:
