@@ -392,3 +392,41 @@ export interface Finding {
   nli: FindingNli[]
   versions: Record<string, string>
 }
+
+/** A model's state on a project (SCORING_PLAN §9). */
+export interface ModelHistory {
+  model: string
+  state: 'calibrating' | 'active' | 'retired'
+  /** calibration steps: main runs that touched its items */
+  steps: number
+  /** median and spread of its PR effects in the window; null while it is not calibrated */
+  m: number | null
+  s: number | null
+}
+
+/** One point of a project's history: a main run that touched items, or a scored PR. */
+export interface HistoryPoint {
+  run_id: string
+  commit_sha: string | null
+  at: string
+  trigger: string
+  kind: 'main-step' | 'pr'
+  /** docs index per model on a main step, 100 at the project's first scored main run (SCORING_PLAN §7) */
+  index: Record<string, number>
+  index_combined: number | null
+  /** a PR's combined z and docs score */
+  z: number | null
+  score: number | null
+  /** the CUSUM of the merged PRs' Z (SCORING_PLAN §8.1), on the latest scored run of each PR not
+   *  closed unmerged (null on the others), and whether it alerted here */
+  cusum: number | null
+  cusum_alert: boolean
+}
+
+/** GET /api/projects/<slug>/score-history (notinspec.db.reads.score_history). */
+export interface ScoreHistory {
+  project: string
+  calibration: 'on' | 'off'
+  models: ModelHistory[]
+  points: HistoryPoint[]
+}

@@ -72,6 +72,10 @@ export function runHref(runId: string, page = ''): string {
   return `#/runs/${encodeURIComponent(runId)}${page ? `/${page}` : ''}`
 }
 
+export function historyHref(project: string): string {
+  return `#/projects/${encodeURIComponent(project)}/history`
+}
+
 export function claimsHref(runId: string, filters: Record<string, string> = {}): string {
   const q = new URLSearchParams(filters).toString()
   return `${runHref(runId, 'claims')}${q ? `?${q}` : ''}`
