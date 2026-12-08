@@ -934,6 +934,12 @@ class ScorePoint(Base):
 
     `e`, `se` and `z` are NULL when the PR touched none of the model's items. A model's
     calibration is derived from these rows, never stored.
+
+    A main run's rows are **calibration steps** (§5.2): the main run against the project's
+    previous main run (`previous_run_id`), in base mode, without a `run_score`. A step counts
+    for a model when its `e` is set. `items` and `mean_before` feed the docs index (§7); `m`,
+    `s` and `steps` are the calibration a calibrated PR point was scored against. Rows from
+    before migration 0009 have them NULL.
     """
 
     __tablename__ = "score_point"
@@ -954,6 +960,13 @@ class ScorePoint(Base):
     count_b: Mapped[int] = mapped_column(Integer)  # new and replacing items (part B)
     count_removed: Mapped[int] = mapped_column(Integer)  # listed, never scored
     scoring_version: Mapped[int] = mapped_column(Integer)  # as in `run_score`
+    # the run compared with: a PR's baseline, a main run's previous main run
+    previous_run_id: Mapped[int | None] = _fk("run.id", nullable=True, index=False)
+    items: Mapped[int | None] = mapped_column(Integer)  # the model's answered items in the run
+    mean_before: Mapped[float | None] = mapped_column(Double)  # p̄ of the compared run (§7)
+    m: Mapped[float | None] = mapped_column(Double)  # calibrated: the median of the window
+    s: Mapped[float | None] = mapped_column(Double)  # calibrated: 1.4826 · MAD of the window
+    steps: Mapped[int | None] = mapped_column(Integer)  # calibrated: the model's steps then
     created_at: Mapped[datetime] = _created()
 
 

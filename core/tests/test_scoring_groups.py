@@ -289,6 +289,64 @@ def test_run_score_without_touched_items_has_no_score() -> None:
     assert [m.z for m in scored.models] == [None]
 
 
+def test_run_score_calibrates_only_models_with_20_steps() -> None:
+    from notinspec.scoring import CalibrationStep, calibrated_z, score_run
+    from notinspec.scoring_groups import run_score
+
+    edited = item("edited")
+    before = RunAnswers([edited], [*rows("edited", [1, 1, 1]), *rows("edited", [1, 1, 1], model=N)])
+    after = RunAnswers(
+        [edited],
+        [*rows("edited", [0, 0, 1], hash_="h2"), *rows("edited", [0, 0, 1], model=N, hash_="h2")],
+    )
+    groups = score_groups(before, after, changed_sections={"s-edited"})
+    base = run_score(groups)
+    steps = [CalibrationStep(i, 0.0 if i < 10 else -0.1, 0.1) for i in range(20)]
+    # no history, or too little, is base mode: the score of `calibration: off`
+    assert run_score(groups, history={}) == base
+    assert run_score(groups, history={M: steps[:19]}) == base
+    scored = run_score(groups, history={M: steps}, rho=0.2)
+    calibrated, plain = scored.models
+    assert (calibrated.model, calibrated.mode, plain.mode) == (M, "calibrated", "base")
+    assert calibrated.e == base.models[0].e and calibrated.se == base.models[0].se
+    assert calibrated.e is not None and calibrated.se is not None
+    assert calibrated.z == pytest.approx(calibrated_z(calibrated.e, calibrated.se, steps))
+    assert plain == base.models[1]
+    assert scored.z == score_run(scored.models, rho=0.2).z
+
+
+def test_a_calibrated_model_expects_new_items_from_its_window() -> None:
+    from notinspec.scoring import CalibrationStep
+    from notinspec.scoring_groups import run_score
+
+    new_item = item("new")
+    before = RunAnswers([item("old")], rows("old", [1, 1, 1]))
+    after = RunAnswers([new_item], rows("new", [1, 1, 1]))
+    groups = score_groups(before, after, changed_sections={"s-new"})
+    steps = [CalibrationStep(i, 0.0, 0.1) for i in range(20)]
+    window = [ReferenceItem("L3", "copy", 0.0, 3, 0.0)] * 5
+    own = run_score(groups, history={M: steps})
+    from_window = run_score(groups, history={M: steps}, window_references={M: window})
+    (a,), (b,) = own.models, from_window.models
+    assert a.e == pytest.approx(0.0)  # the base run solved its item: 1 − 1
+    assert b.e == pytest.approx(1.0)  # the window solved nothing: 1 − 0
+    # without calibration the window is not used
+    assert run_score(groups, window_references={M: window}).models == run_score(groups).models
+
+
+def test_reference_items_of_a_run_per_model() -> None:
+    from notinspec.scoring_groups import reference_items
+
+    run = RunAnswers(
+        [item("a"), item("b", "L0")],
+        [*rows("a", [1, 0, 1]), *rows("b", [1], model=N), *rows("b", [0], status="no-answer")],
+    )
+    assert reference_items(run) == {
+        M: {"a": ReferenceItem("L3", "copy", 2.0, 3, 0.0)},
+        N: {"b": ReferenceItem("L0", "copy", 1.0, 1, 0.0)},
+    }
+
+
 @pytest.mark.parametrize(
     ("fails", "warn_only", "expected"),
     [(False, False, "pass"), (True, False, "fail"), (False, True, "pass"), (True, True, "pass")],

@@ -24,7 +24,7 @@ STEPS: tuple[tuple[StepId, str], ...] = (
     ("claims", "Extract & ground claims"),
     ("tests", "Generate tests"),
     ("models", "Run models & evaluate"),
-    ("score", "Docs score"),  # PR runs only (SPEC §7.1); not in run.json
+    ("score", "Docs score"),  # a PR run's score, a main run's calibration step; not in run.json
 )
 _POSITION = {step: position for position, (step, _) in enumerate(STEPS)}
 _LABEL = dict(STEPS)
