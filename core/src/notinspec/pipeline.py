@@ -112,6 +112,20 @@ def model_under_test(model: str, provider: str) -> ModelRun:
         return ModelRun(
             model, provider, {"max_tokens": 2048, "temperature": 0.0, "reasoning_effort": "low"}
         )
+    if provider == "fiit":
+        # thinking off, as for the extractors (SPEC §8). Measured through the proxy 2026-12-08:
+        # DeepSeek reasons ~400 tokens by default and then ran into a limit of 800
+        if model in ("qwen3.8-flash-next", "gemma4-26b-a4b-hpc"):
+            return ModelRun(
+                model, provider, {"max_tokens": 512, "temperature": 0.0, "thinking": False}
+            )
+        if model == "deepseek-v4.1-flash-openrouter":
+            return ModelRun(
+                model, provider, {"max_tokens": 512, "temperature": 0.0, "reasoning_enabled": False}
+            )
+        if model == "gpt-6-luna-fiit":
+            # it reasons at its default effort (76–235 tokens measured), and the cap counts them
+            return ModelRun(model, provider, {"max_tokens": 2048, "temperature": 0.0})
     return ModelRun(model, provider, {"max_tokens": 512, "temperature": 0.0})
 
 
@@ -466,9 +480,12 @@ def evaluate(
     on_stop: Callable[[StopReason], None] | None = None,
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
+    parallel: bool = False,
+    serial_grading: bool = True,
 ) -> RunResults:
     """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty.
-    `answers_per_item`: answers per item in a mode, the rest get one (`runner.executor.execute`)."""
+    `answers_per_item`: answers per item in a mode, the rest get one; `parallel`: the models at
+    the same time (`runner.executor.execute`)."""
     if levels is None:
         present = {item.info.level for item in items}
         levels = tuple(_level_state(level, available=level in present) for level in LEVELS)
@@ -493,6 +510,8 @@ def evaluate(
         on_stop=on_stop,
         retrieve=retrieve,
         timings=timings,
+        parallel=parallel,
+        serial_grading=serial_grading,
     )
 
 

@@ -41,5 +41,10 @@ def test_every_parameter_added_later_defaults_to_none() -> None:
     # left out of the hash while None; a later parameter with another default would change
     # every recorded hash
     later = [f for f in fields(ChatRequest) if f.name not in _HASHED_ALWAYS]
-    assert [f.name for f in later] == ["reasoning_effort", "thinking", "repeat"]
+    assert [f.name for f in later] == [
+        "reasoning_effort",
+        "thinking",
+        "reasoning_enabled",
+        "repeat",
+    ]
     assert all(f.default is None for f in later)

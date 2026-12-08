@@ -360,3 +360,25 @@ def test_a_capped_level_keeps_yes_and_no_balanced(library: str) -> None:
     kinds = {i.question_kind for i in items if i.level == "L1"}
     assert len(kinds) >= 2, kinds
     assert items == plan(given, Profile(levels=("L0", "L1"), per_level=10)).items
+
+
+def test_models_under_test_on_the_fiit_proxy_think_as_measured() -> None:
+    """SPEC §8, 2026-12-08: qwen and DeepSeek with thinking off, Luna reasons within its cap."""
+    from notinspec.pipeline import model_under_test
+    from notinspec.runner.openai_compat import FIIT, FIIT_MODELS_UNDER_TEST
+
+    params = {m: model_under_test(m, "fiit").params for m in FIIT_MODELS_UNDER_TEST}
+    assert params == {
+        "qwen3.8-flash-next": {"max_tokens": 512, "temperature": 0.0, "thinking": False},
+        "gpt-6-luna-fiit": {"max_tokens": 2048, "temperature": 0.0},
+        "deepseek-v4.1-flash-openrouter": {
+            "max_tokens": 512,
+            "temperature": 0.0,
+            "reasoning_enabled": False,
+        },
+    }
+    assert FIIT.allowed_models is not None
+    assert set(FIIT_MODELS_UNDER_TEST) <= FIIT.allowed_models
+    # every setting is a ChatRequest field, so the executor can send it
+    for model, sent in params.items():
+        ChatRequest(model, (), **sent)

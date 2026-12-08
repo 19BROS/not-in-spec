@@ -24,6 +24,20 @@ def answers_per_item(value: str | None) -> int:
     return k
 
 
+def evaluation_models(value: str | None, allowed: frozenset[str] | None) -> tuple[str, ...]:
+    """The models under test (`NOTINSPEC_EVALUATION_MODELS`, comma-separated, all on the FIIT
+    proxy); empty: (), which means the default three (SPEC §8). A model the proxy may not be
+    asked (`allowed`, `FIIT.allowed_models`) is left out with an error in the log, so a typo
+    costs that model, not the whole worker."""
+    models = tuple(m.strip() for m in (value or "").split(",") if m.strip())
+    if refused := [m for m in models if allowed is not None and m not in allowed]:
+        log.error(
+            "NOTINSPEC_EVALUATION_MODELS: not allowed on the FIIT proxy, left out: %s",
+            ", ".join(refused),
+        )
+    return tuple(m for m in models if m not in refused)
+
+
 @lru_cache
 def hosted_worker():
     from notinspec.db import database_url, make_engine
@@ -34,7 +48,9 @@ def hosted_worker():
     from notinspec.db.stores import DbNliStore
     from notinspec.jev import nli_source
     from notinspec.nli import CachedNliSource
-    from notinspec.runner import FIIT, GROQ, ModelClient, OpenAICompatProvider
+    from notinspec.runner import FIIT, ModelClient, OpenAICompatProvider
+    from notinspec.runner.budget import EVALUATION_COST_CAP_ENV, cost_cap
+    from notinspec.runner.openai_compat import FIIT_MODELS_UNDER_TEST
 
     engine = make_engine(database_url())
     service = HostedService(
@@ -56,14 +72,22 @@ def hosted_worker():
     if os.environ.get("NOTINSPEC_HOSTED_EVALUATION") == "1":
         cap = os.environ.get("NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL")
         k = answers_per_item(os.environ.get("NOTINSPEC_ANSWERS_PER_ITEM"))
-        evaluation = HostedEvaluation(
-            engine,
-            OpenAICompatProvider.from_env(GROQ),
-            per_level=int(cap) if cap else None,
-            model=os.environ.get("NOTINSPEC_EVALUATION_MODEL", "").strip() or None,
-            l2=l2,
-            answers_per_item=k,
-        )
+        given = os.environ.get("NOTINSPEC_EVALUATION_MODELS")
+        models = evaluation_models(given, FIIT.allowed_models)
+        if evaluation_models(given, None) and not models:
+            # every model named was refused: no evaluation, but uploads, ingestion and claims go on
+            log.error("NOTINSPEC_EVALUATION_MODELS names no allowed model; evaluation is off")
+        else:
+            log.info("models under test: %s", ", ".join(models or FIIT_MODELS_UNDER_TEST))
+            evaluation = HostedEvaluation(
+                engine,
+                OpenAICompatProvider.from_env(FIIT),
+                per_level=int(cap) if cap else None,
+                models=models or FIIT_MODELS_UNDER_TEST,
+                l2=l2,
+                answers_per_item=k,
+                cost_cap_usd=cost_cap(os.environ.get(EVALUATION_COST_CAP_ENV)),
+            )
     return service, claims, evaluation
 
 
