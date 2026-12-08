@@ -6,12 +6,14 @@ calls `notinspec.scoring_groups.score_groups`. The grouping rules are documented
 """
 
 from collections.abc import Collection
+from typing import cast
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from notinspec.db import models
 from notinspec.db.baseline import chunk_states
+from notinspec.scoring import Level
 from notinspec.scoring_groups import (
     SCORED_MODES,
     Answer,
@@ -57,7 +59,7 @@ def _run_answers(session: Session, run_id: int, ingestions: Collection[int]) -> 
     items = [
         GroupItem(
             row.identity_key,
-            row.level,
+            cast(Level, row.level),  # a hosted run has no L4 items
             row.operator or row.question_kind or row.level,
             chance(row.question_kind),
             _item_sections(row.chunk_keys or [row.chunk_key], sections),

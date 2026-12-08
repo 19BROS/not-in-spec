@@ -51,6 +51,45 @@ class FindingView(TypedDict):
     versions: dict[str, Any]
 
 
+class ModelScoreView(TypedDict):
+    """One model's part of a run's docs score (`score_point`)."""
+
+    model: str
+    mode: str  # base | calibrated
+    provider: str | None
+    e: float | None  # None: the PR touched none of the model's items
+    se: float | None
+    z: float | None
+    per_level: dict[str, float]  # the effect per level
+    count_a: int  # stable touched items
+    count_b: int  # new and replacing items
+
+
+class RunScoreView(TypedDict):
+    """A run's docs score with its breakdown (SPEC §7.1), for the PR comment and the report.
+
+    `state`: `scored` (a score), `no-touched-item` (a baseline, but no model has a z),
+    `no-baseline` (a PR run done without a main run of its base commit: "no score: no
+    baseline"), `failed` (the score step failed), `skipped` (evaluation off or no model ran),
+    `pending` (not scored yet) or `not-a-pr` (main and CLI runs have no score). The numbers are
+    None / empty unless a score row exists. `warning`: the score fails but the run passed,
+    because every score only warns
+    for now (`scoring_groups.WARN_ONLY`).
+    """
+
+    state: str
+    score: int | None
+    z: float | None
+    threshold: int | None
+    capped_by: str | None
+    hard: bool | None  # at least 2 models have a z
+    fails: bool | None
+    warning: bool
+    removed: int | None  # baseline items gone with their docs, listed, never scored
+    scoring_version: int | None
+    models: list[ModelScoreView]
+
+
 _CONFIDENCE_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
@@ -181,3 +220,73 @@ def _places(
         )
 
     return place
+
+
+def run_score(engine: Engine, public_id: str) -> RunScoreView | None:
+    """The run's stored docs score and its models; None for an unknown run."""
+    r = models.Run
+    with Session(engine) as session:
+        run = session.scalar(select(r).where(r.public_id == public_id))
+        if run is None:
+            return None
+        row = session.scalar(select(models.RunScore).where(models.RunScore.run_id == run.id))
+        if row is None:
+            return _no_score(_unscored_state(session, run))
+        p = models.ScorePoint
+        points = session.scalars(select(p).where(p.run_id == run.id).order_by(p.model)).all()
+        providers = {m["model"]: m.get("provider") for m in row.models}
+        return {
+            "state": "scored" if row.score is not None else "no-touched-item",
+            "score": row.score,
+            "z": row.z,
+            "threshold": row.threshold,
+            "capped_by": row.capped_by,
+            "hard": row.hard,
+            "fails": row.fails,
+            "warning": row.fails and run.verdict != "fail",
+            "removed": points[0].count_removed if points else 0,
+            "scoring_version": row.scoring_version,
+            "models": [
+                {
+                    "model": point.model,
+                    "mode": point.mode,
+                    "provider": providers.get(point.model),
+                    "e": point.e,
+                    "se": point.se,
+                    "z": point.z,
+                    "per_level": dict(point.per_level),
+                    "count_a": point.count_a,
+                    "count_b": point.count_b,
+                }
+                for point in points
+            ],
+        }
+
+
+def _unscored_state(session: Session, run: models.Run) -> str:
+    if run.trigger != "pull_request":
+        return "not-a-pr"
+    status = session.scalar(
+        select(models.RunStep.status).where(
+            models.RunStep.run_id == run.id, models.RunStep.step == "score"
+        )
+    )
+    if status == "done":  # done without a row: the step found no baseline
+        return "no-baseline"
+    return status if status in ("failed", "skipped") else "pending"
+
+
+def _no_score(state: str) -> RunScoreView:
+    return {
+        "state": state,
+        "score": None,
+        "z": None,
+        "threshold": None,
+        "capped_by": None,
+        "hard": None,
+        "fails": None,
+        "warning": False,
+        "removed": None,
+        "scoring_version": None,
+        "models": [],
+    }

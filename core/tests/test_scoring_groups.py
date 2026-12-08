@@ -230,3 +230,67 @@ def test_the_removed_warning_is_above_20_percent(removed: int, warned: bool) -> 
 def test_two_different_items_with_one_key_are_refused() -> None:
     with pytest.raises(ValueError, match="identity key a"):
         score_groups(RunAnswers([], []), RunAnswers([item("a"), item("a", "L1")], []))
+
+
+# --- the docs score of a PR run (SCRUM-112 part 4) -----------------------------------------
+
+
+def test_run_score_scores_each_model_against_its_own_base_run() -> None:
+    from notinspec.scoring import RunScore, level_weights, score_model, score_run
+    from notinspec.scoring_groups import run_score
+
+    edited, same = item("edited"), item("same")
+    before = RunAnswers(
+        [edited, same],
+        [*rows("edited", [1, 1, 1]), *rows("same", [1, 1, 1]),
+         *rows("edited", [1, 1, 1], model=N), *rows("same", [0, 0, 0], model=N)],
+    )  # fmt: skip
+    after = RunAnswers(
+        [edited, same],
+        [*rows("edited", [0, 0, 1], hash_="h2"), *rows("same", [1, 1, 1]),
+         *rows("edited", [0, 0, 0], model=N, hash_="h2"), *rows("same", [0, 0, 0], model=N)],
+    )  # fmt: skip
+    groups = score_groups(before, after, changed_sections={"s-edited"})
+    scored = run_score(groups, threshold=10)
+
+    weights = level_weights({m.model: m.references for m in groups.models})
+    expected = score_run(
+        [score_model(m.model, m.outcomes, m.references, weights) for m in groups.models], 10
+    )
+    assert scored == expected
+    assert isinstance(scored, RunScore)
+    assert [(m.model, m.mode, m.count_a, m.count_b) for m in scored.models] == [
+        (M, "base", 1, 0),
+        (N, "base", 1, 0),
+    ]
+    assert all(m.z is not None and m.z < 0 for m in scored.models)  # both dropped
+    assert scored.score is not None and scored.score < 50 and scored.hard
+
+
+def test_run_score_without_touched_items_has_no_score() -> None:
+    from notinspec.scoring_groups import run_score
+
+    same = item("same")
+    answers = RunAnswers([same], rows("same", [1, 1, 1]))
+    scored = run_score(score_groups(answers, answers, changed_sections=set()))
+    assert (scored.score, scored.z, scored.fails) == (None, None, False)
+    assert [m.z for m in scored.models] == [None]
+
+
+@pytest.mark.parametrize(
+    ("fails", "warn_only", "expected"),
+    [(False, False, "pass"), (True, False, "fail"), (False, True, "pass"), (True, True, "pass")],
+)
+def test_verdict_fails_only_when_the_score_fails_and_does_not_only_warn(
+    fails, warn_only, expected
+) -> None:
+    from notinspec.scoring_groups import verdict
+
+    assert verdict(fails, warn_only=warn_only) == expected
+
+
+def test_every_score_only_warns_until_the_backtest() -> None:
+    from notinspec.scoring_groups import WARN_ONLY, verdict
+
+    assert WARN_ONLY is True  # SCORING_PLAN §6.2, §10: change it after the backtest
+    assert verdict(True) == "pass"

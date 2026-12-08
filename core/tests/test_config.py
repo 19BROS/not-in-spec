@@ -95,3 +95,29 @@ def test_reads_pr_models_from_yaml(tmp_path):
         encoding="utf-8",
     )
     assert load_config(path).pr_models == ("first", "second")
+
+
+@pytest.mark.parametrize(
+    ("thresholds", "expected"),
+    [
+        ("", 5),
+        ("thresholds: {fail_on_new_findings: [K1]}\n", 5),
+        ("thresholds: {fail_below_score: 10}\n", 10),
+        ("thresholds: {fail_below_score: 0}\n", 0),
+    ],
+)
+def test_reads_the_fail_threshold_of_the_docs_score(tmp_path, thresholds, expected):
+    path = tmp_path / "notinspec.yaml"
+    path.write_text(f"docs: {{paths: [README.md]}}\n{thresholds}", encoding="utf-8")
+    assert load_config(path).fail_below_score == expected
+
+
+@pytest.mark.parametrize("value", ["101", "-1", "4.5", "true", "'5'"])
+def test_a_bad_fail_threshold_is_an_input_error(tmp_path, value):
+    path = tmp_path / "notinspec.yaml"
+    path.write_text(
+        f"docs: {{paths: [README.md]}}\nthresholds: {{fail_below_score: {value}}}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError, match="fail_below_score"):
+        load_config(path)
