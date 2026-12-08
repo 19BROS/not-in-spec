@@ -126,6 +126,34 @@ export interface RunSummary {
   results?: boolean
 }
 
+/** What a run cost (GET /api/runs/<id>/cost, notinspec.cost.RunCost): money in USD. A call
+ *  without a price from the provider is not free, so it is counted apart. `headline` and the
+ *  `*_text` fields are core's texts: the web shows them as they are. */
+export interface RoleCost {
+  role: string
+  /** calls logged: a request answered from the cache is logged at $0 */
+  calls: number
+  cost_usd: number
+  unpriced: number
+  /** "$0.031", "$0.031 + 4 without a price" or "unknown (4 without a price)" */
+  cost_text: string
+}
+
+export interface RunCost {
+  /** "$0.031 (120 answers reused)", as the PR comment's header */
+  headline: string
+  cost_usd: number
+  calls: number
+  unpriced: number
+  /** answers taken from earlier runs: this run sent nothing for them */
+  reused: number
+  /** what the reused answers cost when they were first asked */
+  saved_usd: number
+  reused_unpriced: number
+  saved_text: string
+  roles: RoleCost[]
+}
+
 // Run results (notinspec.results, schema "notinspec-run-results" v1): what GET /api/runs/<id>/results
 // returns. Every number belongs to one level, model and mode; nothing is averaged across them.
 
