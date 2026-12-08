@@ -117,7 +117,8 @@ class LlmClaimQuestionWriter:
             if isinstance(e, ModelUnavailable):
                 return WriterSkip(PROVIDER_ERROR, "model-unavailable")
             return WriterSkip(PROVIDER_ERROR)
-        self._log(prompt, request, completion.raw, None)
+        # a cached answer (same request asked before) has cost 0: only the request that got it pays
+        self._log(prompt, request, completion.raw, None, completion.cost_usd)
         if completion.refusal:
             return WriterSkip("refusal")
         return parse_question(completion.content)
@@ -128,6 +129,7 @@ class LlmClaimQuestionWriter:
         request: ChatRequest,
         response: dict[str, Any] | None,
         error: str | None,
+        cost_usd: float | None = None,
     ) -> None:
         self.calls.append(
             LlmCall(
@@ -141,6 +143,7 @@ class LlmClaimQuestionWriter:
                 response=response,
                 error=error,
                 time=datetime.now(UTC).isoformat(),
+                cost_usd=cost_usd,
             )
         )
 
