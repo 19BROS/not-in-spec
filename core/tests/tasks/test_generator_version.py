@@ -33,31 +33,41 @@ def generate(level, g):
     )
 
 
+@pytest.mark.parametrize("old_version", [4, 5])
 @pytest.mark.parametrize("level", ["L0", "L1", "L3"])
-def test_generator_version_five_changes_only_new_item_metadata(level):
+def test_generator_metadata_does_not_change_item_identity(level, old_version):
     g = given()
-    assert g.context.generator_version == 5
+    assert g.context.generator_version == 6
     # Exercise the current generator with old metadata to verify identity
     # compatibility, not to simulate an older implementation's output set.
-    old = generate(level, replace(g, context=replace(g.context, generator_version=4)))
+    old = generate(level, replace(g, context=replace(g.context, generator_version=old_version)))
     current = generate(level, g)
-    assert current.items and {i.generator_version for i in current.items} == {5}
+    assert current.items and {i.generator_version for i in current.items} == {6}
     assert current.skipped == old.skipped
-    assert tuple(replace(i, generator_version=4) for i in current.items) == old.items
+    assert tuple(replace(i, generator_version=old_version) for i in current.items) == old.items
     assert [i.id for i in current.items] == [i.id for i in old.items]
     if level == "L3":
         assert {i.operator for i in current.items} == {"copy", "variation", "adaptation"}
 
 
-def test_version_four_copy_variation_stay_frozen_while_new_adaptation_records_five():
+@pytest.mark.parametrize("old_version", [4, 5])
+def test_old_copy_variation_stay_frozen_while_new_adaptation_records_six(old_version):
     g = given()
-    old = generate_l3(replace(g, context=replace(g.context, generator_version=4)))
+    old = generate_l3(replace(g, context=replace(g.context, generator_version=old_version)))
     frozen = tuple(
-        replace(i, wording=replace(i.wording, writer="frozen-v4"))
+        replace(i, wording=replace(i.wording, writer=f"frozen-v{old_version}"))
         for i in old.items
         if i.operator in ("copy", "variation")
     )
     result = generate_l3(replace(g, existing=frozen))
     assert frozen and all(any(item is prior for item in result.items) for prior in frozen)
     new = [i for i in result.items if i.operator == "adaptation"]
-    assert new and all(i.generator_version == 5 for i in new)
+    assert new and all(i.generator_version == 6 for i in new)
+
+
+@pytest.mark.parametrize("level", ["L0", "L1"])
+def test_metadata_bump_reuses_other_levels_without_overwriting_frozen_items(level):
+    g = given()
+    old = generate(level, replace(g, context=replace(g.context, generator_version=5)))
+    current = generate(level, replace(g, existing=old.items))
+    assert old.items and all(any(item is prior for item in current.items) for prior in old.items)

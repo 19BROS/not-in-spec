@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Literal
 
 from notinspec.adapters.canonical import canonical_json
 from notinspec.adapters.python import CallRecord
+from notinspec.inventory import active_changes
 from notinspec.tasks.adaptation import adaptations
 from notinspec.tasks.models import (
     CallsReference,
@@ -44,6 +45,7 @@ def reference_call(call: CallRecord) -> ReferenceCall:
 
 def generate_l3(given: GenerationInput) -> GenerationResult:
     version = given.context.version_for("L3")
+    retired = active_changes(given.inventory.changes, given.context.comparison_version)
     profiles = build_l3_profiles(given.inventory, given.examples, conflicts=given.conflicts)
     examples = {e.id: (e, records) for e, records in given.examples}
     symbols = {s.path: s for s in given.inventory.symbols}
@@ -66,6 +68,18 @@ def generate_l3(given: GenerationInput) -> GenerationResult:
     ) -> None:
         from notinspec.inventory import Source
 
+        # Check the final reference, not just its base: variation may introduce a
+        # retired parameter. A class/module change also retires its members, even
+        # if a removed parent no longer has a Symbol in the current inventory.
+        parts = call.symbol.split(".")
+        names: list[tuple[str, str | None]] = [
+            (".".join(parts[:end]), None) for end in range(1, len(parts) + 1)
+        ]
+        names.extend((call.symbol, name) for name, _ in call.args)
+        for name in names:
+            if change := retired.get(name):
+                skip(call.symbol, operator, f"{change.kind}-api")
+                return
         symbol = symbols[call.symbol]
         sources: tuple[Source, ...]
         if example_id is not None:
