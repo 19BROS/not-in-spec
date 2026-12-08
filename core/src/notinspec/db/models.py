@@ -905,8 +905,8 @@ class RunScore(Base):
 
     `score` is NULL when the run has no score (no baseline, no touched item). `capped_by` names
     the model that fired the single-model guard. As in `scoring.RunScore`: `hard` when at least
-    2 models have a z (otherwise the score only warns), `fails` when the score is below the
-    project's threshold and `hard`.
+    2 models have a z (otherwise the score only warns), `fails` when the score is below
+    `threshold` (the config's `thresholds.fail_below_score` at the time) and `hard`.
     """
 
     __tablename__ = "run_score"
@@ -919,6 +919,9 @@ class RunScore(Base):
     capped_by: Mapped[str | None] = mapped_column(Text)
     hard: Mapped[bool] = mapped_column(Boolean)
     fails: Mapped[bool] = mapped_column(Boolean)
+    threshold: Mapped[int] = mapped_column(Integer)  # `fails` below it, from the run's config
+    # items of the baseline, for the warning on removed items (SCORING_PLAN §3.2); NULL: none
+    baseline_items: Mapped[int | None] = mapped_column(Integer)
     models: Mapped[list[Any]] = mapped_column(JSONB)  # each model with its mode and version
     scoring_version: Mapped[int] = mapped_column(Integer)  # the starting values, like generators
     created_at: Mapped[datetime] = _created()

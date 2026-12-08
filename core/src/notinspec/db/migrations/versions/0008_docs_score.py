@@ -62,6 +62,8 @@ def upgrade() -> None:
         sa.Column("capped_by", sa.Text(), nullable=True),
         sa.Column("hard", sa.Boolean(), nullable=False),
         sa.Column("fails", sa.Boolean(), nullable=False),
+        sa.Column("threshold", sa.Integer(), nullable=False),
+        sa.Column("baseline_items", sa.Integer(), nullable=True),
         sa.Column("models", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("scoring_version", sa.Integer(), nullable=False),
         sa.Column(
