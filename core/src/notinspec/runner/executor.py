@@ -1,16 +1,19 @@
 """Execute a frozen run through the runner and append results as each answer is received."""
 
+import contextlib
 import logging
 import math
 import random
+import threading
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from notinspec.claims.store import CallLog, LlmCall
 from notinspec.jev.client import CostCapReached
-from notinspec.results import Category, ItemInfo, Mode, Result, ResultStore, RunResults
+from notinspec.results import Category, ItemInfo, Mode, ModelRun, Result, ResultStore, RunResults
 from notinspec.runner.client import ModelClient
 from notinspec.runner.provider import (
     ChatRequest,
@@ -151,11 +154,15 @@ def execute(
     on_stop: Callable[[StopReason], None] | None = None,
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
+    parallel: bool = False,
 ) -> RunResults:
     """Resume from stored keys. A quota pause leaves work for the next invocation.
 
     `answers_per_item`: how many answers each item gets in a mode (`answer_variants`); a mode not
-    named gets one, the task text.
+    named gets one, the task text. `parallel`: each model in its own thread, so a run takes as
+    long as its slowest model, not their sum; each still asks its items one by one, within its
+    own limiter. Writes to `store` and `calls` go one at a time; `timings` then add up the
+    models' times.
     """
 
     counts = answers_per_item or {}
@@ -171,7 +178,16 @@ def execute(
 
     store.begin(run)
     done = store.keys()
-    for model in run.models:
+    # the evaluators (the local NLI model above all) are not known to be thread-safe: one grade
+    # at a time, under a lock of its own so writes don't wait for a grade
+    grading: contextlib.AbstractContextManager[Any] = contextlib.nullcontext()
+    if parallel and len(run.models) > 1:
+        lock = threading.Lock()
+        store = cast(ResultStore, _OneAtATime(store, lock))
+        calls = cast(CallLog, _OneAtATime(calls, lock))
+        grading = threading.Lock()
+
+    def answer_all(model: ModelRun) -> None:
         client = clients[model.provider]
         try:
             for info in run.items:
@@ -215,6 +231,7 @@ def execute(
                             calls,
                             timings,
                             provider=model.provider,
+                            grading=grading,
                         )
                         store.add((answer,))
         except ModelUnavailable as error:
@@ -228,7 +245,35 @@ def execute(
         else:
             if model.state != "done":
                 store.update_model(replace(model, state="done", reason=None))
+
+    if parallel and len(run.models) > 1:
+        with ThreadPoolExecutor(len(run.models), thread_name_prefix="model") as pool:
+            futures = [pool.submit(answer_all, model) for model in run.models]
+        for future in futures:
+            future.result()  # an error that is not the provider's fails the run, as before
+    else:
+        for model in run.models:
+            answer_all(model)
     return store.load()
+
+
+class _OneAtATime:
+    """Calls the wrapped store or call log under a lock: models answer in parallel threads."""
+
+    def __init__(self, target: object, lock: threading.Lock) -> None:
+        self._target = target
+        self._lock = lock
+
+    def __getattr__(self, name: str) -> Any:
+        attribute = getattr(self._target, name)
+        if not callable(attribute):
+            return attribute
+
+        def call(*args: Any, **kwargs: Any) -> Any:
+            with self._lock:
+                return attribute(*args, **kwargs)
+
+        return call
 
 
 def _answer(
@@ -241,6 +286,7 @@ def _answer(
     timings: MutableMapping[str, float] | None,
     *,
     provider: str,
+    grading: contextlib.AbstractContextManager[Any],
 ) -> Result:
     prompt_hash = request.prompt_hash()
 
@@ -286,7 +332,7 @@ def _answer(
     if item.evaluate is None:
         return answered
     try:
-        with measure(timings, "evaluation"):
+        with grading, measure(timings, "evaluation"):
             grade = item.evaluate(completion, result.option_order, result.paraphrase)
     except EvaluatorUnavailable:
         raise

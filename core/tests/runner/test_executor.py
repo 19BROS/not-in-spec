@@ -658,3 +658,47 @@ def test_answers_store_what_the_provider_charged() -> None:
     )  # fmt: skip
     assert [c.cost_usd for c in calls.calls] == [3e-4]
     assert [r.cost_usd for r in run.results] == [3e-4]
+
+
+def test_parallel_models_answer_at_the_same_time_with_the_same_results() -> None:
+    """Hosted runs ask their models in parallel threads (SPEC §8): the results are those of
+    asking them one after another."""
+    import threading
+
+    items = _choice_and_list()
+    names = ("m/one", "m/two", "m/three")
+    # every model's first request waits until all three have sent one: only threads get past it
+    started = threading.Barrier(len(names), timeout=10)
+
+    class Together(_Correct):
+        def __init__(self) -> None:
+            super().__init__()
+            self.first: set[str] = set()
+            self.lock = threading.Lock()
+
+        def complete(self, request: ChatRequest) -> Completion:
+            with self.lock:
+                first = request.model not in self.first
+                self.first.add(request.model)
+            if first:
+                started.wait()
+            with self.lock:
+                return super().complete(request)
+
+    def run(provider, parallel):  # type: ignore[no-untyped-def]
+        calls = MemoryCallLog()
+        result = evaluate(
+            "run-1", "sample", "2026-12-08T10:00:00+00:00", "0.0.0", items,
+            tuple(ModelRun(name, "groq", {"max_tokens": 40}) for name in names),
+            clients={"groq": ModelClient(provider)}, results=MemoryResultStore(), calls=calls,
+            answers_per_item=scored_answers(3), parallel=parallel,
+        )  # fmt: skip
+        return result, calls
+
+    together, calls = run(Together(), parallel=True)
+    alone, _ = run(_Correct(), parallel=False)
+    assert {m.model: m.state for m in together.models} == dict.fromkeys(names, "done")
+    assert sorted(together.results, key=lambda r: r.key) == sorted(
+        alone.results, key=lambda r: r.key
+    )
+    assert len(calls.calls) == len(together.results) == 3 * 2 * 4

@@ -480,9 +480,11 @@ def evaluate(
     on_stop: Callable[[StopReason], None] | None = None,
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
+    parallel: bool = False,
 ) -> RunResults:
     """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty.
-    `answers_per_item`: answers per item in a mode, the rest get one (`runner.executor.execute`)."""
+    `answers_per_item`: answers per item in a mode, the rest get one; `parallel`: the models at
+    the same time (`runner.executor.execute`)."""
     if levels is None:
         present = {item.info.level for item in items}
         levels = tuple(_level_state(level, available=level in present) for level in LEVELS)
@@ -507,6 +509,7 @@ def evaluate(
         on_stop=on_stop,
         retrieve=retrieve,
         timings=timings,
+        parallel=parallel,
     )
 
 

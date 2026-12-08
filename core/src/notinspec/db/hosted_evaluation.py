@@ -178,6 +178,7 @@ class HostedEvaluation:
             modes=modes,
             answers_per_item=self.answers,
             on_stop=stops.append,
+            parallel=True,  # each model has its own limiter on the proxy
         )
         delays = [
             stop.retry_after for stop in stops if isinstance(stop, (QuotaExhausted, RateLimited))
