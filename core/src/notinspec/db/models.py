@@ -936,7 +936,10 @@ class ScorePoint(Base):
     """
 
     __tablename__ = "score_point"
-    __table_args__ = (UniqueConstraint("run_id", "model"), one_of("mode", SCORE_MODES))
+    __table_args__ = (
+        UniqueConstraint("run_id", "model", "scoring_version"),
+        one_of("mode", SCORE_MODES),
+    )
 
     id: Mapped[int] = _id()
     run_id: Mapped[int] = _fk("run.id", index=False)
@@ -949,6 +952,7 @@ class ScorePoint(Base):
     count_a: Mapped[int] = mapped_column(Integer)  # stable touched items (part A)
     count_b: Mapped[int] = mapped_column(Integer)  # new and replacing items (part B)
     count_removed: Mapped[int] = mapped_column(Integer)  # listed, never scored
+    scoring_version: Mapped[int] = mapped_column(Integer)  # as in `run_score`
     created_at: Mapped[datetime] = _created()
 
 
