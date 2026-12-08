@@ -103,7 +103,7 @@ def test_report_shows_the_cost_by_role() -> None:
     page = render_results_report(sample(), cost=cost)
     assert "Cost of this run" in page
     assert "$0.031 + 5 calls without a price (120 answers reused)" in page
-    assert "<td>model-under-test<td class=num>5<td class=num>$0 + 5 without a price" in page
+    assert "<td>model-under-test<td class=num>5<td class=num>unknown (5 without a price)" in page
     assert "<td>reused answers (saved)<td class=num>120<td class=num>$0.012" in page
     assert "Cost of this run" not in render_results_report(sample())
     assert "without a price is not free" in page

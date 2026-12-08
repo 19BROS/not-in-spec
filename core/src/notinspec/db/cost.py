@@ -1,11 +1,13 @@
 """What a run cost (SPEC §7, SCRUM-117): the LLM calls it sent, and what reuse saved.
 
-- **Cost** is the sum over the calls this run sent (`llm_call.run_id` = the run), by role (SPEC
+- **Cost** is the sum over the calls this run logged (`llm_call.run_id` = the run), by role (SPEC
   §8). A call's price is `llm_call.cost_usd` (jev stores what the proxy charged), else the
   `usage.cost` of its response (OpenRouter puts it there; the executor reads the same field).
-- **Unpriced** calls got an answer but no price: Groq's free tier and the FIIT proxy's
-  extractors say nothing. A missing price is not zero, so they are counted apart and never
-  summed as free. A call with no answer (an error) and no price counts as costing nothing.
+  A request answered from the cache (the extractors, the L2 writer) is logged at $0, so the
+  count is of calls logged, not requests sent; the sum is right either way.
+- **Unpriced** calls got an answer but the provider reported no price. A missing price is not
+  zero, so they are counted apart and never summed as free. A failed call (an error, even with
+  the provider's error body) and no price counts as costing nothing.
 - **Reused** answers are results of this run that link an `llm_call` of another run
   (`DbResponseCache`): this run sent nothing for them. Their original price is what reuse
   saved. Claims and NLI scores reused from their stores are not counted here: they link no
@@ -32,8 +34,9 @@ _price = case(
     (func.jsonb_typeof(_usage_cost) == "number", cast(_usage_cost.astext, Numeric(12, 6))),
     else_=None,
 )
-# the call got an answer: a failed call's `None` is stored as JSON null, not SQL NULL
-_answered = func.jsonb_typeof(_call.response) != "null"
+# the call got an answer: a failed call's `None` is stored as JSON null, not SQL NULL, and a
+# failed call may keep the provider's error body (a retried 429), so its error decides
+_answered = and_(func.jsonb_typeof(_call.response) != "null", _call.error.is_(None))
 
 
 def run_costs(session: Session, run_ids: Iterable[int]) -> dict[int, RunCost]:
@@ -49,7 +52,7 @@ def run_costs(session: Session, run_ids: Iterable[int]) -> dict[int, RunCost]:
             _call.role,
             func.count(),
             func.coalesce(func.sum(_price), 0),
-            func.count().filter(and_(_price.is_(None), _answered)),
+            func.count().filter(_price.is_(None), _answered),
         )
         .where(_call.run_id.in_(ids))
         .group_by(_call.run_id, _call.role)
