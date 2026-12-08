@@ -78,18 +78,30 @@ and positional-only added parameters. It does not manufacture required argument 
 `CallsReference(subject, calls=(ReferenceCall(symbol, args),))` extends the existing reference
 union; L3 items have `question_kind="calls"`, `operator="copy"` or `"variation"` and an
 optional `source_example_id` (mandatory for copy/adaptation). Operator/source example participate in
-identity. Adapter line/index/signature/resolution diagnostics do not. Operator version 1
-covers verification, value selection and template rules; bump it when these rules change.
+identity. Adapter line/index/signature/resolution diagnostics do not. Operator version 2
+covers verification, active-change filtering, value selection and template rules; bump it
+when these rules change.
 Existing references are recomputed before frozen wording is reused.
 
-Generator version 5 records the expanded output set that includes adaptation (follow-up
-to #145). It is metadata, outside item identity: copy/variation IDs, operator versions
-and references stay unchanged. Newly generated items record version 5; frozen items
-are reused as stored, including their original generator version and wording. This
-does not rewrite append-only item rows or force regeneration of frozen task text.
+L3 checks every final call reference before reuse: an active `deprecated` or `removed`
+change on its symbol, an enclosing class/module, or a supplied parameter skips the item
+(`deprecated-api` / `removed-api`). Unused parameters do not block other calls. Changes use
+`GenerationContext.comparison_version` (explicit API version, else a parseable docs version).
+For an unversioned label such as `latest`, all valid change versions are considered, as in
+`inventory.active_changes`; future changes on a pinned version are ignored, and re-additions
+retire earlier deprecations/removals. Invalid change versions are ignored by that shared helper.
+This changes eligibility, so L3 operator version 2 creates new IDs for every L3 item;
+legacy version 1 exports remain readable but are not reused. Refresh L3 baselines after merge.
+
+Generator version 6 records this changed L3 output set, so the same input can form a
+new golden-set version (the DB key includes the generator version). It is metadata,
+outside item identity: L0/L1/L2 operator versions and IDs stay unchanged. Matching frozen
+items keep their original metadata and wording. L3 IDs change because its operator version
+is now 2, not because of generator metadata. Generator version 5 previously recorded the
+addition of adaptation (#145, follow-up #177). Stored items remain append-only.
 
 Exports now use schema 5 for the adaptation operator. Schema 4 items can still be loaded;
-existing copy/variation identities do not change. Schema 3 files must be regenerated.
+loading a legacy export preserves its IDs. Schema 3 files must be regenerated.
 No L0/L1/L2 identity fields changed. Generated task text and two paraphrases come from
 `TemplateWriter.write_call`, include required values and request code only. Generated items
 are explicit single-step candidates; storage applies the approval rules above. The template
