@@ -904,9 +904,9 @@ class RunScore(Base):
     the calibration at the time of the PR. Its breakdown is the run's `score_point` rows.
 
     `score` is NULL when the run has no score (no baseline, no touched item). `capped_by` names
-    the model that fired the single-model guard. `hard`: the score may fail the build (enough
-    models, backtest done); otherwise it only warns. `fails`: the score is below the project's
-    threshold, which fails the build only when `hard`.
+    the model that fired the single-model guard. As in `scoring.RunScore`: `hard` when at least
+    2 models have a z (otherwise the score only warns), `fails` when the score is below the
+    project's threshold and `hard`.
     """
 
     __tablename__ = "run_score"
