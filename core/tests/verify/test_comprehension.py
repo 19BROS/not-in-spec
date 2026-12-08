@@ -147,6 +147,39 @@ def test_none_and_gold_through_the_executor() -> None:
     assert loads(dumps(results)) == results  # NLI scores and versions survive the export
 
 
+def test_each_answer_is_graded_against_the_wording_it_was_asked() -> None:
+    """Review of #210: with k answers in gold, every paraphrase asked is the question of its
+    own premise. Answer 0 keeps the task text, so its grade (and a cached jev grade) is as
+    before."""
+    nli = Nli({"seconds": ENT, "?": NEU})
+    results = evaluate(
+        "run",
+        "sample",
+        "2026-12-04T10:00:00+00:00",
+        "0.0.0",
+        comprehension_items((ITEM,), CHUNKS, nli),
+        (ModelRun("sample/qwen", "groq", {"max_tokens": 40}),),
+        clients={"groq": ModelClient(_Answers())},
+        results=MemoryResultStore(),
+        calls=MemoryCallLog(),
+        answers_per_item={"gold": 3},
+    )
+    asked = (QUESTION, *ITEM.wording.paraphrases)
+    premises = {(r.mode, r.paraphrase): r.detail["premise"] for r in results.results}
+    assert premises == {
+        ("none", 0): f"Q: {QUESTION} A: ?",
+        **{("gold", n): f"Q: {asked[n]} A: seconds" for n in range(3)},
+    }
+    assert [q for q, _ in nli.pairs] == [premises[key] for key in premises]
+
+
+def test_the_premise_of_a_paraphrase_has_the_paraphrase() -> None:
+    nli = Nli({"seconds": ENT})
+    for n, question in enumerate((QUESTION, *ITEM.wording.paraphrases)):
+        grade = evaluate_comprehension(ITEM, nli, completion("seconds"), None, n)
+        assert grade.detail["premise"] == f"Q: {question} A: seconds"
+
+
 class _Answers:
     """The executor's model under test: "seconds" in gold mode, nothing useful without docs."""
 

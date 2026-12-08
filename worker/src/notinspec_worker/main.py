@@ -7,6 +7,22 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 
 log = logging.getLogger("notinspec.worker")
 
+ANSWERS_PER_ITEM = 3  # notinspec.pipeline.ANSWERS_PER_ITEM, kept here so the import stays lazy
+
+
+def answers_per_item(value: str | None) -> int:
+    """k, the answers of each item in `gold` (`NOTINSPEC_ANSWERS_PER_ITEM`); empty: 3. With 1 a
+    run asks each item once in each mode, as before k existed."""
+    if value is None or not value.strip():
+        return ANSWERS_PER_ITEM
+    try:
+        k = int(value)
+    except ValueError:
+        k = 0
+    if k < 1:
+        raise ValueError(f"NOTINSPEC_ANSWERS_PER_ITEM must be an integer >= 1, got {value!r}")
+    return k
+
 
 @lru_cache
 def hosted_worker():
@@ -39,12 +55,14 @@ def hosted_worker():
     evaluation = None
     if os.environ.get("NOTINSPEC_HOSTED_EVALUATION") == "1":
         cap = os.environ.get("NOTINSPEC_EVALUATION_ITEMS_PER_LEVEL")
+        k = answers_per_item(os.environ.get("NOTINSPEC_ANSWERS_PER_ITEM"))
         evaluation = HostedEvaluation(
             engine,
             OpenAICompatProvider.from_env(GROQ),
             per_level=int(cap) if cap else None,
             model=os.environ.get("NOTINSPEC_EVALUATION_MODEL", "").strip() or None,
             l2=l2,
+            answers_per_item=k,
         )
     return service, claims, evaluation
 

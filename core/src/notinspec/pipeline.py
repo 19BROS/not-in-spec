@@ -94,6 +94,16 @@ class Profile:
 
 DEMO = Profile(per_level=10)
 
+# k of docs/SCORING_PLAN.md §4.1: answers per item in the modes of the docs score (§3.1), so an
+# item's result is a share and its noise is measured. Every other mode is asked once.
+ANSWERS_PER_ITEM = 3
+SCORED_MODES: tuple[Mode, ...] = ("gold",)
+
+
+def scored_answers(k: int = ANSWERS_PER_ITEM) -> dict[Mode, int]:
+    """`evaluate`'s `answers_per_item`: k answers in the scored modes, one in the others."""
+    return dict.fromkeys(SCORED_MODES, k)
+
 
 def model_under_test(model: str, provider: str) -> ModelRun:
     """Request settings shared by the demo CLI and hosted worker."""
@@ -450,14 +460,15 @@ def evaluate(
     clients: dict[str, ModelClient],
     results: ResultStore,
     calls: CallLog,
-    include_paraphrases: bool = False,
+    answers_per_item: Mapping[Mode, int] | None = None,
     levels: tuple[LevelState, ...] | None = None,
     modes: tuple[Mode, ...] = ("none", "gold"),
     on_stop: Callable[[StopReason], None] | None = None,
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
 ) -> RunResults:
-    """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty."""
+    """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty.
+    `answers_per_item`: answers per item in a mode, the rest get one (`runner.executor.execute`)."""
     if levels is None:
         present = {item.info.level for item in items}
         levels = tuple(_level_state(level, available=level in present) for level in LEVELS)
@@ -478,7 +489,7 @@ def evaluate(
         clients=clients,
         store=results,
         calls=calls,
-        include_paraphrases=include_paraphrases,
+        answers_per_item=answers_per_item,
         on_stop=on_stop,
         retrieve=retrieve,
         timings=timings,
