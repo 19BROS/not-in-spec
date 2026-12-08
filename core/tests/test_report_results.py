@@ -5,13 +5,16 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from notinspec import results
+import pytest
+
+from notinspec import results, scoring_groups
 from notinspec.cost import EMPTY, RoleCost, RunCost
 from notinspec.report import (
     VERDICT_SLOT,
     render_results_comment,
     render_results_report,
     render_score_comment,
+    score_texts,
     worst_sections,
 )
 
@@ -181,6 +184,31 @@ def test_no_score_is_one_line_and_main_runs_show_nothing() -> None:
     assert render_score_comment({"state": "failed"}) == ["**No docs score: the score step failed**"]
     assert render_score_comment({"state": "not-a-pr"}) == []
     assert render_score_comment(None) == []
+
+
+def test_score_texts_for_the_web_are_the_comments_sentences(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    failing = score_view(score=2, fails=True, warning=True, hard=False, removed=1)
+    texts = score_texts(failing)
+    assert texts["headline"] == render_score_comment(failing)[0].strip("*")
+    assert texts["notes"] == [
+        "removed: 1 item (gone with their docs, not scored)",
+        "Fewer than 2 models have a z, so the score only warns.",
+    ]
+    assert texts["gate"] == (
+        "A score below 5 is a warning, not a failed check, until the backtest of the score is done."
+    )
+    monkeypatch.setattr(scoring_groups, "WARN_ONLY", False)
+    assert score_texts(score_view())["gate"] == "A score below 5 fails the check."
+    one_model = "A score below 5 only warns: fewer than 2 models have a z."
+    assert score_texts(failing)["gate"] == one_model
+    assert score_texts({"state": "pending"}) == {
+        "headline": "No docs score yet: the run is not scored yet", "notes": [], "gate": None,
+    }  # fmt: skip
+    assert score_texts({"state": "no-baseline"})["headline"] == (
+        "No docs score: no main run of the base commit"
+    )
 
 
 def test_report_has_the_score_table() -> None:
