@@ -228,7 +228,7 @@ def _missing(run_id: str) -> results.RunResults:
 
 
 def test_score_history(client: TestClient, db: object, monkeypatch: pytest.MonkeyPatch) -> None:
-    # the shape of reads.score_history (#226): TypedDicts, `at` already an ISO string
+    # the shape of reads.score_history: TypedDicts, `at` already an ISO string
     main = {
         "run_id": "r1", "commit_sha": "a" * 40, "at": "2026-12-08T10:00:00+00:00",
         "trigger": "push", "kind": "main-step", "index": {"model-a": 100.0},
@@ -246,8 +246,7 @@ def test_score_history(client: TestClient, db: object, monkeypatch: pytest.Monke
         asked.append(slug)
         return history if engine is db and slug == "lib" else None
 
-    # raising=False: until #226 adds reads.score_history
-    monkeypatch.setattr(read.reads, "score_history", score_history, raising=False)
+    monkeypatch.setattr(read.reads, "score_history", score_history)
     assert client.get("/projects/lib/score-history").json() == history
     assert client.get("/projects/other/score-history").status_code == 404
     assert client.get("/projects/a%3Eb/score-history").status_code == 422
