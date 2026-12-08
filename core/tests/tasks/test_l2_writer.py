@@ -6,6 +6,7 @@ these tests cover the request and the failure paths with hand-made provider bodi
 
 import json
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -192,3 +193,21 @@ def test_writer_replay() -> None:
     assert Counter(c.role for c in calls.calls) == {"task-writer": 30}
     assert [c.chunk_id for c in calls.calls] == [p.chunk_id for p in prompts]
     assert all(c.response is not None and c.error is None for c in calls.calls)
+
+
+def test_writer_call_carries_its_price() -> None:
+    request = LlmClaimQuestionWriter.request(PROMPT)
+    fake = FakeProvider(
+        {(request.model, request.prompt_hash()): body('{"skip": "no single fact"}')}
+    )
+
+    class Priced:
+        def complete(self, request: ChatRequest) -> Completion:
+            return replace(fake.complete(request), cost_usd=0.0002)
+
+    calls = MemoryCallLog()
+    writer = LlmClaimQuestionWriter(ModelClient(Priced()), run_id="r", calls=calls)  # type: ignore[arg-type]
+    writer.write(PROMPT)
+    # the same request from another chunk: answered from the cache, charged once
+    writer.write(replace(PROMPT, chunk_id="another-chunk-with-the-same-prompt"))
+    assert [c.cost_usd for c in calls.calls] == [0.0002, 0.0]

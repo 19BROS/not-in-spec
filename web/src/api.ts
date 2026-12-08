@@ -3,6 +3,7 @@ import {
   RESULTS_SCHEMA_VERSION,
   type DemoRun,
   type Finding,
+  type RunCost,
   type RunProgress,
   type RunResults,
   type RunSummary,
@@ -158,4 +159,9 @@ export async function getFindings(id: string): Promise<Loaded<Finding[]>> {
 /** A hosted run's status and steps (GET /api/runs/<id>); NotFoundError for an unknown run. */
 export async function getProgress(id: string): Promise<RunProgress> {
   return getJson<RunProgress>(`/api/runs/${encodeURIComponent(id)}`)
+}
+
+/** What the run cost (GET /api/runs/<id>/cost), computed on read; NotFoundError for an unknown run. */
+export async function getCost(id: string): Promise<RunCost> {
+  return getJson<RunCost>(`/api/runs/${encodeURIComponent(id)}/cost`)
 }

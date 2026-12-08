@@ -105,7 +105,7 @@ Both entry points are built: the **GitHub Action** (P1, P2 in PRs) and the **web
 
 Example PR comment (UC2):
 ```text
-NOT-IN-SPEC · 3 changed sections · 2 models · 0.18 €
+NOT-IN-SPEC · 3 changed sections · 2 models · $0.180 (120 answers reused)
 ✗ Docs score 2 / 100: worse than 98 % of this project's PRs (fails below 5)
   model-a  z = −2.8   L3 −0.45 · L2 −0.10 · L1 0.00 · L0 0.00
   model-b  z = −1.9   L3 −0.30 · L2 0.00 · L1 0.00 · L0 0.00
@@ -787,7 +787,9 @@ The steps are what the web shows while a run is going (run progress, docs/design
 
 **`GET /api/runs/{run_id}/run.json`**: no token, the run dashboard's data: the run's run.json as the pipeline stored it in the database. It stays until the dashboard reads the structured tables, after the demo. `404` for an unknown run or one without run.json yet; `422` and `503` as above.
 
-**`GET /api/runs/{run_id}/report.html`**: no token. The run's results as one HTML page (`notinspec.report.render_results_report`), linked from the PR comment: results per level, model and mode, the worst sections, failed answers and the findings without the `low` ones ([§6.5](#65-cross-checks-k1k7)). Built on every read, never stored. `404`, `422` and `503` as above.
+**`GET /api/runs/{run_id}/cost`**: no token, for the run page. What the run cost (`notinspec.db.cost`), computed on read from `llm_call`: `cost_usd` and `calls` of the LLM calls this run logged (a request answered from the cache is logged at $0, so calls can exceed requests sent), `roles` (the same by role, [§8](#8-models)), `unpriced` (calls answered without a price from the provider: not free, so never added as $0), and `reused`, `saved_usd`, `reused_unpriced` for the answers taken from earlier runs. Money in USD. `headline`, each role's `cost_text` and `saved_text` are the texts of the PR comment and the report (`unknown (…)` when nothing has a price), so the web does not format money itself. The run list does not show it: computing it for 200 runs on read is too slow, so a list column needs the total stored when the run ends. `404` for an unknown run; `422` and `503` as above.
+
+**`GET /api/runs/{run_id}/report.html`**: no token. The run's results as one HTML page (`notinspec.report.render_results_report`), linked from the PR comment: results per level, model and mode, the worst sections, failed answers, the findings without the `low` ones ([§6.5](#65-cross-checks-k1k7)) and what the run cost by role ([§7](#7-ci-behaviour-and-repeated-runs)). Built on every read, never stored. `404`, `422` and `503` as above.
 
 **`POST /api/pr-closed`**: a PR closed without merging ([§10](#10-data)). The token checks are the same, with `event_name` = `pull_request`. The PR number comes from `ref`. No body, `202`. The token does not say whether the PR was merged, so the Action skips this call for merged PRs. Forging the call needs write access to the repo, which is the same trust boundary as uploads.
 
