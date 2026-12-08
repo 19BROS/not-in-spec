@@ -16,7 +16,7 @@ One number per PR that people can rely on: **did this PR make the docs harder fo
 
 For each PR run and each model of the project:
 
-1. Split the project's items into groups by what the PR did to them ([§3](#3-item-groups)).
+1. Split the project's items into groups by what the PR did to them ([§3](#3-modes-and-item-groups)).
 2. Compute the model's **PR effect** `e` on the touched items and its uncertainty `SE` ([§4](#4-pr-effect-per-model)).
 3. Turn it into a **z-score** ([§5](#5-z-score-base-mode-and-calibration)): in **base mode** against "no change", or, when calibration is on and the model has it, against the model's **calibration**.
 
@@ -27,14 +27,26 @@ Then, for the PR:
 
 Steps 1, 2, 4 and 5 are the same in both modes. Only step 3 differs.
 
-## 3. Item groups
+## 3. Modes and item groups
 
-The worker already knows, per PR, which chunks changed and whether each item's reference changed ([SPEC §7](SPEC.md#7-ci-behaviour-and-repeated-runs)). Every item of the project falls into one group:
+### 3.1 Which modes enter the score
+
+The score is about the docs, so only answers that saw the docs count:
+
+- **`gold`**: in the score. Its context is the item's own section, so the docs the model saw changed exactly when the request changed.
+- **`retrieved`**: in the score once the hosted worker runs it. An edit in one section can change which sections BM25 returns for items elsewhere, so their requests change too. That is why "touched" below means **the request changed**, not the chunk.
+- **`none`**: never in the score. Its prompt has no docs: a stable item gets the same request back and adds 0, and a new item measures what the model already knows. It stays in the breakdown per mode.
+
+Every formula below is per model and per mode in the score; `e`, `SE` and `z` of a model are over its `gold` items (and later its `retrieved` items, as more items of the same sum).
+
+### 3.2 Item groups
+
+Per PR and mode, the worker compares each item's request (its prompt hash, [SPEC §7](SPEC.md#7-ci-behaviour-and-repeated-runs)) and its reference with the baseline. Every item falls into one group:
 
 | Group | What it is | Share in a typical PR | Used how |
 |---|---|---|---|
-| **Untouched** | its chunk did not change: same question, same answer | ~90–95 % | **left out.** Its answers are reused, so its change is exactly 0 and would only dilute the effect. It counts in the docs index weight ([§7](#7-docs-index-over-time)). |
-| **Stable in a changed chunk** | the text changed, the correct answer did not | few | **part A**, paired: after − before. The cleanest signal: same question, same answer, only the docs differ. |
+| **Untouched** | the same request as in the baseline: same question, same context, same answer | ~90–95 % | **left out.** Its answers are reused, so its change is exactly 0 and would only dilute the effect. It counts in the docs index weight ([§7](#7-docs-index-over-time)). |
+| **Stable, touched** | the request changed (the docs in its context changed), the correct answer did not | few | **part A**, paired: after − before. The cleanest signal: same question, same answer, only the docs differ. |
 | **Superseded → replacement** | the correct answer changed (a renamed parameter); the old item ends, a new one starts | few | the old item is left out; the replacement is a **new** item (part B). From the next PR on it is an ordinary stable item. |
 | **New** | new content, new questions | few | **part B**: result − expectation ([§4.2](#42-expectation-for-new-items)). |
 | **Removed** | the content is gone | few | **never scored**, so deleting a hard section cannot raise the score. Listed in the PR comment; a warning when a PR removes over 20 % of the project's items. |
@@ -102,16 +114,17 @@ It assumes that a typical PR changes nothing (`m = 0`) and that the only noise i
 
 A model's calibration on a project is its history of PR effects:
 
-- **When a model is added** (UC3): the worker replays the project's **latest 30 main runs** with the model, from their stored inputs (no Sphinx build): the oldest is the base, then each next main run is treated as a PR against the one before (`e_t`, `SE_t`, with k answers). Reuse makes each step cost only its touched items.
-- **After that**, every merged PR (its main run) adds one step.
-- The model is **calibrated from 15 steps** on; the window grows to the **latest 30 steps** and then slides. (EWMA with a half-life instead of a fixed window is an option for the backtest.)
+- **A step** is a main run that touched at least one item against the main run before it. A push that changed no docs item has no `e` and is not a step.
+- **When a model is added** (UC3): the worker replays the project's main runs with the model, newest first, from their stored inputs (no Sphinx build): each main run is treated as a PR against the one before (`e_t`, `SE_t`, with k answers), until it has **30 steps** or reaches the project's first main run (at most 100 main runs). Reuse makes each step cost only its touched items.
+- **After that**, every merged PR (its main run) that touched items adds one step.
+- The model is **calibrated from 20 steps** on; the window grows to the **latest 30 steps** and then slides. (EWMA with a half-life instead of a fixed window is an option for the backtest.)
 - From the window: `m = median(e)`, `s = 1.4826 · MAD(e)` (robust: one odd PR does not move them), and the expectation cells of [§4.2](#42-expectation-for-new-items).
 
 ```
 z = (e − m) / sqrt(s² + SE²)
 ```
 
-`z = 0` is a typical PR for this model; `z = −2` is a PR clearly worse than usual. The PR's own `SE` widens the denominator, so a PR touching few items cannot reach an extreme z. 15 steps give the spread within about ±19 %, 30 steps within ±13 % (`s / sqrt(2(n − 1))`), and the same rule holds for every model: a noisier model needs more answers per item, not a longer window.
+`z = 0` is a typical PR for this model; `z = −2` is a PR clearly worse than usual. The PR's own `SE` widens the denominator, so a PR touching few items cannot reach an extreme z. How well `s` is known: for a standard deviation the relative error is `1 / sqrt(2(n − 1))`; the MAD is about 37 % as efficient at the normal, so its error is about 1.65× larger: **±31 % at 15 steps, ±27 % at 20, ±22 % at 30**. With ±31 % a true z of −2 could read anywhere from −1.5 to −2.9, too loose to fail builds, so a model counts as calibrated from 20 steps (until then base mode covers it, so waiting costs little). The backtest checks this number. The same rule holds for every model: a noisier model needs more answers per item, not a longer window.
 
 ### 5.3 The switch
 
@@ -120,7 +133,7 @@ z = (e − m) / sqrt(s² + SE²)
 | | `off` | `on` |
 |---|---|---|
 | replay job of a new model, calibration window | no | yes |
-| a model with ≥ 15 calibration steps | base mode | calibrated |
+| a model with ≥ 20 calibration steps | base mode | calibrated |
 | a model with fewer steps (new, or back after drift) | base mode | base mode |
 | expectation and `τ²` for new items | base run | calibration window, or base run in base mode |
 | sentinel items ([§8.2](#82-model-drift-at-the-provider)) | no | yes |
@@ -204,7 +217,7 @@ Each project and model has a state, stored append-only:
 | State | In the score | When |
 |---|---|---|
 | `calibrating` | yes, in base mode | added to `models.pr`, or after model drift; with `calibration: off` every model stays here |
-| `active` | yes, calibrated | `calibration: on` and ≥ 15 calibration steps |
+| `active` | yes, calibrated | `calibration: on` and ≥ 20 calibration steps |
 | `retired` | no | removed from `models.pr`, or the provider withdrew it (a normal state, [SPEC §8](SPEC.md#8-models)) |
 
 - Each model is compared only with itself (its base or its history), so **adding, removing or replacing models does not shift the meaning of the score**. What changes is its **sensitivity**: strong models near 100 % have less to lose and detect smaller drops less often. The run page shows the smallest drop this set of models would detect.
@@ -230,7 +243,8 @@ Before the score can fail a build, it runs on history:
 | pseudo-counts of an item's noise | +1 correct, +2 answers | §4.1 |
 | shrinkage of the expectation | 20 | §4.2 |
 | level weights | from the base run until the first scoring version | §4.3 |
-| calibrated from / window | 15 / 30 steps (main runs) | §5.2 |
+| calibrated from / window | 20 / 30 steps (main runs that touched items; replay at most 100 main runs) | §5.2 |
+| modes in the score | `gold` (`retrieved` once the hosted worker runs it), never `none` | §3.1 |
 | fail threshold | score < 5 (`thresholds.fail_below_score`) | §6.2 |
 | single-model guard | z < −3.5 → cap 4 | §6.2 |
 | `ρ̄` without shared history | 0.5 | §6.1 |
@@ -264,7 +278,8 @@ Still in the code from the nightly runs: the `nightly` value of `run.trigger` an
 - **Shrinkage constant: 20.** A cell needs about 20 items before its own mean outweighs the level's; tuned in the backtest.
 - **Removed items never affect the score.** Otherwise deleting hard content would raise it. They are listed, with a warning above 20 % of the items.
 - **At least 2 models for a hard fail.** One model cannot tell docs from its own noise.
-- **Calibration: calibrated from 15 steps, window grows to 30.** A new model is useful twice as soon, and base mode covers it until then; the spread is within ±19 % at 15 steps.
+- **Calibration: calibrated from 20 steps, window grows to 30**; a step is a main run that touched items. The MAD's spread is known within ±27 % at 20 steps (±31 % at 15 was too loose), and base mode covers the model until then.
+- **Modes:** the score uses `gold` only; `retrieved` joins once the hosted worker runs it, with "touched" meaning the request changed; `none` never enters the score and stays in the breakdown.
 - **Overlap of model versions: optional.** Each model is compared only with itself, so an overlap is not needed for the score; it only helps to estimate `ρ̄`.
 - **Who changes the models:** the project in `models.pr`, within the project's allowed models, which our team sets (as for every other limit).
 - **Calibration is a switch**, `off` until the backtest; base mode always works with nothing but a base.
