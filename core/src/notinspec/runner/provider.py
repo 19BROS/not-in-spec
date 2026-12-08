@@ -58,7 +58,8 @@ class Completion:
     # nothing and pays nothing for it
     reused: bool = field(default=False, compare=False)
     # what the provider charged, when it says: the FIIT proxy's `x-litellm-response-cost` header,
-    # else the body's `usage.cost` (OpenRouter). None: unknown, which is not free
+    # else the body's `usage.cost` (OpenRouter). None: unknown, which is not free. 0 for a cached
+    # answer (`ModelClient`): it sent nothing
     cost_usd: float | None = field(default=None, compare=False)
 
 

@@ -117,13 +117,8 @@ class LlmClaimQuestionWriter:
             if isinstance(e, ModelUnavailable):
                 return WriterSkip(PROVIDER_ERROR, "model-unavailable")
             return WriterSkip(PROVIDER_ERROR)
-        self._log(
-            prompt,
-            request,
-            completion.raw,
-            None,
-            None if completion.reused else completion.cost_usd,
-        )
+        # a cached answer (same request asked before) has cost 0: only the request that got it pays
+        self._log(prompt, request, completion.raw, None, completion.cost_usd)
         if completion.refusal:
             return WriterSkip("refusal")
         return parse_question(completion.content)

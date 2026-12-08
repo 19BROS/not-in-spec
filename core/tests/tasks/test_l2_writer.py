@@ -206,5 +206,8 @@ def test_writer_call_carries_its_price() -> None:
             return replace(fake.complete(request), cost_usd=0.0002)
 
     calls = MemoryCallLog()
-    LlmClaimQuestionWriter(ModelClient(Priced()), run_id="r", calls=calls).write(PROMPT)  # type: ignore[arg-type]
-    assert [c.cost_usd for c in calls.calls] == [0.0002]
+    writer = LlmClaimQuestionWriter(ModelClient(Priced()), run_id="r", calls=calls)  # type: ignore[arg-type]
+    writer.write(PROMPT)
+    # the same request from another chunk: answered from the cache, charged once
+    writer.write(replace(PROMPT, chunk_id="another-chunk-with-the-same-prompt"))
+    assert [c.cost_usd for c in calls.calls] == [0.0002, 0.0]

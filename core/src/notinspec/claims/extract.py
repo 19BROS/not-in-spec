@@ -319,9 +319,10 @@ def _ask(
         return {c.id: _Outcome(cause=cause, detail=str(e)[:300]) for c in batch}
     with state.lock:
         state.timeouts_in_a_row = state.errors_in_a_row = 0
-    # an earlier run's answer costs this run nothing; its own call keeps the price
-    cost = None if completion.reused else completion.cost_usd
-    calls.append(_call(run_id, spec, batch, request, completion.raw, None, clock, cost))
+    # a cached answer (same request asked before) has cost 0: only the request that got it pays
+    calls.append(
+        _call(run_id, spec, batch, request, completion.raw, None, clock, completion.cost_usd)
+    )
     ids = section_ids(len(batch))
     parsed = parse_answer(
         completion.content, ids, refusal=completion.refusal, finish_reason=completion.finish_reason

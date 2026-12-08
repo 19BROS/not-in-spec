@@ -648,6 +648,10 @@ def test_calls_carry_what_the_provider_charged(guide_chunks: list[Chunk]) -> Non
         def complete(self, request: ChatRequest) -> Completion:
             return replace(super().complete(request), cost_usd=0.0004)
 
-    log = MemoryCallLog()
-    extract_claims(guide_chunks[:2], SPEC, _client(Priced()), "r", log)
+    log, client = MemoryCallLog(), _client(Priced())
+    extract_claims(guide_chunks[:2], SPEC, client, "r", log)
     assert log.calls and all(c.cost_usd == 0.0004 for c in log.calls)
+    asked = len(log.calls)
+    # the same requests again in this run: answered from the cache, charged once
+    extract_claims(guide_chunks[:2], SPEC, client, "r", log)
+    assert [c.cost_usd for c in log.calls[asked:]] == [0.0] * asked
