@@ -20,15 +20,16 @@ class ItemOutcome:
 
     `correct` is the sum of the scores of the item's `answers` (k) answers in this run, so L1's
     partial score counts as it is. `chance` is the chance of guessing the answer: 0.5 for
-    yes / no, 0.25 for 4 options (L0), otherwise 0. Part A (a stable item whose request changed)
-    also carries the same numbers from the baseline; part B (new, or a replacement) has none.
+    yes / no, 0.25 for 4 options (L0), otherwise 0. Part A (a stable item whose request and docs
+    changed) also carries the same numbers from the baseline; part B (new, or a replacement) has
+    none.
     An item without a counted answer (`answers` 0, or `before_answers` 0 in part A) is left out
     of the score, like an unanswered one.
     """
 
     item_id: str
     level: Level
-    operator: str | None  # None for L0 / L1 questions
+    operator: str | None  # the operator for L3, the question kind for L0–L2
     part: Part
     correct: float
     answers: int
