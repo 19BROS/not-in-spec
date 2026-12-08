@@ -775,9 +775,18 @@ In the MVP the Action is a **thin client of our hosted service** ([§3](#3-archi
       "detail": "…" | null,              // counts when done, the reason when skipped or failed, the retry time while paused
       "done": 0 | null, "total": 0 | null, // `models` only: answers so far of items × models × modes
       "started_at": "…" | null, "finished_at": "…" | null,
-      "retry_at": "…" | null } ] }     // a running step of a paused run: when the worker goes on
+      "retry_at": "…" | null } ],      // a running step of a paused run: when the worker goes on
+  "score": {                            // the PR's docs score (§7.1); null for main runs
+    "state": "scored" | "no-touched-item" | "no-baseline" | "pending" | "failed" | "skipped",
+    "score": 0 | null, "z": 0.0 | null,  // null unless scored
+    "threshold": 5 | null, "capped_by": "<model>" | null, "hard": true | null, "fails": false | null,
+    "warning": false,                   // fails, but the score only warns for now (WARN_ONLY)
+    "removed": 0 | null, "baseline_items": 0 | null, "removed_warning": false, "scoring_version": 1 | null,
+    "models": [ { "model": "…", "mode": "base" | "calibrated", "provider": "…" | null,
+                  "e": 0.0 | null, "se": 0.0 | null, "z": 0.0 | null,
+                  "per_level": { "L0": 0.0, … }, "count_a": 0, "count_b": 0 } ] } | null }
 ```
-`404` for an unknown run.
+`404` for an unknown run. `score` was added after the Action shipped (an additive change; the Action does not read it): it is `notinspec.db.reads.run_score` for every PR run, `null` only for main runs. Without a stored score only `state` says why (`no-baseline`: no main run of the base commit; `failed` or `skipped`: the score step; `pending`: not scored yet), with the other fields `null`, `false` or `[]`; `no-touched-item` has a stored score with `score` `null` and still counts the removed items. The same breakdown is at the top of `comment_md`'s results and in the run's `report.html`.
 
 The steps are what the web shows while a run is going (run progress, docs/design screen 2). The worker writes them to `run_step` as it goes, each in its own short transaction (`notinspec.db.progress`). `read` is reading, chunking and the inventory; `claims` is extraction and grounding; `tests` is generating and freezing the items of each level (its detail gives the items per level, or why a level has none); `models` is asking the models and evaluating each answer, which the executor does together; `score` is the docs score of a PR run (`score 34 / 100 · 2 models`, `no score: no baseline`; skipped on main runs, [§7.1](#71-docs-score)). The details of `claims` and `models` say how much was reused from earlier runs: `623 claims · 584 kept · 2 new chunks, 155 reused · NLI 40 new, 1180 reused`, `60 answers · 58 reused · 2 new`. `done` of a running `models` step is counted from the stored results on every read, so it grows while the step runs. A run paused for a quota keeps `models` running, with the time in `retry_at` (the detail says it too, with the date); the web formats `retry_at` and does not parse the detail. The dashboard's `run.json` gets its evaluation steps after each evaluation pass (`notinspec.demo.with_evaluation`), from the run's results, with the same pause time; `run_step` is the live record. The Action reads only `status` and the fields above `web_url`.
 

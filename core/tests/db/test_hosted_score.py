@@ -128,6 +128,7 @@ def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
     assert step(service, main) == ("skipped", "Main runs have no score")
     assert rows(service.engine, main)[1:] == (None, [])
     assert reads.run_score(service.engine, main)["state"] == "not-a-pr"
+    assert service.status(main)["score"] is None  # main runs only
 
     asked = len(model.requests)
     pr = work(service, model, archive(tmp_path, "pr", edit=True), identity("pull_request", 901))
@@ -223,6 +224,9 @@ def test_the_threshold_comes_from_the_config_and_a_failing_score_only_warns(
     assert step(service, again)[1].endswith(" · below 60 (fails)")
     view = reads.run_score(service.engine, again)
     assert view is not None and view["fails"] and not view["warning"]
+    # the comment is written before the verdict is stored: it must not say "warn only"
+    comment = rows(service.engine, again)[0].comment_md
+    assert "Docs score" in comment and "warn only" not in comment
 
 
 def test_a_pr_run_without_a_baseline_has_no_score(service, tmp_path):
@@ -239,6 +243,8 @@ def test_a_pr_run_without_a_baseline_has_no_score(service, tmp_path):
         "no-baseline", None, [],
     )  # fmt: skip
     assert (view["baseline_items"], view["removed_warning"]) == (None, False)
+    field = service.status(pr)["score"]  # the API says why there is no score
+    assert field is not None and (field["state"], field["score"]) == ("no-baseline", None)
     assert count(service.engine, models.ModelState) == 0
     assert reads.run_score(service.engine, "unknown") is None
 

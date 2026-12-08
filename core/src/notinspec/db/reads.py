@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from notinspec.cost import RunCost
 from notinspec.db import cost, models
 from notinspec.scoring_groups import REMOVED_WARNING
+from notinspec.scoring_groups import verdict as score_verdict
 
 RUN_DOCUMENT = "run.json"  # the dashboard's document, stored as a run artifact
 MAX_RUNS = 200
@@ -260,7 +261,8 @@ def run_score(engine: Engine, public_id: str) -> RunScoreView | None:
             "capped_by": row.capped_by,
             "hard": row.hard,
             "fails": row.fails,
-            "warning": row.fails and run.verdict != "fail",
+            # from `fails`, not `run.verdict`: the comment is written before the verdict is stored
+            "warning": row.fails and score_verdict(row.fails) == "pass",
             "removed": removed,
             "baseline_items": row.baseline_items,
             "removed_warning": row.baseline_items is not None
