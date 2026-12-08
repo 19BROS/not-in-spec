@@ -17,6 +17,7 @@ from notinspec.pipeline import (
     generation_input,
     model_under_test,
     plan_items,
+    scored_answers,
 )
 from notinspec.results import MemoryResultStore
 from notinspec.runner import ChatRequest, Completion, ModelClient
@@ -99,7 +100,7 @@ def run(
         clients={"stub": ModelClient(YesModel())},
         results=MemoryResultStore(),
         calls=MemoryCallLog(),
-        include_paraphrases=True,  # k answers per item
+        answers_per_item=scored_answers(),  # k answers per item in gold (#210)
         levels=levels,
     )
     return chunks, plan.items, results
