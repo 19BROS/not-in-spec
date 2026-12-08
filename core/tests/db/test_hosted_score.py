@@ -95,9 +95,13 @@ class Model:
         return parse_completion(raw, request.model)
 
 
+QWEN = "qwen3.8-flash-next"
+
+
 def work(service, model, data: bytes, who: WorkflowIdentity, meta=META) -> str:
     accepted, _ = service.accept(who, data, meta)
-    runner = HostedEvaluation(service.engine, model, per_level=None)
+    # one model under test, so each PR run has one score point (the default asks three)
+    runner = HostedEvaluation(service.engine, model, per_level=None, models=(QWEN,))
     assert service.work_one(evaluation_runner=runner) == accepted["run_id"]
     return accepted["run_id"]
 
@@ -138,7 +142,7 @@ def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
     assert run.status == "done" and run.baseline_run_id is not None
 
     (point,) = points
-    assert point.model == "qwen/qwen3.8-27b" and point.mode == "base"
+    assert point.model == QWEN and point.mode == "base"
     assert point.count_a > 0 and point.count_b > 0 and point.count_removed > 0
     # only the touched items were asked again, k = 3 each in gold (none asks no docs: its
     # requests are the same, except for the new items)
@@ -151,7 +155,7 @@ def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
     assert (score.z, score.hard, score.fails) == (point.z, False, False)  # 1 model: warns only
     assert score.score is not None and 0 <= score.score < 5
     assert (score.threshold, score.scoring_version) == (5, SCORING_VERSION)
-    assert score.models == [{"model": point.model, "mode": "base", "provider": "groq"}]
+    assert score.models == [{"model": point.model, "mode": "base", "provider": "fiit"}]
     assert run.verdict == "pass"
     # a clear drop, below the threshold, but with one model the score only warns
     assert step(service, pr) == (
@@ -161,7 +165,7 @@ def test_a_pr_run_that_changes_a_section_gets_its_docs_score(service, tmp_path):
 
     with Session(service.engine) as session:
         states = session.execute(select(models.ModelState.model, models.ModelState.state)).all()
-    assert [tuple(s) for s in states] == [("qwen/qwen3.8-27b", "calibrating")]
+    assert [tuple(s) for s in states] == [(QWEN, "calibrating")]
 
     view = reads.run_score(service.engine, pr)
     assert view is not None

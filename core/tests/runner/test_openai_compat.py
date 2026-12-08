@@ -102,6 +102,23 @@ def test_thinking_off_is_sent_as_chat_template_kwargs(
 
     provider(handler).complete(ChatRequest(request_.model, request_.messages, thinking=False))
     assert sent[0]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert "reasoning" not in sent[0]
+
+
+def test_reasoning_off_is_sent_as_openrouter_reasoning(
+    request_: ChatRequest, body: dict[str, Any]
+) -> None:
+    """DeepSeek on the FIIT proxy (OpenRouter behind it), measured 2026-12-08 (SPEC §8)."""
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(200, json=body)
+
+    model = "deepseek-v4.1-flash-openrouter"
+    provider(handler, FIIT).complete(ChatRequest(model, request_.messages, reasoning_enabled=False))
+    assert sent[0]["reasoning"] == {"enabled": False}
+    assert "chat_template_kwargs" not in sent[0]
 
 
 def test_fiit_sends_only_the_allowed_models(request_: ChatRequest, body: dict[str, Any]) -> None:
@@ -112,14 +129,20 @@ def test_fiit_sends_only_the_allowed_models(request_: ChatRequest, body: dict[st
         return httpx2.Response(200, json=body)
 
     fiit = provider(handler, FIIT)
-    # the other paid models draw from the team's budget; Luna and Haiku are allowed (SPEC §8)
+    # the other paid models draw from the team's budget; Luna, DeepSeek and Haiku are allowed
     for model in ("claude-sonnet-5.5-fiit", "gpt-5.6-luna-fiit", "openrouter-free"):
         with pytest.raises(ModelUnavailable, match="not allowed"):
             fiit.complete(ChatRequest(model, request_.messages))
     assert sent == []  # refused before anything was sent
-    for model in ("qwen3.8-flash-next", "claude-haiku-5.5-fiit", "gpt-6-luna-fiit"):
+    allowed = (
+        "qwen3.8-flash-next",
+        "claude-haiku-5.5-fiit",
+        "gpt-6-luna-fiit",
+        "deepseek-v4.1-flash-openrouter",
+    )
+    for model in allowed:
         fiit.complete(ChatRequest(model, request_.messages))
-    assert len(sent) == 3
+    assert len(sent) == len(allowed)
     assert str(sent[0].url) == "https://litellm.blockfinlab.xyz/v1/chat/completions"
 
 
