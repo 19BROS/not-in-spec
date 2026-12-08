@@ -22,7 +22,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from notinspec.db import models
@@ -43,7 +43,7 @@ from notinspec.scoring import (
     window_reference,
 )
 from notinspec.scoring.score import RHO
-from notinspec.scoring_groups import ModelGroups, ScoreGroups, calibrated, run_score
+from notinspec.scoring_groups import SCORED_MODES, ModelGroups, ScoreGroups, calibrated, run_score
 from notinspec.scoring_groups import verdict as score_verdict
 
 
@@ -221,14 +221,16 @@ class StoredStep:
 
 def previous_main_run(session: Session, run: models.Run) -> models.Run | None:
     """The project's latest main run before `run` on the same ref that finished `done` with
-    its inputs read."""
-    r = models.Run
+    its inputs read and stored scored results (mode `gold`). A main run without evaluation is
+    skipped: it has no answers to compare with, so it would hide the step."""
+    r, res = models.Run, models.Result
     query = select(r).where(
         r.project_id == run.project_id,
         r.id < run.id,
         r.trigger.in_(MAIN_TRIGGERS),
         r.status == "done",
         r.ingestion_id.is_not(None),
+        exists().where(res.run_id == r.id, res.mode.in_(SCORED_MODES)),
     )
     if run.ref is not None:
         query = query.where(r.ref == run.ref)

@@ -601,3 +601,17 @@ def test_the_history_chains_the_index_and_runs_the_cusum(engine):
         {"model": "a", "state": "calibrating", "steps": 2, "m": None, "s": None},
         {"model": "b", "state": "calibrating", "steps": 2, "m": None, "s": None},
     ]
+
+
+def test_a_main_run_without_evaluation_is_never_the_previous_main_run(service, tmp_path):
+    model = Model()
+    first = work(service, model, archive(tmp_path, "main"), identity("push", 900))
+    accepted, _ = service.accept(identity("push", 901), archive(tmp_path, "bare"), META)
+    assert service.work_one() == accepted["run_id"]  # evaluation off: no results
+    assert rows(service.engine, accepted["run_id"])[0].status == "done"
+
+    third = work(service, model, archive(tmp_path, "main3", edit=True), identity("push", 902))
+    previous, _ = step_points(service.engine, first)
+    _, (point,) = step_points(service.engine, third)
+    assert point.previous_run_id == previous.id and point.e is not None
+    assert step(service, third)[1].endswith(f"since {first}")
