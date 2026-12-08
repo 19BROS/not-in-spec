@@ -155,6 +155,7 @@ def execute(
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
     parallel: bool = False,
+    serial_grading: bool = True,
 ) -> RunResults:
     """Resume from stored keys. A quota pause leaves work for the next invocation.
 
@@ -162,7 +163,8 @@ def execute(
     named gets one, the task text. `parallel`: each model in its own thread, so a run takes as
     long as its slowest model, not their sum; each still asks its items one by one, within its
     own limiter. Writes to `store` and `calls` go one at a time; `timings` then add up the
-    models' times.
+    models' times. `serial_grading`: in parallel, the evaluators grade one at a time (the local
+    NLI model is not known to be thread-safe); False when they are (jev).
     """
 
     counts = answers_per_item or {}
@@ -178,14 +180,14 @@ def execute(
 
     store.begin(run)
     done = store.keys()
-    # the evaluators (the local NLI model above all) are not known to be thread-safe: one grade
-    # at a time, under a lock of its own so writes don't wait for a grade
+    # with `serial_grading`, one grade at a time, under a lock of its own so writes don't wait
     grading: contextlib.AbstractContextManager[Any] = contextlib.nullcontext()
     if parallel and len(run.models) > 1:
         lock = threading.Lock()
         store = cast(ResultStore, _OneAtATime(store, lock))
         calls = cast(CallLog, _OneAtATime(calls, lock))
-        grading = threading.Lock()
+        if serial_grading:
+            grading = threading.Lock()
 
     def answer_all(model: ModelRun) -> None:
         client = clients[model.provider]

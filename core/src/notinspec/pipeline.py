@@ -481,6 +481,7 @@ def evaluate(
     retrieve: Callable[[str], str] | None = None,
     timings: MutableMapping[str, float] | None = None,
     parallel: bool = False,
+    serial_grading: bool = True,
 ) -> RunResults:
     """Run items × models × modes. `levels` (from `execution_items`) says why a level is empty.
     `answers_per_item`: answers per item in a mode, the rest get one; `parallel`: the models at
@@ -510,6 +511,7 @@ def evaluate(
         retrieve=retrieve,
         timings=timings,
         parallel=parallel,
+        serial_grading=serial_grading,
     )
 
 

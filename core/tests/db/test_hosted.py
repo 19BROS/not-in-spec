@@ -1478,3 +1478,36 @@ def test_hosted_evaluation_refuses_a_model_the_proxy_does_not_allow(engine):
         HostedEvaluation(engine, _Answers(), models=("qwen/qwen3.8-27b",))
     with pytest.raises(ValueError, match="at least one model"):
         HostedEvaluation(engine, _Answers(), models=())
+
+
+def test_the_paid_models_stop_at_the_runs_cost_cap(service, identity, sphinx_archive):
+    """Luna and DeepSeek draw from the team's key (SPEC §8): past the cap they are `unavailable`,
+    qwen (free) answers everything, and the run ends done."""
+    from notinspec.db.hosted_evaluation import HostedEvaluation
+    from notinspec.db.results import DbResultStore
+    from notinspec.runner import Completion
+
+    class Priced:
+        def complete(self, request):
+            raw = {
+                "choices": [{"message": {"content": "yes"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 300, "completion_tokens": 1},
+            }
+            cost = None if request.model == "qwen3.8-flash-next" else 0.01
+            return Completion("yes", None, "stop", request.model, raw, cost_usd=cost)
+
+    accepted, _ = service.accept(identity, sphinx_archive.read_bytes(), META)
+    run_id = accepted["run_id"]
+    runner = HostedEvaluation(service.engine, Priced(), per_level=1, cost_cap_usd=0.015)
+    assert service.work_one(evaluation_runner=runner) == run_id
+    assert service.status(run_id)["status"] == "done"
+    results = DbResultStore(service.engine, run_id).load()
+    states = {m.model: (m.state, m.reason) for m in results.models}
+    assert states["qwen3.8-flash-next"] == ("done", None)
+    for paid in ("gpt-6-luna-fiit", "deepseek-v4.1-flash-openrouter"):
+        state, reason = states[paid]
+        assert state == "unavailable" and "cost cap of 0.015 $" in reason
+    answered = {r.model for r in results.results if r.status == "evaluated"}
+    assert sum(r.model == "qwen3.8-flash-next" for r in results.results) == 8
+    assert sum(r.model != "qwen3.8-flash-next" for r in results.results) <= 3
+    assert "qwen3.8-flash-next" in answered

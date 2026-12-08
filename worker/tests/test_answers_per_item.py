@@ -22,3 +22,13 @@ def test_valid(value: str, k: int) -> None:
 def test_invalid_names_the_variable(value: str) -> None:
     with pytest.raises(ValueError, match="NOTINSPEC_ANSWERS_PER_ITEM must be an integer >= 1"):
         answers_per_item(value)
+
+
+def test_cost_cap_default_and_invalid_values() -> None:
+    from notinspec.runner.budget import cost_cap
+
+    assert cost_cap(None) == cost_cap(" ") == 1.0
+    assert cost_cap("0.25") == 0.25
+    for value in ("0", "-1", "inf", "nan", "one"):
+        with pytest.raises(ValueError, match="NOTINSPEC_EVALUATION_COST_CAP_USD"):
+            cost_cap(value)

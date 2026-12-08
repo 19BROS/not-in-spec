@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from notinspec.chunking import Block, Chunk, SignatureParameter
@@ -51,7 +51,8 @@ from notinspec.runner import (
     QuotaExhausted,
     RateLimited,
 )
-from notinspec.runner.executor import EvaluatorUnavailable, StopReason
+from notinspec.runner.budget import EVALUATION_COST_CAP_USD, CappedProvider
+from notinspec.runner.executor import CALL_ROLE, EvaluatorUnavailable, StopReason
 from notinspec.runner.openai_compat import FIIT, FIIT_MODELS_UNDER_TEST
 from notinspec.tasks import TestItem
 
@@ -64,7 +65,8 @@ class HostedEvaluation:
     """`models`: the models under test of a new run, all on the FIIT proxy (SPEC §8); a project
     that lists `allowed_models` runs those of them it allows. `l2`: None when claims are off;
     then L2 is `skipped` and says so. `answers_per_item`: k, the answers of each item in `gold`
-    (its paraphrases first, docs/SCORING_PLAN.md §4.1); `none` is asked once."""
+    (its paraphrases first, docs/SCORING_PLAN.md §4.1); `none` is asked once. `cost_cap_usd`:
+    what a run may spend on its models under test (`runner.budget.CappedProvider`)."""
 
     def __init__(
         self,
@@ -75,6 +77,7 @@ class HostedEvaluation:
         models: Sequence[str] = FIIT_MODELS_UNDER_TEST,
         l2: HostedL2 | None = None,
         answers_per_item: int = ANSWERS_PER_ITEM,
+        cost_cap_usd: float = EVALUATION_COST_CAP_USD,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         if per_level is not None and per_level < 1:
@@ -93,10 +96,31 @@ class HostedEvaluation:
             raise ValueError(f"not allowed on the FIIT proxy (SPEC §8): {', '.join(refused)}")
         self.models = tuple(dict.fromkeys(models))
         self.l2 = l2
-        self.client = ModelClient(
-            provider,
-            limits=FIIT.limiters(),
-            cache=DbResponseCache(engine),
+        if cost_cap_usd <= 0:
+            raise ValueError("the cost cap must be positive")
+        self.provider = provider
+        self.cost_cap_usd = cost_cap_usd
+        self.limits = FIIT.limiters()  # one per worker: the proxy counts across runs
+
+    def _client(self, run_row: int) -> ModelClient:
+        """A client for one pass of one run, its cost cap counting what earlier passes spent."""
+        call = models.LlmCall
+        with Session(self.engine) as session:
+            spent = session.execute(
+                select(call.model, func.sum(call.cost_usd))
+                .where(call.run_id == run_row, call.role == CALL_ROLE, call.cost_usd > 0)
+                .group_by(call.model)
+            ).all()
+        capped = CappedProvider(
+            self.provider,
+            self.cost_cap_usd,
+            spent_usd=float(sum(cost or 0 for _, cost in spent)),
+            charged=(model for model, _ in spent),
+        )
+        return ModelClient(
+            capped,
+            limits=self.limits,
+            cache=DbResponseCache(self.engine),
             max_retry_after=MAX_QUOTA_DELAY,
         )
 
@@ -171,7 +195,7 @@ class HostedEvaluation:
             version,
             items,
             model_runs,
-            clients={FIIT.name: self.client},
+            clients={FIIT.name: self._client(row_id)},
             results=store,
             calls=calls,
             levels=levels,
@@ -179,6 +203,8 @@ class HostedEvaluation:
             answers_per_item=self.answers,
             on_stop=stops.append,
             parallel=True,  # each model has its own limiter on the proxy
+            # jev is thread-safe and remote: only the local NLI model grades one at a time
+            serial_grading=self.l2 is None or self.l2.nli.provider == "local",
         )
         delays = [
             stop.retry_after for stop in stops if isinstance(stop, (QuotaExhausted, RateLimited))
