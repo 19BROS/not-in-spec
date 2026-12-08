@@ -18,7 +18,7 @@ from notinspec.scoring.model import ItemOutcome, ModelScore, ReferenceItem, RunS
 
 SCORING_VERSION = 1  # `run_score.scoring_version`
 SHRINKAGE = 20  # §4.2: items a cell needs before its own mean outweighs the level's
-RHO = 0.5  # §6.1: mean correlation of the models' z without shared calibration history
+RHO = 0.5  # §6.1: mean correlation of the models' z in base mode or without shared history
 GUARD_Z = -3.5  # §6.2: any model below caps the score under the fail threshold
 GUARD_CAP = 4  # §6.2: the guard's cap; a fail threshold below 5 lowers it to one less
 HARD_MODELS = 2  # §6.2: models with a z needed for a hard fail
@@ -185,24 +185,27 @@ def score_model(
     return ModelScore(model, "base", e, se, e / se, per_level, count_a, count_b)
 
 
-def score_run(models: Sequence[ModelScore], threshold: int = 5) -> RunScore:
+def score_run(models: Sequence[ModelScore], threshold: int = 5, rho: float = RHO) -> RunScore:
     """One docs score for the PR from the models' z-scores (§6).
 
     ```
-    Z     = Σ z_i / sqrt(n + n(n − 1) · ρ̄)        ρ̄ = 0.5
+    Z     = Σ z_i / sqrt(n + n(n − 1) · ρ̄)
     score = round(100 · Φ(Z))
     ```
 
+    `rho` is `ρ̄`: 0.5 in base mode, or `calibration.rho` over the models' shared steps.
     Models without a z are left out. **Single-model guard:** when any model has `z < −3.5`,
     the score is capped at 4, or at `threshold − 1` for a threshold below 5, and `capped_by`
     names the lowest such model (also when the score was already below the cap). It fails
     only with at least 2 models with a z.
     """
+    if not 0 <= rho <= 1:
+        raise ValueError(f"rho must be within [0, 1], got {rho}")
     zs = [(m.model, m.z) for m in models if m.z is not None]
     if not zs:
         return RunScore(tuple(models), None, None, None, False, False)
     n = len(zs)
-    combined = sum(z for _, z in zs) / math.sqrt(n + n * (n - 1) * RHO)
+    combined = sum(z for _, z in zs) / math.sqrt(n + n * (n - 1) * rho)
     score = math.floor(100 * _NORMAL.cdf(combined) + 0.5)
     capped_by = None
     lowest_model, lowest_z = min(zs, key=lambda pair: pair[1])

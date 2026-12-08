@@ -203,6 +203,19 @@ def test_worked_example_combined_score_fails() -> None:
     assert (run.capped_by, run.hard, run.fails) == (None, True, True)
 
 
+@pytest.mark.parametrize(("rho", "z"), [(0.0, -2.94), (0.5, -2.08), (1.0, -1.70)])
+def test_correlation_of_the_models(rho: float, z: float) -> None:
+    """§6.1: ρ̄ = 0 is Stouffer, ρ̄ = 1 the plain mean of the z."""
+    run = score_run([z_only("a", -0.4), z_only("b", -2.8), z_only("c", -1.9)], rho=rho)
+    assert run.z == pytest.approx(z, abs=0.01)
+
+
+@pytest.mark.parametrize("rho", [-0.1, 1.1])
+def test_correlation_outside_0_1_is_refused(rho: float) -> None:
+    with pytest.raises(ValueError):
+        score_run([z_only("a", -1.0)], rho=rho)
+
+
 def test_single_model_guard_caps_the_score() -> None:
     """§6.2: z = −5.0, +1.0, +1.0 → Z = −1.22 would score 11; the guard caps it at 4."""
     run = score_run([z_only("a", -5.0), z_only("b", 1.0), z_only("c", 1.0)])
