@@ -291,8 +291,6 @@ def test_a_broken_score_step_does_not_fail_the_run(service, tmp_path, monkeypatc
 
 # --- calibration (SCORING_PLAN §5.2, §6.1, §7, §8.1, §9; SCRUM-120 part A) ------------------
 
-QWEN = "qwen/qwen3.8-27b"
-
 
 def step_points(engine, public_id):
     with Session(engine) as session:
