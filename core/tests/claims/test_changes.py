@@ -1,5 +1,6 @@
 """*Change* claims → `Change` candidates. Sentences are from the real urllib3 changelog."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from notinspec.config import load_config
 from notinspec.grounding import check_citation
 from notinspec.ingestion import ingest
 from notinspec.inventory import Change, Inventory, Parameter, Signature, Source, Symbol
+from notinspec.tasks import ExistsReference, GenerationContext, generate_l0
 
 SIGNATURE = Source("signature", "api")
 
@@ -314,6 +316,29 @@ def test_real_urllib3_changelog(tmp_path: Path) -> None:
     assert [(c.symbol, c.parameter, c.kind, c.version) for c in changes] == [
         ("urllib3.util.Retry", "method_whitelist", "removed", "2.0.0")
     ]
+    inventory = replace(ingestion.inventory, changes=(*ingestion.inventory.changes, *changes))
+    tasks = generate_l0(
+        inventory,
+        context=GenerationContext("urllib3", "2.0.0", ingestion.input_hash),
+        chunks=ingestion.chunks,
+        conflicts=ingestion.conflicts,
+    )
+    (pending,) = (
+        i
+        for i in tasks.items
+        if isinstance(i.reference, ExistsReference)
+        and i.reference.subject.symbol == "urllib3.util.Retry"
+        and i.reference.subject.parameter == "method_whitelist"
+    )
+    assert pending.reference.exists is False and pending.reference.tested_version == "2"
+    assert {source.type for source in pending.sources} == {"changelog"}
+    assert not any(
+        isinstance(i.reference, ExistsReference)
+        and not i.reference.exists
+        and i.reference.subject.symbol == "urllib3.request"
+        and i.reference.subject.parameter is None
+        for i in tasks.items
+    )
     changes, skipped = run(
         "2.0.0", "Removed the `urllib3.request` module", "The urllib3.request module was removed."
     )

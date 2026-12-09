@@ -33,16 +33,16 @@ def generate(level, g):
     )
 
 
-@pytest.mark.parametrize("old_version", [4, 5])
+@pytest.mark.parametrize("old_version", [4, 5, 6])
 @pytest.mark.parametrize("level", ["L0", "L1", "L3"])
 def test_generator_metadata_does_not_change_item_identity(level, old_version):
     g = given()
-    assert g.context.generator_version == 6
+    assert g.context.generator_version == 7
     # Exercise the current generator with old metadata to verify identity
     # compatibility, not to simulate an older implementation's output set.
     old = generate(level, replace(g, context=replace(g.context, generator_version=old_version)))
     current = generate(level, g)
-    assert current.items and {i.generator_version for i in current.items} == {6}
+    assert current.items and {i.generator_version for i in current.items} == {7}
     assert current.skipped == old.skipped
     assert tuple(replace(i, generator_version=old_version) for i in current.items) == old.items
     assert [i.id for i in current.items] == [i.id for i in old.items]
@@ -50,8 +50,8 @@ def test_generator_metadata_does_not_change_item_identity(level, old_version):
         assert {i.operator for i in current.items} == {"copy", "variation", "adaptation"}
 
 
-@pytest.mark.parametrize("old_version", [4, 5])
-def test_old_copy_variation_stay_frozen_while_new_adaptation_records_six(old_version):
+@pytest.mark.parametrize("old_version", [4, 5, 6])
+def test_old_copy_variation_stay_frozen_while_new_adaptation_records_seven(old_version):
     g = given()
     old = generate_l3(replace(g, context=replace(g.context, generator_version=old_version)))
     frozen = tuple(
@@ -62,7 +62,7 @@ def test_old_copy_variation_stay_frozen_while_new_adaptation_records_six(old_ver
     result = generate_l3(replace(g, existing=frozen))
     assert frozen and all(any(item is prior for item in result.items) for prior in frozen)
     new = [i for i in result.items if i.operator == "adaptation"]
-    assert new and all(i.generator_version == 6 for i in new)
+    assert new and all(i.generator_version == 7 for i in new)
 
 
 @pytest.mark.parametrize("level", ["L0", "L1"])

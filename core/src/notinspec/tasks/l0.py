@@ -1,12 +1,13 @@
 """L0: documented API recognition with removals and snapshot-checked near misses."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
 
 from notinspec.adapters.canonical import content_hash
 from notinspec.chunking import Chunk
 from notinspec.inventory import Conflict, Inventory, Source
 from notinspec.tasks.generation import Builder, Evidence, GenerationContext, existence, trusted
+from notinspec.tasks.identity import identity_key
 from notinspec.tasks.models import (
     ChoiceReference,
     ExistsReference,
@@ -29,6 +30,7 @@ def generate_l0(
     writer: TaskTextWriter | None = None,
     existing: Iterable[TestItem] = (),
     conflicts: Sequence[Conflict] = (),
+    approved_removals: Collection[str] = (),
 ) -> GenerationResult:
     context.version_for("L0")  # fail even for empty inputs, before reuse or writer calls
     build = Builder(context, chunks, writer, existing, conflicts)
@@ -92,10 +94,10 @@ def generate_l0(
             and not any(p.kind == "var_keyword" for p in signatures[0].parameters)
         ):
             _near_misses(build, name, facts, absent, candidates)
-        _choices(build, name, facts)
+        _choices(build, name, facts, approved_removals)
     # Symbol alternatives stay within the same parent namespace for near misses.
     _near_misses(build, None, symbol_facts, absent, candidates)
-    _choices(build, None, symbol_facts)
+    _choices(build, None, symbol_facts, approved_removals)
     _balanced_yes_no(build, candidates)
     return build.result()
 
@@ -156,11 +158,19 @@ def _yes_no(
 
 
 def _balanced_yes_no(build: Builder, candidates: list[Candidate]) -> None:
-    """Do not emit a one-class or heavily skewed yes/no test.
+    """Balance trusted items, or retain the full pool when item review is needed.
 
-    Check eligibility BEFORE balancing/writing so missing evidence cannot erase one class.
+    Check eligibility before writing so missing evidence cannot erase one class.
+    Pending pools are balanced only after review, when a golden set is frozen.
     Selection is deterministic and independent of input order and of the display version.
     """
+    if any(not trusted(sources) for _, sources in candidates):
+        # A review pool is not a benchmark. Keep every eligible yes/no candidate:
+        # balancing before review could permanently discard the counterpart of a
+        # later approval. The approved golden-set subset is balanced by balance_l0.
+        for reference, sources in candidates:
+            build.add(reference, sources)
+        return
     positive = sorted((c for c in candidates if c[0].exists), key=lambda c: content_hash(c[0]))
     negative = sorted(
         (c for c in candidates if not c[0].exists),
@@ -186,9 +196,22 @@ def _balanced_yes_no(build: Builder, candidates: list[Candidate]) -> None:
         )
 
 
-def _choices(build: Builder, symbol: str | None, facts: dict[str, Evidence]) -> None:
+def _choices(
+    build: Builder,
+    symbol: str | None,
+    facts: dict[str, Evidence],
+    approved_removals: Collection[str],
+) -> None:
     negatives = sorted(
-        (name for name, fact in facts.items() if fact.exists is False),
+        (
+            name
+            for name, fact in facts.items()
+            if fact.exists is False
+            and (
+                trusted(fact.sources)
+                or _approved_removal(build, symbol, name, fact, approved_removals)
+            )
+        ),
         key=lambda name: (facts[name].tested_version is None, name),
     )
     positives = sorted(name for name, fact in facts.items() if fact.exists is True)
@@ -234,3 +257,57 @@ def _choices(build: Builder, symbol: str | None, facts: dict[str, Evidence]) -> 
         build.skip(
             scope, "choice", "need three verified negatives from other anchors in the same scope"
         )
+
+
+def _approved_removal(
+    build: Builder,
+    symbol: str | None,
+    name: str,
+    proof: Evidence,
+    approved: Collection[str],
+) -> bool:
+    """Only a review of this exact, versioned existence item licenses its MCQ use."""
+    reference = ExistsReference(
+        Subject(symbol or name, name if symbol else None), False, proof.tested_version
+    )
+    matched = build.source_chunks(reference, proof.sources)
+    if not matched:
+        return False
+    return (
+        content_hash(
+            identity_key(
+                build.context.project,
+                matched[0].id,
+                "L0",
+                build.context.version_for("L0"),
+                reference,
+            )
+        )
+        in approved
+    )
+
+
+def balance_l0(items: Iterable[TestItem]) -> tuple[TestItem, ...]:
+    """Balance an already approved set; never infer approval from frozen text or sources.
+
+    Other levels and MCQs are retained. Apply after the latest review decisions have
+    filtered the candidate pool, immediately before freezing a golden-set version.
+    Stored items and decisions are never changed.
+    """
+    other: list[TestItem] = []
+    yes: list[TestItem] = []
+    no: list[TestItem] = []
+    for item in items:
+        if item.level == "L0" and isinstance(item.reference, ExistsReference):
+            (yes if item.reference.exists else no).append(item)
+        else:
+            other.append(item)
+    count = min(len(yes), len(no))
+    yes.sort(key=lambda i: content_hash(i.reference))
+    no.sort(
+        key=lambda i: (
+            isinstance(i.reference, ExistsReference) and i.reference.tested_version is None,
+            content_hash(i.reference),
+        )
+    )
+    return tuple(sorted((*other, *yes[:count], *no[:count]), key=lambda i: i.id))

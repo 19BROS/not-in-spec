@@ -167,7 +167,6 @@ def test_incomplete_conflicting_and_unreviewed_evidence_is_skipped():
         Inventory((), (removal("pkg.old", "next"),)),
         Inventory((symbol(),), (removal("pkg.connect"),)),
         Inventory((symbol(),), (removal("pkg.connect", "3", kind="added"),)),
-        Inventory((), (removal("pkg.old", sources=(Source("changelog", SOURCES[0].section_id),)),)),
         Inventory((), (removal("pkg.old"), removal("pkg.old", kind="added"))),
         Inventory((), (removal("pkg.old"), removal("pkg.old", "2.1", kind="added"))),
     ]
@@ -277,7 +276,7 @@ def test_identity_ignores_wording_generator_and_snapshot_but_not_answers_or_oper
             docs_version="2.0.0",
         ).id
     )
-    assert original.id != replace(original, operator_version=5).id
+    assert original.id != replace(original, operator_version=original.operator_version + 1).id
     assert original.id != replace(original, reference=replace(original.reference, exists=False)).id
     assert (
         original.id
